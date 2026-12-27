@@ -12,6 +12,13 @@
 
 暂无未发布内容。
 
+## [0.139.1] - 2026-12-27
+
+### Fixed
+
+- **插件投递只认稳定身份，`c-N` 不再跨客户端匹配（#1243）**：插件事件与投递目标匹配统一使用稳定会话/客户端身份，不再用短生命周期的 `c-N` 句柄跨客户端错配；插件 SDK 文档明确 `conversationId` 不可持久化、`model` 只作用于本渠道会话。
+- **会话 / 运行 id 不再截断 UUID 到 8 位（#1244）**：批量创建会话/运行时不再因 8 位前缀截断撞号；删除已无消费者的易失句柄计数器 `ConversationRegistry.nextSeq`。
+
 ## [0.139.0] - 2026-12-27
 
 ### Added
@@ -3159,7 +3166,8 @@ when?, children?}`，也收 `topbar` / `settings` 这类简写别名）；宿主
 [0.90.1]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.90.1
 [0.90.0]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.90.0
 [0.89.0]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.89.0
-[Unreleased]: https://github.com/xing-shuyin/keel/compare/v0.139.0...main
+[Unreleased]: https://github.com/xing-shuyin/keel/compare/v0.139.1...main
+[0.139.1]: https://github.com/xing-shuyin/keel/compare/v0.139.0...v0.139.1
 [0.139.0]: https://github.com/xing-shuyin/keel/compare/v0.138.0...v0.139.0
 [0.138.0]: https://github.com/xing-shuyin/keel/releases/tag/v0.138.0
 [0.137.0]: https://github.com/xing-shuyin/keel/releases/tag/v0.137.0
