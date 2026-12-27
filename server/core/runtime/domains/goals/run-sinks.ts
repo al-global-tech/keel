@@ -2,6 +2,7 @@ import type { ConversationId } from "../../contracts/ids.js";
 import type { TurnCapableSession } from "../../contracts/session.js";
 import type { PlanStep, ServerMessage } from "../../../../../shared/protocol.js";
 import { Conversation } from "../../kernel/conversation/index.js";
+import { newConversationId } from "../../kernel/conversation/new-id.js";
 
 /**
  * 目标运行（`GoalRunPort`）与内核之间的窄面：宿主跑目标回路时只准用这几件事。
@@ -45,7 +46,6 @@ export interface GoalRunConversationHost {
 	add(conversation: Conversation): unknown;
 	get(conversationId: string): Conversation | undefined;
 	remove(conversationId: string): unknown;
-	nextSeq(): number;
 	activeId(): ConversationId | "";
 }
 
@@ -112,7 +112,7 @@ export function createGoalRunSinks(input: GoalRunSinksInput): GoalRunSinks {
 			// kind 是 `user` 而不是 `subagent`：老实现给执行体开的是**落盘对话**（`persist: true`，
 			// 左栏无「子代理」微标、可按普通对话切进去），轻量子代理那套（限额 / 连带关闭 / 微标）不适用于目标。
 			const conversation = new Conversation({
-				id: `g-${registry.nextSeq()}`,
+				id: newConversationId(),
 				clientId,
 				kind: "user",
 				createdAt: Date.now(),
