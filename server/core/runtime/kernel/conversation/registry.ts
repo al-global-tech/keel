@@ -32,7 +32,6 @@ export class ConversationRegistry<T extends { meta: ConversationMeta }> {
 	private readonly sessionFileIndex = new Map<SessionFile, ConversationId>();
 	private readonly isLive: (conv: T) => boolean;
 	private active = "";
-	private seq = 0;
 
 	constructor(options: ConversationRegistryOptions<T> = {}) {
 		this.isLive = options.isLive ?? (defaultIsLive as (conv: T) => boolean);
@@ -127,10 +126,6 @@ export class ConversationRegistry<T extends { meta: ConversationMeta }> {
 	bySessionFile(file: SessionFile): T | undefined {
 		const id = this.sessionFileIndex.get(file);
 		return id ? this.byId.get(id) : undefined;
-	}
-
-	nextSeq(): number {
-		return ++this.seq;
 	}
 
 	list(): readonly T[] {

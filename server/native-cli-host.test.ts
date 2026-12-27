@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Conversation, ConversationRegistry } from "./core/runtime/kernel/conversation/index.js";
+import { newConversationId } from "./core/runtime/kernel/conversation/new-id.js";
 import { rebindSession } from "./core/runtime/domains/sessions/rebind.js";
 import { NativeCliHost, type NativeCliHostTerminals } from "./native-cli-host.js";
 import { persistNativeCliConfig } from "./native-cli.js";
@@ -167,7 +168,7 @@ describe("rebindSession with restoreNativeCli", () => {
 				frames: { flush: vi.fn(), pushConversations: vi.fn() },
 				createConversation: (init) => {
 					const conv = new Conversation({
-						id: `c-${registry.nextSeq()}`,
+						id: newConversationId(),
 						clientId: "client-1",
 						cwd: init.cwd,
 						kind: init.kind ?? "user",

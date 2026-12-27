@@ -268,7 +268,7 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 		if (wantedEngine && wantedEngine !== "pi" && wantedEngine !== "keel") {
 			return external.spawnForEngine(spec, wantedEngine, parentId);
 		}
-		const runId = `sa-${randomUUID().slice(0, 8)}`;
+		const runId = `sa-${randomUUID()}`; // 完整 UUID：8 位截断在同刻批量派发时会撞
 		const childSessionDir = resolveChildSessionDir({
 			parentSessionFile: ownerRuntime.registry.get(parentId)?.meta.sessionFile,
 			extraSessionDir: spec.extra?.sessionDir,

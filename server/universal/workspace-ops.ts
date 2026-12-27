@@ -87,7 +87,7 @@ export function createUniversalConversation(input: {
 }): UniversalConversation {
 	const now = Date.now();
 	return {
-		id: `uconv-${now}-${randomUUID().slice(0, 8)}`,
+		id: `uconv-${now}-${randomUUID()}`, // 完整 UUID：8 位截断在同刻批量创建时会撞
 		cwd: input.cwd,
 		title: input.title,
 		createdAt: now,
