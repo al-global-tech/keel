@@ -11,15 +11,15 @@
 
 2026-12-27 14:20（UTC 06:20），`fatfish-secretary` 插件的「每日汇报」流程 `report` 节点调用 `host.chat(req)` 投递汇报 prompt。这条 prompt 落进了用户正在用的会话（`01a2b38b…`，设计多智能体框架那个），而不是插件自己的汇报会话（`01a2b628…`）：
 
-| 现象 | 证据 |
-| --- | --- |
-| 用户会话被写入渠道标记 `keel/channel: fatfish-secretary` | 会话 JSONL 行 471 |
-| 该会话模型被改成 `cl-ws-vllm/qwen4-35b-a3b`、`thinkingLevel: off` | 行 472-473 |
-| 触发一次上下文压缩 | 行 474（`compaction`） |
-| 灌入的 user 消息 = 汇报 prompt | 行 476，与 `runs/20261227-142005-daily-brief-report/prompt.md` 逐字一致 |
-| 此后 131 轮全跑在 qwen4 上 | 474 之后所有 assistant 消息 `model` 字段 |
-| 插件自己的汇报会话同时存在且正确 | `01a2b628…`（cwd `E:\pi\fatfish`），行 5-8 |
-| 写入顺序证明走的是「命中已存在会话」分支 | 用户会话：`channel`(471) 在 `model_change`(472) **之前**（`openConv` 顺序 markChannel → applyPluginModel）；汇报会话：`model_change`(5) 在 `channel`(6) **之前**（fallback 分支顺序） |
+| 现象                                                              | 证据                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 用户会话被写入渠道标记 `keel/channel: fatfish-secretary`          | 会话 JSONL 行 471                                                                                                                                                                     |
+| 该会话模型被改成 `cl-ws-vllm/qwen4-35b-a3b`、`thinkingLevel: off` | 行 472-473                                                                                                                                                                            |
+| 触发一次上下文压缩                                                | 行 474（`compaction`）                                                                                                                                                                |
+| 灌入的 user 消息 = 汇报 prompt                                    | 行 476，与 `runs/20261227-142005-daily-brief-report/prompt.md` 逐字一致                                                                                                               |
+| 此后 131 轮全跑在 qwen4 上                                        | 474 之后所有 assistant 消息 `model` 字段                                                                                                                                              |
+| 插件自己的汇报会话同时存在且正确                                  | `01a2b628…`（cwd `E:\pi\fatfish`），行 5-8                                                                                                                                            |
+| 写入顺序证明走的是「命中已存在会话」分支                          | 用户会话：`channel`(471) 在 `model_change`(472) **之前**（`openConv` 顺序 markChannel → applyPluginModel）；汇报会话：`model_change`(5) 在 `channel`(6) **之前**（fallback 分支顺序） |
 
 ### 1.2 根因（两处）
 
@@ -55,13 +55,13 @@ if (req.thinkingLevel) runtime.handlers().setThinking(req.thinkingLevel as any);
 
 这不是新原则，是现有原则没落完：
 
-| 出处 | 原文要点 |
-| --- | --- |
-| `docs/archive/architecture-plugins.md:121` | 「`conversationId` 是**每客户端**分配的命名空间（每个标签页都从 `c1` 起）——判定「是不是同一条对话」请看 `sessionFile`，跨标签页身份请用 `clientId` + `sessionFile`」 |
-| `docs/archive/architecture-plugins.md:156` | `host.chat` 契约：「已绑定通道会话中的网页续聊可按稳定 `sessionId` 回传……**不能凭局部 `conversationId` 猜测**」 |
-| `docs/archive/architecture-runtime.md:138` | 定时任务寻址：「只认持久身份；运行时 `c<N>` 是每客户端各自的序号，**不参与寻址、不写回绑定**」 |
-| `design/2026-12-21-conversation-delivery-mechanism.md` §2 | 「投递绑定跟会话走，与 `clientId` 解耦：投递路由锚定在稳定的会话身份（`sessionFile` / 宿主分配的 `bindingId`）与轮次句柄（`runId`）上」 |
-| `design/2026-12-24-unified-conversation-management.md` §2.2 | 唯一身份 `SessionKey { engine, id }`；pi 的 `key.id` = 会话 UUID（未落盘的新会话创建时就定永久 UUID）；`handleId`（`c-N`）退场（§2.2-3、§5 Step 5） |
+| 出处                                                        | 原文要点                                                                                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/archive/architecture-plugins.md:121`                  | 「`conversationId` 是**每客户端**分配的命名空间（每个标签页都从 `c1` 起）——判定「是不是同一条对话」请看 `sessionFile`，跨标签页身份请用 `clientId` + `sessionFile`」 |
+| `docs/archive/architecture-plugins.md:156`                  | `host.chat` 契约：「已绑定通道会话中的网页续聊可按稳定 `sessionId` 回传……**不能凭局部 `conversationId` 猜测**」                                                      |
+| `docs/archive/architecture-runtime.md:138`                  | 定时任务寻址：「只认持久身份；运行时 `c<N>` 是每客户端各自的序号，**不参与寻址、不写回绑定**」                                                                       |
+| `design/2026-12-21-conversation-delivery-mechanism.md` §2   | 「投递绑定跟会话走，与 `clientId` 解耦：投递路由锚定在稳定的会话身份（`sessionFile` / 宿主分配的 `bindingId`）与轮次句柄（`runId`）上」                              |
+| `design/2026-12-24-unified-conversation-management.md` §2.2 | 唯一身份 `SessionKey { engine, id }`；pi 的 `key.id` = 会话 UUID（未落盘的新会话创建时就定永久 UUID）；`handleId`（`c-N`）退场（§2.2-3、§5 Step 5）                  |
 
 已按这条原则做好的对照（不重复改）：`scheduler-executor.ts:112-125`（有转录先按转录找）、`subagent-managed.ts:41-42`（`VOLATILE_CONV_ID`，同 bootId 才认）、`plan-store.ts:54-58`（落盘只写 session id）。
 
@@ -119,12 +119,12 @@ if (req.thinkingLevel) runtime.handlers().setThinking(req.thinkingLevel as any);
 
 ## 四、不变量与守卫
 
-| 不变量 | 守卫（就近测试） |
-| --- | --- |
+| 不变量                                                                                                                                      | 守卫（就近测试）                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1. 跨客户端投递只认稳定身份：两个 runtime 各有 `c-2`，按 `sessionId` 投递只命中该会话；按 `conversationId` 投递只在发起方 `clientId` 内解析 | `server/core/runtime/app/plugin-engine-hooks.test.ts`：两个 runtime 各造 `c-2`；断言 `chat({ sessionId })` 只写目标会话；`chat({ conversationId: "c-2" })` 不写别的 runtime 的 `c-2` |
-| 2. 投递不改非本渠道会话的模型 / 思考强度 | 同上：断言目标会话的 `model` / `thinkingLevel` 未变 |
-| 3. 无地址投递不落 `activeConv` | 同上：无 `sessionId` / `conversationId` 时新建一条，活跃会话消息数不变 |
-| 4. `chatWait` 只按 `runId` 认领 | `server/plugins/events.test.ts`（就近）：无 `runId` 时 `waitRunEnd` 不按 `conversationId` 匹配 |
+| 2. 投递不改非本渠道会话的模型 / 思考强度                                                                                                    | 同上：断言目标会话的 `model` / `thinkingLevel` 未变                                                                                                                                  |
+| 3. 无地址投递不落 `activeConv`                                                                                                              | 同上：无 `sessionId` / `conversationId` 时新建一条，活跃会话消息数不变                                                                                                               |
+| 4. `chatWait` 只按 `runId` 认领                                                                                                             | `server/plugins/events.test.ts`（就近）：无 `runId` 时 `waitRunEnd` 不按 `conversationId` 匹配                                                                                       |
 
 ## 五、实施步骤
 
