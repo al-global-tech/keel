@@ -1,6 +1,7 @@
 import { readFile as readFileFromDisk } from "node:fs/promises";
 import type { UiMessage } from "../../../../../shared/protocol.js";
 import { Conversation, type ConversationRegistry } from "../../kernel/conversation/index.js";
+import { newConversationId } from "../../kernel/conversation/new-id.js";
 import { projectTranscriptText } from "./transcript.js";
 
 export interface OpenHistoryInput {
@@ -39,7 +40,7 @@ function conversationOf(input: OpenHistoryInput): Conversation {
 	if (opened) return input.registry.activate(opened.id);
 	const entryId = input.entry.id?.trim();
 	const conversation = new Conversation({
-		id: entryId || `c-${input.registry.nextSeq()}`,
+		id: entryId || newConversationId(),
 		clientId: input.clientId,
 		cwd: input.cwd,
 		kind: "user",

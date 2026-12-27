@@ -241,6 +241,7 @@ describe("chatFromPlugin session persistence & resumption", () => {
 
 	it("命中同 runtime 内非当前激活的会话时先 switchConversation 再 setModel/prompt", async () => {
 		const convA = makeConv("c-1", "/tmp/sessions/a.jsonl");
+		convA.meta.channel = "qq";
 		const convB = makeConv("c-2", "/tmp/sessions/b.jsonl");
 		const { runtime, handlers } = makeRuntime({ initialConvs: [convA, convB], activeId: "c-2" });
 		const engine = {
@@ -267,6 +268,7 @@ describe("chatFromPlugin session persistence & resumption", () => {
 
 	it("插件指定的模型只改会话、不写项目记忆（remember:false）", async () => {
 		const convA = makeConv("c-1", "/tmp/sessions/a.jsonl");
+		convA.meta.channel = "qq";
 		const { runtime, handlers } = makeRuntime({ initialConvs: [convA], activeId: "c-1" });
 		(runtime.options as any).sessions.get = (id: string) =>
 			id === "c-1" ? { session: { model: { provider: "openai", id: "gpt-5" } } } : undefined;
@@ -288,6 +290,7 @@ describe("chatFromPlugin session persistence & resumption", () => {
 
 	it("插件指定的模型没真的套上时明确报错，不静默滑回旧模型", async () => {
 		const convA = makeConv("c-1", "/tmp/sessions/a.jsonl");
+		convA.meta.channel = "qq";
 		const { runtime } = makeRuntime({ initialConvs: [convA], activeId: "c-1" });
 		// setModel 是 no-op（模型不存在 / 没凭据时 `models.setModel` 会吞掉异常），会话模型没变。
 		(runtime.options as any).sessions.get = (id: string) =>
@@ -521,5 +524,98 @@ describe("chatFromPlugin 输入控制端身份", () => {
 			clientId: "plugin:qq:old",
 			controllerId: "browser-1",
 		});
+	});
+});
+
+describe("chatFromPlugin 身份解析：稳定身份可跨客户端、c-N 只在发起方", () => {
+	it("两个运行时都有 c-2 时，conversationId 只在发起方运行时解析，不碰别的客户端的 c-2", async () => {
+		const userConv = makeConv("c-2", "/tmp/sessions/user.jsonl");
+		const pluginConv = makeConv("c-2", "/tmp/sessions/plugin.jsonl");
+		const user = makeRuntime({ initialConvs: [userConv], activeId: "c-2" });
+		const plugin = makeRuntime({ initialConvs: [pluginConv], activeId: "c-2" });
+		(user.runtime as any).clientId = "browser-1";
+		const engine = {
+			runtimes: new Map([
+				[user.runtime.clientId, user.runtime],
+				[plugin.runtime.clientId, plugin.runtime],
+			]) as any,
+			attach: vi.fn(),
+			isQuiesced: () => false,
+		};
+
+		await chatFromPlugin(engine, "qq", {
+			text: "hi",
+			accountId: "qq-dm-1",
+			conversationId: "c-2",
+		});
+
+		expect(plugin.handlers.prompt).toHaveBeenCalledWith("hi");
+		expect(user.handlers.prompt).not.toHaveBeenCalled();
+		expect(userConv.meta.channel).toBeUndefined();
+		expect(pluginConv.meta.channel).toBe("qq");
+	});
+
+	it("sessionId（稳定身份）可跨客户端命中会话", async () => {
+		const userConv = makeConv("c-2", "/tmp/sessions/user.jsonl");
+		const user = makeRuntime({ initialConvs: [userConv], activeId: "c-2" });
+		(user.runtime as any).clientId = "browser-1";
+		const engine = {
+			runtimes: new Map([[user.runtime.clientId, user.runtime]]) as any,
+			attach: vi.fn(),
+			isQuiesced: () => false,
+		};
+
+		await chatFromPlugin(engine, "qq", {
+			text: "hi",
+			accountId: "qq-dm-1",
+			sessionId: "/tmp/sessions/user.jsonl",
+		});
+
+		expect(user.handlers.prompt).toHaveBeenCalledWith("hi");
+	});
+
+	it("无地址投递不落活跃会话：新建一条，不往用户正看的对话里倒", async () => {
+		const userConv = makeConv("c-2", "/tmp/sessions/user.jsonl");
+		const user = makeRuntime({ initialConvs: [userConv], activeId: "c-2" });
+		const plugin = makeRuntime();
+		(user.runtime as any).clientId = "browser-1";
+		const engine = {
+			runtimes: new Map([
+				[user.runtime.clientId, user.runtime],
+				[plugin.runtime.clientId, plugin.runtime],
+			]) as any,
+			attach: vi.fn(),
+			isQuiesced: () => false,
+		};
+
+		const res = await chatFromPlugin(engine, "qq", { text: "hi", accountId: "qq-dm-1" });
+
+		expect(user.handlers.prompt).not.toHaveBeenCalled();
+		expect(plugin.handlers.prompt).toHaveBeenCalledWith("hi");
+		expect(res.conversationId).not.toBe("c-2");
+		expect(userConv.meta.channel).toBeUndefined();
+	});
+
+	it("非本渠道的会话被投递时不改模型 / 思考强度", async () => {
+		const userConv = makeConv("c-1", "/tmp/sessions/user.jsonl");
+		userConv.meta.channel = "wechat";
+		const { runtime, handlers } = makeRuntime({ initialConvs: [userConv], activeId: "c-1" });
+		const engine = {
+			runtimes: new Map([[runtime.clientId, runtime]]) as any,
+			attach: vi.fn(),
+			isQuiesced: () => false,
+		};
+
+		await chatFromPlugin(engine, "qq", {
+			text: "hi",
+			accountId: "qq-dm-1",
+			sessionId: "/tmp/sessions/user.jsonl",
+			model: "openai/gpt-5",
+			thinkingLevel: "off",
+		});
+
+		expect(handlers.prompt).toHaveBeenCalledWith("hi");
+		expect(handlers.setModel).not.toHaveBeenCalled();
+		expect(handlers.setThinking).not.toHaveBeenCalled();
 	});
 });

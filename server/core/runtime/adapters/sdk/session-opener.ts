@@ -37,6 +37,11 @@ export interface OpenSessionOptions {
 	/** 要接着写的那份转录；缺省 = 在 `cwd` 下新建会话。 */
 	sessionFile?: string;
 	/**
+	 * 新会话的稳定身份（会话 UUID）：给了就把它作为 SDK 的 session id（转录文件名 `<ts>_<uuid>.jsonl`
+	 * 里的 uuid 与对话 id 是同一个值）。没给 = SDK 自己生成一个。
+	 */
+	sessionId?: string;
+	/**
 	 * 本次要注的工具名（由 `domains/tools` 的装载域给出）；缺省 = SDK 自己的默认集。
 	 */
 	tools?: readonly string[];
@@ -107,20 +112,23 @@ async function openSessionManager(
 	cwd: string,
 	sessionFile: string | undefined,
 	placement?: TranscriptPlacement,
+	sessionId?: string,
 ): Promise<SessionManager> {
 	// 已有转录：永远按文件打开（放置只决定「新会话写不写、写在哪」）。
 	if (sessionFile === undefined) {
+		// 新会话的 SDK session id 用对话 id（会话 UUID）：转录文件名里的 uuid 与对话身份同一个值。
+		const options = sessionId ? { id: sessionId } : undefined;
 		// 临时对话：不建转录文件（SDK 只在真正 append 时落盘，`inMemory()` 连这个都关掉）。
-		if (placement?.kind === "memory") return SessionManager.inMemory(cwd);
+		if (placement?.kind === "memory") return SessionManager.inMemory(cwd, options);
 		const sessionDir = placement?.kind === "dir" ? placement.dir : undefined;
 		if (sessionDir) {
 			const { mkdirSync } = await import("node:fs");
 			try {
 				mkdirSync(sessionDir, { recursive: true });
 			} catch {}
-			return SessionManager.create(cwd, sessionDir);
+			return SessionManager.create(cwd, sessionDir, options);
 		}
-		return SessionManager.create(cwd);
+		return SessionManager.create(cwd, undefined, options);
 	}
 	const existing = await isExistingFile(sessionFile);
 	if (!existing) throw new Error("转录文件不存在，已拒绝在别处新建来假装打开（fail-closed）");
@@ -184,7 +192,7 @@ export async function openTurnSession(opts: OpenSessionOptions): Promise<OpenedS
 
 	let manager: SessionManager;
 	try {
-		manager = await openSessionManager(cwd, sessionFile, opts.placement);
+		manager = await openSessionManager(cwd, sessionFile, opts.placement, opts.sessionId);
 	} catch (error) {
 		throw new OpenSessionError("open-transcript", cwd, sessionFile, error);
 	}

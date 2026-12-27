@@ -5,6 +5,7 @@ import { flushConversationAndPeer } from "./host-frames.js";
 import type { SessionSurface } from "./session-surface.js";
 import { createSessionSurface } from "./session-surface.js";
 import { convIdFromFile, resolveLeadingSessionFile } from "./leading-session.js";
+import { newConversationId } from "../kernel/conversation/new-id.js";
 import { emptyView } from "./conversation-handlers.js";
 import { createDispatchHandlers } from "./dispatch-handlers.js";
 import type { ClientFrames, ClientRuntimeOptions, DispatchAssembly } from "./client-runtime-types.js";
@@ -362,7 +363,7 @@ export class ClientRuntime {
 	/** 只注册不激活：候选对话由重绑原语控制何时变成活动对话。 */
 	private newConversation(init: Partial<ConversationInit>): Conversation {
 		const conv = new Conversation({
-			id: init?.id ?? convIdFromFile(init?.sessionFile) ?? `c-${this.registry.nextSeq()}`,
+			id: init?.id ?? convIdFromFile(init?.sessionFile) ?? newConversationId(),
 			kind: init?.kind ?? "user",
 			createdAt: init?.createdAt ?? this.options.clock.now(),
 			...init,
