@@ -229,6 +229,8 @@ export class SessionRegistry {
 			agentDir: this.options.agentDir,
 			placement,
 			sessionFile: conv.meta.sessionFile,
+			// 新会话（还没转录文件）用对话 id 当 SDK session id：落盘文件名里的 uuid 与对话身份同一个值。
+			sessionId: conv.id,
 			tools: this.options.toolsFor?.(conv),
 			customTools: this.options.customToolsFor?.(conv),
 			...(this.options.uiContextOf ? { uiContext: this.options.uiContextOf(conv) } : {}),

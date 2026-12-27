@@ -57,8 +57,8 @@ export interface PluginChatRequest {
 	accountId?: string;
 	cwd?: string;
 	/**
-	 * 本次进程内的对话句柄（`c-1` 这种自增 id）：重启就变，**不能**当稳定身份存盘。
-	 * 传了就先找开着的这条对话复用；找不到会退化到本插件账号下的活动对话 / 新建。
+	 * 本次进程内的对话句柄（`c-1` 这种自增 id）：每个客户端各自从 `c-1` 数，重启就变，**不能**当稳定身份存盘，
+	 * 也**不跨客户端匹配**。只在发起方自己的运行时里找开着的这条对话复用；找不到就新建（不落活动对话）。
 	 */
 	conversationId?: string;
 	/**
@@ -71,6 +71,7 @@ export interface PluginChatRequest {
 	 * 宿主负责写进会话文件，重启续开也还在。
 	 */
 	title?: string;
+	/** 只对「本插件渠道自己的会话」生效：投递到用户会话时不会改写它的模型 / 思考强度。 */
 	model?: string;
 	thinkingLevel?: string;
 	/** 会话级智能体档案：传对象 = 设置/覆盖；传 null = 清空回到全局；不传 = 保持不变。 */
