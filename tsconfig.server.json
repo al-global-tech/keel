@@ -22,5 +22,5 @@
 		"keel-engine/src/**/*.ts",
 		"server/core/contracts/**/*.ts"
 	],
-	"exclude": ["**/*.test.ts", "**/*.spec.ts"]
+	"exclude": ["**/*.test.ts", "**/*.spec.ts", "server/core/conversation/testing/**"]
 }
