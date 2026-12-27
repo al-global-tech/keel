@@ -1,6 +1,7 @@
 import type { NativeCliPort, NativeCliTarget } from "../../contracts/native-cli.js";
 import { CoreEngineNotReadyError } from "../../contracts/core-engine-errors.js";
 import type { Conversation, ConversationInit, ConversationRegistry } from "../../kernel/conversation/index.js";
+import { newConversationId } from "../../kernel/conversation/new-id.js";
 import type { NativeCliConfig, NativeCliConversation, ServerMessage } from "../../../../../shared/protocol.js";
 import { validateNativeCliConfig } from "../../native-cli-meta.js";
 import { defaultNativeCliTitle, deriveNativeCliTitleFromInput, isDefaultNativeCliTitle } from "./title.js";
@@ -134,7 +135,7 @@ export function createNativeCliHandlers(options: NativeCliHandlersOptions): Nati
 		try {
 			const checked = validateNativeCliConfig(config);
 			// 身份必须在起进程前就有：宿主把事件、绑定、终端 id 全挂在这个 id 上。
-			const conversationId = `c-${options.registry.nextSeq()}`;
+			const conversationId = newConversationId();
 			const title = initialTitle?.trim() || defaultNativeCliTitle(checked);
 			const started = await target.launch({
 				conversationId,

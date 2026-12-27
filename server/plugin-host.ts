@@ -242,9 +242,11 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 			try {
 				const sent = await deps.sendChat(req);
 				const cid = sent?.conversationId ?? "";
-				if (!cid) return { ok: false, error: "无头调用未返回 conversationId" };
+				const runId = sent?.runId ?? "";
+				// 只按 `runId` 认本轮：`conversationId`（`c-N`）是每客户端句柄，跨客户端按它等会撞号。
+				if (!runId) return { ok: false, conversationId: cid, error: "无头调用未返回 runId，无法等待本轮结束" };
 				const timeoutMs = Math.max(1000, Math.min(Number(opts?.timeoutMs ?? 120_000) || 120_000, 600_000));
-				const ended = await deps.waitRunEnd(cid, timeoutMs, sent?.runId);
+				const ended = await deps.waitRunEnd(cid, timeoutMs, runId);
 				if (!ended)
 					return { ok: false, conversationId: cid, error: `等待运行结束超时（约${Math.round(timeoutMs / 1000)}s）` };
 				return { ok: true, conversationId: cid };

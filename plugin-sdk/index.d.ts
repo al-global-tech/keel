@@ -295,16 +295,22 @@ export interface ConversationAgentProfile {
 export interface PluginChatRequest {
 	text: string;
 	accountId?: string;
+	/**
+	 * 本次进程内的对话句柄：**不跨客户端匹配**（每个客户端各自从 `c-1` 数，撞号是常态），
+	 * 只在发起方自己的运行时里解析；落盘/跨进程续接请一律用 `sessionId`。
+	 */
 	conversationId?: string;
 	/** 通用投递：宿主在起轮瞬间绑定会话与渠道目标，统一投递过程/交互/结果。 */
 	delivery?: ConversationDeliverySpec;
 	/**
 	 * 稳定身份 = 会话文件路径（从上次 `chat()` 的回包拿）。想让同一个聊天对象始终落在同一段对话、
-	 * 重启也不变，就把它一起存盘并在下次回传；没开着时宿主会先续开。
+	 * 重启也不变，就把它一起存盘并在下次回传；没开着时宿主会先续开。跨客户端投递也只认它。
 	 */
 	sessionId?: string;
 	cwd?: string;
+	/** 只对本插件渠道自己的会话生效：投递到别人的会话时不会改写它的模型。 */
 	model?: string;
+	/** 只对本插件渠道自己的会话生效：投递到别人的会话时不会改写它的思考强度。 */
 	thinkingLevel?: string;
 	/** 会话级智能体档案：传对象 = 设置/覆盖；null = 清空回到全局；省略 = 保持不变。 */
 	agentProfile?: ConversationAgentProfile | null;
@@ -710,10 +716,12 @@ export interface PluginHost {
 	};
 	chat(req: PluginChatRequest): Promise<{
 		ok?: boolean;
+		/** 本客户端运行时临时别名：不可持久化、不可跨客户端匹配。 */
 		conversationId: string;
 		clientId: string;
-		/** 会话文件：下次聊同一段对话就回传它（稳定身份，重启不变）。 */
+		/** 会话文件：唯一可持久化身份，下次聊同一段对话就回传它（跨客户端也认）。 */
 		sessionId?: string;
+		/** 本轮句柄（全局唯一）：`chatWait` 只按它认本轮结束。 */
 		runId?: string;
 	}>;
 	/** 立刻新开一条对话（不发消息）；返回的 `sessionId` 存下来，下一条消息就能续上它。 */

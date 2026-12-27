@@ -482,6 +482,11 @@ export async function chatFromPlugin(
 			opened?.appendCustomEntry?.(CHANNEL_CUSTOM_TYPE, { channel });
 		} catch {}
 	};
+	/** 这条会话是不是本插件渠道自己的：只有自己的会话才允许被投递改写模型 / 思考强度。 */
+	const ownsChannel = (conv: Conversation): boolean => {
+		const channel = normalizeChannelName(pluginId);
+		return Boolean(channel) && conv.meta.channel === channel;
+	};
 	const notifyConversations = (): void => {
 		try {
 			engine.notifyExternalRunning?.(clientId);
@@ -521,6 +526,8 @@ export async function chatFromPlugin(
 		engine.delivery.bindRun(input);
 	};
 	const openConv = async (ownerId: string, runtime: ClientRuntime, conv: Conversation) => {
+		// 归属必须在 markChannel 之前取：markChannel 会把这条会话标成当前渠道。
+		const owned = ownsChannel(conv);
 		if (runtime.registry.activeId() !== conv.id) {
 			await runtime.handlers().switchConversation(conv.id);
 		}
@@ -528,8 +535,9 @@ export async function chatFromPlugin(
 		applyAgentProfile(runtime, conv);
 		markChannel(runtime, conv);
 		applyTitle(runtime, conv);
-		if (req.model) await applyPluginModel(runtime, conv, req.model);
-		if (req.thinkingLevel)
+		// 模型/思考强度只对本渠道自己的会话生效：用户会话被渠道投递时不能顺带被改模型。
+		if (owned && req.model) await applyPluginModel(runtime, conv, req.model);
+		if (owned && req.thinkingLevel)
 			runtime
 				.handlers()
 				.setThinking(req.thinkingLevel as Parameters<ReturnType<ClientRuntime["handlers"]>["setThinking"]>[0]);
@@ -548,11 +556,12 @@ export async function chatFromPlugin(
 			runId,
 		};
 	};
-	if (target || targetSession) {
+	// 稳定身份（`sessionId` = 转录文件路径）可跨客户端匹配：同一条会话可能开在别的客户端运行时里。
+	// `conversationId`（`c-N`）只在发起方自己的运行时里有效——每个客户端的 `c-N` 各自从 `c-1` 数起，
+	// 跨客户端按它找会撞到别人的会话（design/2026-12-27-plugin-delivery-stable-identity.md）。
+	if (targetSession) {
 		for (const [ownerId, runtime] of engine.runtimes) {
-			const conv =
-				(target ? runtime.registry.get(target) : undefined) ??
-				(targetSession ? runtime.registry.bySessionFile(targetSession) : undefined);
+			const conv = runtime.registry.bySessionFile(targetSession);
 			if (conv) return openConv(ownerId, runtime, conv);
 		}
 	}
@@ -562,6 +571,9 @@ export async function chatFromPlugin(
 		runtime = engine.runtimes.get(clientId);
 	}
 	if (!runtime) throw new Error(`chatFromPlugin: failed to attach client ${clientId}`);
+	// `conversationId` 是发起方运行时自己的句柄：只在本运行时里解析，绝不跨客户端匹配。
+	const localTarget = target ? runtime.registry.get(target) : undefined;
+	if (localTarget) return openConv(clientId, runtime, localTarget);
 	// 「立刻新开一条」：走运行时唯一的新建对话入口（空白对话复用 / 切活跃 / 出帧都在里面），
 	// 只补插件自己的标题、渠道标记与档案。不发消息，所以没有 runId / 投递绑定。
 	if (mode.newConversation) {
@@ -600,9 +612,10 @@ export async function chatFromPlugin(
 	if (req.cwd && !resumed) {
 		await runtime.handlers().setCwd(req.cwd);
 	}
+	// 没有 cwd 时不认「碰巧活跃」的会话（不把渠道消息倒进旧对话）；有 cwd 时 setCwd 刚建的空白会话可以直接复用。
 	const conv =
 		resumed ??
-		(target || targetSession ? undefined : runtime.registry.activeConv()) ??
+		(req.cwd ? runtime.registry.activeConv() : undefined) ??
 		runtime.createConversation(req.title ? { title: String(req.title).trim() } : undefined);
 	if (runtime.registry.activeId() !== conv.id) {
 		await runtime.handlers().switchConversation(conv.id);
@@ -611,10 +624,12 @@ export async function chatFromPlugin(
 	// 否则插件存下的是易逝的 `c-1`，重启后无法续开同一段对话。
 	await runtime.options.sessions?.ensure(conv);
 	applyAgentProfile(runtime, conv);
-	if (req.model) {
+	// 新建的会话属于本插件；按 sessionId 续开的既有会话只在它是本渠道时才允许改模型/思考强度。
+	const owned = !resumed || ownsChannel(conv);
+	if (owned && req.model) {
 		await applyPluginModel(runtime, conv, req.model);
 	}
-	if (req.thinkingLevel) {
+	if (owned && req.thinkingLevel) {
 		runtime.handlers().setThinking(req.thinkingLevel as any);
 	}
 	markChannel(runtime, conv);

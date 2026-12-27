@@ -122,6 +122,7 @@ export function waitRunEnd(
 	timeoutMs: number,
 	runId?: string,
 ): Promise<boolean> {
+	if (!runId) return Promise.resolve(false); // 只按 runId 认领：c-N 是每客户端句柄，跨客户端匹配会撞号
 	return new Promise<boolean>((resolve) => {
 		const entry = {
 			conversationId,
@@ -180,8 +181,7 @@ export function emitRunEvent(host: PluginEventsHost, ev: PluginRunEvent): void {
 	if (ev.type === "run_end" && (ev.conversationId || ev.runId)) {
 		for (const w of host.chatWaiters) {
 			const byRun = Boolean(ev.runId && w.runId && ev.runId === w.runId);
-			const byConv = Boolean(ev.conversationId) && w.conversationId === ev.conversationId && !w.runId;
-			if (!byRun && !byConv) continue;
+			if (!byRun) continue;
 			try {
 				w.done(true);
 			} catch (err) {
