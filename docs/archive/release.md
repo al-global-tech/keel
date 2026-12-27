@@ -20,10 +20,18 @@
 #    i18n 小节不用手写：改完文案后跑一次，自动记入 ## [Unreleased]（幂等，可反复跑）：
 #    npm run changelog:i18n
 
-# 3) 自检 + 构建
+# 3) 自检 + 构建 + 本地浏览器冒烟
 npm run typecheck
 npm run release:pins   # 外部 pin 探活（FFmpeg / busybox / Termux / Node 镜像），腐烂早发现
 npm run build
+npm run test:browser:local
+
+# 本地浏览器冒烟是发版前门禁（只在本地跑，不进 GitHub CI）：
+#   在真实 Chromium 里拉起独立 Keel 服务 + Mock 模型，验证跨标签同步/并发双发不丢且持久化、
+#   跨端停止、断网重连快照补齐、插队/排队顺序、工具执行中插话和高危工具审批拒绝。
+#   - 失败判红口径：超时类偶发失败先单独重跑一次；连续 2 次同一用例失败或重跑仍失败，
+#     必须停下修代码/修测试，不得跳过直接推送 main。
+#   - 单源：server/core/conversation/testing/browser-conversation-flows.test.ts（默认 vitest run 跳过）。
 
 # 4) 提交（Conventional Commits：feat/fix/perf/chore(scope): 描述，说明 why）
 git add -A

@@ -1,9 +1,11 @@
 import * as fsPromises from "node:fs/promises";
+import { StringDecoder } from "node:string_decoder";
 import { basename, join, resolve, sep } from "node:path";
 import type { SessionInfo } from "@earendil-works/pi-coding-agent";
 import type { MessageAnchor } from "../../../shared/protocol.js";
 import { sessionLines, mapSessionsConcurrent } from "./session-scan.js";
 import { isVisibleOnBranch, selectSessionBranch } from "./session-projection.js";
+import { restoreWorkspaceUriFromSessionDir } from "./remote-workspace.js";
 export { mapSessionsConcurrent } from "./session-scan.js";
 
 export const MAX_TRANSCRIPT_SCAN_BYTES = 16 * 1024 * 1024;
@@ -197,21 +199,77 @@ export async function findSessionFileBySessionId(sessionId: string, agentDir: st
 	return undefined;
 }
 
+// 会话 header 读取上限：覆盖带超长 cwd / 附加字段的 header，又不为坏文件扫全盘。
+export const MAX_SESSION_HEADER_BYTES = 64 * 1024;
+
+/**
+ * 从转录文件里读会话 header 的 cwd。
+ *
+ * 只认**第一条非空记录**：跳过前导空行、BOM 与 CRLF，分段读取（不再卡在 2KB 硬上限），
+ * 并校验该记录确实是 session header（`type === "session"`）——否则返回 null，
+ * 不把后续聊天记录里的 cwd 当成会话归属。
+ */
 export async function readCwdFromSessionHeader(filePath: string): Promise<string | null> {
 	let handle: fsPromises.FileHandle | undefined;
 	try {
 		handle = await fsPromises.open(filePath, "r");
-		const buf = Buffer.alloc(2048);
-		const { bytesRead } = await handle.read(buf, 0, 2048, 0);
-		const text = buf.toString("utf8", 0, bytesRead);
-		const nl = text.indexOf("\n");
-		const firstLine = nl !== -1 ? text.slice(0, nl) : text;
-		if (!firstLine.trim()) return null;
-		const parsed = JSON.parse(firstLine);
-		return typeof parsed.cwd === "string" && parsed.cwd.trim() ? parsed.cwd : null;
+		const decoder = new StringDecoder("utf8");
+		const chunk = Buffer.alloc(8 * 1024);
+		let offset = 0;
+		let pending = "";
+		let bomChecked = false;
+		while (offset < MAX_SESSION_HEADER_BYTES) {
+			const want = Math.min(chunk.length, MAX_SESSION_HEADER_BYTES - offset);
+			const { bytesRead } = await handle.read(chunk, 0, want, offset);
+			if (bytesRead <= 0) break;
+			offset += bytesRead;
+			let text = decoder.write(chunk.subarray(0, bytesRead));
+			if (!bomChecked && text.length > 0) {
+				bomChecked = true;
+				if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+			}
+			pending += text;
+			let nl = pending.indexOf("\n");
+			while (nl !== -1) {
+				const line = pending.slice(0, nl).trim();
+				pending = pending.slice(nl + 1);
+				if (line) return parseSessionHeaderCwd(line);
+				nl = pending.indexOf("\n");
+			}
+		}
+		// 文件没有结尾换行（或读到上限仍无换行）：把剩下的当第一条非空记录试一次。
+		const tail = (pending + decoder.end()).trim();
+		return tail ? parseSessionHeaderCwd(tail) : null;
 	} catch {
 		return null;
 	} finally {
 		if (handle) await handle.close().catch(() => {});
 	}
+}
+
+/** 解析一条记录；不是 session header、坏 JSON、没有 cwd 都返回 null。 */
+function parseSessionHeaderCwd(line: string): string | null {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(line);
+	} catch {
+		return null;
+	}
+	if (!parsed || typeof parsed !== "object") return null;
+	const header = parsed as { type?: unknown; cwd?: unknown };
+	if (header.type !== "session") return null;
+	return typeof header.cwd === "string" && header.cwd.trim() ? header.cwd : null;
+}
+
+/**
+ * 转录的**归属目录**（单源）：header 里的 cwd 优先，远程工作区 URI 目录名还原成本地路径兜底。
+ *
+ * 读不出 header（缺失/损坏/前导垃圾）或 header 没有 cwd 时返回 `null`——**不拿「当前打开的项目」顶上**：
+ * 那会把这份转录的历史根和写操作静默落到无关仓库（#1241）。调用方拿到 null 要自己决定
+ * 「问用户要目录」还是「只做展示兜底」。
+ */
+export async function ownerCwdOf(sessionFile: string): Promise<string | null> {
+	const raw = await readCwdFromSessionHeader(resolve(sessionFile));
+	if (!raw) return null;
+	return restoreWorkspaceUriFromSessionDir(raw) || raw;
 }

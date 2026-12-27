@@ -104,7 +104,14 @@ export interface SessionSurfaceOptions {
 		title: string;
 		isStreaming: boolean;
 	}): Promise<boolean>;
-	progress?(kind: "cwd" | "session", target: string, phase: "done" | "error", text: string, textEn: string): void;
+	progress?(
+		kind: "cwd" | "session",
+		target: string,
+		phase: "done" | "error",
+		text: string,
+		textEn: string,
+		code?: string,
+	): void;
 	/** 换完工作区后重列文件树（文件域的实现自己发 `files` 帧）；缺省 = 不重列。 */
 	refreshFiles?(): void | Promise<void>;
 	/** 某对话当前是否有问卷在等待。 */
@@ -394,7 +401,6 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 						conversation,
 					),
 				frames: options.frames,
-				cwd: () => registry.activeConv()?.meta.cwd ?? options.cwd(),
 				...(options.isAllowedPath ? { isAllowedPath: options.isAllowedPath } : {}),
 				resolveSessionPathById: async (sessionId) => {
 					const agentDir = options.agentDir || options.cwd();

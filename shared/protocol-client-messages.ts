@@ -270,7 +270,15 @@ export type ClientMessage =
 	| { type: "get_tool_info"; name: string }
 	| { type: "get_tool_prompt"; name: string }
 	| { type: "list_sessions"; path?: string; limit?: number; requestId?: string }
-	| { type: "switch_session"; path: string; sessionId?: string; independent?: boolean; engine?: EngineId }
+	| {
+			type: "switch_session";
+			path: string;
+			sessionId?: string;
+			independent?: boolean;
+			engine?: EngineId;
+			/** 转录 header 读不出归属目录时，用户明确选定的目录（#1241）。 */
+			cwd?: string;
+	  }
 	| { type: "switch_conversation"; id: string; engine?: EngineId }
 	| { type: "take_over_conversation"; owner: string; id: string }
 	| { type: "peek_elsewhere_question"; owner: string; id: string }

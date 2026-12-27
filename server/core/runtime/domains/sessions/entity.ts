@@ -2,8 +2,7 @@ import { resolve } from "node:path";
 import { CoreEngineNotReadyError } from "../../contracts/core-engine-errors.js";
 import type { ConversationId } from "../../contracts/ids.js";
 import type { Conversation, ConversationRegistry } from "../../kernel/conversation/index.js";
-import { restoreWorkspaceUriFromSessionDir } from "../../remote-workspace.js";
-import { readCwdFromSessionHeader } from "../../session-search.js";
+import { ownerCwdOf } from "../../session-search.js";
 import type { RebindFrames, RebindRequest, RebindResult } from "./rebind.js";
 
 export interface SessionEntityOptions {
@@ -21,8 +20,6 @@ export interface SessionEntityOptions {
 	 */
 	markPrompted?(conversationId: ConversationId): void;
 	frames: RebindFrames;
-	/** 当前工作区：转录 header 里读不出 cwd 时用它兜底。 */
-	cwd(): string;
 	/** 允许打开哪些转录（缺省 fail-closed：一律拒绝）。装配层按 `agentDir/sessions` 注入。 */
 	isAllowedPath?(path: string): boolean;
 	/** 按稳定 sessionId（UUID）在磁盘会话根目录里定位转录路径（深链冷启动用）；缺省只查本进程已开。 */
@@ -55,27 +52,28 @@ export interface SessionEntityOptions {
 	followActiveProject?(): void;
 	/** 仅把工作区 cwd 切到目标目录（共享附着场景：不另外打开同一份转录以免双写）。 */
 	syncWorkspaceTo?(targetCwd: string): void;
-	/** 进度帧（客户端据此收起切换蒙层）：`done` 才落定，`error` 明确失败。 */
-	progress?(kind: "cwd" | "session", target: string, phase: "done" | "error", text: string, textEn: string): void;
+	/**
+	 * 进度帧（客户端据此收起切换蒙层）：`done` 才落定，`error` 明确失败。
+	 * `code` 是给客户端分支用的机器码（如 `session_cwd_unknown` → 弹目录选择器），文案仍是唯一给用户看的。
+	 */
+	progress?(
+		kind: "cwd" | "session",
+		target: string,
+		phase: "done" | "error",
+		text: string,
+		textEn: string,
+		code?: string,
+	): void;
 }
 
 export interface SessionEntityHandlers {
-	switchSession(path: string, sessionId?: string, independent?: boolean): Promise<void>;
+	/** `cwd` 只在转录归属读不出来时生效（用户明确选定的目录，见 #1241）。 */
+	switchSession(path: string, sessionId?: string, independent?: boolean, cwd?: string): Promise<void>;
 	/**
 	 * 换活动对话前的腾位（老 `displaceActive`）：保留（记进运行列表）/ 否则退役并释放。
 	 * `switchSession` 的复用路径已经在内部走它；`switchConversation` / `new_chat` 也要走同一份。
 	 */
 	displace(conversation: Conversation): void;
-}
-
-/** 会话 header 里的真实 cwd（远程工作区 URI 会先还原）；读不出来就用当前工作区兜底。 */
-async function ownerCwdOf(sessionFile: string, fallback: string): Promise<string> {
-	try {
-		const headerCwd = restoreWorkspaceUriFromSessionDir((await readCwdFromSessionHeader(resolve(sessionFile))) ?? "");
-		return headerCwd || fallback;
-	} catch {
-		return fallback;
-	}
 }
 
 /**
@@ -132,7 +130,11 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 	};
 
 	/** 真正去打开（检查路径 → 复用已开的 → 重绑）：过户之后也走这里。 */
-	const openTarget = (target: string, rebind: (request: RebindRequest) => Promise<RebindResult>): Promise<void> => {
+	const openTarget = (
+		target: string,
+		rebind: (request: RebindRequest) => Promise<RebindResult>,
+		explicitCwd?: string,
+	): Promise<void> => {
 		const isAllowedPath = options.isAllowedPath;
 		if (isAllowedPath && !isAllowedPath(target)) {
 			options.notice(
@@ -156,8 +158,18 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 			return Promise.resolve();
 		}
 		return openOnce(target, () => {
-			const fallback = options.cwd();
-			return ownerCwdOf(target, fallback).then(async (cwd) => {
+			return ownerCwdOf(target).then(async (owner) => {
+				// 归属目录只有一个来源：转录 header。读不出来就问用户要（#1241 的 `cwd` 覆盖），
+				// 绝不静默落到当前打开的项目——那会把历史根和后续写操作一起带进无关仓库。
+				const cwd = owner ?? (explicitCwd ?? "").trim();
+				if (!cwd) {
+					const text = "无法确定这份会话属于哪个目录，请选择它所在的目录后重新打开";
+					const textEn = "Cannot tell which directory this session belongs to. Pick its directory and reopen it.";
+					progress?.("session", target, "error", text, textEn, "session_cwd_unknown");
+					options.notice("error", text, textEn);
+					options.frames.flush(false);
+					return;
+				}
 				try {
 					const result = await rebind({ cwd, sessionFile: target });
 					// 老 `switchSession` 同一处的 `conv.promptedSinceActive = true`：从历史里明确打开过 = 用户用过它，
@@ -208,7 +220,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		// 先腾位再换指针（`reuse` 与两个换对话入口共用这一份，不另写判据）。
 		displace: (conversation: Conversation) => options.displace?.(conversation),
 		// 不用 `async` 包：端口缺失的抛错必须是**同步**的（wire 层这里是 `void` 调用，不能变成 unhandled）。
-		switchSession(path: string, sessionId?: string, _independent?: boolean): Promise<void> {
+		switchSession(path: string, sessionId?: string, _independent?: boolean, cwd?: string): Promise<void> {
 			const rebind = rebindOf("switchSession");
 			const wanted = (sessionId ?? "").trim();
 			const rawPath = (path ?? "").trim();
@@ -234,7 +246,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 						.resolveSessionPathById(lookupId)
 						.then((file) => {
 							if (!file) throw new Error(`Session not found: ${lookupId}`);
-							return switchSessionResolved(file, rebind);
+							return switchSessionResolved(file, rebind, cwd);
 						})
 						.catch((error: unknown) => {
 							const message = error instanceof Error ? error.message : String(error);
@@ -259,11 +271,11 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 				return Promise.resolve();
 			}
 
-			return switchSessionResolved(rawPath, rebind);
+			return switchSessionResolved(rawPath, rebind, cwd);
 		},
 	};
 
-	function switchSessionResolved(rawPath: string, rebind: ReturnType<typeof rebindOf>): Promise<void> {
+	function switchSessionResolved(rawPath: string, rebind: ReturnType<typeof rebindOf>, cwd?: string): Promise<void> {
 		const target = resolve(rawPath);
 		// 本页已经持有这份转录：直接复用，先别去别人那里过户（那会撞 target.registry.add 的 already held）。
 		const local = options.registry.bySessionFile(target);
@@ -335,6 +347,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 				`This conversation is also open in another window ("${owner.title}"). This engine cannot open a shared view, so it was opened here as well.`,
 			);
 		}
-		return openTarget(target, rebind);
+		return openTarget(target, rebind, cwd);
 	}
 }

@@ -24,7 +24,7 @@ function pngSize(path: string): { width: number; height: number } {
 describe("托盘图标", () => {
 	it("打包后先找 resources/tray，且 macOS 第一顺位是模板图", () => {
 		const candidates = trayIconCandidates("darwin", "/Applications/keel.app/Contents/Resources", HERE);
-		expect(candidates[0]).toBe("/Applications/keel.app/Contents/Resources/tray/trayTemplate.png");
+		expect(candidates[0].replace(/\\/g, "/")).toBe("/Applications/keel.app/Contents/Resources/tray/trayTemplate.png");
 		expect(candidates.some((path) => path.endsWith(join("desktop", "assets", "trayTemplate.png")))).toBe(true);
 	});
 

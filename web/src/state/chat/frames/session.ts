@@ -23,6 +23,7 @@ import { resolveNewChatResult } from "../../../new-chat-request";
 import { receiveSessionTree } from "../../../features/session-tree/session-tree-store";
 import { settleIntent } from "../../../pending-workspace";
 import { resendUnconfirmedAnswers, resetUnconfirmedAnswers } from "../../../question-answer-relay";
+import { requestSessionCwdPrompt } from "../../../session-cwd-prompt";
 import type { ClientMessage } from "../../../types";
 export const sessionFrames: FrameHandlerMap = {
 	ready: (ctx, msg) => {
@@ -196,6 +197,10 @@ export const sessionFrames: FrameHandlerMap = {
 			target: msg.target,
 		});
 		// 进度/终态的表现层写入由 `ops.noteFrame(msg)` 决定（它已经在本轮开头跑过）。
+		// 归属目录不明：服务端不会静默绑定，客户端补一次目录确认（#1241）。
+		if (msg.phase === "error" && msg.code === "session_cwd_unknown") {
+			requestSessionCwdPrompt({ path: msg.target });
+		}
 	},
 	native_cli_prompt_submitted: (ctx, msg) => {
 		const { chatApi } = ctx;

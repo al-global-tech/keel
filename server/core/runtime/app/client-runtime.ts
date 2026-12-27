@@ -242,9 +242,18 @@ export class ClientRuntime {
 				this.options.transport.send({ type: "notice", level, text, textEn });
 			},
 			refreshFiles: () => void this.options.files?.()?.listFiles(),
-			progress: (kind, target, phase, text, textEn) => {
+			progress: (kind, target, phase, text, textEn, code) => {
 				if (this.disposed || this.options.transport.isClosed()) return;
-				this.options.transport.send({ type: "transition_progress", kind, target, phase, progress: 100, text, textEn });
+				this.options.transport.send({
+					type: "transition_progress",
+					kind,
+					target,
+					phase,
+					progress: 100,
+					text,
+					textEn,
+					...(code ? { code } : {}),
+				});
 			},
 			emit: (msg) => {
 				if (this.disposed || this.options.transport.isClosed()) return;

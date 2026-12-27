@@ -164,6 +164,8 @@ npm run test:e2e           # 归档 Playwright E2E（先 npm run build）
 
 `unit` 只装根依赖、不跑 `build:server`：新测试不读仓库 `dist/`（需要 dist 在场的是归档里的 `atomic-file-generated` 逐字节比对），也不 import `mobile/src/*`。套件规模小（本机 5s），分片的固定开销比测试本身还贵，所以不分片。
 
+例外：`server/core/conversation/testing/browser-conversation-flows.test.ts` 属于**本地发版门禁用的按需浏览器冒烟**（默认 `vitest run` 跳过，需先 `npm run build` 再执行 `npm run test:browser:local` 开启 `KEEL_UI_E2E=1`）。它不在 CI 中运行，原因是必须在本地确认真实浏览器链路无误后再推 tag，同时又不让 CI 承担拉起浏览器和读 `dist/` 的成本。夹具位于 `server/core/conversation/testing/`（自包含 Mock LLM 与隔离服务，不依赖 `tests-archive/`）。
+
 同一分支的新推送会取消上一轮在跑的检查（`concurrency` + `cancel-in-progress`，只在 PR 上生效），连续 push 时不再排队跑过期提交。
 
 UI E2E 分层（CI 提速）：PR 只跑 `01-auth-and-boot` + `05-settings-and-extensions`（约 22s），push main 跑全部 8 条旅程（约 90s）；每条旅程自起隔离端口的服务 + 独立 data-dir，结束自清理，`startUiSession()` 在 Chrome 缺失时返回 skipped 而不是红。

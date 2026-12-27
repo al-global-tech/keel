@@ -12,6 +12,28 @@
 
 暂无未发布内容。
 
+## [0.139.0] - 2026-12-27
+
+### Added
+
+- **统一对话管理与会话树导航**：新增会话管理协议与 `conversation-manager` 及旧对话迁移，收口统一会话行、`/tree` 会话树导航与对话状态同步（协议 v81）。
+- **跨引擎子代理恢复与通知**：跨引擎子代理在重启后恢复与回执通知；合并跨引擎子代理数量徽标与归属投影，修复历史行徽标键与子代理家族关系。
+- **会话视图跟随与压缩预览定制**：切换会话时自动跟随跨项目工作区并附着占用会话的共享视图；支持配置压缩预览轮数，问题导航纳入压缩预览。
+- **TypeScript 7.1.2**：升级 TypeScript 以兼容 Android / Termux 环境。
+
+### Fixed
+
+- **关闭子代理 / 会话后立刻从侧栏消失（不再滞留到 5 分钟后）**：退役会话按稳定会话 id / 转录文件统一归属与落账，后台终态以 cache-only 快照帧推送，立即刷新所有端缓存而不误切活跃视图。
+- **新建空对话显示旧项目目录名（issue #1241）**：空会话在未绑定转录目录时改为提示确认当前项目目录，不再拿上一个项目残留目录显示。
+- **pi 会话行误报 `session_not_found`**：会话行按转录文件与稳定 id 解析，不再因实例句柄过期报找不到会话；文件夹顺序与最近会话时间排序保持同步。
+- **侧栏行重排闪烁与对话滚动跳动**：会话行重排时保持滚动位置；转录吸底不再被延迟滚动打断，把未完成的延迟滚动一并清理；工具 schema 出站统一做方言归一（修复 #1232）。
+- **真实对话回归暴露的 5 处产品缺陷修复**：补齐端到端与迁移验收覆盖。
+
+### Changed / 测试
+
+- **非活动会话收尾出帧归口** `SnapshotEmitter.flushConversationSnapshot`；工具提示词「对话目录」改为取会话真实落盘目录（`sessionCwdPrompt`，仅在会话 cwd 与项目根不同时注入）。
+- **新增本地发版前浏览器冒烟门禁**（`npm run test:browser:local`，不进 GitHub CI）：在真实 Chromium 中拉起隔离服务与 Mock 模型，覆盖跨标签同步与并发双发不丢、跨端停止、断网重连快照补齐、插队/排队顺序、工具执行中插话与审批拒绝；配套补齐 IME 守卫、发送按键、队列对账与回合错误收口的就近单测。
+
 ## [0.138.0] - 2026-12-23
 
 ### Added
@@ -3137,7 +3159,8 @@ when?, children?}`，也收 `topbar` / `settings` 这类简写别名）；宿主
 [0.90.1]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.90.1
 [0.90.0]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.90.0
 [0.89.0]: https://github.com/xing-shuyin/pi-web-ui/releases/tag/v0.89.0
-[Unreleased]: https://github.com/xing-shuyin/keel/compare/v0.138.0...main
+[Unreleased]: https://github.com/xing-shuyin/keel/compare/v0.139.0...main
+[0.139.0]: https://github.com/xing-shuyin/keel/compare/v0.138.0...v0.139.0
 [0.138.0]: https://github.com/xing-shuyin/keel/releases/tag/v0.138.0
 [0.137.0]: https://github.com/xing-shuyin/keel/releases/tag/v0.137.0
 [0.136.0]: https://github.com/xing-shuyin/keel/releases/tag/v0.136.0

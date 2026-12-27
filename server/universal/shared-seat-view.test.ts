@@ -21,9 +21,12 @@ function makeTempDir(): string {
 }
 
 afterEach(() => {
-	while (tempDirs.length > 0) {
-		const dir = tempDirs.pop()!;
-		rmSync(dir, { recursive: true, force: true });
+	for (const dir of tempDirs.splice(0)) {
+		try {
+			rmSync(dir, { recursive: true, force: true });
+		} catch {
+			// Windows 文件监视句柄延迟释放：临时目录留给系统清理，不让清理阶段的 EPERM 判红断言已通过的用例。
+		}
 	}
 });
 

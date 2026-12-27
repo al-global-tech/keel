@@ -3,8 +3,7 @@ import { CoreEngineNotReadyError } from "../../contracts/core-engine-errors.js";
 import type { ConversationId } from "../../contracts/ids.js";
 import type { SettingsStorePort } from "../../contracts/settings-store.js";
 import type { Conversation, ConversationRegistry } from "../../kernel/conversation/index.js";
-import { restoreWorkspaceUriFromSessionDir } from "../../remote-workspace.js";
-import { readCwdFromSessionHeader } from "../../session-search.js";
+import { ownerCwdOf } from "../../session-search.js";
 import type { RebindFrames } from "./rebind.js";
 
 /**
@@ -83,19 +82,6 @@ export interface SessionPinsHandlers {
 }
 
 /**
- * 钉住的单一出口：**归属按转录 header 的 cwd 记账**（在 A 项目里给 B 项目的会话点钉子，
- * 记录必须落在 B 名下，否则刷新后会被当成 A 的置顶会话预打开——跨项目串台）。
- */
-async function ownerCwdOf(sessionFile: string, fallback: string): Promise<string> {
-	try {
-		const headerCwd = restoreWorkspaceUriFromSessionDir((await readCwdFromSessionHeader(resolve(sessionFile))) ?? "");
-		return headerCwd || fallback;
-	} catch {
-		return fallback;
-	}
-}
-
-/**
  * 两个钉住入口共用一条路径：`setConversationPinned` 只是「按对话找到它的转录再钉」。
  *
  * 两件事必须一起成立：磁盘钉子（历史行 📌，归设置存储）与运行列表内存态（左侧 📌 + `listed`）。
@@ -112,7 +98,10 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 
 	/** 钉 / 取消钉：写设置存储 + 写运行列表内存态 → 刷归属项目的历史列表 → 出快照与 `conversations` 帧。 */
 	const pin = async (store: SettingsStorePort, sessionFile: string, pinned: boolean): Promise<void> => {
-		const pinCwd = await ownerCwdOf(sessionFile, options.cwd());
+		// 归属按转录 header 的 cwd 记账（在 A 项目里给 B 项目的会话点钉子，记录必须落在 B 名下，
+		// 否则刷新后会被当成 A 的置顶会话预打开——跨项目串台）。钉子只是列表归属，
+		// header 读不出来时退回当前项目比丢钉子好，所以这里仍然兜底。
+		const pinCwd = (await ownerCwdOf(sessionFile)) ?? options.cwd();
 		store.setSessionPinned(pinCwd, resolve(sessionFile), pinned);
 		await options.refreshSessionsFor?.(pinCwd);
 		options.frames.pushSessions?.();

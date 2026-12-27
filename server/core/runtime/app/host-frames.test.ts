@@ -212,6 +212,53 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 		expect(row.activity).toEqual({ streaming: true, pending: true });
 	});
 
+	it("关闭子代理只改事实：重发每个已缓存项目才摘得掉别的项目帧里的草稿行（只重扫当前项目会留下它）", async () => {
+		const ctx = setup();
+		const worktree = join(ctx.sessions, "..", "worktree");
+		mkdirSync(worktree, { recursive: true });
+		ctx.setFacts([
+			{
+				id: "c-1",
+				title: "父对话",
+				cwd: ctx.project,
+				kind: "user",
+				messageCount: 2,
+				isStreaming: false,
+			},
+			{
+				id: "c-2",
+				title: "子代理",
+				cwd: worktree,
+				kind: "subagent",
+				parentId: "c-1",
+				messageCount: 1,
+				isStreaming: false,
+			},
+		]);
+		// 客户端展开过工作树项目 + 当前项目，两份行帧都在客户端缓存里。
+		await ctx.frames.refreshSessionsFor!(worktree);
+		await ctx.frames.refreshSessionsFor!(ctx.project);
+		const worktreeFrameOf = () =>
+			[...ctx.sent]
+				.reverse()
+				.find(
+					(m): m is Extract<ServerMessage, { type: "session_rows" }> =>
+						m.type === "session_rows" && m.project === worktree,
+				);
+		expect(worktreeFrameOf()?.rows.some((r) => r.key.id === "c-2")).toBe(true);
+		ctx.sent.length = 0;
+
+		// 子代理收口：注册表里的事实没了，磁盘没动。
+		ctx.setFacts([]);
+		await ctx.frames.refreshSessions();
+		// 旧路径（只重扫当前项目）根本没重发工作树那一帧 → 客户端那条行一直留到刷新网页。
+		expect(worktreeFrameOf()).toBeUndefined();
+
+		// 新路径：用缓存条目 + 当前事实重发每个已缓存项目，草稿行随之消失。
+		ctx.frames.resendSessionRows!();
+		expect(worktreeFrameOf()?.rows.some((r) => r.key.id === "c-2")).toBe(false);
+	});
+
 	it("盘上会话同时在 elsewhere 里时，服务端直接合并成单行并带 activity.elsewhere（不重复出第二行）", async () => {
 		const ctx = setup();
 		const file = join(ctx.sessions, `2026-12-22_${UUID_A}.jsonl`);

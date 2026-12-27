@@ -120,12 +120,15 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		flushSnapshot: () => {
 			if (!runtime.isDisposed()) runtime.publisher.request();
 		},
-		pushSessions: () => {
-			if (!runtime.isDisposed()) void runtime.optionalFrames()?.refreshSessions();
+		// 子代理收口只改内存事实、磁盘没动：重发所有已缓存项目的会话行帧（重扫只覆盖当前项目，
+		// 别的项目帧里那条草稿行会一直留到刷新网页）。
+		resendSessionRows: () => {
+			if (!runtime.isDisposed()) runtime.optionalFrames()?.resendSessionRows?.();
 		},
 		closeSession: (convId) => runtime.options.sessions?.close(convId),
 		removeQueued: (kind, text, index, id) => runtime.removeQueued(kind, text, index, id),
 		sessionOf: (convId) => queueSessionOf(runtime.options.sessions?.get(convId)?.session),
+		sessionIdOf: (convId) => runtime.options.sessions?.get(convId)?.sessionId,
 	});
 
 	/** 工作树：`git worktree` 的细节全在宿主，内核只编排「删当前树先回退 cwd → 刷帧」。 */
@@ -211,6 +214,7 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		now: () => runtime.options.clock.now(),
 		...(runtime.options.isAllowedPath ? { isAllowedPath: runtime.options.isAllowedPath } : {}),
 		closeSession: (id) => runtime.options.sessions?.close(id),
+		sessionIdOf: (convId) => runtime.options.sessions?.get(convId)?.sessionId,
 		terminalManagerFor: (id) => runtime.options.terminalManagerFor?.(id ?? runtime.registry.activeId()),
 		abortActive: async () => {
 			const conv = runtime.registry.activeConv();
@@ -551,8 +555,8 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		...createExtraHandlers(runtime, frames),
 		...createTerminalHandlers(),
 		// 会话实体：切转录 / 钉子 / 分叉 / 回滚（磁盘钉子归设置存储，帧只刷当前项目）。
-		switchSession: (path: string, sessionId?: string, independent?: boolean) =>
-			surface.entity().switchSession(path, sessionId, independent),
+		switchSession: (path: string, sessionId?: string, independent?: boolean, cwd?: string) =>
+			surface.entity().switchSession(path, sessionId, independent, cwd),
 		pinSession: (path: string, pinned: boolean) => surface.pins().pinSession(path, pinned),
 		setConversationPinned: (id: string, pinned: boolean) => surface.pins().setConversationPinned(id, pinned),
 		forkSession: (messageId: string, position?: "before" | "at", conversationId?: string) =>

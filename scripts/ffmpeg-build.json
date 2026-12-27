@@ -1,6 +1,6 @@
 {
-	"url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-12-12-49/ffmpeg-N-129927-g09108af8f4-win64-gpl.zip",
-	"sha256": "bf1118abdd2ae7ac68500adb62d526800acb2f4a070307ad7290c6cd99ed49c7",
-	"sourceRevision": "09108af8f4",
-	"sourceUrl": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-12-12-49"
+	"url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-26-12-40/ffmpeg-N-130956-g65a7c554fe-win64-gpl.zip",
+	"sha256": "08ce3754a89c717da68ac1e74020b7655f2f0b612378745e800f9fd4f60c29f7",
+	"sourceRevision": "65a7c554fe",
+	"version": "N-130956-g65a7c554fe"
 }

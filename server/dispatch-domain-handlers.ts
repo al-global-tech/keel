@@ -846,7 +846,7 @@ export function handleSessionLifecycleMessage(
 				});
 			return true;
 		case "switch_session":
-			void runWorkspaceCommand(cs, () => cs.switchSession(msg.path, msg.sessionId, msg.independent));
+			void runWorkspaceCommand(cs, () => cs.switchSession(msg.path, msg.sessionId, msg.independent, msg.cwd));
 			return true;
 		case "switch_conversation":
 			void runWorkspaceCommand(cs, () => cs.switchConversation(msg.id));

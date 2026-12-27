@@ -543,6 +543,8 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			conv?.retire();
 			conv?.finishRetire();
 			owner.registry.remove(convId);
+			// 摘事实只动了内存（磁盘没动）：用缓存条目 + 当前事实重发会话行帧，否则侧栏行要等刷新才消失。
+			if (!owner.isDisposed()) owner.optionalFrames()?.resendSessionRows?.();
 			return { ok: true };
 		},
 		handoff: async (fromRunId, toRunId, payload) => {

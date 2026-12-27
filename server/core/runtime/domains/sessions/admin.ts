@@ -39,6 +39,8 @@ export interface RenameConversationResult {
 export interface DismissConversationInput extends SessionAdminDeps {
 	conversationId: ConversationId;
 	withFinishedSubagents?: boolean;
+	/** 强行关闭（`force`）：连还在跑的子代理也一并中止并摘掉。 */
+	closeAllSubagents?: boolean;
 	closeSession?: (id: string) => void;
 }
 
@@ -123,6 +125,15 @@ function finishedSubagentsOf(input: DismissConversationInput): Conversation[] {
 		);
 }
 
+/** 强行关闭：不管跑没跑完，全部子代理都算。 */
+function allSubagentsOf(input: DismissConversationInput): Conversation[] {
+	return input.registry
+		.list()
+		.filter(
+			(conversation) => conversation.meta.kind === "subagent" && conversation.meta.parentId === input.conversationId,
+		);
+}
+
 /**
  * 关闭对话：先按需连带关掉已结束的子代理，再退役主对话并摘出注册表，最后对每个关掉的 id 收一次会话资源。
  * 幂等：不存在或已退役的一律返回 `dismissed: false` 且不改动任何状态。
@@ -132,13 +143,16 @@ export async function dismissConversation(input: DismissConversationInput): Prom
 	if (!conversation || isTerminal(conversation.phase)) return { dismissed: false, closedSubagents: [] };
 	const closeSession = input.closeSession ?? (() => {});
 	const closedSubagents: string[] = [];
-	if (input.withFinishedSubagents) {
-		for (const subagent of finishedSubagentsOf(input)) {
-			retireConversation(subagent);
-			input.registry.remove(subagent.id);
-			closeSession(subagent.id);
-			closedSubagents.push(subagent.id);
-		}
+	const subagents = input.closeAllSubagents
+		? allSubagentsOf(input)
+		: input.withFinishedSubagents
+			? finishedSubagentsOf(input)
+			: [];
+	for (const subagent of subagents) {
+		retireConversation(subagent);
+		input.registry.remove(subagent.id);
+		closeSession(subagent.id);
+		closedSubagents.push(subagent.id);
 	}
 	retireConversation(conversation);
 	input.registry.remove(conversation.id);

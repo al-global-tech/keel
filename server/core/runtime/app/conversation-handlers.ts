@@ -1,13 +1,11 @@
 import { resolve } from "node:path";
-import type { ConversationId } from "../contracts/ids.js";
 import type { TransportPort } from "../contracts/ports.js";
 import type { SnapshotConversationView } from "../contracts/snapshot-view.js";
 import type { Conversation, ConversationRegistry } from "../kernel/conversation/index.js";
 import { dismissConversation, renameConversation, renameSession } from "../domains/sessions/index.js";
+import { resolveConversationByRowId } from "../domains/sessions/lookup.js";
 import { buildProjectScriptsFrame } from "../project-scripts.js";
-import { restoreWorkspaceUriFromSessionDir } from "../remote-workspace.js";
-import { normalizePathKey } from "../projects-schema.js";
-import { readCwdFromSessionHeader } from "../session-search.js";
+import { ownerCwdOf } from "../session-search.js";
 
 export interface ConversationDispatchOptions {
 	registry: ConversationRegistry<Conversation>;
@@ -41,6 +39,8 @@ export interface ConversationDispatchOptions {
 	now(): number;
 	isAllowedPath?(path: string): boolean;
 	closeSession?(conversationId: string): void;
+	/** 对话当前的 SDK session id：会话行 id 与对话 id 是两个空间，按行 id 解析要用。 */
+	sessionIdOf?(conversationId: string): string | undefined;
 	terminalManagerFor?(conversationId: string | undefined): unknown;
 	/** 中止当前对话的那一轮（会话句柄的持有者是 runtime，这里只转调）。 */
 	abortActive?(): Promise<void>;
@@ -127,13 +127,8 @@ export function createConversationDispatchHandlers(options: ConversationDispatch
 
 	const resolveSessionCwd = async (sessionFile: string, holder?: Conversation): Promise<string> => {
 		if (holder?.meta.cwd) return holder.meta.cwd;
-		try {
-			const headerCwd = restoreWorkspaceUriFromSessionDir((await readCwdFromSessionHeader(resolve(sessionFile))) ?? "");
-			if (headerCwd) return headerCwd;
-		} catch {
-			// 转录头不可读时退回当前工作区
-		}
-		return options.cwd();
+		// 这里只用来决定「刷哪个项目的历史列表」，不涉及绑定，读不出归属时退回当前工作区即可。
+		return (await ownerCwdOf(sessionFile)) ?? options.cwd();
 	};
 	/** 切对话失败必须发终止帧：客户端已按 35% 启动了过渡态，不能靠 20s 定时器兜底。 */
 	const transitionError = (target: string, text: string, textEn: string): void => {
@@ -258,16 +253,10 @@ export function createConversationDispatchHandlers(options: ConversationDispatch
 			}
 		},
 
-		async dismissConversation(id: string, withFinishedSubagents?: boolean): Promise<void> {
+		async dismissConversation(id: string, withFinishedSubagents?: boolean, force?: boolean): Promise<void> {
 			// 侧栏会话行传入的 key 可能是 session_file / 会话 id（如 session_command close），
 			// 不一定等于驻留注册表里的 conversation.id；先按句柄查，再按转录路径兜底解析。
-			let conversation = options.registry.get(id as ConversationId);
-			if (!conversation) {
-				const want = normalizePathKey(id);
-				conversation =
-					(typeof options.registry.bySessionFile === "function" ? options.registry.bySessionFile(id) : undefined) ??
-					options.registry.list().find((c) => c.meta.sessionFile && normalizePathKey(c.meta.sessionFile) === want);
-			}
+			const conversation = resolveConversationByRowId(options.registry, id, options.sessionIdOf);
 			if (!conversation) {
 				notice("warning", "该对话不存在或已关闭", "This conversation does not exist or is already closed");
 				return;
@@ -294,6 +283,7 @@ export function createConversationDispatchHandlers(options: ConversationDispatch
 				registry: options.registry,
 				conversationId: handleId,
 				withFinishedSubagents,
+				closeAllSubagents: force === true,
 				now: () => options.now(),
 				...(options.isAllowedPath ? { isAllowedPath: options.isAllowedPath } : {}),
 				closeSession: (convId) => options.closeSession?.(convId),

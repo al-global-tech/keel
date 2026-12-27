@@ -6,6 +6,12 @@ interface ProjectPickerHostProps {
 	/** 可选覆写：不传时由 `DirectoryBrowser` 内部从 `app-globals` 读取 `pathCompletions`。 */
 	pathCompletions?: { name: string; path: string; type: "dir" | "file" }[];
 	onClose: () => void;
+	/** 覆写选中目录的行为（缺省落 `set_cwd`）。会话归属确认要拿它发 `switch_session{ cwd }`。 */
+	onSelectDirectory?: (path: string, name?: string) => void;
+	/** 覆写「新建项目」的行为（缺省落 `make_dir`）；传 `null` 表示不提供新建。 */
+	onCreateProject?: ((path: string, name?: string) => void) | null;
+	/** 缺省 `project`；`folder` 只选目录、不提供「新建项目」。 */
+	mode?: "folder" | "project";
 }
 
 /**
@@ -15,7 +21,14 @@ interface ProjectPickerHostProps {
  * 对话框本身与 `set_cwd` / `make_dir` 的载荷只写在这里 —— 以前对话框长在 `TopBar` 里，
  * 停靠栏那条入口因为没有回调而点不动，挪出来才谈得上共用。
  */
-export function ProjectPickerHost({ open, pathCompletions, onClose }: ProjectPickerHostProps) {
+export function ProjectPickerHost({
+	open,
+	pathCompletions,
+	onClose,
+	onSelectDirectory,
+	onCreateProject,
+	mode,
+}: ProjectPickerHostProps) {
 	const cwd = useAppField("cwd");
 	const workspaceRoots = useAppField("workspaceRoots");
 	if (!open) return null;
@@ -25,9 +38,21 @@ export function ProjectPickerHost({ open, pathCompletions, onClose }: ProjectPic
 			currentCwd={cwd}
 			pathCompletions={pathCompletions}
 			workspaceRoots={workspaceRoots}
+			mode={mode}
 			onClose={onClose}
-			onSelectDirectory={(path, name) => appSend({ type: "set_cwd", path, ...(name ? { name } : {}) })}
-			onCreateProject={(path, name) => appSend({ type: "make_dir", path, setAsCwd: true, ...(name ? { name } : {}) })}
+			onSelectDirectory={(path, name) =>
+				onSelectDirectory
+					? onSelectDirectory(path, name)
+					: appSend({ type: "set_cwd", path, ...(name ? { name } : {}) })
+			}
+			onCreateProject={
+				onCreateProject === null
+					? undefined
+					: (path, name) =>
+							onCreateProject
+								? onCreateProject(path, name)
+								: appSend({ type: "make_dir", path, setAsCwd: true, ...(name ? { name } : {}) })
+			}
 		/>
 	);
 }

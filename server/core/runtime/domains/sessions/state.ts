@@ -5,6 +5,7 @@ import type { TransportPort } from "../../contracts/ports.js";
 import { removeQueuedByIndexOrText } from "../../../../../shared/queue-utils.js";
 import { ComposerDraftsStore } from "../../composer-drafts.js";
 import type { QueuedPromptAttachment } from "../../../../../shared/protocol-attachments.js";
+import { resolveConversationByRowId } from "./lookup.js";
 
 /** 撤回排队消息要用的会话窄面（实现在 `adapters/sdk/queue-requeue.ts`）。 */
 interface QueueSession {
@@ -23,10 +24,13 @@ export interface ConversationStateOptions {
 	flushSnapshot(): void;
 	/** 队列删除由 runtime 统一清空并重投 SDK 队列；缺省沿用本域回退。 */
 	removeQueued?(kind: "steer" | "followUp", text: string, index?: number, id?: string): Promise<void>;
-	pushSessions?(): void;
+	/** 只改了内存事实（磁盘没动）时重发会话行帧：用缓存条目 + 当前事实，覆盖**每个**已缓存项目。 */
+	resendSessionRows?(): void;
 	closeSession?(conversationId: string): void;
 	/** 对话当前的 SDK 会话（撤回排队消息要动 SDK 里的真队列，#1055）。 */
 	sessionOf?(conversationId: string): QueueSession | undefined;
+	/** 对话当前的 SDK session id：会话行 id 与对话 id 是两个空间，解析父对话要用。 */
+	sessionIdOf?(conversationId: string): string | undefined;
 }
 
 export interface ConversationStateHandlers {
@@ -103,21 +107,25 @@ export function createConversationStateHandlers(options: ConversationStateOption
 		},
 
 		async dismissFinishedSubagents(parentId?: string): Promise<void> {
-			const root = parentId?.trim() ? parentId.trim() : undefined;
-			if (root && !options.registry.has(root)) {
+			const raw = parentId?.trim();
+			// 客户端发来的是会话行 id（pi 就是 session id），注册表按对话 id 存：先解析成对话。
+			const parent = raw ? resolveConversationByRowId(options.registry, raw, options.sessionIdOf) : undefined;
+			if (raw && !parent) {
 				notice("warning", "该对话不存在或已关闭", "This conversation does not exist or is already closed");
 				return;
 			}
+			const root = parent?.id;
 			for (const conv of [...options.registry.list()]) {
 				if (conv.meta.kind !== "subagent") continue;
 				if (root && conv.meta.parentId !== root) continue;
-				if (conv.phase !== "idle") continue;
+				// 已结束 = 不在 running：跑完的（含退役中的）都算，还在跑的不连带关。
+				if (conv.phase === "running") continue;
 				conv.retire();
 				conv.finishRetire();
 				options.registry.remove(conv.id);
 				options.closeSession?.(conv.id);
 			}
-			options.pushSessions?.();
+			options.resendSessionRows?.();
 			options.flushSnapshot();
 		},
 	};

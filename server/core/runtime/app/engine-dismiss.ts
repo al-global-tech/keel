@@ -1,5 +1,5 @@
 import { isPseudoClientId } from "../client-id-utils.js";
-import { normalizePathKey } from "../projects-schema.js";
+import { resolveConversationByRowId } from "../domains/sessions/lookup.js";
 
 import type { ServerMessage } from "../../../../shared/protocol.js";
 import type { ClientRuntime } from "./client-runtime.js";
@@ -14,11 +14,7 @@ export interface DismissDeps {
 
 /** 入参可能是驻留句柄 id，也可能是会话行带来的转录文件路径 / 会话 id；统一解析成驻留句柄。 */
 function resolveResidentHandle(rt: ClientRuntime, rawId: string): string | undefined {
-	if (rt.registry.has(rawId)) return rawId;
-	const want = normalizePathKey(rawId);
-	const hit =
-		(typeof rt.registry.bySessionFile === "function" ? rt.registry.bySessionFile(rawId) : undefined) ??
-		rt.registry.list().find((c) => c.meta.sessionFile && normalizePathKey(c.meta.sessionFile) === want);
+	const hit = resolveConversationByRowId(rt.registry, rawId, (convId) => rt.options.sessions?.get(convId)?.sessionId);
 	return hit ? (hit.id as string) : undefined;
 }
 
@@ -30,7 +26,7 @@ export async function executeDismissConversation(
 	const requester = deps.runtimes.get(clientId);
 	const requesterHandle = requester ? resolveResidentHandle(requester, msg.id) : undefined;
 	if (requester && requesterHandle) {
-		await requester.handlers().dismissConversation(requesterHandle, msg.withFinishedSubagents);
+		await requester.handlers().dismissConversation(requesterHandle, msg.withFinishedSubagents, msg.force);
 		return true;
 	}
 	let ownerId: string | undefined;
@@ -69,7 +65,7 @@ export async function executeDismissConversation(
 	if (isOffline && ownerRuntime.registry.list().length <= 1) {
 		deps.cleanupOfflineRuntime(ownerId, ownerRuntime);
 	} else {
-		await ownerRuntime.handlers().dismissConversation(resolvedId, msg.withFinishedSubagents);
+		await ownerRuntime.handlers().dismissConversation(resolvedId, msg.withFinishedSubagents, msg.force);
 	}
 	deps.notifyExternalRunning(ownerId);
 	return true;

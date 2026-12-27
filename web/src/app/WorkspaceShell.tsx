@@ -52,6 +52,7 @@ import { mergeOwnedPending, resolveQuestionQueue } from "../question-queue";
 import { renderSlotToolbar } from "../slot-toolbar";
 import { saveTerminalDockPrefs, useTerminalDock } from "../terminal-dock";
 import { subscribeMemoryOpenRequest } from "../memory-open";
+import { clearSessionCwdPrompt, useSessionCwdPrompt } from "../session-cwd-prompt";
 import type { ClientMessage, UiMessage, UiPluginInfo } from "../types";
 import { HIDDEN_FROM_LAYOUT_ITEM_IDS, type buildUiSlots, type UiSlotEntry } from "../ui-slots";
 import { UiEntryMenuProvider, useUiEntryMenu } from "../ui-entry-menu";
@@ -366,6 +367,8 @@ export function WorkspaceShell({
 	const [memoryTarget, setMemoryTarget] = useState("");
 	const openEntryMenu = useUiEntryMenu();
 	const terminalDock = useTerminalDock();
+	// 会话归属不明（#1241）：服务端不静默绑定，这里弹目录选择器让用户指认。
+	const sessionCwdPrompt = useSessionCwdPrompt();
 
 	// 记忆面板的打开只有一个入口（`web/src/memory-open.ts`）：谁要开，就说出要落到哪。
 	useEffect(
@@ -518,6 +521,20 @@ export function WorkspaceShell({
 				/>
 			)}
 			<ProjectPickerHost open={projectPickerOpen} onClose={() => setProjectPickerOpen(false)} />
+			{sessionCwdPrompt && (
+				<ProjectPickerHost
+					open
+					mode="folder"
+					onCreateProject={null}
+					onClose={clearSessionCwdPrompt}
+					onSelectDirectory={(path) => {
+						const target = sessionCwdPrompt.path;
+						clearSessionCwdPrompt();
+						// 服务端只在转录归属读不出来时才认这个 `cwd`（#1241）。
+						send({ type: "switch_session", path: target, cwd: path });
+					}}
+				/>
+			)}
 			{iconEditOpen && (
 				<IconEditor
 					slots={uiSlots}

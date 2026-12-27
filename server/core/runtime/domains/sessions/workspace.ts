@@ -30,7 +30,14 @@ export interface WorkspaceSwitcherOptions {
 	host?: WorkspaceHostPort;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
 	/** 切换进度（`transition_progress` 的 `kind: "cwd"` 一支）：开始/完成/失败都要告诉客户端。 */
-	progress?(kind: "cwd" | "session", target: string, phase: "done" | "error", text: string, textEn: string): void;
+	progress?(
+		kind: "cwd" | "session",
+		target: string,
+		phase: "done" | "error",
+		text: string,
+		textEn: string,
+		code?: string,
+	): void;
 	/** 换完后的文件树重列（文件域的宿主端口自己出 `files` 帧）；缺省 = 骨架不动。 */
 	refreshFiles?(): void | Promise<void>;
 	/** 换掉旧对话之前的保留判定（老 `displaceActive`）：见 `domains/sessions/retain.ts`。 */

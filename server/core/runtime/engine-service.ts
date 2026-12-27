@@ -194,7 +194,7 @@ export interface DispatchSession {
 		conversationId?: string,
 	): void;
 	planCleanHandoff?(steps: import("../../../shared/protocol.js").PlanStep[], promptText: string): Promise<void>;
-	switchSession(path: string, sessionId?: string, independent?: boolean): Promise<void>;
+	switchSession(path: string, sessionId?: string, independent?: boolean, cwd?: string): Promise<void>;
 	switchConversation(id: string): Promise<void>;
 	listFiles(path?: string): Promise<void>;
 	searchFiles(query: string, reqId: number, scope?: string): Promise<void>;

@@ -806,6 +806,8 @@ export type ServerMessage =
 			progress: number;
 			text: string;
 			textEn: string;
+			/** 给客户端分支用的机器码（如 `session_cwd_unknown` → 弹目录选择器）；文案才是给用户看的。 */
+			code?: string;
 			totalMessages?: number;
 			previewMessages?: UiMessage[];
 			conversationId?: string;
