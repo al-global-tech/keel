@@ -148,7 +148,10 @@ export function emitUniversalShadowSessionRows(
 			normalizePathKey(targetCwd) === projectKey
 				? [
 						...load(targetCwd).map((conv) => toRecord(conv, true)),
-						...crossProjectExtras.map((conv) => toRecord(conv, true, project, "pi")),
+						// 跨引擎子代理不在这里改写 `project`：归属由合并处按「父行在哪个项目」判定
+						// （`SessionFrameView.mergedSessionRows`）。按被查询项目改写会让每个项目都认领同一批子行，
+						// 前端按「一条会话只落一个项目」去重后，子行被最后到帧的项目抢走 → 父行名下 0 子行。
+						...crossProjectExtras.map((conv) => toRecord(conv, true, undefined, "pi")),
 					]
 				: load(targetCwd).map((conv) => toRecord(conv, true)),
 	};
