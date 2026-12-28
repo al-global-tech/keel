@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SessionRow } from "../../types";
 import { sessionKeyId, sessionKeyOf } from "../../../../shared/session";
-import { buildProjectBlocks, filterProjectTreeViews } from "./project-tree";
+import { buildProjectBlocks, filterProjectTreeViews, visibleHistoryBlocks } from "./project-tree";
 import type { ConvRowItem } from "../../conv-groups";
 
 const SCOPE = "all:/proj/alpha";
@@ -76,6 +76,15 @@ describe("buildProjectBlocks（一条会话一行）", () => {
 		const child = row("child", { lineage: { parent: parent.key, depth: 1, childCount: 0 } });
 		const blocks = buildProjectBlocks([item(parent), item(child, 0)], [], SCOPE);
 		expect(blocks.map((b) => b.target.key.id)).toEqual(["parent", "child"]);
+	});
+
+	it("历史父行超出分页配额，收起驻留子行仍然保留父行", () => {
+		const parent = row("history");
+		const child = row("child", { resident: true, lineage: { parent: parent.key, depth: 1, childCount: 0 } });
+		for (const collapsed of [new Set(["history"]), new Set(["pi:history"])]) {
+			const blocks = buildProjectBlocks([item(child)], [parent, row("unrelated")], SCOPE, collapsed);
+			expect(visibleHistoryBlocks(blocks, new Set()).map((b) => b.target.key.id)).toEqual(["history"]);
+		}
 	});
 
 	it("父块折叠时整族隐藏", () => {

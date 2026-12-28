@@ -177,9 +177,14 @@ export function applyPromptAutoTitle(conv: Conversation, text: string): void {
 	}
 }
 
-/** 从磁盘转录恢复标题：属于打开时的元数据还原，不能算用户编辑（绝不传 `now` 推高 `lastEditedAt`）。 */
+/**
+ * 从磁盘转录恢复标题：属于打开时的元数据还原，不能算用户编辑（绝不传 `now` 推高 `lastEditedAt`）。
+ *
+ * 判据只有「标题还是占位」：`kind` 本身可能就是刚从这个转录还原出来的（`restoreSubagentLink`
+ * 先把 `user` 改成 `child`），拿 `kind` 当闸会让重开历史子会话的标题永远停在「新对话」。
+ */
 export function restoreTranscriptTitle(conv: Conversation, transcriptTitle: string | undefined): boolean {
-	if (conv.meta.kind !== "user" || !conv.meta.sessionFile || conv.meta.title !== DEFAULT_CONV_TITLE) return false;
+	if (!conv.meta.sessionFile || conv.meta.title !== DEFAULT_CONV_TITLE) return false;
 	if (!transcriptTitle || transcriptTitle === DEFAULT_CONV_TITLE) return false;
 	conv.rename(transcriptTitle);
 	return true;
