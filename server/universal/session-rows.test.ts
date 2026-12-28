@@ -127,7 +127,9 @@ describe("通用引擎影子会话行（P1b-1 常发）", () => {
 		const rows = rowsOf(sent).rows;
 		const extra = rows.find((r) => r.key.id === "subconv-x")!;
 		expect(extra).toBeDefined();
-		expect(extra.project).toBe(PROJECT);
+		// 注入时保留子会话自己的 cwd：归属项目不在这里定，由合并处按「父行在哪个项目」判定。
+		// 在这里按被查询项目改写的话，每个项目都会认领同一批子行（前端去重后就被别的项目抢走）。
+		expect(extra.project).toBe("/other/proj");
 		expect(extra.lineage?.parent).toEqual({ engine: "pi", id: "c-12" });
 	});
 

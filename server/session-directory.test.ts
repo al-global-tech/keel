@@ -357,6 +357,23 @@ describe("SessionFrameView · 会话行（session_rows 跨引擎聚合）", () =
 		expect(view2.mergedSessionRows("/repo/app")?.rows.map((r) => r.key.id)).toEqual(["subconv-1"]);
 	});
 
+	it("子行归到父行所在项目：cwd 是别的目录但父行在本项目时，项目字段跟父行走", () => {
+		const view = new SessionFrameView(["pi", "codex"]);
+		const parentKey = { engine: "pi" as const, id: "01a2-parent" };
+		// 子会话 cwd 在别的项目（worktree / 派生目录），注入时保留自己的 project
+		const child = row("codex", "subconv-1", {
+			project: "/repo/other",
+			lineage: { parent: parentKey, depth: 1, childCount: 0 },
+		});
+		view.recordSessionRows("pi", "/repo/app", [row("pi", "01a2-parent", { lineage: { depth: 0, childCount: 0 } })]);
+		view.recordSessionRows("codex", "/repo/app", [child]);
+		const merged = view.mergedSessionRows("/repo/app")!;
+		expect(merged.rows.find((r) => r.key.id === "subconv-1")?.project).toBe("/repo/app");
+		// 与子会话 cwd 无关的第三个项目里父行不在：子行丢掉，不抢归属
+		view.recordSessionRows("codex", "/repo/third", [child]);
+		expect(view.mergedSessionRows("/repo/third")?.rows).toEqual([]);
+	});
+
 	it("lineage.childCount 已更大时不被重算值覆盖（引擎原生子行未全在本帧）", () => {
 		const view = new SessionFrameView(["pi", "codex"]);
 		view.recordSessionRows("pi", "/repo/app", [row("pi", "01a2-parent", { lineage: { depth: 0, childCount: 5 } })]);

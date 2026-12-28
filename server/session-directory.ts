@@ -223,7 +223,8 @@ export class SessionDirectory {
 				);
 				for (const conv of extras) {
 					if (hasUniversalHistoryRow(conv)) {
-						records.push(universalConversationRecord(engine, cwd, conv, true, cwd, "pi"));
+						// 同上：不改写 `project`，子行归到父行所在项目由合并处判定。
+						records.push(universalConversationRecord(engine, cwd, conv, true, undefined, "pi"));
 					}
 				}
 			} catch {}
@@ -598,12 +599,23 @@ export class SessionFrameView {
 		for (const r of merged) {
 			present.add(r.key.id.trim().toLowerCase());
 		}
-		const kept = merged.filter((row) => {
-			const parentId = row.lineage?.parent?.id;
-			if (!parentId || present.has(parentId.trim().toLowerCase())) return true;
-			if (row.project) return normalizePathKey(row.project) === requestedKey;
-			return true;
-		});
+		const kept = merged
+			.filter((row) => {
+				const parentId = row.lineage?.parent?.id;
+				if (!parentId || present.has(parentId.trim().toLowerCase())) return true;
+				if (row.project) return normalizePathKey(row.project) === requestedKey;
+				return true;
+			})
+			// 子行归到父行所在项目：跨引擎子代理的 cwd 常是别的目录（worktree / 派生目录），
+			// 但它属于父行这一行 —— 项目字段得跟父行走，否则前端按项目分组时又把它丢到别处。
+			.map((row) => {
+				const parentId = row.lineage?.parent?.id;
+				if (!parentId || !present.has(parentId.trim().toLowerCase())) return row;
+				if (row.project && normalizePathKey(row.project) !== requestedKey) {
+					return { ...row, project: resolvedProject };
+				}
+				return row;
+			});
 		// 跨引擎子代理计数：各引擎自己的 lineage 只数本引擎子行，这里按父 id 重算（取较大值）。
 		const childCounts = new Map<string, number>();
 		for (const row of kept) {
