@@ -129,7 +129,7 @@ export function finishUniversalCompaction(
 	if (live) {
 		const now = Date.now();
 		turn.streamingMessage = {
-			id: `a-${now}-${randomUUID().slice(0, 6)}`,
+			id: `a-${now}-${randomUUID()}`,
 			role: "assistant",
 			content: [],
 			timestamp: now,

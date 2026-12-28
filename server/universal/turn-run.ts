@@ -343,7 +343,7 @@ async function ingestUniversalTurn(host: UniversalTurnRunHost, input: IngestInpu
 	if (ingest.clearPendingContextRebuild) conv.pendingContextRebuild = false;
 
 	const userMsg: UiMessage = {
-		id: `u-${now}-${randomUUID().slice(0, 6)}`,
+		id: `u-${now}-${randomUUID()}`,
 		...(input.clientId ? { clientId: input.clientId } : {}),
 		role: "user",
 		content: [{ type: "text", text }],
@@ -393,7 +393,7 @@ async function streamAndSendTurn(host: UniversalTurnRunHost, input: StreamTurnIn
 	const { conv, turn, now } = input;
 	const driver = turn.driver;
 	turn.streamingMessage = {
-		id: `a-${now}-${randomUUID().slice(0, 6)}`,
+		id: `a-${now}-${randomUUID()}`,
 		role: "assistant",
 		content: [],
 		timestamp: now,

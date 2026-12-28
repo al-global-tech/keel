@@ -80,7 +80,7 @@ export async function steerActiveTurn(
 		host.flushAssistantStretch(turn);
 		const now = Date.now();
 		conv.messages.push({
-			id: `u-${now}-${randomUUID().slice(0, 6)}`,
+			id: `u-${now}-${randomUUID()}`,
 			...(clientId ? { clientId } : {}),
 			role: "user",
 			content: [{ type: "text", text }],
@@ -95,7 +95,7 @@ export async function steerActiveTurn(
 		host.emitConversations();
 		if (turnStillLive) {
 			turn.streamingMessage = {
-				id: `a-${now}-${randomUUID().slice(0, 6)}`,
+				id: `a-${now}-${randomUUID()}`,
 				role: "assistant",
 				content: [],
 				timestamp: now,

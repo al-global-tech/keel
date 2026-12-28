@@ -70,7 +70,7 @@ export function attachUniversalTurnError(host: TurnAbortHost, turn: ActiveUniver
 	const now = Date.now();
 	turn.conv.messages.push(
 		makeTurnErrorMessage({
-			id: `a-${now}-${randomUUID().slice(0, 6)}`,
+			id: `a-${now}-${randomUUID()}`,
 			errText,
 			now,
 			model: host.getCurrentModel(),

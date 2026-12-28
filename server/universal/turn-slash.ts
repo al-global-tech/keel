@@ -77,7 +77,7 @@ export async function runSlashTurn(host: UniversalSlashHost, input: SlashTurnInp
 			const dispatchConv = targetConv;
 			if (dispatchConv) {
 				dispatchConv.messages.push({
-					id: `u-${dispatchNow}-${randomUUID().slice(0, 6)}`,
+					id: `u-${dispatchNow}-${randomUUID()}`,
 					role: "user",
 					content: [{ type: "text", text: input.text }],
 					timestamp: dispatchNow,
