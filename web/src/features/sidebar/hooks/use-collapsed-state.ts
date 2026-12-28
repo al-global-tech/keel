@@ -34,8 +34,10 @@ export function useCollapsedSubagents(): [Set<string>, (id: string) => void] {
 	const toggle = useCallback((id: string) => {
 		setCollapsed((prev) => {
 			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
+			// 旧版本只存裸 sessionId。展开时同时清除新旧键，其他会话的偏好保持不变。
+			const legacy = id.slice(id.indexOf(":") + 1);
+			const wasCollapsed = next.delete(id);
+			if (!next.delete(legacy) && !wasCollapsed) next.add(id);
 			return next;
 		});
 	}, []);
