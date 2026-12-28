@@ -103,7 +103,7 @@ export function createUniversalTurnSink(
 			return;
 		}
 		conv.messages.push({
-			id: `a-${Date.now()}-${randomUUID().slice(0, 6)}`,
+			id: `a-${Date.now()}-${randomUUID()}`,
 			role: "assistant",
 			content: [block],
 			timestamp: Date.now(),

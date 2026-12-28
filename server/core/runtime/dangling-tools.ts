@@ -336,7 +336,7 @@ export function appendDanglingResults(
 	try {
 		let parentId = lastId;
 		for (const d of dangling) {
-			const id = `synthetic-tool-result-${randomUUID().slice(0, 8)}`;
+			const id = `synthetic-tool-result-${randomUUID()}`;
 			const entry = {
 				type: "message",
 				id,

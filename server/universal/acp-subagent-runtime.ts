@@ -410,7 +410,7 @@ export function createAcpSubagentSink(
 	const ensureAssistant = (): UiMessage => {
 		if (!assistantMsg) {
 			assistantMsg = {
-				id: `a-${Date.now()}-${randomUUID().slice(0, 6)}`,
+				id: `a-${Date.now()}-${randomUUID()}`,
 				role: "assistant",
 				content: [],
 				timestamp: Date.now(),
@@ -517,7 +517,7 @@ export function createAcpSubagentSink(
 				// 这是父会话发来的委派 prompt（或 steer），在子转录里开一个新回合。
 				if (!text) return;
 				childConv.messages.push({
-					id: `u-${Date.now()}-${randomUUID().slice(0, 6)}`,
+					id: `u-${Date.now()}-${randomUUID()}`,
 					role: "user",
 					content: [{ type: "text", text }],
 					timestamp: Date.now(),

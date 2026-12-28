@@ -150,7 +150,7 @@ export function createAttachmentUiMessages(attachments: PromptAttachment[], time
 	const out: UiMessage[] = [];
 
 	for (const att of attachments) {
-		const cardId = `u-att-${timestamp}-${randomUUID().slice(0, 6)}`;
+		const cardId = `u-att-${timestamp}-${randomUUID()}`;
 
 		if (att.imageData) {
 			const dataUrl = att.imageData.startsWith("data:")

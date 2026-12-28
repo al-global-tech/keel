@@ -255,7 +255,7 @@ export class NotificationService {
 		const target = sanitizeTarget(input.target);
 
 		const item: NotificationItem = {
-			id: `ntf_${randomUUID().slice(0, 12)}`,
+			id: `ntf_${randomUUID()}`,
 			title,
 			...(body ? { body } : {}),
 			level,

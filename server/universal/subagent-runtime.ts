@@ -350,7 +350,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			updatedAt: now,
 			messages: [
 				{
-					id: `u-${now}-${randomUUID().slice(0, 6)}`,
+					id: `u-${now}-${randomUUID()}`,
 					role: "user",
 					content: [{ type: "text", text: prompt }],
 					timestamp: now,
@@ -408,7 +408,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			!host.disposed && generation === host.projectGeneration && drivers.get(convId) === subDriver;
 
 		const now = Date.now();
-		const assistantMsgId = `a-${now}-${randomUUID().slice(0, 6)}`;
+		const assistantMsgId = `a-${now}-${randomUUID()}`;
 		let assistantText = "";
 
 		const assistantMsg: UiMessage = {
@@ -751,7 +751,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			conv.cwd = conv.cwd ?? targetCwd;
 			const now = Date.now();
 			conv.messages.push({
-				id: `u-${now}-${randomUUID().slice(0, 6)}`,
+				id: `u-${now}-${randomUUID()}`,
 				role: "user",
 				content: [{ type: "text", text }],
 				timestamp: now,
@@ -887,7 +887,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			// 运行中的子代理：消息进消息表（现有行为，不打断本轮）；已收口的：真的续跑一轮。
 			if (conv.subagentStreaming || drivers.get(convId)) {
 				conv.messages.push({
-					id: `u-${Date.now()}-${randomUUID().slice(0, 6)}`,
+					id: `u-${Date.now()}-${randomUUID()}`,
 					role: "user",
 					content: [{ type: "text", text: message }],
 					timestamp: Date.now(),
@@ -924,7 +924,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			const now = Date.now();
 			const fromType = fromConv?.subagentType ?? "peer";
 			toConv.messages.push({
-				id: `handoff-${now}-${randomUUID().slice(0, 6)}`,
+				id: `handoff-${now}-${randomUUID()}`,
 				role: "user",
 				content: [{ type: "text", text: formatSubagentHandoffMessage(fromType, fromRunId, payload) }],
 				timestamp: now,

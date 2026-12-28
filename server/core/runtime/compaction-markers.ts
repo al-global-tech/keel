@@ -15,7 +15,7 @@ export type MarkerKind = "pending" | "done";
 const TRANSCRIPT_LINE_HEAD_CHARS = 260;
 
 export function makeCompactionMarkerId(kind: MarkerKind): string {
-	return `pi-web-ui-compaction-${kind}-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
+	return `pi-web-ui-compaction-${kind}-${Date.now().toString(36)}-${randomUUID()}`;
 }
 
 function markerKindOf(entry: unknown): MarkerKind | null {
