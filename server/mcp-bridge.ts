@@ -78,8 +78,8 @@ type McpToolResultBlock = { type: "text"; text: string } | { type: "image"; data
 
 const PROTOCOL_VERSION = "2025-03-26";
 
-const MCP_MAX_LINE_CHARS = 1024 * 1024;
-const MCP_MAX_BUFFER_CHARS = 4 * 1024 * 1024;
+const MCP_MAX_LINE_CHARS = 32 * 1024 * 1024;
+const MCP_MAX_BUFFER_CHARS = 64 * 1024 * 1024;
 
 let rpcSeq = 0;
 
@@ -376,7 +376,18 @@ export class McpClient {
 					.trim() || ((this.clientOpts.lang?.() ?? "zh") === "zh" ? "MCP 工具错误" : "MCP tool error");
 			throw new Error(msg);
 		}
-		if (res?.structuredContent !== undefined) return res.structuredContent;
+		if (res?.structuredContent !== undefined) {
+			// 图片块不能因 structuredContent 存在而丢失：同时返回文本（结构化 JSON）与图片块。
+			const imgBlocks: McpToolResultBlock[] = (res.content ?? [])
+				.filter((c) => c && c.type === "image" && typeof c.data === "string" && c.data)
+				.map((c) => ({ type: "image" as const, data: c.data as string, mimeType: c.mimeType?.trim() || "image/png" }));
+			if (imgBlocks.length)
+				return {
+					content: [{ type: "text", text: JSON.stringify(res.structuredContent) }, ...imgBlocks],
+					isError: false,
+				};
+			return res.structuredContent;
+		}
 		const blocks: McpToolResultBlock[] = [];
 		let hasNonText = false;
 		for (const c of res.content ?? []) {
