@@ -32,4 +32,11 @@ export const MIRRORS = [
 		source: "shared/env-compat.ts",
 		guard: "tests/unit/bin-mirror.test.ts",
 	},
+	{
+		// 单实例锁：CLI 要用与内核完全同一套判据回答「这份数据目录是不是已经有活内核」。
+		distPath: "dist/shared/instance-lock.js",
+		targetPath: "bin/lib/instance-lock.mjs",
+		source: "shared/instance-lock.ts",
+		guard: "tests/unit/bin-mirror.test.ts",
+	},
 ];

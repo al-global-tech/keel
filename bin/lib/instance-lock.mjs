@@ -1,0 +1,283 @@
+// AUTO-GENERATED FILE — 不要手改。
+// 来源：shared/instance-lock.ts（npm run build:server 编译产物整份搬运）
+// 重新生成：npm run gen:bin-mirrors（npm run build:server 末尾也会跑）
+// 守卫：tests/unit/bin-mirror.test.ts 与 dist/shared/instance-lock.js 逐字节比对，漂移即红。
+/**
+ * 数据目录单实例锁（细则见 `docs/archive/architecture-kernel.md`）。
+ *
+ * 一个数据目录只允许一个内核写：会话 JSONL、`plugin-data/<id>/`（QQ 凭据/白名单）、
+ * `schedules.json`、审批规则、设备身份都是"单写者"语义。两个内核同时跑会双写同一份转录、
+ * 双份定时任务各触发一次、两个渠道实例抢同一条长连接 —— 修不了，只能不让它发生。
+ *
+ * 实现选 pid 文件而不选 `flock`：Node 标准库没有跨平台文件锁，Windows 上更不存在
+ * `flock(2)`。pid 文件 + `process.kill(pid, 0)` 探活是 node/ollama/syncthing 这类
+ * 常驻进程的通用做法（见文档"参考实现"），且崩溃后不留死锁 —— 死进程的 pid 探活即失败。
+ *
+ * 已知边界：pid 被系统回收后可能误判"还活着"。缓解手段是同时记录 `startedAt`：
+ * Linux/Android 上比对 `/proc/<pid>/stat` 的进程启动时刻（明显晚于锁的写入时间即可断定 pid 已被复用），
+ * 读不到时用开机时间兜底（锁写入早于本次开机必然已失效）；仍读不懂就按存活处理，
+ * 超过 `STALE_AFTER_MS` 的记录一律按陈旧处理（宁可拒绝启动也不双写）。
+ */
+import { spawnSync } from "node:child_process";
+import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { join } from "node:path";
+/** 陈旧兜底：超过这么久没被任何活进程认领的锁一律可接管。 */
+export const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const WIN_KERNEL_IMAGE_RE = /^(node|pwsh|powershell)\.exe$/i;
+const WIN_PORT_GRACE_MS = 60 * 1000;
+/** 启动时刻比较的容差：锁先写、进程后起，正常不会超过这个差。 */
+const PID_REUSE_TOLERANCE_MS = 60 * 1000;
+function winProcessImage(pid) {
+	try {
+		const res = spawnSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+			windowsHide: true,
+			encoding: "utf8",
+			timeout: 2000,
+		});
+		if (res.status !== 0) return null;
+		const line = (res.stdout ?? "").split(/\r?\n/).find((l) => l.trim());
+		if (!line) return null;
+		return (line.match(/^"([^"]+)"/) ?? [])[1] ?? null;
+	} catch {
+		return null;
+	}
+}
+function winPortListening(port) {
+	try {
+		const res = spawnSync("netstat", ["-ano", "-p", "TCP"], {
+			windowsHide: true,
+			encoding: "utf8",
+			timeout: 2000,
+		});
+		if (res.status !== 0) return null;
+		const re = new RegExp(`:${port}\\s+.*LISTENING`, "i");
+		return (res.stdout ?? "").split(/\r?\n/).some((line) => re.test(line));
+	} catch {
+		return null;
+	}
+}
+/** 把读 `/proc` 的错误分成三类：确定没了 / 存在但读不到 / 读不懂。 */
+export function classifyProcError(code) {
+	if (code === "ENOENT") return "gone";
+	if (code === "EACCES" || code === "EPERM") return "denied";
+	return "unknown";
+}
+function readUptimeMs(procRoot) {
+	try {
+		const seconds = Number(readFileSync(join(procRoot, "uptime"), "utf8").trim().split(/\s+/)[0]);
+		return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null;
+	} catch {
+		return null;
+	}
+}
+/** 读 `/proc/<pid>/stat` 第 22 字段（starttime，单位 10ms），换算成 epoch 毫秒。 */
+function readProcessStartMs(pid, procRoot, now) {
+	let raw;
+	try {
+		raw = readFileSync(join(procRoot, String(pid), "stat"), "utf8");
+	} catch (error) {
+		return classifyProcError(error?.code);
+	}
+	const uptimeMs = readUptimeMs(procRoot);
+	if (uptimeMs === null) return "unknown";
+	// comm（第 2 字段）可以带空格和括号，必须从最后一个 ')' 之后再数。
+	const close = raw.lastIndexOf(")");
+	if (close < 0) return "unknown";
+	const ticks = Number(
+		raw
+			.slice(close + 1)
+			.trim()
+			.split(/\s+/)[19],
+	);
+	if (!Number.isFinite(ticks) || ticks < 0) return "unknown";
+	return now - uptimeMs + ticks * 10;
+}
+/**
+ * Linux/Android 的进程身份判定：只读 `/proc`，不起子进程。
+ * - pid 不存在 → other（可接手）
+ * - 进程启动时刻明显晚于锁写入时刻 → other（pid 已被复用）
+ * - 读不到 / 读不懂时用开机时间兜底：锁写入早于本次开机 → other
+ * - 其余 → unknown，保守保留锁（宁可拒绝启动也不双写）
+ */
+export function linuxIdentityVerdict(pid, startedAt, procRoot = "/proc", now = Date.now()) {
+	const start = readProcessStartMs(pid, procRoot, now);
+	if (start === "gone") return "other";
+	if (typeof start === "number") {
+		if (startedAt > 0 && start > startedAt + PID_REUSE_TOLERANCE_MS) return "other";
+		return "self";
+	}
+	const uptimeMs = readUptimeMs(procRoot);
+	if (startedAt > 0 && uptimeMs !== null && startedAt < now - uptimeMs) return "other";
+	return "unknown";
+}
+/** 进程身份探针：非 Linux/Android 平台没有可靠来源，返回 unknown。 */
+export function probeKernelProcess(pid, startedAt = 0) {
+	if (!Number.isInteger(pid) || pid <= 0) return "other";
+	if (process.platform !== "linux" && process.platform !== "android") return "unknown";
+	return linuxIdentityVerdict(pid, startedAt);
+}
+function holderStillAlive(holder, isAlive, now, customProbe, identityProbe) {
+	if (!holder || !isAlive(holder.pid)) return false;
+	if (holder.startedAt > 0 && now - holder.startedAt > STALE_AFTER_MS) return false;
+	if (customProbe) return true;
+	if (process.platform !== "win32") return identityProbe(holder.pid, holder.startedAt) !== "other";
+	const image = winProcessImage(holder.pid);
+	if (image && !WIN_KERNEL_IMAGE_RE.test(image)) return false;
+	if (holder.port && holder.port > 0 && holder.startedAt > 0 && now - holder.startedAt > WIN_PORT_GRACE_MS) {
+		if (winPortListening(holder.port) === false) return false;
+	}
+	return true;
+}
+export function kernelLockPath(dataDir) {
+	return join(dataDir, "kernel.lock");
+}
+/** pid 探活（`EPERM` 也算活着）：锁判据与「接管已有内核」共用这一份。 */
+export function isProcessAlive(pid) {
+	if (!Number.isInteger(pid) || pid <= 0) return false;
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		// EPERM = 进程存在但不属于我们；只有 ESRCH 才能断定"没了"。
+		return error?.code === "EPERM";
+	}
+}
+export function readKernelLock(dataDir) {
+	try {
+		const raw = JSON.parse(readFileSync(kernelLockPath(dataDir), "utf8"));
+		if (typeof raw?.pid !== "number") return null;
+		return {
+			pid: raw.pid,
+			port: typeof raw.port === "number" ? raw.port : null,
+			version: typeof raw.version === "string" ? raw.version : "",
+			cwd: typeof raw.cwd === "string" ? raw.cwd : "",
+			startedAt: typeof raw.startedAt === "number" ? raw.startedAt : 0,
+		};
+	} catch {
+		return null;
+	}
+}
+function tryCreate(path, payload) {
+	let fd;
+	try {
+		fd = openSync(path, "wx");
+		writeSync(fd, payload);
+		return true;
+	} catch {
+		return false;
+	} finally {
+		if (fd !== undefined) {
+			try {
+				closeSync(fd);
+			} catch {}
+		}
+	}
+}
+/**
+ * 抢占数据目录锁。`held` = 拿到；`denied` = 另一个**活着的**内核占着；
+ * `disabled` = 调用者显式关掉了单实例约束（`KEEL_ALLOW_MULTI_INSTANCE=1`）。
+ */
+export function acquireKernelLock(options) {
+	const path = kernelLockPath(options.dataDir);
+	const env = options.env ?? process.env;
+	if (/^(1|true|yes)$/i.test(env.KEEL_ALLOW_MULTI_INSTANCE ?? "")) {
+		return { state: "disabled", path, reason: "env" };
+	}
+	const pid = options.pid ?? process.pid;
+	const now = options.now ?? Date.now();
+	const isAlive = options.isAlive ?? isProcessAlive;
+	const payload = `${JSON.stringify(
+		{
+			pid,
+			port: options.port ?? null,
+			version: options.version ?? "",
+			cwd: options.cwd ?? "",
+			startedAt: now,
+		},
+		null,
+		0,
+	)}\n`;
+	if (tryCreate(path, payload)) return { state: "held", path };
+	// 已存在：判断是不是陈旧残留（进程已死 / 无主的坏文件 / 超龄 / Windows PID 复用）。
+	const holder = readKernelLock(options.dataDir);
+	const stale = !holderStillAlive(
+		holder,
+		isAlive,
+		now,
+		options.isAlive !== undefined,
+		options.identityProbe ?? probeKernelProcess,
+	);
+	if (!stale) return { state: "denied", path, holder };
+	try {
+		unlinkSync(path);
+	} catch {}
+	if (tryCreate(path, payload)) return { state: "held", path };
+	// 接管失败说明刚好有别人先接上了 —— 以它的记录为准。
+	return { state: "denied", path, holder: readKernelLock(options.dataDir) };
+}
+/** 释放锁：只删自己写的那份（pid 对不上就说明锁已经被别人接管）。 */
+export function releaseKernelLock(dataDir, pid = process.pid) {
+	const holder = readKernelLock(dataDir);
+	if (holder && holder.pid !== pid) return;
+	try {
+		unlinkSync(kernelLockPath(dataDir));
+	} catch {}
+}
+/** 端口上的 `/api/health` 认不认这是一份 keel 内核（免鉴权端点，判据与桌面壳 / page-picker 一致）。 */
+async function probeKernelHealth(baseUrl, timeoutMs) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	try {
+		const response = await fetch(`${baseUrl}/api/health`, { signal: controller.signal });
+		if (!response.ok) return false;
+		const body = await response.json();
+		return body?.ok === true;
+	} catch {
+		return false;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+/**
+ * 这份数据目录是不是已经有一个**活内核**在跑？锁 + 进程探活 + `/api/health` 三件事合一。
+ *
+ * 单实例锁负责「拒绝第二个内核」，这里负责「把用户接回已有的那个」：CLI（`keel` 撞上已运行的
+ * 内核时应当直接打开它，而不是 FATAL）与桌面壳（adoptLockedKernel）共用这一份判据。
+ * 探活失败（进程活着但端口不应答）不算“可用”，调用方仍走正常启动，由锁把冲突原因说清楚。
+ */
+export async function findRunningKernel(dataDir, options = {}) {
+	const holder = readKernelLock(dataDir);
+	// 自己写的不算“别人占着”：探活只是给外部进程（CLI / 桌面壳）用的。
+	if (!holder || holder.pid === process.pid) return null;
+	const alive = holderStillAlive(
+		holder,
+		options.isAlive ?? isProcessAlive,
+		options.now ?? Date.now(),
+		options.isAlive !== undefined,
+		options.identityProbe ?? probeKernelProcess,
+	);
+	if (!alive) return null;
+	if (!holder.port || holder.port <= 0) return { holder, url: null };
+	const url = `http://127.0.0.1:${holder.port}`;
+	const reachable = await (options.probeHealth ?? ((target) => probeKernelHealth(target, options.timeoutMs ?? 1500)))(
+		url,
+	);
+	return { holder, url: reachable ? url : null };
+}
+/** 给启动横幅/日志用的一句话（中英并列，和 `server/index.ts` 其它致命提示一致）。 */
+export function formatLockDenied(holder, path) {
+	const who = holder
+		? `pid ${holder.pid}${holder.port ? ` · 端口 ${holder.port}` : ""}${holder.version ? ` · v${holder.version}` : ""}`
+		: "未知进程";
+	const url = holder?.port && holder.port > 0 ? `http://127.0.0.1:${holder.port}` : null;
+	return [
+		`  数据目录已被另一个内核占用：${path}`,
+		`  Another kernel already holds this data directory (${who}).`,
+		"  一个数据目录只能有一个内核（避免会话/插件/定时任务双写）。",
+		"  One kernel per data directory. Stop the other one, pick another --data-dir,",
+		"  or set KEEL_ALLOW_MULTI_INSTANCE=1 to override.",
+		...(url ? [`  直接用它：${url}`, `  Use the running one instead: ${url}`] : []),
+		"  停掉它：keel stop · 另起一份：keel --data-dir <目录>（端口用 --port）",
+		"  Stop it: keel stop · Start a separate one: keel --data-dir <dir> (add --port if needed)",
+	];
+}

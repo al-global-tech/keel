@@ -180,7 +180,8 @@ export function kernelLockPath(dataDir: string): string {
 	return join(dataDir, "kernel.lock");
 }
 
-function defaultIsAlive(pid: number): boolean {
+/** pid 探活（`EPERM` 也算活着）：锁判据与「接管已有内核」共用这一份。 */
+export function isProcessAlive(pid: number): boolean {
 	if (!Number.isInteger(pid) || pid <= 0) return false;
 	try {
 		process.kill(pid, 0);
@@ -236,7 +237,7 @@ export function acquireKernelLock(options: AcquireKernelLockOptions): KernelLock
 	}
 	const pid = options.pid ?? process.pid;
 	const now = options.now ?? Date.now();
-	const isAlive = options.isAlive ?? defaultIsAlive;
+	const isAlive = options.isAlive ?? isProcessAlive;
 	const payload = `${JSON.stringify(
 		{
 			pid,
@@ -278,16 +279,82 @@ export function releaseKernelLock(dataDir: string, pid: number = process.pid): v
 	} catch {}
 }
 
+/** 端口上的 `/api/health` 认不认这是一份 keel 内核（免鉴权端点，判据与桌面壳 / page-picker 一致）。 */
+async function probeKernelHealth(baseUrl: string, timeoutMs: number): Promise<boolean> {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	try {
+		const response = await fetch(`${baseUrl}/api/health`, { signal: controller.signal });
+		if (!response.ok) return false;
+		const body = (await response.json()) as { ok?: unknown };
+		return body?.ok === true;
+	} catch {
+		return false;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/** 数据目录里已经跑着的内核：锁里的持有者 + 它现在能用的地址（端口不答 `/api/health` 时为 null）。 */
+export interface RunningKernel {
+	holder: KernelLockHolder;
+	url: string | null;
+}
+
+export interface FindRunningKernelOptions {
+	now?: number;
+	isAlive?: (pid: number) => boolean;
+	identityProbe?: (pid: number, startedAt: number) => ProcessIdentityVerdict;
+	/** 探活超时（毫秒），默认 1500。 */
+	timeoutMs?: number;
+	/** 测试/嵌入用：替换 HTTP 探针。 */
+	probeHealth?: (url: string) => Promise<boolean>;
+}
+
+/**
+ * 这份数据目录是不是已经有一个**活内核**在跑？锁 + 进程探活 + `/api/health` 三件事合一。
+ *
+ * 单实例锁负责「拒绝第二个内核」，这里负责「把用户接回已有的那个」：CLI（`keel` 撞上已运行的
+ * 内核时应当直接打开它，而不是 FATAL）与桌面壳（adoptLockedKernel）共用这一份判据。
+ * 探活失败（进程活着但端口不应答）不算“可用”，调用方仍走正常启动，由锁把冲突原因说清楚。
+ */
+export async function findRunningKernel(
+	dataDir: string,
+	options: FindRunningKernelOptions = {},
+): Promise<RunningKernel | null> {
+	const holder = readKernelLock(dataDir);
+	// 自己写的不算“别人占着”：探活只是给外部进程（CLI / 桌面壳）用的。
+	if (!holder || holder.pid === process.pid) return null;
+	const alive = holderStillAlive(
+		holder,
+		options.isAlive ?? isProcessAlive,
+		options.now ?? Date.now(),
+		options.isAlive !== undefined,
+		options.identityProbe ?? probeKernelProcess,
+	);
+	if (!alive) return null;
+	if (!holder.port || holder.port <= 0) return { holder, url: null };
+	const url = `http://127.0.0.1:${holder.port}`;
+	const reachable = await (
+		options.probeHealth ?? ((target: string) => probeKernelHealth(target, options.timeoutMs ?? 1500))
+	)(url);
+	return { holder, url: reachable ? url : null };
+}
+
 /** 给启动横幅/日志用的一句话（中英并列，和 `server/index.ts` 其它致命提示一致）。 */
 export function formatLockDenied(holder: KernelLockHolder | null, path: string): string[] {
 	const who = holder
 		? `pid ${holder.pid}${holder.port ? ` · 端口 ${holder.port}` : ""}${holder.version ? ` · v${holder.version}` : ""}`
 		: "未知进程";
+	const url = holder?.port && holder.port > 0 ? `http://127.0.0.1:${holder.port}` : null;
 	return [
 		`  数据目录已被另一个内核占用：${path}`,
 		`  Another kernel already holds this data directory (${who}).`,
 		"  一个数据目录只能有一个内核（避免会话/插件/定时任务双写）。",
 		"  One kernel per data directory. Stop the other one, pick another --data-dir,",
 		"  or set KEEL_ALLOW_MULTI_INSTANCE=1 to override.",
+		...(url ? [`  直接用它：${url}`, `  Use the running one instead: ${url}`] : []),
+		"  停掉它：keel stop · 另起一份：keel --data-dir <目录>（端口用 --port）",
+		"  Stop it: keel stop · Start a separate one: keel --data-dir <dir> (add --port if needed)",
 	];
 }

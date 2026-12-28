@@ -6,6 +6,9 @@ import { spawn, spawnSync } from "node:child_process";
 // shell / PowerShell 引号单源在 server/shell-quote.ts（生成件 bin/lib/shell-quote.mjs）。
 import { shellQuotePowerShell as psQuote, shellQuotePosix as shQuote } from "./lib/shell-quote.mjs";
 import { legacyDataDir, resolveDefaultDataDir } from "./lib/data-dir.mjs";
+// 数据目录单实例锁（单一实现 shared/instance-lock.ts，镜像件 bin/lib/instance-lock.mjs）：
+// CLI 与内核用同一套判据回答「这份数据目录里是不是已经有活内核」。
+import { findRunningKernel } from "./lib/instance-lock.mjs";
 import { migrateLegacyEnv, migrateLegacyServiceScripts } from "./lib/env-compat.mjs";
 migrateLegacyEnv();
 import { createConnection } from "node:net";
@@ -486,7 +489,52 @@ function resolveCliAuthToken(opts) {
 	return loadStoredFileToken(dataDir);
 }
 
+/** 浏览器打开用的本机地址（带已存的访问密钥）。 */
+function localAccessUrl(port, token) {
+	return `http://localhost:${port}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+}
+
+/**
+ * 这份数据目录已经有一个活内核 → 直接把它给用户（打印地址 + 开浏览器），不再拉起第二个。
+ *
+ * 单实例锁负责拒绝，这里负责把用户接回已有的那一个：锁里记着 pid 与端口，端口真的在答
+ * `/api/health` 才算数（与桌面壳 adoptLockedKernel 同一份判据）。必须在桌面服务安装之前问，
+ * 否则注定 FATAL 的启动还会先弹一个 UAC 提权框。
+ * 显式要了别的端口时不接管 —— 用户显然想另起一份，让内核把冲突原因说清楚。
+ */
+async function adoptRunningKernel(opts) {
+	const running = await findRunningKernel(resolveDefaultDataDir({ explicit: opts.dataDir }));
+	if (!running?.url) return false;
+	const requestedPort = opts.port ? Number(opts.port) : null;
+	if (requestedPort && running.holder.port && requestedPort !== running.holder.port) return false;
+	const url = localAccessUrl(running.holder.port, resolveCliAuthToken(opts));
+	const who = `PID ${running.holder.pid}${running.holder.version ? ` · v${running.holder.version}` : ""}${
+		running.holder.cwd ? ` · ${running.holder.cwd}` : ""
+	}`;
+	console.log(
+		ZH
+			? `✔ 这份数据目录已经有一个内核在跑（${who}），直接用它：`
+			: `✔ A kernel is already running for this data directory (${who}); using it:`,
+	);
+	console.log(`   ${url}`);
+	if (!opts.noBrowser) {
+		console.log(
+			ZH
+				? "   🌐 已自动打开浏览器（--no-browser 可关闭）"
+				: "   🌐 Browser opened automatically (--no-browser to disable)",
+		);
+		openBrowser(url);
+	}
+	console.log(
+		ZH
+			? "   停掉它：keel stop · 另起一份：keel --data-dir <目录> --port <端口>"
+			: "   Stop it: keel stop · Start a separate one: keel --data-dir <dir> --port <port>",
+	);
+	return true;
+}
+
 async function startForeground(opts) {
+	if (await adoptRunningKernel(opts)) return;
 	await (await import("./desktop-bootstrap.mjs")).ensureDesktopService();
 	if (opts.port) process.env.KEEL_PORT = opts.port;
 	if (opts.cwd && !process.argv.includes("--cwd")) {
@@ -505,8 +553,7 @@ async function startForeground(opts) {
 	if (opts.host) process.env.KEEL_HOST = opts.host;
 	if (opts.agentDir) process.env.PI_CODING_AGENT_DIR = resolve(opts.agentDir);
 	const token = resolveCliAuthToken(opts);
-	const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
-	const url = `http://localhost:${effectivePort(opts)}${tokenQuery}`;
+	const url = localAccessUrl(effectivePort(opts), token);
 	if (HAS_SDK_HOOK) await import(pathToFileURL(SDK_HOOK).href);
 	try {
 		await import(pathToFileURL(SERVER_ENTRY).href);

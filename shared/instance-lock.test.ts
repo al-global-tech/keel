@@ -5,7 +5,9 @@ import { join } from "node:path";
 import {
 	acquireKernelLock,
 	classifyProcError,
+	findRunningKernel,
 	formatLockDenied,
+	isProcessAlive,
 	kernelLockPath,
 	linuxIdentityVerdict,
 	probeKernelProcess,
@@ -272,6 +274,78 @@ describe("releaseKernelLock", () => {
 	});
 });
 
+describe("findRunningKernel", () => {
+	const liveHolder = { pid: 4321, port: 8787, version: "0.139.0", cwd: "E:/pi", startedAt: NOW };
+
+	it("锁里有活内核且端口答 /api/health → 给出可用地址（CLI/壳据此接管，不再 FATAL）", async () => {
+		writeLock(liveHolder);
+		const probed: string[] = [];
+		const running = await findRunningKernel(dataDir, {
+			now: NOW + 1_000,
+			isAlive: () => true,
+			probeHealth: async (url) => {
+				probed.push(url);
+				return true;
+			},
+		});
+		expect(running?.url).toBe("http://127.0.0.1:8787");
+		expect(running?.holder.pid).toBe(4321);
+		expect(probed).toEqual(["http://127.0.0.1:8787"]);
+	});
+
+	it("进程活着但端口不应答 → 不算可用（调用方仍走正常启动，由锁把冲突说清楚）", async () => {
+		writeLock(liveHolder);
+		const running = await findRunningKernel(dataDir, {
+			now: NOW + 1_000,
+			isAlive: () => true,
+			probeHealth: async () => false,
+		});
+		expect(running?.url).toBeNull();
+	});
+
+	it("持有者已死 / 没锁 / 锁是坏 JSON → null", async () => {
+		expect(await findRunningKernel(dataDir, { probeHealth: async () => true })).toBeNull();
+		writeLock("not-json{");
+		expect(await findRunningKernel(dataDir, { probeHealth: async () => true })).toBeNull();
+		writeLock(liveHolder);
+		expect(
+			await findRunningKernel(dataDir, { now: NOW + 1_000, isAlive: () => false, probeHealth: async () => true }),
+		).toBeNull();
+	});
+
+	it("自己写的不算别人占着（pid 是自己 → null，不去探端口）", async () => {
+		writeLock({ ...liveHolder, pid: process.pid });
+		let probed = 0;
+		const running = await findRunningKernel(dataDir, {
+			isAlive: () => true,
+			probeHealth: async () => {
+				probed++;
+				return true;
+			},
+		});
+		expect(running).toBeNull();
+		expect(probed).toBe(0);
+	});
+
+	it("超过 STALE_AFTER_MS 的锁不算活内核", async () => {
+		writeLock({ ...liveHolder, startedAt: NOW - STALE_AFTER_MS - 1_000 });
+		const running = await findRunningKernel(dataDir, {
+			now: NOW,
+			isAlive: () => true,
+			probeHealth: async () => true,
+		});
+		expect(running).toBeNull();
+	});
+});
+
+describe("isProcessAlive", () => {
+	it("本进程一定活着，非法 pid 一定不在", () => {
+		expect(isProcessAlive(process.pid)).toBe(true);
+		expect(isProcessAlive(0)).toBe(false);
+		expect(isProcessAlive(-1)).toBe(false);
+	});
+});
+
 describe("formatLockDenied", () => {
 	it("带上持有者信息，并给三条出路", () => {
 		const lines = formatLockDenied({ pid: 4321, port: 8787, version: "0.121.3", cwd: "", startedAt: 0 }, "/tmp/x");
@@ -280,6 +354,14 @@ describe("formatLockDenied", () => {
 		expect(text).toContain("8787");
 		expect(text).toContain("--data-dir");
 		expect(text).toContain("KEEL_ALLOW_MULTI_INSTANCE=1");
+	});
+
+	it("指出可直接使用的地址与停止方式（不只是“你自己想办法”）", () => {
+		const text = formatLockDenied({ pid: 4321, port: 8787, version: "0.121.3", cwd: "", startedAt: 0 }, "/tmp/x").join(
+			"\n",
+		);
+		expect(text).toContain("http://127.0.0.1:8787");
+		expect(text).toContain("keel stop");
 	});
 
 	it("拿不到持有者时也不崩", () => {
