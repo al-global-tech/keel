@@ -77,7 +77,7 @@ import {
 	runKernelCli,
 	type KernelCliResult,
 } from "./kernel-install.js";
-import { readKernelLock } from "../shared/instance-lock.js";
+import { findRunningKernel } from "../shared/instance-lock.js";
 import { findNativeCliExecutable } from "../shared/native-cli-discovery.js";
 import { WEB_BUILD_REPAIR_COMMAND, describeWebBuild, resolveWebBuild } from "../shared/web-build.js";
 import {
@@ -964,27 +964,11 @@ async function switchAgentTo(url: string, mode: KernelMode, reason: BrowserKerne
 
 /**
  * 数据目录锁里记着一个活内核？它的端口还能用吗？能用就返回它的地址。
- * 这是“两个内核”的自动收敛：锁负责拒绝，这里负责把用户接回已有的那个。
+ * 这是“两个内核”的自动收敛：锁负责拒绝，判据在 shared/instance-lock（CLI 与壳共用同一份）。
  */
 async function adoptLockedKernel(): Promise<string | null> {
-	const holder = readKernelLock(currentKernelDataDir());
-	if (!holder || holder.pid === process.pid) return null;
-	if (holder.port === null) return null;
-	if (!isProcessAlive(holder.pid)) return null;
-	const url = `http://127.0.0.1:${holder.port}`;
-	const probe = await probeKernel(url);
-	return probe.reachable ? url : null;
-}
-
-/** pid 探活（与 shared/instance-lock.ts 同一判据）：EPERM 也算活着。 */
-function isProcessAlive(pid: number): boolean {
-	if (!Number.isInteger(pid) || pid <= 0) return false;
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException)?.code === "EPERM";
-	}
+	const running = await findRunningKernel(currentKernelDataDir());
+	return running?.url ?? null;
 }
 
 /** 跑内核 CLI 用的包根：全局包内核就是它自己（版本/参数语义与在跑的一致），其次运行时目录，最后包内自带。 */
