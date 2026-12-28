@@ -20,13 +20,23 @@ export const desktopInstallInputs = [
 	"ffmpeg/win32-x64/nvenc-compat/build.json",
 	"desktop-codec/win32-x64/build.json",
 ];
+// 指纹里的「这一件不在包里」——与 install.ps1 的缺席写法必须一字不差，两边才能算出同一个指纹。
+const ABSENT = (name) => `absent:${name}`;
+
 export async function desktopInstallFingerprint(directory = root) {
+	// 缺席的输入不是崩溃理由：本地安装/源码运行可能没预取随包编码器（bin/ffmpeg 是 gitignore 产物），
+	// 而这里只是算指纹。算出来的指纹仍能区分「缺件」与「有件」，补齐后自然重装。
 	const hashes = await Promise.all(
-		desktopInstallInputs.map(async (name) =>
-			createHash("sha256")
-				.update(await readFile(join(directory, name)))
-				.digest("hex"),
-		),
+		desktopInstallInputs.map(async (name) => {
+			try {
+				return createHash("sha256")
+					.update(await readFile(join(directory, name)))
+					.digest("hex");
+			} catch (error) {
+				if (error?.code === "ENOENT") return ABSENT(name);
+				throw error;
+			}
+		}),
 	);
 	return createHash("sha256").update(hashes.join("\n")).digest("hex");
 }
