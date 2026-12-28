@@ -148,6 +148,15 @@ export interface DispatchSession {
 	): void;
 	activeConversationId?(): string;
 	getMessagesOfConversation?(convId: string): import("../../../shared/protocol.js").UiMessage[] | undefined;
+	/**
+	 * 本端驻留对话的本地解析：会话键（会话 id / sessionId / 转录路径）→ 本端驻留的对话句柄。
+	 * 打开会话时用它区分「本端驻留（直接切）」与「只能按转录路径开」；一次性子代理没有转录文件，
+	 * 只有这条能把行键解析成驻留对话（缺省 = 只能按转录路径开）。
+	 */
+	findLocalConversation?(key: {
+		engine: string;
+		id: string;
+	}): { convId?: string; sessionFile?: string; cwd?: string } | undefined;
 	pushSlashCommands(): Promise<void>;
 	getToolInfo?(name: string): void | Promise<void>;
 	getToolPrompt?(name: string): void | Promise<void>;

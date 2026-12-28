@@ -204,6 +204,9 @@ export function createLocalCommands(
 				msg.type === "new_cli_chat" ||
 				msg.type === "switch_conversation" ||
 				msg.type === "switch_session" ||
+				// 统一会话命令按 `key.engine` 路由：不交给 broker，跨引擎会话就落到 pi 的桥接器上 → session_not_found。
+				msg.type === "open_session_command" ||
+				msg.type === "session_command" ||
 				msg.type === "dismiss_conversation" ||
 				msg.type === "stop_subagent" ||
 				msg.type === "rename_conversation" ||

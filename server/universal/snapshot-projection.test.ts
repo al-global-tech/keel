@@ -6,6 +6,7 @@ describe("snapshot-projection", () => {
 	it("projects active turn pending tool results, queues, and context usage", () => {
 		const state = buildUniversalSnapshotState({
 			clientId: "c1",
+			engine: "dsh",
 			cwd: "/tmp/proj",
 			rev: 4,
 			version: 9,

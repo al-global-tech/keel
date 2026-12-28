@@ -383,6 +383,8 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 			if (!clientId) return;
 
 			if (broker) {
+				// 切引擎时把共享视图关掉：残留的共享视图会让帧过滤器把新引擎的快照判成「非共享帧」丢掉。
+				service.closeSharedConversation?.(clientId);
 				const prevEngine = broker.getActiveEngine();
 				if (prevEngine === targetEngine && !broker.isCliOverlayActive()) {
 					setClientEngine(clientId, targetEngine);

@@ -25,6 +25,8 @@ export interface ConversationBridgePorts {
 	service: EngineService;
 	send(message: ServerMessage): void;
 	sessionDirectory?: SessionDirectory;
+	/** 关掉本客户端在**所有引擎**上的共享视图（聚合入口；单引擎 `service.closeSharedConversation` 只管自己）。 */
+	closeAllShared?: () => void;
 	/** 查询当前跨端运行（别处持有）列表。 */
 	listExternalRunning(): readonly {
 		convId: string;
@@ -73,6 +75,19 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 		if (resolved.convId) {
 			try {
 				await ports.cs.switchConversation(resolved.convId);
+				// 通用引擎的 `switchConversation` 被别的席位占着时会「拒切 + 发提示」而不抛错：
+				// 不核对活动对话就报 ok，前端会一直等落地快照直到 30 秒超时（静默失败）。
+				if (ports.engineId !== "pi" && ports.cs.activeConversationId) {
+					const active = ports.cs.activeConversationId();
+					if (active && active !== resolved.convId) {
+						return {
+							ok: false,
+							code: "forbidden_channel",
+							error: "这条对话正在另一处打开，请从「另一处」进入共享视图",
+							key: target.key,
+						};
+					}
+				}
 				return { ok: true, key: target.key };
 			} catch {
 				// 句柄已失效则继续按文件/会话 id 重开
@@ -139,6 +154,8 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 			return buildTarget(key, local, ext ? { owner: ext.owner, convId: ext.convId } : undefined);
 		},
 		closeShared: () => {
+			// 跨引擎打开本地会话时，旧共享视图可能挂在别的引擎上——只关单引擎会让帧过滤器继续丢快照。
+			ports.closeAllShared?.();
 			ports.service.closeSharedConversation?.(ports.clientId);
 		},
 		openLocal: openLocalTarget,
