@@ -17,6 +17,7 @@ import type { UniversalConversation, UniversalConversationStats } from "./univer
 import { CONVERSATION_TOOL_NAME, type SubagentState } from "../subagents.js";
 import { pick } from "../i18n.js";
 import { applyToolCallArgs, argumentsField, makeToolCallBlock } from "./turn-plan.js";
+import { newConversationId } from "../core/runtime/kernel/conversation/new-id.js";
 
 /** `session/load` 重放的运行态：在途 / 已试过 / 供 prompt 等待的 promise / 抖动定时器与待办 id。 */
 export interface AcpReplayState {
@@ -38,6 +39,8 @@ export function createAcpReplayState(): AcpReplayState {
 export interface AcpSubagentRuntimeHost {
 	/** 全部对话（含临时 ACP 子行）。 */
 	conversations: Map<string, UniversalConversation>;
+	/** 本席位的引擎：子会话的父引擎属性用它（来源只作属性，不从 id 前缀猜）。 */
+	engine?: string;
 	/** 重放运行态（宿主持有，本文件只推它）。 */
 	acpReplay: AcpReplayState;
 	getActiveConvId(): string;
@@ -59,8 +62,18 @@ export interface AcpSubagentRuntimeHost {
 	notifySubagentWaitListeners?(): void;
 }
 
-export function acpSubagentConversationId(sessionId: string): string {
-	return `acp-sa-${sessionId}`;
+/**
+ * 这个 ACP 原生子会话在宿主的对话行（按对方的 ACP session id 查属性，不从 id 前缀反推）。
+ * 会话 id 由 keel 自己发 UUID：来源（哪个引擎、对方叫什么）只作为属性存着，不进身份。
+ */
+function findAcpSubagentConversation(
+	session: AcpSubagentRuntimeHost,
+	acpSessionId: string,
+): UniversalConversation | undefined {
+	for (const conv of session.conversations.values()) {
+		if (conv.subagentAcpSessionId === acpSessionId) return conv;
+	}
+	return undefined;
 }
 
 /**
@@ -137,6 +150,8 @@ export function makeAcpSubagentCard(
 		prompt: "",
 		type: info.description?.trim() || "general",
 		convId: childConvId,
+		// 标出这张卡是 ACP 原生子代理（重放时靠它认卡，不再靠 convId 的 `acp-sa-` 前缀）。
+		acpSessionId: info.sessionId,
 	};
 	const block: UiContentBlock = {
 		type: "toolCall",
@@ -333,8 +348,8 @@ export function ensureAcpSubagentConversation(
 	parentConv: UniversalConversation,
 	info: AgentSubagentInfo,
 ): UniversalConversation {
-	const id = acpSubagentConversationId(info.sessionId);
-	const existing = session.conversations.get(id);
+	const id = newConversationId();
+	const existing = findAcpSubagentConversation(session, info.sessionId);
 	if (existing) {
 		let changed = false;
 		const title = info.title?.trim();
@@ -374,6 +389,7 @@ export function ensureAcpSubagentConversation(
 		subagentType: info.description?.trim() || "general",
 		subagentPrompt: "",
 		subagentParentId: parentConv.id,
+		...(session.engine ? { subagentParentEngine: session.engine } : {}),
 		subagentState: info.replaying ? "unknown" : "running",
 		subagentStreaming: !info.replaying,
 		subagentReadOnly: true,
@@ -555,10 +571,12 @@ export function expectedAcpChildConvIds(conv: UniversalConversation): Set<string
 		for (const block of message.content) {
 			if (block.type !== "toolCall" || block.name !== CONVERSATION_TOOL_NAME) continue;
 			const text = block.argumentsText;
-			if (typeof text !== "string" || !text.includes("acp-sa-")) continue;
+			if (typeof text !== "string") continue;
 			try {
-				const args = JSON.parse(text) as { convId?: unknown };
-				if (typeof args.convId === "string" && args.convId.startsWith("acp-sa-")) ids.add(args.convId);
+				const args = JSON.parse(text) as { convId?: unknown; acpSessionId?: unknown };
+				if (typeof args.convId !== "string") continue;
+				// 新卡带 `acpSessionId`；老转录里的卡只有 `acp-sa-` 前缀可认。
+				if (typeof args.acpSessionId === "string" || args.convId.startsWith("acp-sa-")) ids.add(args.convId);
 			} catch {}
 		}
 	}

@@ -11,6 +11,7 @@ import type { BaseAgentDriver } from "./driver-base.js";
 import { hasUniversalHistoryRow } from "./session-rows.js";
 import { cloneUniversalConversation, type UniversalSessionStore } from "./session-store.js";
 import type { UniversalConversation, UniversalConversationStats } from "./universal-types.js";
+import { newConversationId } from "../core/runtime/kernel/conversation/new-id.js";
 
 export interface WorkspaceOpsHost {
 	readonly clientId: string;
@@ -87,7 +88,7 @@ export function createUniversalConversation(input: {
 }): UniversalConversation {
 	const now = Date.now();
 	return {
-		id: `uconv-${now}-${randomUUID()}`, // 完整 UUID：8 位截断在同刻批量创建时会撞
+		id: newConversationId(),
 		cwd: input.cwd,
 		title: input.title,
 		createdAt: now,

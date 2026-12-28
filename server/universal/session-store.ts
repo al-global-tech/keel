@@ -129,7 +129,7 @@ export class UniversalSessionStore {
 	}
 
 	/**
-	 * 跨项目扫各 cwd 桶里的子会话（只认 `subconv-*.json`）。
+	 * 跨项目扫各 cwd 桶里的子会话（按元数据 `isSubagent` 认，不看文件名）。
 	 * 跨引擎子代理的父在别的引擎（pi）里，cwd 又属于别的项目：本席位当前 cwd 的列表看不到它，
 	 * 左栏就会整条消失——这里把它们捞出来交给 `emitConversations` 露面。
 	 * 只解析并缓存列表元数据；完整会话等用户真正打开时才走 `loadConversation`。
@@ -148,7 +148,8 @@ export class UniversalSessionStore {
 					continue;
 				}
 				for (const file of names) {
-					if (!file.startsWith("subconv-") || !file.endsWith(".json")) continue;
+					// 会话 id 只是 UUID（不带来源前缀），是不是子会话只能看元数据里的 `isSubagent`。
+					if (!file.endsWith(".json")) continue;
 					const conv = this.readMetadata(join(dir, file));
 					if (!conv || !conv.isSubagent || !conv.subagentParentId) continue;
 					const prev = byId.get(conv.id);

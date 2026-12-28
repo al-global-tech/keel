@@ -13,7 +13,7 @@ import { ResidencyRegistry } from "../residency.js";
 import { emitSessionFrame } from "../session-frame.js";
 import { SessionIndex, type SessionRecord, type SessionSource } from "../session-index.js";
 import { setUniversalSessionListLimit, type SessionListHost } from "./session-list.js";
-import type { UniversalConversation } from "./universal-types.js";
+import { subagentParentEngineOf, subagentParentIsUniversal, type UniversalConversation } from "./universal-types.js";
 
 function firstUserText(conv: UniversalConversation): string {
 	for (const message of conv.messages) {
@@ -54,8 +54,7 @@ export function universalConversationRecord(
 	const keyOf = (id: string): SessionKey => sessionKeyOf(engine, id);
 	const editedAt = conv.editedAt ?? lastUserMessageAt(conv.messages);
 	const parentId = conv.subagentParentId;
-	const resolvedParentEngine =
-		parentEngine ?? (/^(uconv-|subconv-)/i.test(parentId ?? "") ? engine : ("pi" as EngineId));
+	const resolvedParentEngine = parentEngine ?? (subagentParentEngineOf(conv, engine) as EngineId);
 	return {
 		key: keyOf(conv.id),
 		project: projectOverride ?? conv.cwd ?? project,
@@ -97,7 +96,7 @@ export function crossProjectSubagentConversations(
 		for (const extra of listAcrossProjects?.() ?? []) {
 			if (have.has(extra.id)) continue;
 			if (!extra.isSubagent || !extra.subagentParentId) continue;
-			if (/^(uconv-|subconv-)/.test(String(extra.subagentParentId))) continue;
+			if (subagentParentIsUniversal(extra)) continue;
 			out.push(extra);
 			have.add(extra.id);
 		}

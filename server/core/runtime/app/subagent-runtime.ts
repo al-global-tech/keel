@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { newConversationId } from "../kernel/conversation/new-id.js";
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import type { SubagentSnapshot, SubagentSteerReceipt } from "../subagents.js";
@@ -268,7 +269,7 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 		if (wantedEngine && wantedEngine !== "pi" && wantedEngine !== "keel") {
 			return external.spawnForEngine(spec, wantedEngine, parentId);
 		}
-		const runId = `sa-${randomUUID()}`; // 完整 UUID：8 位截断在同刻批量派发时会撞
+		const runId = newConversationId();
 		const childSessionDir = resolveChildSessionDir({
 			parentSessionFile: ownerRuntime.registry.get(parentId)?.meta.sessionFile,
 			extraSessionDir: spec.extra?.sessionDir,

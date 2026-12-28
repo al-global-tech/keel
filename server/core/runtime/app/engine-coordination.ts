@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import type { ClientRuntime } from "./client-runtime.js";
 import type { FrameSender } from "./core-engine.js";
 import type { Conversation } from "../kernel/conversation/index.js";
+import { newConversationId } from "../kernel/conversation/new-id.js";
 import type { DispatchSession } from "../engine-service.js";
 import type { ServerMessage } from "../../../../shared/protocol.js";
 import { findSessionOwner as findElsewhereSessionOwner } from "./engine-elsewhere.js";
@@ -225,6 +226,8 @@ export async function chatFromScheduler(
 		model?: string;
 		thinkingLevel?: string;
 		botId?: string;
+		/** 任务自有对话的会话 id（UUID，存在任务上）：有就落回这条，没有就新发一个。 */
+		conversationId?: string;
 		/** 每次运行新建一条对话（不用任务自己那条）。 */
 		newConversation?: boolean;
 	},
@@ -256,21 +259,18 @@ export async function chatFromScheduler(
 		if (botId) {
 			await cs.newChat(undefined, false, undefined, true, botId);
 		} else if (task.newConversation) {
-			// 可选：每次运行都新开一条正常对话（id 仍然全局唯一），结果各留在各自那条里。
-			const fresh = runtime.openBackgroundConversation({
-				id: `sched-${safe}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
-				cwd,
-			});
+			// 可选：每次运行都新开一条正常对话（各发一个新 UUID），结果各留在各自那条里。
+			const fresh = runtime.openBackgroundConversation({ id: newConversationId(), cwd });
 			runtime.registry.activate(fresh.id);
 		} else {
-			// 任务**自己的对话**：id 全局唯一且稳定（`sched-<taskId>`），不用每个 runtime 都从头数的 `c-N`。
-			// 规则就是一句话：有就用，没有就新建。第二次跑、重启后跑，都落回同一条。
-			const ownId = `sched-${safe}`;
+			// 任务**自己的对话**：id 就是会话 UUID（不带来源前缀）。第一次跑时新发一个、由执行器回写到任务上；
+			// 之后每次「有就用，没有就新建」——第二次跑、重启后跑，都落回同一条。
+			const ownId = String(task.conversationId ?? "").trim() || newConversationId();
 			const cached = runtime.registry.get(ownId);
 			// 转录被删了 = 这条对话已经不在了（「没有」）：换一条新的，别对着一个空壳反复失败。
 			const gone = Boolean(cached?.meta.sessionFile && !existsSync(cached.meta.sessionFile));
 			const own = gone
-				? runtime.openBackgroundConversation({ id: `${ownId}-${Date.now().toString(36)}`, cwd })
+				? runtime.openBackgroundConversation({ id: newConversationId(), cwd })
 				: (cached ?? runtime.openBackgroundConversation({ id: ownId, cwd }));
 			runtime.registry.activate(own.id);
 		}
