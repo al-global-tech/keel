@@ -112,7 +112,13 @@ Copy-Item -LiteralPath $codecSource -Destination $codecStaged
 $codecHash=(Get-FileHash -LiteralPath $codecStaged -Algorithm SHA256).Hash
 if($codecHash -ne $codecManifest.binarySha256) { throw 'Native codec checksum mismatch; existing service not replaced.' }
 $inputs=@('desktop-service/install.ps1','desktop-service/NativeDesktop.cs','desktop-service/Native.cs','desktop-service/DesktopVideo.cs','desktop-service/DesktopEncoder.cs','desktop-service/DesktopHardware.cs','desktop-service/DesktopWgc.cs','desktop-service/DesktopUserVideo.cs','desktop-service/Service.cs','ffmpeg/win32-x64/build.json','ffmpeg/win32-x64/nvenc-compat/build.json','desktop-codec/win32-x64/build.json')
-$hashes=@($inputs | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path (Split-Path $PSScriptRoot) $_) -Algorithm SHA256).Hash.ToLowerInvariant() })
+// 缺席的输入按 `absent:<name>` 计入指纹（与 bin/desktop-bootstrap.mjs 同一写法）：
+// 本地安装/源码运行没预取随包编码器时，缺件不应把整个安装脚本砸掉。
+$hashes=@($inputs | ForEach-Object {
+    $inputPath=Join-Path (Split-Path $PSScriptRoot) $_
+    if(Test-Path -LiteralPath $inputPath) { (Get-FileHash -LiteralPath $inputPath -Algorithm SHA256).Hash.ToLowerInvariant() }
+    else { "absent:$_" }
+})
 $sha=[Security.Cryptography.SHA256]::Create()
 try { $fingerprint=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($hashes -join "`n"))))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 $service=Get-Service -Name $serviceName -ErrorAction SilentlyContinue
