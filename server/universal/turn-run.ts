@@ -33,6 +33,7 @@ import {
 	materializeUploads,
 	scanAtMentions,
 } from "./universal-attachments.js";
+import { materializeAttachmentHashes } from "../attachment-hash-materialize.js";
 
 type SinkHost = UniversalTurnSinkHost;
 type SendHost = UniversalTurnSendHost;
@@ -313,7 +314,13 @@ async function ingestUniversalTurn(host: UniversalTurnRunHost, input: IngestInpu
 	const availableSkills = await host.collectUniversalSkills(turn.cwd);
 	if (!input.isCurrent()) return null;
 	const scanResult = scanAtMentions(text, turn.cwd, availableSkills, attachments ?? []);
-	const effectiveAttachments = materializeUploads([...(attachments ?? []), ...scanResult.detectedAttachments], {
+	const hashResolved = await materializeAttachmentHashes(attachments ?? [], {
+		clientId: host.clientId,
+		dataDir: host.dataDir,
+		maxInlineImageBytes: driver.maxInlineImageBytes,
+	});
+	if (!input.isCurrent()) return null;
+	const effectiveAttachments = materializeUploads([...hashResolved, ...scanResult.detectedAttachments], {
 		clientId: host.clientId,
 		dataDir: host.dataDir,
 		maxInlineImageBytes: driver.maxInlineImageBytes,

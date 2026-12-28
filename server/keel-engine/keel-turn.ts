@@ -36,9 +36,10 @@ export function buildUserContent(
 			textParts.push(`[Attachment: ${att.name ?? att.path}]\n${att.fileData}`);
 			continue;
 		}
-		if (att.path) {
+		const ref = att.uploadPath || att.path;
+		if (ref) {
 			const range = att.lines ? ` (lines ${att.lines.start}-${att.lines.end})` : "";
-			textParts.push(`[Referenced file: ${att.path}${range}]`);
+			textParts.push(`[Referenced file: ${ref}${range}]`);
 		}
 	}
 

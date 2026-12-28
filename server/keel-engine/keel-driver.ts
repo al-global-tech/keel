@@ -49,6 +49,7 @@ import type { RemoteSshTransport } from "./keel-ssh-backend.js";
 import { collectHostToolEntries } from "./keel-host-tools.js";
 import { buildKeelPlan, type KeelPlan } from "./keel-plan.js";
 import { runKeelTurn, steerKeelSession } from "./keel-turn.js";
+import { materializeAttachmentHashes } from "../attachment-hash-materialize.js";
 import { buildToolPolicy, createKeelSession, resolveDisabledTools } from "./keel-session.js";
 import { buildKeelProfile } from "./keel-profile.js";
 import { buildKeelPrompt, collectPromptToolSnapshot, type KeelPromptState } from "./keel-prompt.js";
@@ -615,6 +616,10 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			sink.onSessionStarted?.(sid);
 		}
 		const session = this.session!;
+		const resolvedAttachments = await materializeAttachmentHashes(attachments, {
+			clientId: "keel",
+			dataDir: this.options.dataDir,
+		});
 		const model = await this.resolveActiveModel(host);
 		session.setModel(model);
 		this.syncSessionPolicy(session);
@@ -623,7 +628,7 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			sink,
 			model,
 			prompt,
-			...(attachments ? { attachments } : {}),
+			...(resolvedAttachments.length ? { attachments: resolvedAttachments } : {}),
 			setActiveSink: (next) => {
 				this.activeSink = next;
 			},

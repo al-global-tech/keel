@@ -3,6 +3,7 @@ import type { ClientRuntime } from "./client-runtime.js";
 import type { FrameSender } from "./core-engine.js";
 import type { Conversation } from "../kernel/conversation/index.js";
 import { newConversationId } from "../kernel/conversation/new-id.js";
+import { findSessionFileInRoot } from "../session-search.js";
 import type { DispatchSession } from "../engine-service.js";
 import type { ServerMessage } from "../../../../shared/protocol.js";
 import { findSessionOwner as findElsewhereSessionOwner } from "./engine-elsewhere.js";
@@ -228,6 +229,8 @@ export async function chatFromScheduler(
 		botId?: string;
 		/** 任务自有对话的会话 id（UUID，存在任务上）：有就落回这条，没有就新发一个。 */
 		conversationId?: string;
+		/** 任务自有对话最近一份转录文件：重启后优先复用它，避免同一 sessionId 另起新文件。 */
+		sessionFile?: string;
 		/** 每次运行新建一条对话（不用任务自己那条）。 */
 		newConversation?: boolean;
 	},
@@ -269,9 +272,19 @@ export async function chatFromScheduler(
 			const cached = runtime.registry.get(ownId);
 			// 转录被删了 = 这条对话已经不在了（「没有」）：换一条新的，别对着一个空壳反复失败。
 			const gone = Boolean(cached?.meta.sessionFile && !existsSync(cached.meta.sessionFile));
+			let resumeFile = !cached && task.sessionFile && existsSync(task.sessionFile) ? task.sessionFile : undefined;
+			if (!cached && !resumeFile && !gone) {
+				const candidate = await findSessionFileInRoot(ownId, runtime.historyRootFor(cwd));
+				if (candidate) resumeFile = candidate;
+			}
 			const own = gone
 				? runtime.openBackgroundConversation({ id: newConversationId(), cwd })
-				: (cached ?? runtime.openBackgroundConversation({ id: ownId, cwd }));
+				: (cached ??
+					runtime.openBackgroundConversation({
+						id: ownId,
+						cwd,
+						...(resumeFile ? { sessionFile: resumeFile } : {}),
+					}));
 			runtime.registry.activate(own.id);
 		}
 		const model = String(task.model ?? "").trim();

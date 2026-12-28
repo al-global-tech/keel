@@ -6,6 +6,7 @@ import type { MessageAnchor } from "../../../shared/protocol.js";
 import { sessionLines, mapSessionsConcurrent } from "./session-scan.js";
 import { isVisibleOnBranch, selectSessionBranch } from "./session-projection.js";
 import { restoreWorkspaceUriFromSessionDir } from "./remote-workspace.js";
+import { isValidSessionIdShape } from "./session-id-shape.js";
 export { mapSessionsConcurrent } from "./session-scan.js";
 
 export const MAX_TRANSCRIPT_SCAN_BYTES = 16 * 1024 * 1024;
@@ -170,33 +171,70 @@ export function isInsideSessionsDir(agentDir: string, targetPath: string): boole
 }
 
 /**
- * 按稳定会话 id（转录文件名里的 uuid）找 pi 转录文件：会话没加载 / 进程重启后，
- * 只知道 session uuid 时用它定位（跨引擎子代理的完成通知要投回父会话）。
+ * 按稳定会话 id（转录文件名里的 `<sessionId>`，支持 UUID 与 `sched-*` 等合法 id）找 pi 转录文件：
+ * 会话没加载 / 进程重启后，只知道 session id 时用它定位（深链接恢复、子代理完成通知回投）。
+ * 同一 id 存在多份历史转录时返回最近修改的那一份，避免恢复到旧记录。
  */
 export async function findSessionFileBySessionId(sessionId: string, agentDir: string): Promise<string | undefined> {
-	const id = String(sessionId ?? "")
-		.trim()
-		.toLowerCase();
-	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return undefined;
-	const suffix = `_${id}.jsonl`;
+	const raw = String(sessionId ?? "").trim();
+	if (!isValidSessionIdShape(raw)) return undefined;
+	const suffix = `_${raw.toLowerCase()}.jsonl`;
 	const roots = [join(agentDir, "sessions"), join(agentDir, "bot-sessions")];
 	const extra = piSessionsRoot();
 	if (extra) roots.push(extra);
+	const pickNewest = async (paths: string[]): Promise<string | undefined> => {
+		let best: { path: string; mtimeMs: number } | undefined;
+		for (const p of paths) {
+			const st = await fsPromises.stat(p).catch(() => undefined);
+			if (!st || !st.isFile()) continue;
+			if (!best || st.mtimeMs >= best.mtimeMs) best = { path: p, mtimeMs: st.mtimeMs };
+		}
+		return best?.path;
+	};
 	for (const root of roots) {
 		const entries = await fsPromises.readdir(root, { withFileTypes: true }).catch(() => []);
+		const candidates: string[] = [];
 		for (const entry of entries) {
 			const dirPath = join(root, String(entry.name));
 			if (entry.isFile()) {
-				if (String(entry.name).toLowerCase().endsWith(suffix)) return dirPath;
+				if (String(entry.name).toLowerCase().endsWith(suffix)) candidates.push(dirPath);
 				continue;
 			}
 			if (!entry.isDirectory()) continue;
 			const files = await fsPromises.readdir(dirPath).catch(() => []);
-			const match = files.find((name) => name.toLowerCase().endsWith(suffix));
-			if (match) return join(dirPath, match);
+			for (const name of files) {
+				if (name.toLowerCase().endsWith(suffix)) candidates.push(join(dirPath, name));
+			}
 		}
+		const found = await pickNewest(candidates);
+		if (found) return found;
 	}
 	return undefined;
+}
+
+/** 在已知会话目录（含子目录）中查找某会话 id 最近的一份转录，供定时任务重启续聊复用原文件。 */
+export async function findSessionFileInRoot(sessionId: string, root: string | undefined): Promise<string | undefined> {
+	if (!root || !isValidSessionIdShape(sessionId)) return undefined;
+	const suffix = `_${sessionId.toLowerCase()}.jsonl`;
+	const entries = await fsPromises.readdir(root, { withFileTypes: true }).catch(() => []);
+	const candidates: string[] = [];
+	for (const entry of entries) {
+		const full = join(root, String(entry.name));
+		if (entry.isFile() && String(entry.name).toLowerCase().endsWith(suffix)) candidates.push(full);
+		else if (entry.isDirectory()) {
+			const files = await fsPromises.readdir(full).catch(() => []);
+			for (const name of files) {
+				if (name.toLowerCase().endsWith(suffix)) candidates.push(join(full, name));
+			}
+		}
+	}
+	let best: { path: string; mtimeMs: number } | undefined;
+	for (const p of candidates) {
+		const st = await fsPromises.stat(p).catch(() => undefined);
+		if (!st || !st.isFile()) continue;
+		if (!best || st.mtimeMs >= best.mtimeMs) best = { path: p, mtimeMs: st.mtimeMs };
+	}
+	return best?.path;
 }
 
 // 会话 header 读取上限：覆盖带超长 cwd / 附加字段的 header，又不为坏文件扫全盘。

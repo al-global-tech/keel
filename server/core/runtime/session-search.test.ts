@@ -1,8 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { findSessionFileBySessionId, ownerCwdOf, readCwdFromSessionHeader } from "./session-search.js";
+import {
+	findSessionFileBySessionId,
+	findSessionFileInRoot,
+	ownerCwdOf,
+	readCwdFromSessionHeader,
+} from "./session-search.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -23,10 +28,29 @@ describe("findSessionFileBySessionId", () => {
 		expect(await findSessionFileBySessionId(uuid.toUpperCase(), agentDir)).toBe(file);
 	});
 
-	it("不是 uuid 的 id 直接返回 undefined（不扫盘）", async () => {
+	it("conversationId 或非法 id（含路径分隔符）直接返回 undefined（不扫盘）", async () => {
 		const agentDir = mkdtempSync(join(tmpdir(), "keel-sess-"));
 		dirs.push(agentDir);
 		expect(await findSessionFileBySessionId("c-1", agentDir)).toBeUndefined();
+		expect(await findSessionFileBySessionId("../escape", agentDir)).toBeUndefined();
+	});
+
+	it("支持 sched-* 会话 id 查找、大小写保留与多文件取最新", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "keel-sess-"));
+		dirs.push(agentDir);
+		const bucket = join(agentDir, "sessions", "--repo--app--");
+		mkdirSync(bucket, { recursive: true });
+		const older = join(bucket, "2026-12-25T00-00-00_sched-task-alpha.jsonl");
+		const newer = join(bucket, "2026-12-28T00-00-00_sched-task-alpha.jsonl");
+		writeFileSync(older, "{}\n", "utf8");
+		writeFileSync(newer, "{}\n", "utf8");
+		const future = new Date(Date.now() + 10_000);
+		utimesSync(newer, future, future);
+		expect(await findSessionFileBySessionId("sched-task-alpha", agentDir)).toBe(newer);
+		expect(await findSessionFileInRoot("sched-task-alpha", join(agentDir, "sessions"))).toBe(newer);
+		const mixed = join(bucket, "2026-12-28T01-00-00_sched-MyTask.jsonl");
+		writeFileSync(mixed, "{}\n", "utf8");
+		expect(await findSessionFileBySessionId("sched-MyTask", agentDir)).toBe(mixed);
 	});
 
 	it("找不到时返回 undefined", async () => {

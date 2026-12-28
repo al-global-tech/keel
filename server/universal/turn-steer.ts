@@ -12,6 +12,7 @@ import {
 	materializeUploads,
 	scanAtMentions,
 } from "./universal-attachments.js";
+import { materializeAttachmentHashes } from "../attachment-hash-materialize.js";
 import type { PromptAttachment } from "../../shared/protocol.js";
 import type { SteerOutcome } from "./driver-base.js";
 import type { UniversalSessionStore } from "./session-store.js";
@@ -48,7 +49,13 @@ export async function steerActiveTurn(
 			// 技能扫描期间如果刚启动了工具，抢占式注入不能再发，否则会掐断该工具。
 			if (turn.driver.steerPreempts && turn.pendingToolCalls > 0) return false;
 			const scanResult = scanAtMentions(text, turn.cwd, availableSkills, attachments ?? []);
-			effectiveAttachments = materializeUploads([...(attachments ?? []), ...scanResult.detectedAttachments], {
+			const hashResolved = await materializeAttachmentHashes(attachments ?? [], {
+				clientId: host.clientId,
+				dataDir: host.dataDir,
+				maxInlineImageBytes: turn.driver.maxInlineImageBytes,
+			});
+			if (host.activeTurns.get(conv.id) !== turn) return false;
+			effectiveAttachments = materializeUploads([...hashResolved, ...scanResult.detectedAttachments], {
 				clientId: host.clientId,
 				dataDir: host.dataDir,
 				maxInlineImageBytes: turn.driver.maxInlineImageBytes,

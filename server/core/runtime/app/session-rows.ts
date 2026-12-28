@@ -13,13 +13,13 @@ import { emitSessionFrame } from "../../../session-frame.js";
 import { SessionIndex, type SessionRecord, type SessionSource } from "../../../session-index.js";
 import type { ConversationFrameFact } from "../domains/history/frame.js";
 import type { HistoryEntry } from "../domains/history/list.js";
+import { sessionIdFromFileName } from "../session-id-shape.js";
 
-const UUID_FILE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
-
-/** 转录文件名 → 会话 uuid（`<ts>_<uuid>.jsonl`；不是这个形状就 `undefined`）。 */
+/** 转录文件名 → 会话 id（`<ts>_<id>.jsonl`，支持 UUID 与非 UUID id；其它形状返回 `undefined`）。 */
 export function piSessionIdFromFile(file: string | undefined): string | undefined {
 	if (!file) return undefined;
-	return file.match(UUID_FILE)?.[1]?.toLowerCase();
+	const name = file.replace(/\\/g, "/").split("/").pop() ?? "";
+	return sessionIdFromFileName(name);
 }
 
 /** 内存对话 → 会话 id：有 `sessionId` 用它，有转录路径就取文件名里的 uuid，否则退回对话 id。 */

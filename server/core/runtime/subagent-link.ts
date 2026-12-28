@@ -19,6 +19,7 @@
  * @module keel/subagent-link
  */
 import { basename } from "node:path";
+import { sessionIdFromFileName } from "./session-id-shape.js";
 import { appendFileSync, closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
@@ -26,7 +27,6 @@ export const SUBAGENT_LINK_CUSTOM_TYPE = "keel/subagent-link";
 export const SUBAGENT_UNLINK_CUSTOM_TYPE = "keel/subagent-unlink";
 export const SUBAGENT_LINK_VERSION = 1;
 
-const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const CONTROL_CHARACTERS = /[\x00-\x1f\x7f-\x9f]/;
 
 export interface SubagentLink {
@@ -53,12 +53,7 @@ function linkString(value: unknown, cap = 4096): string | undefined {
  */
 export function sessionIdFromSessionFile(file: unknown): string | undefined {
 	if (typeof file !== "string" || !file) return undefined;
-	const name = basename(file);
-	if (!name.endsWith(".jsonl")) return undefined;
-	const stem = name.slice(0, -".jsonl".length);
-	const idx = stem.lastIndexOf("_");
-	const tail = idx >= 0 ? stem.slice(idx + 1) : "";
-	return UUID_RE.test(tail) ? tail.toLowerCase() : undefined;
+	return sessionIdFromFileName(basename(file));
 }
 
 export function createSubagentLink(input: Partial<SubagentLink> = {}): SubagentLink {

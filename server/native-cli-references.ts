@@ -7,6 +7,7 @@ import { uploadLimitBytes, type UploadLimits } from "./payload-limits.js";
 import type { PromptAttachment } from "../shared/protocol.js";
 import type { QuickAskConversationSnapshot, QuickAskConversationSource } from "./quick-ask-context.js";
 import { CLIENT_ID_PATTERN, saveUpload, uploadsRoot } from "./uploads.js";
+import { materializeAttachmentHashes } from "./attachment-hash-materialize.js";
 
 export interface NativeCliReferenceContext {
 	clientId: string;
@@ -115,7 +116,10 @@ export async function materializeNativeCliReferences(
 	if (!CLIENT_ID_PATTERN.test(context.clientId)) throw new Error("Invalid upload client identity");
 	const signal = context.signal ?? AbortSignal.timeout(PAGE_TIMEOUT_MS);
 	signal.throwIfAborted();
-	const input = attachments ?? [];
+	const input = await materializeAttachmentHashes(attachments ?? [], {
+		clientId: context.clientId,
+		dataDir: context.dataDir,
+	});
 	const maxBytes = uploadLimitBytes(context.settings, "chat");
 	let uploadBytes = 0;
 	for (const attachment of input) {

@@ -78,7 +78,11 @@ export class SessionIndex {
 	list(project: string): SessionRecord[] {
 		const key = normalizePathKey(project);
 		const byId = new Map<string, SessionRecord>();
-		for (const record of this.diskRecords(project, key)) byId.set(sessionKeyId(record.key), record);
+		// diskRecords 已按最近更新排序：同 key 的多份历史转录只保留最新那份，不让旧记录覆盖它。
+		for (const record of this.diskRecords(project, key)) {
+			const k = sessionKeyId(record.key);
+			if (!byId.has(k)) byId.set(k, record);
+		}
 		// 草稿覆盖同 key 的盘上条目：内存里那条更新（也可能还没落盘）。
 		for (const draft of this.drafts.values()) {
 			if (normalizePathKey(draft.project) !== key) continue;
