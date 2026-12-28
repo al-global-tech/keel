@@ -36,7 +36,7 @@ export type ProjectBlockDraft =
 	{ kind: "conversation"; target: SessionRow; rows: ConvRowItem[] } | { kind: "session"; target: SessionRow };
 
 /** 已排好序、带稳定 key 的块（`key` 来自排序单源，React 列表与动画都认它）。 */
-export type ProjectTreeBlock = ProjectBlockDraft & { key: number };
+export type ProjectTreeBlock = ProjectBlockDraft & { key: number; hasResidentDescendant?: boolean };
 
 export interface ProjectTreeEntry {
 	serverHasMore: boolean;
@@ -226,7 +226,7 @@ export function visibleHistoryBlocks(
 	// 驻留/运行块始终显示；如果它的父块被历史分页配额裁掉，连父块一起拉回来，
 	// 避免「子代理单独漏出来」以及父行没有折叠/计数徽标。
 	for (const block of blocks) {
-		if (block.kind === "conversation") includeWithAncestors(block);
+		if (block.kind === "conversation" || block.hasResidentDescendant) includeWithAncestors(block);
 		else if (!block.target.lineage?.parent && topVisible.has(block.target)) includeWithAncestors(block);
 	}
 	// 已显示父块的历史子块整族跟随，不占一级历史分页名额。
@@ -356,6 +356,13 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		row.hasError = row.hasError || descendants.some((child) => Boolean(blocks[child].target.badges?.error));
 		row.hasQuestion =
 			row.hasQuestion || descendants.some((child) => blocks[child].target.activity.question !== undefined);
+	}
+	// 分页要在折叠前确定驻留行的祖先，否则收起后超出分页配额的历史父行也会消失。
+	for (let i = 0; i < blocks.length; i++) {
+		if (blocks[i].kind !== "conversation" || orphan.has(i)) continue;
+		for (let p = parent[i]; p >= 0 && !blocks[p].hasResidentDescendant; p = parent[p]) {
+			blocks[p].hasResidentDescendant = true;
+		}
 	}
 	const out: ProjectTreeBlock[] = [];
 	const seen = new Set<number>();
