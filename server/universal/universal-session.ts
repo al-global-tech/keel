@@ -2539,6 +2539,7 @@ export class UniversalSession implements DispatchSession {
 		if (cached) return cached;
 		const host: AcpSubagentRuntimeHost = {
 			conversations: this.conversations,
+			engine: this.engine,
 			acpReplay: this.acpReplay,
 			getActiveConvId: () => this.activeConvId,
 			setActiveConvId: (id) => {

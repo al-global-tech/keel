@@ -194,6 +194,7 @@ export function createSchedulerExecutor(deps: SchedulerExecutorDeps): SchedulerE
 									model: t.model,
 									thinkingLevel: t.thinkingLevel,
 									...(t.botId ? { botId: t.botId } : {}),
+									...(t.conversationId ? { conversationId: t.conversationId } : {}),
 									...(t.newConversationPerRun ? { newConversation: true } : {}),
 								},
 								{ signal, lang: lang() },

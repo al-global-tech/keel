@@ -20,6 +20,7 @@ import { applySubagentModelPolicy } from "../core/runtime/subagent-model-policy.
 import { planSubagentSpawn, resolveSubagentThinking, subagentSpawnSpecOf } from "./subagent-spawn-plan.js";
 import type { UniversalSubagentSpawnSpec } from "./subagent-spawn-plan.js";
 import { applyToolCallArgs, closeOrphanToolCalls, makeToolCallBlock } from "./turn-plan.js";
+import { newConversationId } from "../core/runtime/kernel/conversation/new-id.js";
 
 /**
  * 子代理运行态（宿主侧）的宿主端口：只列运行态真正读到的会话成员。
@@ -255,7 +256,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		const generation = host.projectGeneration;
 
 		const now = Date.now();
-		const convId = `subconv-${now}-${randomUUID().slice(0, 8)}`;
+		const convId = newConversationId();
 		const effectiveParentId = parentId || host.activeConvId;
 		const effectiveType = type || "general";
 		const effectiveTitle = title ?? subagentTitle(prompt);
@@ -361,6 +362,8 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			subagentType: effectiveType,
 			subagentPrompt: prompt,
 			subagentParentId: effectiveParentId,
+			// 父在哪个引擎只作属性存着：会话 id 本身只是 UUID（跨引擎时父是 pi）。
+			subagentParentEngine: host.conversations.has(effectiveParentId) ? host.engine : "pi",
 			subagentState: "running",
 			subagentStreaming: true,
 			// 与 pi 引擎同一判据（`shouldAutoNotify`）：不传/true 都通知，`false` 才关。

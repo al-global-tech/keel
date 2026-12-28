@@ -17,7 +17,7 @@ import { SESSION_LIST_MIN } from "../core/runtime/domains/history/limit.js";
 import { lastUserMessageAt } from "../core/runtime/domains/history/edited-at.js";
 import { historyRowsPage, type HistoryRowSource, type HistoryRowsPage } from "./history-rows.js";
 import { emitUniversalShadowSessionRows } from "./session-rows.js";
-import type { UniversalConversation } from "./universal-types.js";
+import { subagentParentIsUniversal, type UniversalConversation } from "./universal-types.js";
 
 export interface SessionListHost {
 	cwd(): string;
@@ -80,7 +80,7 @@ export function emitUniversalConversations(host: SessionListHost): UniversalConv
 			if (have.has(extra.id)) continue;
 			if (!extra.isSubagent || !extra.subagentParentId) continue;
 			// 只捞「父不在通用引擎里」的（跨引擎）；通用引擎原生子会话归它自己项目管。
-			if (/^(uconv-|subconv-)/.test(String(extra.subagentParentId))) continue;
+			if (subagentParentIsUniversal(extra)) continue;
 			allList.push(extra);
 			have.add(extra.id);
 		}

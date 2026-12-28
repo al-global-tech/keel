@@ -167,7 +167,8 @@ describe("UniversalSessionStore 读盘单入口（mtime 缓存）", () => {
 			metadataCache: Map<string, unknown>;
 		};
 		expect(internals.fileCache.size).toBe(0);
-		expect(internals.metadataCache.size).toBe(2);
+		// id 只是 UUID（无来源前缀），跨项目扫描按元数据认子会话 → 三个文件都读元数据（按 mtime 缓存）。
+		expect(internals.metadataCache.size).toBe(3);
 	});
 
 	it("遗留目录里的会话一次性导入，导入后列表可见", async () => {

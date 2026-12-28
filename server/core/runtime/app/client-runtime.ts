@@ -408,7 +408,7 @@ export class ClientRuntime {
 	}): Conversation {
 		const { kind, ephemeral } = dispatchedConversationOf(init.persist);
 		const conv = this.newConversation({
-			id: init.id ?? `sa-${randomUUID()}`, // 完整 UUID：8 位截断在同刻批量派发时会撞
+			id: init.id ?? newConversationId(),
 			kind,
 			...(ephemeral ? { ephemeral: true } : {}),
 			parentId: init.parentId,

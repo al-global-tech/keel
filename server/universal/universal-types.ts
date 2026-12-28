@@ -53,6 +53,8 @@ export interface UniversalConversation {
 	subagentType?: string;
 	subagentPrompt?: string;
 	subagentParentId?: string;
+	/** 父会话所在的引擎（来源只作属性存着；会话 id 本身只是 UUID，不带引擎前缀）。 */
+	subagentParentEngine?: string;
 	subagentState?: SubagentState;
 	subagentStreaming?: boolean;
 	subagentError?: string;
@@ -93,4 +95,24 @@ export interface ActiveTurnState {
 			startTime: number;
 		}
 	>;
+}
+
+/**
+ * 子会话的父在哪个引擎：优先读会话上存的属性（`subagentParentEngine`）。
+ * 老数据没有该属性时回退到 id 前缀（`uconv-`/`subconv-` = 通用引擎，其余 = pi）。
+ */
+export function subagentParentEngineOf(
+	conv: { subagentParentEngine?: string; subagentParentId?: string },
+	fallback: string,
+): string {
+	if (conv.subagentParentEngine) return conv.subagentParentEngine;
+	const parentId = String(conv.subagentParentId ?? "");
+	if (!parentId) return fallback;
+	return /^(uconv-|subconv-)/i.test(parentId) ? fallback : "pi";
+}
+
+/** 父会话在通用引擎（同引擎子会话）？跨引擎子代理（父是 pi）返回 false。 */
+export function subagentParentIsUniversal(conv: { subagentParentEngine?: string; subagentParentId?: string }): boolean {
+	if (conv.subagentParentEngine) return conv.subagentParentEngine !== "pi";
+	return /^(uconv-|subconv-)/i.test(String(conv.subagentParentId ?? ""));
 }

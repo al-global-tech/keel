@@ -101,10 +101,11 @@ export function parseSubagentData(
 	}
 
 	if (!out.convId) {
-		if (out.runId && /^sa-[0-9a-f]{8}/.test(out.runId)) {
+		if (out.runId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(out.runId)) {
 			out.convId = out.runId;
 		} else if (output) {
-			const m = /sa-[0-9a-f]{8}/.exec(output);
+			const m =
+				/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(output) ?? /sa-[0-9a-f]{8}/.exec(output);
 			if (m) out.convId = m[0];
 		}
 	}
@@ -178,7 +179,11 @@ export function SubagentInspectorView({
 
 	const roleMeta = getRoleBadge(data.type, t);
 	const finalOutput = data.output || output || "";
-	const targetConvId = data.convId || (data.runId && /^sa-[0-9a-f]{8}/.test(data.runId) ? data.runId : undefined);
+	const targetConvId =
+		data.convId ||
+		(data.runId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.runId)
+			? data.runId
+			: undefined);
 
 	const handleSwitchConversation = () => {
 		if (!targetConvId) return;
