@@ -5,8 +5,9 @@ export function formatDuration(ms?: number): string {
 	if (ms < 1000) return `${Math.round(ms)}ms`;
 	const totalSec = ms / 1000;
 	if (totalSec < 60) return `${totalSec.toFixed(1)}s`;
-	const m = Math.floor(totalSec / 60);
-	const s = Math.round(totalSec % 60);
+	const roundedSec = Math.round(totalSec);
+	const m = Math.floor(roundedSec / 60);
+	const s = roundedSec % 60;
 	return `${m}m ${String(s).padStart(2, "0")}s`;
 }
 
