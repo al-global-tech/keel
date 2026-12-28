@@ -16,7 +16,7 @@ export interface SubagentSlashInvocation {
 	model?: string;
 	/** 子代理模板名（`subagent-templates.json`）。 */
 	template?: string;
-	/** 子代理会话是否留在历史里。 */
+	/** 子代理会话是否留在历史里（默认 true：持久化；`--ephemeral` 才是一次性）。 */
 	persist: boolean;
 }
 
@@ -25,11 +25,11 @@ export interface SubagentSlashParseError {
 }
 
 const USAGE_ZH =
-	"用法: /subagent[:类型] [--model <provider/id>] [--template <模板名>] [--persist] <提示词>" +
-	"（子代理跑在**同一引擎**上，--model 只能是本引擎模型目录里的模型）";
+	"用法: /subagent[:类型] [--model <provider/id>] [--template <模板名>] [--ephemeral] <提示词>" +
+	"（子代理跑在**同一引擎**上，--model 只能是本引擎模型目录里的模型；默认持久化、留在历史里，--ephemeral 才是一次性）";
 const USAGE_EN =
-	"Usage: /subagent[:type] [--model <provider/id>] [--template <name>] [--persist] <prompt> " +
-	"(the subagent runs on the SAME engine; --model must be a model from this engine's catalog)";
+	"Usage: /subagent[:type] [--model <provider/id>] [--template <name>] [--ephemeral] <prompt> " +
+	"(the subagent runs on the SAME engine; --model must be a model from this engine's catalog; persists by default, --ephemeral for a throwaway run)";
 
 export function subagentSlashUsage(lang: "zh" | "en" = "zh"): string {
 	return lang === "zh" ? USAGE_ZH : USAGE_EN;
@@ -44,7 +44,7 @@ export function parseSubagentSlash(
 	const tokens = args.split(/\s+/).filter(Boolean);
 	let model: string | undefined;
 	let template: string | undefined;
-	let persist = false;
+	let persist = true;
 
 	// 只解析**开头**的旗标：第一个非旗标 token 之后全是提示词（`/subagent 解释 --flag 的含义`
 	// 不能被当成未知旗标，而 `--modle x` 这种手误仍要报出来）。
@@ -69,7 +69,12 @@ export function parseSubagentSlash(
 			continue;
 		}
 		if (token === "--persist") {
+			// 兼容旧用法：现在默认就是持久化。
 			persist = true;
+			continue;
+		}
+		if (token === "--ephemeral" || token === "--no-persist") {
+			persist = false;
 			continue;
 		}
 		if (token.startsWith("--")) return { error: subagentSlashUsage(lang) };

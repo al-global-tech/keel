@@ -440,6 +440,7 @@ export function makeSubagentTool(
 		promptGuidelines: [
 			...(options.hostBridge ? ["Subagents here run on the host; never dispatch the same task twice"] : []),
 			"Prefer communicate; consult/answer/escalate/handoff stay supported as legacy routes.",
+			"Subagents persist by default (their conversation is saved, inspectable, and resumable). Only pass persist:false for a throwaway run you never need to reopen.",
 		],
 		parameters: Type.Object({
 			action: Type.Unsafe<SubagentAction>({
@@ -459,7 +460,12 @@ export function makeSubagentTool(
 						model: Type.Optional(Type.String()),
 						thinking: Type.Optional(Type.String({ enum: [...THINKING_LEVELS] })),
 						isolation: Type.Optional(Type.String({ enum: ["worktree", "none"] })),
-						persist: Type.Optional(Type.Boolean()),
+						persist: Type.Optional(
+							Type.Boolean({
+								description:
+									"默认 true：持久化子代理（落盘、进历史、可续聊/审阅，推荐）。只有确实只要一次性结果时才传 false：会话只在内存、跑完不落盘。",
+							}),
+						),
 						notifyOnDone: Type.Optional(Type.Unsafe<boolean | "manual">({ type: ["boolean", "string"] })),
 						engine: Type.Optional(Type.String()),
 						cwd: Type.Optional(Type.String()),
@@ -491,7 +497,12 @@ export function makeSubagentTool(
 			engine: Type.Optional(Type.String()),
 			cwd: Type.Optional(Type.String()),
 			sessionDir: Type.Optional(Type.String()),
-			persist: Type.Optional(Type.Boolean()),
+			persist: Type.Optional(
+				Type.Boolean({
+					description:
+						"默认 true：持久化子代理（落盘、进历史、可续聊/审阅，推荐）。只有确实只要一次性结果时才传 false：会话只在内存、跑完不落盘。",
+				}),
+			),
 			isolation: Type.Optional(Type.String({ enum: ["worktree", "none"] })),
 			kind: Type.Optional(Type.String({ enum: ["all", "subagent", "persistent"] })),
 			scope: Type.Optional(Type.String({ enum: ["finished_all"] })),
@@ -859,8 +870,8 @@ export function makeSubagentTool(
 					const isolationLineZh = isolationMode === "worktree" ? "\n工作树隔离：已启用（独立 Git 工作树与分支）" : "";
 					const isolationLineEn =
 						isolationMode === "worktree" ? "\nWorktree isolation: enabled (dedicated Git worktree & branch)" : "";
-					const kindLabelZh = p.persist ? "普通持久化对话" : "子代理";
-					const kindLabelEn = p.persist ? "Persistent conversation" : "Subagent";
+					const kindLabelZh = p.persist === false ? "临时子代理" : "持久化子代理";
+					const kindLabelEn = p.persist === false ? "Temporary subagent" : "Persistent subagent";
 					return text(
 						pick(
 							getLang(),
@@ -899,7 +910,7 @@ export function makeSubagentTool(
 							template: templateName,
 							model: p.model,
 							thinking: p.thinking,
-							persisted: !!p.persist,
+							persisted: p.persist !== false,
 							notifyOnDone: p.notifyOnDone ?? true,
 							isolation: isolationMode === "worktree" ? "worktree" : undefined,
 						},

@@ -130,6 +130,8 @@
 		"newChat": "Yeni sohbet",
 		"newChatEphemeral": "Geçici sohbet",
 		"newChatEphemeralTip": "Geçici sohbet (yalnızca bellekte tutulur, kapatınca silinir, geçmişe kaydedilmez)",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "Sandbox başlat",
 		"newSandboxTip": "Sandbox projesi başlat (yalıtılmış deneme çalışma alanı)",
 		"ephemeralBannerText": "Şu anda geçici bir sohbettesiniz: iletiler yalnızca bellekte tutulur, kapatınca silinir ve geçmişe kaydedilmez.",

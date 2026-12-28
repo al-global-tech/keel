@@ -308,8 +308,11 @@ export function ConversationRow({
 							</span>
 						)}
 						{v.isEphemeral && (
-							<span className="ephemeral-badge" title={t("newChatEphemeralTip")}>
-								{t("newChatEphemeral")}
+							<span
+								className="ephemeral-badge"
+								title={t(v.isSubagent ? "subagentEphemeralTip" : "newChatEphemeralTip")}
+							>
+								{t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
 							</span>
 						)}
 						{categoryTag && (
@@ -593,8 +596,11 @@ export function ConversationRow({
 									</span>
 								)}
 								{v.isEphemeral && (
-									<span className="ephemeral-badge" title={t("newChatEphemeralTip")}>
-										{t("newChatEphemeral")}
+									<span
+										className="ephemeral-badge"
+										title={t(v.isSubagent ? "subagentEphemeralTip" : "newChatEphemeralTip")}
+									>
+										{t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
 									</span>
 								)}
 								{categoryTag && (

@@ -248,7 +248,10 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 				...(options.hasQuestionOf?.(conv.id) ? { hasQuestion: true } : {}),
 				// 「临时对话」是**用户草稿**这个概念（左栏临时徽标 + 画顶「不会保存」横幅）。
 				// 派发出去的一次性运行也不落盘，但它不是草稿 → 不给这个标记（`isDraftEphemeral` 单源）。
-				...(isDraftEphemeral(conv.meta.kind, conv.ephemeral) ? { isEphemeral: true } : {}),
+				// 一次性子代理（kind=subagent + ephemeral）同样不落盘，左栏也要标出「临时」。
+				...(isDraftEphemeral(conv.meta.kind, conv.ephemeral) || (conv.meta.kind === "subagent" && conv.ephemeral)
+					? { isEphemeral: true }
+					: {}),
 				...(nativeCli ? { nativeCli } : {}),
 				...(conv.meta.channel ? { channel: conv.meta.channel } : {}),
 				...(conv.meta.parentId ? { parentId: conv.meta.parentId } : {}),

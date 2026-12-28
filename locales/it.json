@@ -130,6 +130,8 @@
 		"newChat": "Nuova chat",
 		"newChatEphemeral": "Chat temporanea",
 		"newChatEphemeralTip": "Chat temporanea (solo in memoria, eliminata alla chiusura, non salvata nella cronologia)",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "Avvia sandbox",
 		"newSandboxTip": "Launch Sandbox Project (isolated workspace)",
 		"ephemeralBannerText": "Sessione temporanea: i messaggi restano solo in memoria, vengono eliminati alla chiusura e non finiscono nella cronologia.",

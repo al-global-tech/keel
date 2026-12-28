@@ -221,7 +221,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 	 * 工具门的输入，ACP 子会话的工具在引擎进程里。待定口径见 `docs/archive/architecture-universal-cordis.md` §八。
 	 */
 	async function spawnHostSubagent(spec: UniversalSubagentSpawnSpec): Promise<{ convId: string }> {
-		const { prompt, type, cwd, templateName, model, parentId, persist = false, title, notifyOnDone } = spec;
+		const { prompt, type, cwd, templateName, model, parentId, persist = true, title, notifyOnDone } = spec;
 		if (host.switchingProject || host.disposed) throw new Error("Workspace is switching");
 		assertEngineWorkspaceSupported(host.sandboxes, cwd, host.engine);
 		spec.signal?.throwIfAborted();
@@ -381,7 +381,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		drivers.set(convId, subDriver);
 
 		host.flushSnapshot();
-		void host.refreshSessions();
+		host.emitConversations();
 
 		if (host.disposed || generation !== host.projectGeneration || drivers.get(convId) !== subDriver) return { convId };
 		// 派发方（工具侧）可能带着 AbortSignal：取消就停这一条子代理，不误伤同引擎的其它运行。
@@ -520,7 +520,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 				} catch {}
 				notifyWaitListeners();
 				host.flushSnapshot();
-				void host.refreshSessions();
+				host.emitConversations();
 				notifySettled(conv, "done");
 			},
 			onError: (err: Error | string) => {
@@ -539,7 +539,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 				} catch {}
 				notifyWaitListeners();
 				host.flushSnapshot();
-				void host.refreshSessions();
+				host.emitConversations();
 				// 失败也走完成通知（与 pi 引擎同一口径）：父对话拿到原因，而不是一句无声的 done。
 				notifySettled(conv, "failed", errMsg);
 			},
@@ -612,7 +612,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 
 		notifyWaitListeners();
 		host.flushSnapshot();
-		void host.refreshSessions();
+		host.emitConversations();
 		if (failure) notifySettled(conv, "failed", failure);
 	}
 
@@ -769,7 +769,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			conv.subagentNotifyError = undefined;
 			drivers.set(convId, subDriver);
 			host.flushSnapshot();
-			void host.refreshSessions();
+			host.emitConversations();
 			void runSubagent(convId, subDriver, text, targetCwd, resumed);
 			return { convId, resumed };
 		} catch (err) {
@@ -850,7 +850,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		}
 		host.emitConversations();
 		host.flushSnapshot();
-		void host.refreshSessions();
 		host.emitNotice(
 			"info",
 			"已脱离父子关系，现在是独立会话",

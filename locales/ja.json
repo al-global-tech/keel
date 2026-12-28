@@ -130,6 +130,8 @@
 		"newChat": "新規チャット",
 		"newChatEphemeral": "一時チャット",
 		"newChatEphemeralTip": "一時チャット（メモリ上のみ、閉じると破棄され、履歴に残りません）",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "サンドボックス起動",
 		"newSandboxTip": "Launch Sandbox Project (isolated workspace)",
 		"ephemeralBannerText": "一時セッションです。メッセージはメモリ上にのみ保存され、閉じると破棄され、履歴には残りません。",

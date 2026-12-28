@@ -126,6 +126,8 @@
 	"newChat": "新对话",
 	"newChatEphemeral": "临时对话",
 	"newChatEphemeralTip": "临时对话（仅内存，关闭即销毁，不进历史记录）",
+	"subagentEphemeral": "临时子代理",
+	"subagentEphemeralTip": "临时子代理（仅内存，不落盘、不进历史）",
 	"newSandbox": "启动沙盒",
 	"newSandboxTip": "启动沙盒项目（安全隔离实验工作区）",
 	"ephemeralBannerText": "当前为临时对话：消息仅保存在内存中，关闭后自动销毁，不进入历史记录。",

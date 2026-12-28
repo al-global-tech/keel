@@ -126,6 +126,8 @@
 	"newChat": "New chat",
 	"newChatEphemeral": "Ephemeral chat",
 	"newChatEphemeralTip": "Ephemeral chat (in-memory only, auto-discarded on close, not saved to history)",
+	"subagentEphemeral": "Temporary subagent",
+	"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 	"newSandbox": "Launch sandbox",
 	"newSandboxTip": "Launch sandbox project (isolated workspace)",
 	"ephemeralBannerText": "Ephemeral session: messages are in-memory only, discarded on close, not saved to history.",

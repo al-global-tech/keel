@@ -130,6 +130,8 @@
 		"newChat": "새 대화",
 		"newChatEphemeral": "임시 대화",
 		"newChatEphemeralTip": "임시 대화(메모리에만 저장되고 닫으면 사라지며 기록에 남지 않아요)",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "샌드박스 시작",
 		"newSandboxTip": "Launch Sandbox Project (isolated workspace)",
 		"ephemeralBannerText": "임시 대화예요. 메시지는 메모리에만 저장되고 닫으면 사라지며 기록에 남지 않아요.",
