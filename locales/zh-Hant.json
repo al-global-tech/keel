@@ -130,6 +130,8 @@
 		"newChat": "新對話",
 		"newChatEphemeral": "臨時對話",
 		"newChatEphemeralTip": "臨時對話（僅內存，關閉即銷燬，不進歷史記錄）",
+		"subagentEphemeral": "臨時子代理",
+		"subagentEphemeralTip": "臨時子代理（僅內存，不落盤、不進歷史）",
 		"newSandbox": "啓動沙盒",
 		"newSandboxTip": "啓動沙盒項目（安全隔離實驗工作區）",
 		"ephemeralBannerText": "當前爲臨時對話：消息僅保存在內存中，關閉後自動銷燬，不進入歷史記錄。",

@@ -130,6 +130,8 @@
 		"newChat": "Новый чат",
 		"newChatEphemeral": "Временный чат",
 		"newChatEphemeralTip": "Временный чат (только в памяти, удаляется при закрытии, не сохраняется в истории)",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "Запуск песочницы",
 		"newSandboxTip": "Launch Sandbox Project (isolated workspace)",
 		"ephemeralBannerText": "Временный сеанс: сообщения хранятся только в памяти, удаляются при закрытии и не попадают в историю.",

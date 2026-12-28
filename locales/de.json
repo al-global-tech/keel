@@ -130,6 +130,8 @@
 		"newChat": "Neuer Chat",
 		"newChatEphemeral": "Temporärer Chat",
 		"newChatEphemeralTip": "Temporärer Chat (nur im Speicher, wird beim Schließen verworfen, nicht im Verlauf gespeichert)",
+		"subagentEphemeral": "Temporary subagent",
+		"subagentEphemeralTip": "Temporary subagent (in-memory only, not saved to history)",
 		"newSandbox": "Sandbox starten",
 		"newSandboxTip": "Launch Sandbox Project (isolated workspace)",
 		"ephemeralBannerText": "Temporäre Sitzung: Nachrichten liegen nur im Speicher, werden beim Schließen verworfen und nicht im Verlauf gespeichert.",
