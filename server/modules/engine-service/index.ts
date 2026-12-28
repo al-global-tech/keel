@@ -46,7 +46,13 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 		engineFollowerHooks,
 	} = deps;
 
-	/** 一个观众同一时刻只附着一条共享对话：新附着落到某引擎后，关掉其它引擎上的旧视图。 */
+	/**
+	 * 一个观众同一时刻只附着一条共享对话。这张表是「谁在看共享视图」的唯一真相：
+	 * 以前靠遍历 activeEngines() 取第一个命中的，残留视图会串引擎污染帧过滤（跨引擎切会话丢快照）。
+	 */
+	const sharedViewOwners = new Map<string, { service: EngineService; ownerClientId: string; conversationId: string }>();
+
+	/** 一个观众同一时刻只附着一条共享对话：关掉其它引擎上的旧视图（保留 keep 引擎自己的视图）。 */
 	const closeOtherSharedViews = (viewerId: string, keep: EngineService): void => {
 		for (const s of activeEngines()) {
 			if (s !== keep) s.closeSharedConversation?.(viewerId);
@@ -155,11 +161,18 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			// 按 owner 路由到持有者，别拿观众当前活动引擎去找。
 			const holder = findEngineHoldingClient(engineHolders(), ownerId, convId);
 			const svc = holder?.service ?? ensureEngine(resolveClientEngine(viewerId));
+			// 先全关（含目标引擎上的旧视图）再登记新目标、最后打开：
+			// 帧过滤器拿 `sharedConversationTarget` 判「是不是共享帧」，旧视图还在时新视图第一帧会被判成非共享帧丢掉；
+			// 登记又必须在 open 之前——open 会同步推第一帧共享快照。
+			for (const s of activeEngines()) s.closeSharedConversation?.(viewerId);
+			sharedViewOwners.set(viewerId, { service: svc, ownerClientId: ownerId, conversationId: convId });
 			const opened = svc.openSharedConversation?.(viewerId, ownerId, convId, send, options) ?? false;
-			if (opened) closeOtherSharedViews(viewerId, svc);
+			if (!opened) sharedViewOwners.delete(viewerId);
 			return opened;
 		},
 		closeSharedConversation(viewerId) {
+			// 先删记录再关引擎：关引擎时会 flush 本地快照，记录还在的话那一帧会被过滤器丢掉。
+			sharedViewOwners.delete(viewerId);
 			for (const s of activeEngines()) s.closeSharedConversation?.(viewerId);
 		},
 		scheduledConversationFile(ownerId, convId) {
@@ -183,6 +196,13 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			);
 		},
 		sharedConversationTarget(viewerId) {
+			const rec = sharedViewOwners.get(viewerId);
+			if (rec) {
+				const target = rec.service.sharedConversationTarget?.(viewerId);
+				if (target) return target;
+				sharedViewOwners.delete(viewerId);
+			}
+			// 兜底：有的路径（自动附着 / 过户 / 问卷导航）直接附着在单引擎上，不经这张表。
 			for (const s of activeEngines()) {
 				const target = s.sharedConversationTarget?.(viewerId);
 				if (target) return target;

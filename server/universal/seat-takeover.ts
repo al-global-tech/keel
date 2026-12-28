@@ -36,7 +36,10 @@ export function listSeatElsewhere(
 			const hasQuestion = session.heldConversationHasQuestion(conv.id);
 			if (conv.id !== activeId && !streaming && !hasQuestion) continue;
 			const isSubagent = Boolean(conv.isSubagent);
-			if (isSubagent && !exposeSubagents && !streaming) continue;
+			// 子代理对话默认不进「另一处」表，但它就是持有方的**当前对话**时必须露出：
+			// 否则 `isSeatHeldByOther` 说「别处持有」（本地切会被拒），这里又不列 → 桥接器选 local 打开，
+			// 回执报 ok 却什么都没切，前端等 30 秒静默失败。两边口径必须一致。
+			if (isSubagent && !exposeSubagents && !streaming && conv.id !== activeId) continue;
 			if (isSubagent && !conv.subagentParentId) continue;
 			if (!streaming && !hasQuestion && UniversalSession.isDefaultTitle(conv.title) && conv.messages.length === 0) {
 				continue;

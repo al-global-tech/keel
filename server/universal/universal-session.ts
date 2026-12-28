@@ -842,6 +842,7 @@ export class UniversalSession implements DispatchSession {
 		const activeTurn = this.activeTurns.get(conv.id);
 		return buildUniversalSnapshotState({
 			clientId: this.clientId,
+			engine: this.engine,
 			cwd: conv.cwd ?? this.cwd,
 			rev,
 			version: this.version,

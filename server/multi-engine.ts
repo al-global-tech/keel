@@ -225,6 +225,10 @@ export class MultiEngineBroker {
 		}
 		if (engine === this.activeEngine) {
 			this.sendForegroundFrame(engine, msg);
+		} else if (msg.type === "session_command_result") {
+			// 统一会话命令的回执按 requestId 配对，与哪个引擎在前台无关：
+			// 命令路由给非活动引擎时若丢掉回执，前端只能等满超时（改/删/关别的引擎的会话会静默失败）。
+			this.options.send(msg);
 		} else if (
 			msg.type === "global_interactions" ||
 			("global" in msg &&
@@ -346,7 +350,27 @@ export class MultiEngineBroker {
 		});
 	}
 
+	/**
+	 * 引擎切换串行化：`switch_engine`（界面点选）、`engineFollowerHooks`（过户后跟随）与路由层（打开别引擎的会话）
+	 * 三条入口都能同时叫到这里。以前并发时后到者抬 `switchSeq` 把先到者的 `ensureAttached` 结果作废（返回 null），
+	 * 路由层拿到 null 就只 `handled: true` 不回帧 → 前端等不到回执与快照，30 秒后静默失败（跨引擎切换时灵时不灵）。
+	 */
 	async switchActiveEngine(
+		targetEngine: EngineId,
+		opts?: { skipSnapshot?: boolean; handoff?: boolean },
+	): Promise<DispatchSession | null> {
+		const run = () => this.switchActiveEngineNow(targetEngine, opts);
+		const next = this.switchTail.then(run, run);
+		this.switchTail = next.then(
+			() => undefined,
+			() => undefined,
+		);
+		return next;
+	}
+
+	private switchTail: Promise<void> = Promise.resolve();
+
+	private async switchActiveEngineNow(
 		targetEngine: EngineId,
 		opts?: { skipSnapshot?: boolean; handoff?: boolean },
 	): Promise<DispatchSession | null> {
@@ -498,8 +522,43 @@ export class MultiEngineBroker {
 			...(rewrittenMsg ? { rewrittenMsg } : {}),
 		});
 		let effectiveEngine: EngineId = this.cliOverlayActive ? "pi" : this.activeEngine;
-		if ((msg.type === "open_session_command" || msg.type === "session_command") && msg.key.engine !== "pi") {
+		// 会话命令按 `key.engine` 路由（**包括 pi**）：当前活动引擎是 dsh 时点 pi 的会话，
+		// 若按活动引擎走就会拿 dsh 的桥接器去开 pi 会话 → 「未能找到目标会话」。
+		if ((msg.type === "open_session_command" || msg.type === "session_command") && msg.key.engine) {
 			effectiveEngine = msg.key.engine;
+		}
+		// 打开别的引擎的会话 = 切到那个引擎：不切活动引擎，目标引擎的快照会被前台过滤掉（只发活动引擎的帧），
+		// 前端等「目标快照到位」一直等不到 → 30 秒后静默失败。
+		// 切引擎时不能跳快照：目标对话恰好就是该引擎当前活动对话时，open 是空操作、不会再推快照，
+		// 前端同样等不到落地帧（进度条卡在 26%）。
+		if (msg.type === "open_session_command") {
+			// 打开会话时把**其它引擎**上残留的共享视图关掉：客户端的帧过滤器（ws-gateway `send`）拿
+			// `service.sharedConversationTarget(clientId)`（跨引擎取观众当前附着的那个共享视图）当闸——
+			// 旧引擎的共享视图还挂着时，新引擎的快照全被判成「非共享帧」丢掉，
+			// 回执 ok 但前端永远等不到落地帧（跨引擎切换时灵时不灵）。
+			// 必须放在跨引擎提前返回之前：跨引擎打开才是最常撞上这条的。
+			for (const [engine, entry] of this.attached) {
+				if (engine === effectiveEngine) continue;
+				try {
+					entry.service.closeSharedConversation?.(this.options.clientId);
+				} catch {}
+			}
+			if (effectiveEngine !== this.activeEngine) {
+				const cs = await this.switchActiveEngine(effectiveEngine);
+				if (!cs) {
+					// 切不过去（引擎未安装 / 已销毁）：必须给回执，不能默默吞掉——吞了前端只能等满 30 秒静默失败。
+					this.options.send({
+						type: "session_command_result",
+						requestId: msg.requestId,
+						ok: false,
+						key: msg.key,
+						code: "engine_unsupported",
+						error: `无法切换到引擎 ${String(effectiveEngine)}`,
+					});
+					return { handled: true };
+				}
+				return withService(effectiveEngine, cs);
+			}
 		}
 		if (msg.type === "prompt") {
 			const cs = await this.ensureAttached(effectiveEngine);
@@ -641,10 +700,11 @@ export class MultiEngineBroker {
 				targets.map(async ({ engine, cs }) => {
 					try {
 						if (typeof msg.limit === "number") cs.setSessionListLimit?.(msg.path ?? cs.cwd, msg.limit);
+						// requestId 必须带下去：客户端只认「同 requestId 的会话行帧」结账，丢了就等满 20s 判超时。
 						if (msg.path && normalizePathKey(msg.path) !== normalizePathKey(cs.cwd)) {
-							await cs.pushSessionsForCwd?.(msg.path);
+							await cs.pushSessionsForCwd?.(msg.path, msg.requestId);
 						} else {
-							await cs.refreshSessions();
+							await cs.refreshSessions(msg.requestId);
 						}
 					} catch (error) {
 						const detail = error instanceof Error ? error.message : String(error);
@@ -657,7 +717,7 @@ export class MultiEngineBroker {
 					}
 				}),
 			);
-			if (targets.length === 0) await activeCs.refreshSessions();
+			if (targets.length === 0) await activeCs.refreshSessions(msg.requestId);
 			return { handled: true };
 		}
 		if (msg.type === "search_sessions") {

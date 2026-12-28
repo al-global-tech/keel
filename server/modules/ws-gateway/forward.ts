@@ -124,6 +124,7 @@ export function createForwarder(
 				(msg.type === "switch_conversation" ||
 					msg.type === "switch_session" ||
 					msg.type === "new_chat" ||
+					msg.type === "new_cli_chat" ||
 					msg.type === "set_cwd")
 			) {
 				service.closeSharedConversation?.(cid);
@@ -172,6 +173,7 @@ export function createForwarder(
 					clientId: cid,
 					cs,
 					service: effectiveService,
+					closeAllShared: () => service.closeSharedConversation?.(cid),
 					send: (frame) => send(frame),
 					sessionDirectory:
 						sessionDirectory ??
@@ -196,20 +198,9 @@ export function createForwarder(
 						return sessionDirectory?.findSessionFileById(sid);
 					},
 					findLocalSession: (key) => {
-						const surface = (
-							cs as unknown as {
-								surface?: () => {
-									conversations: () => {
-										facts: () => { id: string; sessionId?: string; sessionFile?: string; cwd?: string }[];
-									};
-								};
-							}
-						).surface;
-						const facts = surface ? surface().conversations().facts() : [];
-						const hit = facts.find((f) => f.sessionId === key.id || f.id === key.id || f.sessionFile === key.id);
-						if (hit) {
-							return { convId: hit.id, ...(hit.sessionFile ? { sessionFile: hit.sessionFile } : {}), cwd: hit.cwd };
-						}
+						// 本端驻留解析走 DispatchSession 契约：一次性子代理没有转录文件，只有这条能把行键解析成驻留对话。
+						const local = cs.findLocalConversation?.(key);
+						if (local) return local;
 						// pi 引擎：行账（session_rows 帧）只给转录路径，行 id 不是驻留句柄；再退到按 id 查盘上转录。
 						const running = sessionDirectory?.findRunningConversation(key.id);
 						if (running?.conv.sessionFile) {

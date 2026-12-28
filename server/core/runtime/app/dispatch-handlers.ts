@@ -429,6 +429,17 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		cwd: runtime.cwd,
 		workspaceRoots: runtime.roots,
 		activeConversationId: () => runtime.activeConversationId(),
+		// 本端驻留对话的本地解析（会话键 → 驻留句柄）：一次性子代理没有转录文件，打开它只能靠这条。
+		findLocalConversation: (key: { engine: string; id: string }) => {
+			const facts = surface.conversations().facts();
+			const hit = facts.find((f) => f.sessionId === key.id || f.id === key.id || f.sessionFile === key.id);
+			if (!hit) return undefined;
+			return {
+				convId: hit.id,
+				...(hit.sessionFile ? { sessionFile: hit.sessionFile } : {}),
+				...(hit.cwd ? { cwd: hit.cwd } : {}),
+			};
+		},
 		flushSnapshot: (forceFull?: boolean) => {
 			if (runtime.isDisposed()) return;
 			runtime.publisher.flush({ forceFull });
@@ -520,7 +531,8 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		},
 		pushSettings: () => frames().pushSettings(),
 		pushDefaultModel: () => frames().pushDefaultModel(),
-		refreshSessions: () => frames().refreshSessions(),
+		// requestId 必须透传：客户端只认「同 requestId 的会话行帧」结账，丢了就等满 20s 判超时。
+		refreshSessions: (requestId?: string) => frames().refreshSessions(requestId),
 		pushProjects: () => frames().pushProjects(),
 		listModels: () => frames().listModels(),
 		...providerHandlers,

@@ -17,9 +17,12 @@ import { contextUsagePercent, type ContextWindowSource } from "../core/runtime/c
 import { toQueuedPromptItems } from "../queue-utils.js";
 import type { ActiveUniversalTurn } from "./turn-plan.js";
 import type { UniversalConversation } from "./universal-types.js";
+import type { SessionKey } from "../../shared/session.js";
 
 export interface SnapshotProjectionHost {
 	readonly clientId: string;
+	/** 本席位所属引擎（`sessionKey` 用：统一会话命令按它判「落地」）。 */
+	readonly engine: string;
 	readonly cwd: string;
 	readonly rev: number;
 	readonly version: number;
@@ -72,6 +75,8 @@ export function buildUniversalSnapshotState(host: SnapshotProjectionHost): UiSta
 
 	return {
 		clientId: host.clientId,
+		// 稳定行身份：前端 `open_session` 只认「快照的 sessionKey == 目标 key」才算落地，缺了就卡到超时。
+		sessionKey: { engine: host.engine as SessionKey["engine"], id: conv.id },
 		cwd: host.cwd,
 		sessionId: conv.id,
 		sessionFile: conv.id,
