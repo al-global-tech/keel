@@ -76,8 +76,8 @@ export function universalConversationRecord(
 				}
 			: {}),
 		persisted,
-		// 临时标记只描述「用户显式开的临时草稿」，与「还没落盘」不是同一件事。
-		...(!persisted && conv.isEphemeral && !conv.isSubagent ? { ephemeral: true } : {}),
+		// 临时标记：用户草稿与一次性子代理都算（一次性子代理同样只活在内存、不进历史，左栏要能看出来）。
+		...(!persisted && conv.isEphemeral ? { ephemeral: true } : {}),
 	};
 }
 

@@ -281,8 +281,9 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			title: spec.prompt.split("\n")[0]?.slice(0, 40) ?? spec.prompt.slice(0, 40),
 			cwd: spec.cwd,
 			...(childSessionDir ? { sessionDir: childSessionDir } : {}),
-			// 派发意图**只在这里**落成对话身份：不传 = 一次性运行（内存、不进历史）。
-			...(spec.persist === true ? { persist: true } : {}),
+			// 派发意图**只在这里**落成对话身份：默认落盘（持久化子代理：进历史、可续聊、可审阅）；
+			// 只有显式 `persist: false` 才是一次性运行（内存、不进历史）。
+			...(spec.persist === false ? {} : { persist: true }),
 		});
 		registry.register({
 			id: child.id,
