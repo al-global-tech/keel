@@ -27,7 +27,6 @@ const missingModelMessage = (modelId: string): string =>
 	`模型不存在或供应商未注册：${modelId}（扩展注册的 provider 需对应扩展已加载）`;
 
 export interface SetModelOptions {
-
 	remember?: boolean;
 
 	conversationId?: string;

@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		"app.title": "多源语音合成助手 (TTS)",
 		"app.subtitle": "聚合豆包大模型与 DeepSeek 官方语音，支持伴侣扩展一键同步与系统全功能流式朗读",
 		refresh: "刷新状态",
@@ -77,7 +76,6 @@ export const DICT = {
 		"confirm.clearCreds": "确定清空本地保存的凭据吗？",
 	},
 	"zh-TW": {
-
 		"app.title": "多源語音合成助手 (TTS)",
 		"app.subtitle": "聚合豆包大模型與 DeepSeek 官方語音，支援伴侶擴充套件一鍵同步與系統全功能流式朗讀",
 		refresh: "重新整理狀態",
@@ -152,7 +150,6 @@ export const DICT = {
 		"confirm.clearCreds": "確定清空本地儲存的憑據嗎？",
 	},
 	en: {
-
 		"app.title": "Multi-source TTS Assistant",
 		"app.subtitle":
 			"Doubao LLM voices and DeepSeek official speech in one panel, with one-click companion-extension sync and full streaming playback system-wide",

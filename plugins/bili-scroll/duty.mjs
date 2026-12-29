@@ -295,7 +295,6 @@ export class BiliDutyEngine {
 
 	_writeRuns(runs) {
 		try {
-
 			const kept = (Array.isArray(runs) ? runs : []).slice(-100);
 			writeFileSync(this.runsFile, JSON.stringify(kept, null, 2), "utf8");
 		} catch (err) {
@@ -507,7 +506,6 @@ export class BiliDutyEngine {
 	}
 
 	async #writeSummary(p, { settings, day, bvid, sub, timeoutMs }) {
-
 		const EVIDENCE_MAX = 6200;
 		const evidence =
 			sub.length <= EVIDENCE_MAX

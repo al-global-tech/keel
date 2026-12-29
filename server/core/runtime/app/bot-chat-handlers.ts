@@ -7,7 +7,6 @@ import type { SessionSurface } from "./session-surface.js";
 export type { BotChatHandlers };
 
 export interface BotChatRuntime {
-
 	readonly options: { readonly bots?: () => BotChatPort | undefined };
 
 	readonly registry: ConversationRegistry<Conversation>;
@@ -22,7 +21,6 @@ export interface BotChatRuntime {
 }
 
 export function createBotChatHandlersFor(runtime: BotChatRuntime): BotChatHandlers {
-
 	const dispatch = (): BotChatDispatch => {
 		const session = runtime.handlers();
 		return {

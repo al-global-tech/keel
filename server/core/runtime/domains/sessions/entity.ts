@@ -50,7 +50,6 @@ export interface SessionEntityOptions {
 }
 
 export interface SessionEntityHandlers {
-
 	switchSession(path: string, sessionId?: string, independent?: boolean, cwd?: string): Promise<void>;
 
 	displace(conversation: Conversation): void;
@@ -65,7 +64,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 	const progress = options.progress;
 
 	const reuse = (conversation: Conversation, target: string): void => {
-
 		const active = options.registry.activeConv();
 		if (active && active.id !== conversation.id) options.displace?.(active);
 		options.registry.activate(conversation.id);
@@ -81,7 +79,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 	const openOnce = (target: string, run: () => Promise<void>): Promise<void> => {
 		const pending = opening.get(target);
 		if (pending) {
-
 			return pending.then(() => {
 				const opened = options.registry.bySessionFile(target);
 				if (opened) reuse(opened, target);
@@ -123,7 +120,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		}
 		return openOnce(target, () => {
 			return ownerCwdOf(target).then(async (owner) => {
-
 				const cwd = owner ?? (explicitCwd ?? "").trim();
 				if (!cwd) {
 					const text = "无法确定这份会话属于哪个目录，请选择它所在的目录后重新打开";
@@ -147,7 +143,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 					const message = (error as Error).message;
 					const held = (error as { code?: string }).code === "session_held";
 					if (held) {
-
 						const holder = (error as { owner?: { clientId?: string; conversationId?: string } }).owner;
 						const sharedOwner = holder?.clientId
 							? {
@@ -178,7 +173,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		});
 	};
 	return {
-
 		displace: (conversation: Conversation) => options.displace?.(conversation),
 
 		switchSession(path: string, sessionId?: string, _independent?: boolean, cwd?: string): Promise<void> {
@@ -246,7 +240,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		}
 		const owner = options.findSessionOwner?.(target);
 		if (owner && options.attachSharedConversation) {
-
 			const attach = options.attachSharedConversation;
 			return attach({
 				clientId: owner.clientId,

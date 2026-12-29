@@ -56,7 +56,6 @@ export function createH264Splitter(emit: (frame: VideoFrame) => void) {
 				current.push(nal);
 				if (type === 5) key = true;
 			} else {
-
 				if (current?.length) finish();
 				pending.push(nal);
 			}
@@ -87,7 +86,6 @@ function outputIndex(display?: string) {
 }
 
 export function videoBitrate(profile: DesktopProfile): number {
-
 	const baseKbps = Math.max(1500, 9000 * (profile.maxEdge / 1920) ** 2);
 	const detail = profile.quality <= 70 ? (profile.quality / 70) ** 2 : 1 + (profile.quality - 70) / 25;
 	const fpsFactor = Math.sqrt(Math.max(15, profile.fps) / 60);

@@ -5,7 +5,6 @@ import { JOB_TASK_PREFIX, backgroundToolFace, toJobInfo, type BackgroundJobsPort
 import type { BgServer, ServerMessage } from "../shared/protocol.js";
 
 export interface CoreBackgroundSinks {
-
 	clientId: string;
 
 	tasks: BackgroundTaskActions;
@@ -66,7 +65,6 @@ export function createCoreBackground(options: CoreBackgroundSinks): BackgroundPo
 		},
 
 		async killBackgroundServer(taskId?: string): Promise<boolean> {
-
 			if (taskId?.startsWith(JOB_TASK_PREFIX)) {
 				const ok = await tasks.killJob(clientId, taskId);
 				panel.push();
@@ -111,7 +109,6 @@ export function createCoreBackground(options: CoreBackgroundSinks): BackgroundPo
 		},
 
 		async runJobWithWait({ waitMs, signal, ...spec }) {
-
 			const res = await jobs.runJobWithWait(spec, waitMs, signal);
 			return { ...res, job: toJobInfo(res.job) };
 		},
@@ -125,7 +122,6 @@ export function createCoreBackground(options: CoreBackgroundSinks): BackgroundPo
 		killJob: (id) => toolFace.killJob(id),
 
 		dispose(): void {
-
 			panel.stop();
 		},
 	};

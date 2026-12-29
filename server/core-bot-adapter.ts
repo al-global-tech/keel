@@ -91,8 +91,6 @@ export function createCoreBotChat(input: { agentDir: string }): BotChatPort {
 			}
 			return {};
 		},
-		async rebindIfStale(_conversationId, _botId, _target) {
-
-		},
+		async rebindIfStale(_conversationId, _botId, _target) {},
 	};
 }

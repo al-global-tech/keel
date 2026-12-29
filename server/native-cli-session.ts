@@ -39,7 +39,6 @@ export interface NativeCliSessionCapabilities {
 	events: "hooks" | "process";
 }
 export interface NativeCliSessionLaunch {
-
 	config: NativeCliConfig;
 	env?: NodeJS.ProcessEnv;
 	ref: NativeCliSessionRef;
@@ -421,7 +420,6 @@ export async function prepareNativeCliSessionLaunch(
 		} else {
 			let current = path.resolve(ctx.cwd);
 			for (let depth = 0; depth < 32; depth++) {
-
 				if (current === home) break;
 				configFiles.push(join(current, ".codex", "config.toml"));
 				const parent = path.dirname(current);
@@ -483,7 +481,6 @@ export async function prepareNativeCliSessionLaunch(
 			args.unshift("resume", id);
 		}
 		if (dispatcherScript) {
-
 			launchOptions.push("--dangerously-bypass-hook-trust");
 			const hookArgs = codexHookConfigArgs(nativeCliHookCommand("codex", process.execPath, dispatcherScript));
 			for (let index = 0; index + 1 < hookArgs.length; index += 2) {
@@ -527,7 +524,6 @@ export async function prepareNativeCliSessionLaunch(
 				capabilities.events = "hooks";
 				acceptsEvents = true;
 			} catch {
-
 				capabilities.events = "process";
 			}
 		}

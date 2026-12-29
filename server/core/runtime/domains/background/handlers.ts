@@ -7,7 +7,6 @@ import { abortBashCommand } from "./abort-bash.js";
 import type { BashKills } from "./bash-kills.js";
 
 export interface BackgroundHandlersOptions {
-
 	background?: () => BackgroundPort | undefined;
 
 	bashKills?: BashKills;

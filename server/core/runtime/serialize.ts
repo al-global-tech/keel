@@ -153,7 +153,6 @@ function serializeAssistantContent(
 			return [{ type: "thinking", thinking: text }];
 		}
 		if (b.type === "toolCall") {
-
 			const text = formatToolArgumentsText(b.arguments, { pretty: false });
 			if (text === undefined) {
 				return [{ type: "toolCall", id: b.id, name: b.name }];

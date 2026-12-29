@@ -1,7 +1,6 @@
 export type SettleWakeReason = "changed" | "timeout" | "aborted";
 
 export interface SettleWaitOptions {
-
 	timeoutMs: number;
 	signal?: AbortSignal;
 }

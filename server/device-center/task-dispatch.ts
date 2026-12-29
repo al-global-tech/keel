@@ -223,7 +223,6 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			if (!pred || pred.status !== "completed" || pred.cancelRequested || pred.stopConfirmed) return;
 		}
 		if (task.conversationId && nextReadyConversationTask(state, task.conversationId)?.id !== task.id) {
-
 			const ahead = state.tasks.find(
 				(entry) =>
 					entry.conversationId === task.conversationId &&
@@ -720,7 +719,6 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			return { taskId: renew.taskId, attemptId: renew.attemptId, accepted: true, roomId: task.roomId };
 		});
 		if (result.accepted && (result as { roomId?: string }).roomId) {
-
 			try {
 				await ctx.lockManager.renewLocks((result as { roomId: string }).roomId, renew.taskId);
 			} catch {}
@@ -833,7 +831,6 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 	}
 
 	async function onTaskDisconnect(deviceId: string, taskId: string, attemptId: string): Promise<void> {
-
 		if (localFor(deviceId)) return;
 		const now = Date.now();
 		const recoveryGraceMs = 60_000;

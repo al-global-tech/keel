@@ -62,7 +62,6 @@ export function findAdoptableOrphan(
 			for (const conv of runtime.registry.list()) {
 				if (conv.phase === "running") streaming++;
 				if (conv.meta.kind !== "subagent") {
-
 					if (
 						conv.phase === "running" ||
 						!isDefaultConversationTitle(conv.meta.title) ||

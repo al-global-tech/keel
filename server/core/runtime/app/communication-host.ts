@@ -17,7 +17,6 @@ import { makeCommunicateTool } from "../adapters/tools/communicate.js";
 import type { ClientRuntime } from "./client-runtime.js";
 
 export interface CommunicationHostDeps {
-
 	runtime(): ClientRuntime;
 
 	askUser(conversationId: string, questions: UiQuestion[], signal: AbortSignal): Promise<QuestionResult>;

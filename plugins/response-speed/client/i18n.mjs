@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		ratingExcellent: "极速",
 		ratingGood: "良好",
 		ratingFair: "一般",
@@ -27,7 +26,6 @@ export const DICT = {
 		confirmReset: "确定要清空当前对话的 AI 响应速度统计记录吗？",
 	},
 	"zh-TW": {
-
 		ratingExcellent: "極速",
 		ratingGood: "良好",
 		ratingFair: "一般",
@@ -52,7 +50,6 @@ export const DICT = {
 		confirmReset: "確定要清空目前對話的 AI 回應速度統計記錄嗎？",
 	},
 	en: {
-
 		ratingExcellent: "Excellent",
 		ratingGood: "Good",
 		ratingFair: "Fair",

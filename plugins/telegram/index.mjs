@@ -51,7 +51,6 @@ export async function telegramApi(
 }
 
 export class TelegramBotBridge extends ChannelBehavior {
-
 	constructor({ host, getConfig, log } = {}) {
 		super();
 		this.api = telegramApi;

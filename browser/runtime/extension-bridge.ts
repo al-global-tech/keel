@@ -38,8 +38,6 @@ export async function installExtensionBridge(session: Session, dataDir: string):
 	for (const type of ["frame", "service-worker"] as const) {
 		try {
 			session.registerPreloadScript({ id: `${EXTENSION_BRIDGE_PRELOAD_ID}-${type}`, type, filePath: file });
-		} catch {
-
-		}
+		} catch {}
 	}
 }

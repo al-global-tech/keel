@@ -3,7 +3,6 @@ import type { ClientRuntime } from "./client-runtime.js";
 import { handleClientDetach } from "./engine-elsewhere.js";
 
 export interface SocketLedger {
-
 	sockets: Map<string, Set<FrameSender>>;
 
 	senders: Map<string, FrameSender>;
@@ -26,7 +25,6 @@ export function bindSink(ledger: SocketLedger, clientId: string, send: FrameSend
 export function detachSink(ledger: SocketLedger, clientId: string, send: FrameSender): void {
 	const sockets = ledger.sockets.get(clientId);
 	if (sockets?.delete(send) && sockets.size > 0) {
-
 		if (ledger.senders.get(clientId) === send) ledger.senders.set(clientId, [...sockets].at(-1)!);
 		return;
 	}

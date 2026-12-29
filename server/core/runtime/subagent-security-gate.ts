@@ -34,7 +34,6 @@ export function resolveSecurityMode(
 	nameOrType?: string,
 	template?: { securityMode?: SubagentSecurityMode; name?: string },
 ): SubagentSecurityMode {
-
 	if (template?.securityMode) {
 		return template.securityMode;
 	}

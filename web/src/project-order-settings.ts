@@ -19,7 +19,6 @@ function subscribe(onStoreChange: () => void): () => void {
 }
 
 interface PersistedOrder {
-
 	order: string[];
 
 	firstSeen: Record<string, number>;

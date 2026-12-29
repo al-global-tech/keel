@@ -107,13 +107,10 @@ export interface BrowserHostBridge {
 
 export type BrowserShellAction =
 	| "state"
-
 	| "focus"
 	| "overlay"
-
 	| "panel"
 	| "downloads.list"
-
 	| "design.status"
 	| "design.get"
 	| "design.save"
@@ -130,33 +127,26 @@ export type BrowserShellAction =
 	| "tabs.create"
 	| "tabs.activate"
 	| "tabs.close"
-
 	| "tabs.menu"
-
 	| "page.translate"
-
 	| "page.translateState"
 	| "page.markdown"
 	| "navigate"
 	| "back"
 	| "forward"
 	| "reload"
-
 	| "devtools.toggle"
 	| "mode"
 	| "splitRatio"
 	| "agent.connect"
-
 	| "kernel.status"
 	| "kernel.install"
 	| "kernel.restart"
-
 	| "kernel.env"
 	| "kernel.upgrade"
 	| "kernel.installNode"
 	| "bookmarks.list"
 	| "bookmarks.save"
-
 	| "bookmarks.import"
 	| "history.list"
 	| "settings.get"
@@ -165,7 +155,6 @@ export type BrowserShellAction =
 	| "files.read"
 	| "files.save"
 	| "files.external"
-
 	| "passwords.list"
 	| "passwords.save"
 	| "passwords.available"
@@ -173,12 +162,9 @@ export type BrowserShellAction =
 	| "passwords.reveal"
 	| "passwords.upsert"
 	| "passwords.remove"
-
 	| "passwords.import"
-
 	| "passkeys.list"
 	| "passkeys.remove"
-
 	| "totp.available"
 	| "totp.list"
 	| "totp.scan"
@@ -195,5 +181,4 @@ export type BrowserShellAction =
 	| "scripts.toggle"
 	| "scripts.remove"
 	| "download.open"
-
 	| "download.reveal";

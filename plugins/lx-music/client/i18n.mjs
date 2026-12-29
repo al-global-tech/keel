@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		appName: "洛雪音乐",
 		close: "关闭",
 		cancel: "取消",
@@ -190,7 +189,6 @@ export const DICT = {
 		playCountTenThousand: "{n}万",
 	},
 	"zh-TW": {
-
 		appName: "洛雪音樂",
 		close: "關閉",
 		cancel: "取消",
@@ -378,7 +376,6 @@ export const DICT = {
 		playCountTenThousand: "{n}萬",
 	},
 	en: {
-
 		appName: "LX Music",
 		close: "Close",
 		cancel: "Cancel",

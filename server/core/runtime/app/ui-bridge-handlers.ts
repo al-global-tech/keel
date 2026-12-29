@@ -6,7 +6,6 @@ import { createUiBridgeHandlers, type UiBridgeHandlers } from "../domains/ui-bri
 export type { UiBridgeHandlers };
 
 export interface UiBridgeRuntime {
-
 	readonly options: {
 		readonly transport: TransportPort;
 		readonly clock: ClockPort;

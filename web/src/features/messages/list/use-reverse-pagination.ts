@@ -135,7 +135,6 @@ export function useReversePagination({
 					node = null;
 				}
 				if (node) {
-
 					const contentTop = node.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
 					growth = contentTop - (pend.top + pend.st);
 				}

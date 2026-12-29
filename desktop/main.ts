@@ -246,7 +246,6 @@ function rememberGlobalKernel(entry: string): string {
 
 function queryNpmGlobalPrefix(): Promise<string | null> {
 	return new Promise((resolve) => {
-
 		const node = findSystemNode();
 		const env = node ? envWithNodeOnPath(process.env, node) : process.env;
 		const launch = resolveLaunch("npm", ["prefix", "-g"], env);
@@ -422,7 +421,6 @@ function flushOpenTargets(): void {
 	if (urls.length) {
 		for (const url of urls) {
 			try {
-
 				const localFile = url.toLowerCase().startsWith("file://") ? fileURLToPath(url) : "";
 				if (localFile) browserHost.browser.createTab("", { localFile });
 				else browserHost.browser.createTab(url);
@@ -451,7 +449,6 @@ function flushOpenTargets(): void {
 	}
 
 	if (files.length) {
-
 		if (!browserHost.getState().agentReady) {
 			pendingOpenTargets = { files, urls: [] };
 			return;
@@ -548,7 +545,6 @@ async function startServerSidecar(): Promise<string> {
 	}
 	const entry = await resolveServerEntry();
 	if (!entry) {
-
 		const message = await markKernelUnavailable();
 		throw new Error(message);
 	}
@@ -613,7 +609,6 @@ async function startServerSidecar(): Promise<string> {
 			shouldAbort: () => earlyExitError,
 		});
 	} catch (error) {
-
 		await recordRuntimeBootFailure();
 		throw error;
 	}
@@ -656,7 +651,6 @@ async function stopServerSidecar(): Promise<void> {
 		proc.once("exit", done);
 		try {
 			if (process.platform === "win32" && proc.pid) {
-
 				execFile("taskkill", ["/PID", String(proc.pid), "/T", "/F"], () => {});
 			} else {
 				proc.kill("SIGTERM");
@@ -744,7 +738,6 @@ async function verifyAgentBuild(): Promise<{ ok: boolean; message?: string }> {
 			message: `内核安装不完整：缺少 ${missing}，页面打不开。点「修复内核」重装即可（${WEB_BUILD_REPAIR_COMMAND}）。`,
 		};
 	} catch {
-
 		return { ok: true };
 	}
 }
@@ -883,7 +876,6 @@ async function adoptLockedKernel(): Promise<string | null> {
 }
 
 function resolveKernelPkgRoot(): string {
-
 	if (kernelSource === "global-npm" && globalKernelEntryPath) return join(globalKernelEntryPath, "..", "..", "..");
 	const candidates: string[] = [];
 	if (activeRuntimeVersion) candidates.push(join(desktopRuntimeRootDir(), activeRuntimeVersion));
@@ -965,7 +957,6 @@ async function provisionKernelService(options: {
 		mkdirSync(cwd, { recursive: true });
 	} catch {}
 	if (options.stopEphemeral) {
-
 		stoppingServer = true;
 		try {
 			await stopServerSidecar();
@@ -975,7 +966,6 @@ async function provisionKernelService(options: {
 	}
 	const output: string[] = [];
 	const runStep = async (args: string[]): Promise<KernelCliResult> => {
-
 		const result = await runKernelCli(args, { pkgRoot, nodePath: node.path });
 		output.push([result.stdout.trim(), result.stderr.trim()].filter(Boolean).join("\n"));
 		return result;
@@ -1330,7 +1320,6 @@ function ensureTray(): void {
 }
 
 if (!app.requestSingleInstanceLock()) {
-
 	void app.whenReady().then(() => app.quit());
 } else {
 	app.on("second-instance", (_event, argv, workingDirectory) => {
@@ -1452,7 +1441,6 @@ function wireWindowControls(): void {
 	ipcMain.handle("pi-desktop:window-toggle-always-on-top", (event) => {
 		assertTrustedDesktopRequest(event);
 		if (mainWin && !mainWin.isDestroyed()) {
-
 			mainWin.setAlwaysOnTop(!mainWin.isAlwaysOnTop());
 			return mainWin.isAlwaysOnTop();
 		}
@@ -1561,7 +1549,6 @@ function runtimeArch(): "x64" | "arm64" {
 }
 
 async function attachRuntimeChannel(controller: UpdaterController): Promise<void> {
-
 	if (!RUNTIME_SELF_UPDATE_ENABLED) {
 		console.log(`[desktop] kernel: 内核权威链 = ${KERNEL_AUTHORITY}（运行时自更新已停用，内核升级走 npm i -g）`);
 		return;
@@ -1678,7 +1665,6 @@ async function wireAutoUpdater(): Promise<void> {
 
 	await attachRuntimeChannel(controller);
 	if (mode.mode === "manual") {
-
 		console.log(`[desktop] 不走应用内自动更新（${mode.reason}），界面给下载页入口`);
 		return;
 	}
@@ -1686,7 +1672,6 @@ async function wireAutoUpdater(): Promise<void> {
 		const appBundle = resolveMacAppBundlePath(process.execPath);
 		const hasAppleDevSig = appBundle ? await hasAppleDeveloperSignature(appBundle) : false;
 		if (!hasAppleDevSig) {
-
 			console.log("[desktop] macOS 未检测到 Developer ID 签名，启用 macOS 原地自更新通道");
 			const githubRepo = readGithubRepoFromAppUpdate(process.resourcesPath);
 			const defaultFeedUrl = readFeedUrlFromAppUpdate(process.resourcesPath);
@@ -1714,13 +1699,11 @@ async function wireAutoUpdater(): Promise<void> {
 		return;
 	}
 	if (feedOverride) {
-
 		autoUpdater.setFeedURL({ provider: "generic", url: feedOverride });
 		console.warn(`[desktop] 使用本地更新 feed：${feedOverride}（测试模式，会自动下载）`);
 	}
 	controller.attach(autoUpdaterAdapter(autoUpdater as unknown as AutoUpdaterLike));
 	if (typeof updaterModule.CancellationToken === "function") {
-
 		cancelTokenFactory = () => new updaterModule.CancellationToken();
 	}
 	controller.start();

@@ -5,7 +5,6 @@ import type { WorkspaceHostPort, WorkspaceTarget } from "./core/runtime/contract
 import { isRemoteWorkspaceUri, resolveWorkspaceSessionDir } from "./core/runtime/remote-workspace.js";
 
 export interface CoreWorkspaceOptions {
-
 	dataDir?: string;
 
 	onChanged?(cwd: string, roots: readonly string[]): void | Promise<void>;
@@ -37,7 +36,6 @@ export function createCoreWorkspace(options: CoreWorkspaceOptions = {}): Workspa
 				throw new Error("请选择一个具体目录作为工作目录（此电脑本身不是目录）");
 			}
 			if (isRemoteWorkspaceUri(trimmed)) {
-
 				return { cwd: trimmed, sessionCwd: resolveWorkspaceSessionDir(options.dataDir, trimmed) };
 			}
 			return resolveLocalTarget(trimmed, from);

@@ -15,7 +15,6 @@ export function shellQuote(value) {
 }
 export function expandSnippet(template, values) {
 	return template.replace(/\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g, (_, key) => {
-
 		if (!Object.hasOwn(values, key)) throw new Error(`缺少参数: ${key}`);
 		return shellQuote(values[key]);
 	});

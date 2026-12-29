@@ -5,7 +5,6 @@ import { buildSnapshotProduct, SnapshotSinkSet } from "../snapshot-sinks.js";
 export const SNAPSHOT_INTERVAL_MS = 60;
 
 export interface SnapshotEmitterHost {
-
 	currentState: (conversationId?: string) => UiState;
 
 	activeConversationId?: () => string;
@@ -25,7 +24,6 @@ export function snapshotProductOf(state: UiState): SnapshotProduct {
 }
 
 export class SnapshotEmitter {
-
 	private readonly snapshots: SnapshotSinkSet;
 
 	private pendingFullFrame = false;

@@ -20,7 +20,6 @@ export const ENGINE_PLUGIN_ACTIONS = ["list", "enable", "disable", "clear"] as c
 type EnginePluginAction = (typeof ENGINE_PLUGIN_ACTIONS)[number];
 
 export interface EnginePluginHost {
-
 	dataDir(): string;
 
 	executablePath?(): string | undefined;

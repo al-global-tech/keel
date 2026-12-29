@@ -125,7 +125,6 @@ export async function setUniversalCwd(host: WorkspaceOpsHost, path: string): Pro
 
 		const existing = host.store.listConversations(path).filter(hasUniversalHistoryRow);
 		if (existing.length > 0) {
-
 			for (const conv of existing) {
 				if (host.conversations.has(conv.id)) continue;
 				const owned = cloneUniversalConversation(conv);

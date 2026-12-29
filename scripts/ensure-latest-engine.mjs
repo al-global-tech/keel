@@ -44,7 +44,6 @@ function run(argv, timeoutMs) {
 	return new Promise((resolvePromise) => {
 		let child;
 		try {
-
 			child = USE_SHELL
 				? spawn(display, { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, shell: true })
 				: spawn(argv[0], argv.slice(1), {

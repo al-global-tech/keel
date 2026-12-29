@@ -9,7 +9,6 @@ export type TranscriptScanReason =
 	"clean" | "pending-marker" | "duplicate-id" | "cycle" | "branch-order" | "unreadable";
 
 export interface TranscriptScanResult {
-
 	clean: boolean;
 	reason: TranscriptScanReason;
 }

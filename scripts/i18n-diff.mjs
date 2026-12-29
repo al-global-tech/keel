@@ -448,7 +448,6 @@ function diffKeyMaps(oldMap, newOrder, newMap) {
 }
 
 export function diffWorktreeVsBase(base, { repoRoot = root } = {}) {
-
 	const newMaps = readCatalog({ repoRoot, includeTranslations: false });
 	const oldMaps = readCatalog({ repoRoot, ref: base, includeTranslations: false });
 	const zhDiff = diffKeyMaps(oldMaps.zh.map, newMaps.zh.order, newMaps.zh.map);

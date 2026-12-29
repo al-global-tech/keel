@@ -53,7 +53,6 @@ export interface ConversationHost extends ConversationApi {
 }
 
 export interface ConversationHostConfig {
-
 	ports?: Partial<ConversationPorts>;
 
 	engines?: readonly EngineAdapter[];
@@ -98,9 +97,7 @@ export function createConversationHost(config: ConversationHostConfig = {}): Con
 		for (const listener of listeners.get(event) ?? []) {
 			try {
 				listener(payload);
-			} catch {
-
-			}
+			} catch {}
 		}
 	};
 

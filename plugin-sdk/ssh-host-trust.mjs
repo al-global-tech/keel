@@ -53,7 +53,6 @@ export function verifyKnownHosts(contents, host, port, key) {
 }
 
 function knownHostsFile() {
-
 	const configured = (process.env.KEEL_SSH_KNOWN_HOSTS ?? process.env.PI_WEB_SSH_KNOWN_HOSTS)?.trim();
 	return path.resolve(
 		configured ? configured.replace(/^~(?=[/\\])/, os.homedir()) : path.join(os.homedir(), ".ssh", "known_hosts"),

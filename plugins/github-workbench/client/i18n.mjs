@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		appName: "GitHub 工作台",
 		connecting: "正在连接…",
 		refreshInbox: "刷新待办",
@@ -91,7 +90,6 @@ export const DICT = {
 		finishingPrevious: "正在完成上一次操作…",
 	},
 	"zh-TW": {
-
 		appName: "GitHub 工作臺",
 		connecting: "正在連線…",
 		refreshInbox: "重新整理待辦",
@@ -180,7 +178,6 @@ export const DICT = {
 		finishingPrevious: "正在完成上一次操作…",
 	},
 	en: {
-
 		appName: "GitHub Workbench",
 		connecting: "Connecting…",
 		refreshInbox: "Refresh inbox",

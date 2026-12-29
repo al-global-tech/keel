@@ -59,7 +59,6 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			} else {
 				for (const s of activeEngines()) s.detach(clientId, send);
 			}
-
 		},
 		get(clientId) {
 			if (!clientId) return undefined;
@@ -145,7 +144,6 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return ensureEngine(resolveClientEngine(clientId)).setLocale(clientId, locale);
 		},
 		openSharedConversation(viewerId, ownerId, convId, send, options) {
-
 			const holder = findEngineHoldingClient(engineHolders(), ownerId, convId);
 			const svc = holder?.service ?? ensureEngine(resolveClientEngine(viewerId));
 
@@ -156,12 +154,10 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return opened;
 		},
 		closeSharedConversation(viewerId) {
-
 			sharedViewOwners.delete(viewerId);
 			for (const s of activeEngines()) s.closeSharedConversation?.(viewerId);
 		},
 		scheduledConversationFile(ownerId, convId) {
-
 			return (
 				ensureEngine("pi") as unknown as { scheduledConversationFile?: (o: string, c: string) => string | undefined }
 			).scheduledConversationFile?.(ownerId, convId);
@@ -195,7 +191,6 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return undefined;
 		},
 		dispatchSharedConversationMessage(viewerId, msg) {
-
 			for (const s of activeEngines()) {
 				if (s.dispatchSharedConversationMessage?.(viewerId, msg)) return true;
 			}
@@ -226,7 +221,6 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return false;
 		},
 		async takeOverConversation(targetId, ownerId, convId) {
-
 			const route = resolveOwnerRoute(engineHolders(), ownerId, targetId, "takeOverConversation", convId);
 			if (route.kind !== "ok") {
 				refuseOwnerRoute(targetId, route, "过户", "takeover");
@@ -260,7 +254,6 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return Promise.resolve();
 		},
 		navigateQuestion(targetId, id, ownerId) {
-
 			const route = ownerId ? resolveOwnerRoute(engineHolders(), ownerId, targetId, "navigateQuestion") : undefined;
 			if (route?.kind === "ok") {
 				const svc = route.holder.service;

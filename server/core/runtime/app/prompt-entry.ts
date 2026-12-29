@@ -57,7 +57,6 @@ export interface PromptEntryDeps {
 }
 
 export interface PromptEntry {
-
 	submit(
 		text: string,
 		attachments?: PromptAttachment[],
@@ -233,7 +232,6 @@ export function createPromptEntry(deps: PromptEntryDeps): PromptEntry {
 			},
 			prompt: (next) => submit(next),
 			setCwd: async (path) => {
-
 				try {
 					await deps.workspace().setCwd(path);
 				} catch (error) {

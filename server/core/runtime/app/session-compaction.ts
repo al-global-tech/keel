@@ -17,7 +17,6 @@ function reasonOf(event: CompactionEvent): string {
 export function applySessionCompactionEvent(conv: Conversation, event: unknown, now = Date.now()): boolean {
 	if (!isCompactionEvent(event)) return false;
 	if (event.type === "compaction_start") {
-
 		const previous = conv.compaction;
 		const startedAt = previous?.phase === "running" ? previous.startedAt : now;
 		return conv.setCompaction({ reason: reasonOf(event), startedAt, phase: "running" });
@@ -32,7 +31,6 @@ export function markQueuedCompaction(conv: Conversation, reason = "manual", now 
 export type CompactionMark = Pick<ConversationCompaction, "reason" | "startedAt">;
 
 export interface CompactionMarkerPort {
-
 	mark(file: string, state: CompactionMark): void | Promise<void>;
 
 	finish(file: string): void;
@@ -122,7 +120,6 @@ export function bindSessionFileWithNotice(
 	conv: Conversation,
 	sessionFile: string,
 ): void {
-
 	const displaced = registry.bindSessionFile(conv.id, sessionFile);
 	const previous = displaced ? registry.get(displaced) : undefined;
 	if (!previous || transport.isClosed()) return;

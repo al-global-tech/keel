@@ -177,7 +177,6 @@ export function useChat() {
 	}, []);
 
 	useEffect(() => {
-
 		const instance = ensureOps();
 		return () => instance.dispose("unmounted");
 

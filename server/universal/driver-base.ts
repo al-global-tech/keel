@@ -60,7 +60,6 @@ export interface AgentSubagentState {
 }
 
 export interface AgentSubagentInfo {
-
 	sessionId: string;
 
 	parentSessionId: string;

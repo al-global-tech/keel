@@ -16,7 +16,6 @@ export function isLiveAcpSubagent(
 	now = Date.now(),
 	staleAfterMs = ACP_SUBAGENT_STALE_MS,
 ): boolean {
-
 	if (info.replaying) return false;
 	const state = info.state?.state;
 	if (state && state !== "running" && state !== "requires_action") return false;

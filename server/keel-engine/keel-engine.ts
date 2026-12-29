@@ -4,7 +4,6 @@ import type { KeelPlan } from "./keel-plan.js";
 import { buildKeelPlan, type KeelPlanContext } from "./keel-plan.js";
 
 export interface KeelEngineRuntime {
-
 	readonly planMode: boolean;
 	readonly delegateMode: boolean;
 

@@ -429,7 +429,6 @@ export function App() {
 	const activeConvId = chat.activeConversationId || chat.state?.conversationId || "";
 
 	useEffect(() => {
-
 		const questionRows = allSessionRows(chat.sessionRows).filter((row) => row.activity.question !== undefined);
 		const currentQuestionConvIds = new Set(questionRows.map((row) => rowId(row)));
 		const currentQuestionIds = new Set(questionRows.map((row) => row.activity.questionId).filter(Boolean) as string[]);

@@ -100,7 +100,6 @@ export function finishUniversalCompaction(
 
 	const cardId = `c-${compactionId}`;
 	if (turn.conv.messages.some((m) => m.id === cardId)) {
-
 		host.flushSnapshot();
 		return;
 	}

@@ -20,7 +20,6 @@ export interface SandboxPlanInput {
 }
 
 export interface SandboxPlan {
-
 	moves: readonly { conversationId: string; to: string }[];
 
 	restoreTo?: string;

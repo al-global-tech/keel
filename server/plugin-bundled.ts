@@ -37,7 +37,6 @@ export async function prepareBundledPlugins(
 	const receiptPath = join(dataDir, "bundled-plugin-installs.json");
 	let initialized = new Set<string>();
 	if (existsSync(receiptPath)) {
-
 		const receipt: unknown = JSON.parse(readFileSync(receiptPath, "utf8"));
 		if (
 			!receipt ||
@@ -56,7 +55,6 @@ export async function prepareBundledPlugins(
 		if (overriddenIds.has(id)) continue;
 		const targetDir = pluginCodeDir(dataDir, id);
 		if (initialized.has(id)) {
-
 			if (!existsSync(targetDir) || isMaterialized(targetDir, id)) continue;
 			const outcome = await preparePayload(dataDir, catalogPath, id);
 			outcomes.push(outcome);

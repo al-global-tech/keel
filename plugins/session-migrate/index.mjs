@@ -888,7 +888,6 @@ export function exportableSessionPath(file, roots = EXPORT_ROOTS) {
 	if (!/\.(jsonl|json)$/i.test(abs)) return null;
 	let real;
 	try {
-
 		real = realpathSync(abs);
 	} catch {
 		return null;

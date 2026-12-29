@@ -183,9 +183,7 @@ export function createMobileNotificationForwarder(options: Options): {
 			() => {
 				timer = undefined;
 				running = pump()
-					.catch(() => {
-
-					})
+					.catch(() => {})
 					.finally(() => {
 						running = undefined;
 						if (closed || !state.entries.length) return;
@@ -208,7 +206,6 @@ export function createMobileNotificationForwarder(options: Options): {
 	): Promise<number | undefined> {
 		const origin = new URL(config.hubUrl).origin;
 		if (config.uiCredential) {
-
 			const verification = await fetchHub(`${origin}/api/device-user/devices`, {
 				method: "GET",
 				redirect: "error",
@@ -274,7 +271,6 @@ export function createMobileNotificationForwarder(options: Options): {
 					}),
 				]);
 			} catch {
-
 			} finally {
 				clearTimeout(timeout);
 				controller = undefined;

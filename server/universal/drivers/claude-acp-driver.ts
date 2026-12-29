@@ -39,7 +39,6 @@ const CLAUDE_ACP_PACKAGES = [
 const CLAUDE_ACP_INSTALL_HINT = `npm i -g ${CLAUDE_ACP_INSTALL_PACKAGE}`;
 
 export interface ClaudeAcpDriverOptions extends ClaudeCatalogOptions {
-
 	acpExecutablePath?: string;
 
 	executablePath?: string;

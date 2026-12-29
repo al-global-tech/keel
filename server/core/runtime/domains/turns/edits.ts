@@ -105,7 +105,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 				else editor.resetLeaf();
 				editor.appendCustomEntry(REASK_ENTRY, { version: 1 });
 			} catch (error) {
-
 				editor.restoreSessionFile(sessionFile);
 				if (previousLeaf) editor.branch(previousLeaf);
 				else editor.resetLeaf();
@@ -163,7 +162,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 		const thinkingLevel = editor.thinkingLevel ?? null;
 		const stillCurrent = current(conv, editor, resolve);
 		try {
-
 			clearQueues(editor, conv);
 			if (editor.isStreaming) {
 				await editor.abort?.();
@@ -187,7 +185,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 				"Re-asked in the same conversation; later history removed",
 			);
 		} catch (error) {
-
 			notice(
 				"error",
 				`编辑重问失败：${(error as Error).message}`,
@@ -209,7 +206,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 			try {
 				for (const id of ids) editor.hideEntry(id);
 			} catch (error) {
-
 				editor.restoreSessionFile(sessionFile);
 				throw error;
 			} finally {
@@ -228,7 +224,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 
 	async function runRetry(conv: Conversation, editor: MessageEditSession): Promise<void> {
 		try {
-
 			if (isTurnInFlight(conv, editor)) {
 				notice("info", "对话正在生成中，无需重试", "The conversation is still generating — no need to retry");
 				return;
@@ -257,7 +252,6 @@ export function createTurnsEditHandlers(options: TurnsEditDeps): TurnsEditHandle
 					{ triggerTurn: true },
 				);
 			} finally {
-
 				if (conv.phase === "running") conv.endTurn(options.clock.now());
 			}
 		} catch (error) {

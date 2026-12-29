@@ -393,7 +393,6 @@ export function startLinuxDesktop(options: {
 		}
 	};
 	const scheduleCapture = (delay: number) => {
-
 		if (!capture) return;
 		clearTimeout(reconfigure);
 		reconfigure = setTimeout(() => void startCapture(), delay);

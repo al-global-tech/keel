@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		canceled: "已取消",
 		invalidJson: "服务器返回了无效 JSON",
 		requestFailed: "请求失败",
@@ -58,7 +57,6 @@ export const DICT = {
 		listFailed: "加载列表失败：{error}",
 	},
 	"zh-TW": {
-
 		canceled: "已取消",
 		invalidJson: "伺服器返回了無效 JSON",
 		requestFailed: "請求失敗",
@@ -114,7 +112,6 @@ export const DICT = {
 		listFailed: "載入列表失敗：{error}",
 	},
 	en: {
-
 		canceled: "Canceled",
 		invalidJson: "the server returned invalid JSON",
 		requestFailed: "request failed",

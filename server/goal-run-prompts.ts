@@ -57,7 +57,6 @@ export function goalMaterialRefs(raw: unknown): string[] | undefined {
 const GOAL_EXEC_ENV: DeliveryContext = { hasFs: true, vision: true };
 
 export interface GoalMaterialsComposition {
-
 	block: string;
 	pointers: MaterialRef[];
 

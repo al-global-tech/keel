@@ -31,7 +31,6 @@ export type DecorationScope = "all" | "assistant" | "user";
 export type ChatDecorationPattern = string | DecorationSettingRef;
 
 export interface ChatDecorationSpec {
-
 	id?: string;
 	pattern: ChatDecorationPattern;
 	flags?: string;
@@ -43,7 +42,6 @@ export interface ChatDecorationSpec {
 }
 
 export interface CompiledChatDecoration {
-
 	name: string;
 	pluginId: string;
 	ruleId: string;
@@ -351,7 +349,6 @@ export function findDecorationMatches(
 	try {
 		let m: RegExpExecArray | null;
 		while ((m = regex.exec(text))) {
-
 			if (m[0].length === 0) {
 				regex.lastIndex = m.index + 1;
 				continue;

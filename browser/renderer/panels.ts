@@ -149,7 +149,6 @@ async function fillDialog(
 	actions: HTMLElement,
 	tab?: VaultTab,
 ): Promise<void> {
-
 	actions.replaceChildren();
 	try {
 		if (panel === "bookmarks") await bookmarksPanel(content);
@@ -555,9 +554,7 @@ async function kernelSectionView(): Promise<HTMLElement> {
 
 			upgradeButton.hidden = !shouldOfferKernelUpgrade(env, current);
 			installNodeButton.hidden = !actions.installNode;
-		} catch {
-
-		}
+		} catch {}
 	};
 	let busy = false;
 	const runAction = async (
@@ -750,7 +747,6 @@ async function settingsPanel(container: HTMLElement): Promise<void> {
 		element("h3", "", t("importData")),
 		element("p", "pb-muted", t("importHelp")),
 		button(t("importData"), async () => {
-
 			const result = await call("data.import");
 			if (result !== false && result !== null) {
 				panelEvent("pb-bookmarks-changed");
@@ -842,7 +838,7 @@ async function designEditor(kind: BrowserDesignKind): Promise<HTMLElement> {
 	await refresh();
 	return wrap;
 }
- interface PageScript {
+interface PageScript {
 	id: string;
 	name: string;
 	matches: string[];
@@ -977,7 +973,6 @@ async function extensionsPanel(container: HTMLElement): Promise<void> {
 			notify(`${t("crxInstalled")}: ${installed.name} ${installed.version}`);
 			await refresh();
 		} finally {
-
 			trigger.disabled = false;
 		}
 	};
@@ -1094,7 +1089,6 @@ function extensionRow(entry: ExtensionEntry, onChanged: () => Promise<void>): HT
 		toggle.disabled = true;
 		void setExtensionEnabled(entry, enabled, onChanged)
 			.catch((error) => {
-
 				toggle.checked = !enabled;
 				reportError(error);
 			})

@@ -137,7 +137,6 @@ export function receiveSessionTree(msg: SessionTreeFrame): void {
 	patch.selected = pickSelection(view, state.selected);
 	let editorText: string | undefined;
 	if (result) {
-
 		if (state.busy) {
 			patch.busy = false;
 			if (result.ok) {

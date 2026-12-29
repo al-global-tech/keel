@@ -16,13 +16,13 @@ function cacheMinutes(settings) {
 }
 
 function modelOf(snap) {
-	const record =  (snap);
+	const record = snap;
 	if (!record || typeof record !== "object") return "";
 	return String(record.model ?? record.modelId ?? "");
 }
 
 function engineOf(snap) {
-	const record =  (snap);
+	const record = snap;
 	if (!record || typeof record !== "object") return "";
 	return String(record.engine ?? "");
 }
@@ -34,7 +34,6 @@ function emptySnapshot() {
 export default {
 	activate(host) {
 		const state = {
-
 			snapshot: null,
 			cachedAt: 0,
 
@@ -159,7 +158,6 @@ export default {
 			const force = String(req?.query?.force ?? "") === "1";
 			void load(force)
 				.then((snapshot) => {
-
 					res.json(buildPayload(snapshot));
 				})
 				.catch((error) => {
@@ -181,7 +179,6 @@ export default {
 
 		const offConversation =
 			host.onConversationChanged?.(() => {
-
 				const before = providerFromContext(state.model, state.engine);
 				const ctx = readContext();
 				if (ctx.model) state.model = ctx.model;

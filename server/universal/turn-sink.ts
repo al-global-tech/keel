@@ -81,7 +81,6 @@ export function createUniversalTurnSink(
 	turn: ActiveUniversalTurn,
 	{ isReachable, driver }: UniversalTurnSinkOptions,
 ): AgentEventSink {
-
 	const rootSubagentCards = new Map<string, AcpSubagentCard>();
 
 	const appendRootBlock = (block: UiContentBlock): void => {
@@ -190,7 +189,6 @@ export function createUniversalTurnSink(
 			}
 		},
 		onToolEnd: (callId: string, result: { output?: string; error?: string }) => {
-
 			turn.pendingToolCalls = Math.max(0, turn.pendingToolCalls - 1);
 			if (turn.pendingToolCalls === 0) {
 				if (turn.turnTimer.isActive) turn.turnTimer.end();
@@ -226,7 +224,6 @@ export function createUniversalTurnSink(
 			host.updatePlanMarkdown(markdown, conv.id);
 		},
 		onRetry: (info) => {
-
 			turn.modelRetries = { attempt: info.attempt, maxAttempts: info.maxRetries };
 			const detail = info.errorMessage.length > 120 ? `${info.errorMessage.slice(0, 117)}…` : info.errorMessage;
 			const seconds = Math.max(1, Math.round(info.delayMs / 1000));
@@ -252,14 +249,12 @@ export function createUniversalTurnSink(
 			const childConv = ensureAcpSubagentConversation(host.acpHost(), conv, info);
 			let card: AcpSubagentCard | null = null;
 			if (!info.replaying) {
-
 				card = makeAcpSubagentCard(rootCardHost, childConv.id, info);
 				rootSubagentCards.set(info.sessionId, card);
 			}
 			return createAcpSubagentSink(host.acpHost(), childConv, info, isReachable, card);
 		},
 		onSubagentMessage: (message) => {
-
 			if (message.replaying) return;
 			const rootSessionId = conv.driverSessionId;
 			if (!rootSessionId) return;
@@ -271,7 +266,6 @@ export function createUniversalTurnSink(
 			}
 		},
 		onSubagentClosed: (reason) => {
-
 			const why =
 				reason === "connection-lost"
 					? pick(host.lang, "与引擎的连接中断，子代理结果未知", "Engine connection lost; subagent result unknown")

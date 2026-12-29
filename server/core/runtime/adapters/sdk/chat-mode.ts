@@ -5,7 +5,6 @@ import { withDelegationGate, withPlanModeGate } from "../../tool-guards.js";
 import type { OpenedSession } from "./session-opener.js";
 
 export interface ChatModeTranscript {
-
 	readonly manager: unknown;
 
 	reload?(): Promise<void>;
@@ -34,7 +33,6 @@ export function chatModeTranscriptOf(
 }
 
 export interface ChatModeGateOptions {
-
 	planMode(): boolean;
 
 	delegateMode(): boolean;

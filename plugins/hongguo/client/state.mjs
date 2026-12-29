@@ -14,9 +14,7 @@ export function readStored(storage, key, fallback) {
 export function writeStored(storage, key, value) {
 	try {
 		storage.setItem(key, JSON.stringify(value));
-	} catch {
-
-	}
+	} catch {}
 }
 
 export function layoutFor(mode, width, height, prefs = {}) {

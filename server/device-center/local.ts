@@ -247,7 +247,6 @@ export async function installLocalDeviceCenter(options: Options) {
 		};
 	}
 	async function ensureLocalHub() {
-
 		if (localHub || closed) return;
 		if (!localStarting) {
 			localStarting = (async () => {
@@ -277,10 +276,8 @@ export async function installLocalDeviceCenter(options: Options) {
 		const paired = config;
 		if (!paired) return options.connect(forAgent(hub.config), syncBots);
 		try {
-
 			return await options.connect(forAgent({ ...paired, hubIdentity: hub.config.hubIdentity }), syncBots);
 		} catch (error) {
-
 			console.warn("[device-center] Hub connection failed; local rooms stay available", error);
 			return options.connect(forAgent(hub.config), syncBots);
 		}
@@ -359,7 +356,6 @@ export async function installLocalDeviceCenter(options: Options) {
 		const remote = config;
 		if (remote && remote !== engine)
 			await pushBots(remote).catch((error) => {
-
 				if ((error as { code?: string })?.code === "ACCOUNT_BINDING_CHANGED") throw error;
 			});
 	}
@@ -428,7 +424,6 @@ export async function installLocalDeviceCenter(options: Options) {
 	const guard = localOnly(allowHosts, allowOrigins);
 
 	options.app.post("/api/rooms/:id/webhooks/incoming/:webhookId", async (req, res) => {
-
 		const captured = roomConfig();
 		if (!captured) return res.status(503).json({ error: "Device hub not paired" });
 		try {
@@ -573,7 +568,6 @@ export async function installLocalDeviceCenter(options: Options) {
 		res.once("close", cancel);
 		req.once("aborted", cancel);
 		try {
-
 			const upstream = await fetch(
 				`${captured.hubUrl}/api/device-user/rooms/${encodeURIComponent(String(req.params.id))}/events`,
 				{
@@ -1409,7 +1403,6 @@ export async function installLocalDeviceCenter(options: Options) {
 	}
 
 	async function resolveBotProjectCwd(requested?: string): Promise<string> {
-
 		const candidates = [
 			requested,
 			options.botCatalog?.defaultCwd ?? process.cwd(),

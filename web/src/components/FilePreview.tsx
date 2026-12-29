@@ -167,7 +167,6 @@ export function FilePreview({
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
-
 				e.preventDefault();
 				handleClose();
 				return;

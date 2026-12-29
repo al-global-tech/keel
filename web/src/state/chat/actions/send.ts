@@ -100,12 +100,10 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 		notifySessionSwitch();
 	}
 	if (msg.type === "delete_session" && msg.path) {
-
 		clearConversationUnread(msg.path);
 		dispatch({ type: "optimistic_delete_session", path: msg.path });
 	}
 	if (msg.type === "delete_project_sessions" && msg.path) {
-
 		const targetKey = normalizeSessionPathKey(msg.path);
 		const cleared = new Set<string>();
 		for (const frame of Object.values(currentChat.sessionRows ?? {})) {
@@ -121,7 +119,6 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 	}
 	if (msg.type === "session_command" && msg.op === "delete") {
 		if (msg.key.engine === "pi" || msg.key.id) {
-
 			dispatch({ type: "optimistic_delete_session", path: msg.key.id });
 		}
 	}
@@ -224,7 +221,6 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 			});
 		}
 	} else if (msg.type === "switch_conversation" && msg.id) {
-
 		const inFlight = ops.active;
 		const headingThere = inFlight?.kind === "conversation" && inFlight.target === msg.id;
 		const stateIsStale =
@@ -328,7 +324,6 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 			});
 		}
 		if (msg.type === "tool_approval_response") {
-
 			if (msg.global && msg.owner) {
 				dispatch({ type: "global_approval", id: msg.id, owner: msg.owner });
 			} else {

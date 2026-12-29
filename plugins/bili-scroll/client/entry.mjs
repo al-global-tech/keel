@@ -2471,7 +2471,6 @@ export default {
 			cfgModel.innerHTML = `<option value="">${t("followActiveModel")}</option>`;
 			let hasSelected = !selectedModel;
 			for (const m of hostModels) {
-
 				const mid = String(m.id || "");
 				const fullId = mid.includes("/") || !m.provider ? mid : `${m.provider}/${mid}`;
 				if (!fullId) continue;

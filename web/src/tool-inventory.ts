@@ -120,7 +120,6 @@ export function getFlowState(
 export const FLOW_STATE_ORDER: ToolFlowState[] = ["resident", "lazy", "off"];
 
 export function nextFlowState(cur: ToolFlowState, opts?: { masterOn?: boolean; neverLazy?: boolean }): ToolFlowState {
-
 	const skipLazy = opts?.masterOn === false || opts?.neverLazy === true;
 	if (cur === "resident") return skipLazy ? "off" : "lazy";
 	if (cur === "lazy") return "off";
@@ -152,7 +151,6 @@ export function applyFlowState(
 		onDemand.add(name);
 		needMasterOn = true;
 	} else {
-
 		if (args.isPlugin) disabledPlugin.add(name);
 		else disabled.add(name);
 		onDemand.delete(name);

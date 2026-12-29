@@ -2,7 +2,6 @@ import type { AgentSubagentSink, AgentEventSink } from "../universal/driver-base
 import type { SubagentLifecycleCallbacks } from "../../keel-engine/src/index.js";
 
 export interface SubagentSinkBridgeOptions {
-
 	readonly sink: () => AgentEventSink | null;
 
 	readonly cwd: () => string;

@@ -50,7 +50,6 @@ export class PromptParking {
 		const queuedImages = queue.flatMap((input) => input.queuedImages ?? []);
 		const attachments = queue.flatMap((input) => input.attachments ?? []);
 		return {
-
 			...(queue[0]?.clientId ? { clientId: queue[0].clientId } : {}),
 			text: queue.map((input) => input.text).join("\n\n"),
 			visibleText: queue.map((input) => input.visibleText ?? input.text).join("\n\n"),

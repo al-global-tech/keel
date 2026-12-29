@@ -25,7 +25,6 @@ export function createNodeFiles(): FilePort {
 				reader = createInterface({ input: stream, crlfDelay: Infinity });
 				for await (const line of reader) yield line;
 			} catch (error) {
-
 				if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
 				throw error;
 			} finally {

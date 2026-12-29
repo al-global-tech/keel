@@ -1,7 +1,6 @@
 import { Scope } from "../shared/scope.js";
 
 export interface SchedulerRunScope {
-
 	readonly signal: AbortSignal;
 
 	readonly budgetExceeded: boolean;

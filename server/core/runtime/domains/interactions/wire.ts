@@ -22,7 +22,6 @@ export interface ApprovalRequestInput {
 }
 
 export interface ApprovalWaiter {
-
 	request(input: ApprovalRequestInput): Promise<ToolApprovalResolution>;
 
 	resolve(id: string, decision: "approve" | "deny" | "edit", editedParams?: unknown, reason?: string): boolean;
@@ -109,9 +108,7 @@ export function createApprovalWaiter(input: {
 		if (!transport.isClosed()) {
 			try {
 				transport.send({ type: "tool_approval_resolved", id });
-			} catch {
-
-			}
+			} catch {}
 		}
 		inbox.settle("approval", id, result);
 		try {

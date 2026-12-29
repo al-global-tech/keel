@@ -360,7 +360,6 @@ export function createDeviceConnector(options: DeviceConnectorOptions) {
 						typeof frame.taskId === "string" &&
 						typeof frame.attemptId === "string"
 					) {
-
 						void Promise.resolve(
 							options.recovery?.quarantineOutbox(
 								frame.taskId,

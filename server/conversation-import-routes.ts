@@ -87,7 +87,6 @@ export function registerConversationImportRoutes(app: Express, opts: { dataDir: 
 			const ext = format === "jsonl" ? "jsonl" : "md";
 			res.type(format === "jsonl" ? "application/x-ndjson" : "text/markdown");
 			if (req.query.download === "1") {
-
 				const safeTitle = String(found.conv.title || "conversation")
 					.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
 					.replace(/\s+/g, "_")

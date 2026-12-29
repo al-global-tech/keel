@@ -4,7 +4,6 @@ import type { SubagentToolHost } from "../core/runtime/subagents.js";
 import { clampThinkingLevelToSupported } from "../../shared/thinking-levels.js";
 
 export interface UniversalSubagentSpawnSpec extends SubagentSpawnSpec {
-
 	title?: string;
 }
 

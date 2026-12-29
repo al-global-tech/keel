@@ -166,7 +166,6 @@ export function shouldPreserveDraftOnSwitch(
 	_hasExistingDraftOnTarget: boolean,
 	preserveDraftAcrossConversations: boolean = false,
 ): boolean {
-
 	const carry = typeof pendingCarry === "string" ? { text: pendingCarry } : (pendingCarry ?? null);
 	if (!hasDraftContent(carry)) return false;
 	return Boolean(preserveDraftAcrossConversations);

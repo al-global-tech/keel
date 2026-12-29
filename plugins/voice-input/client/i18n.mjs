@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		listening: "正在聆听…（再点 🎤 结束）",
 		recording: "正在录音…（再点 🎤 结束并转写）",
 		uploading: "转写中…",
@@ -75,7 +74,6 @@ export const DICT = {
 		camDecodeFailed: "图片解码失败",
 	},
 	"zh-TW": {
-
 		listening: "正在聆聽…（再點 🎤 結束）",
 		recording: "正在錄音…（再點 🎤 結束並轉寫）",
 		uploading: "轉寫中…",
@@ -148,7 +146,6 @@ export const DICT = {
 		camDecodeFailed: "圖片解碼失敗",
 	},
 	en: {
-
 		listening: "Listening… (click 🎤 again to finish)",
 		recording: "Recording… (click 🎤 again to transcribe)",
 		uploading: "Transcribing…",

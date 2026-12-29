@@ -20,7 +20,6 @@ export interface ModelMemoryPort {
 }
 
 export interface ProjectKeyPins {
-
 	remember(provider: string, keyName: string): void;
 
 	forget(provider: string): void;

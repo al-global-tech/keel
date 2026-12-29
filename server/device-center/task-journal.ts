@@ -100,7 +100,6 @@ export function decodeJournalCursor(cursorStr: string): DecodedCursor | null {
 }
 
 async function writeAtomicAsync(filePath: string, content: string): Promise<void> {
-
 	await writeAtomic(filePath, content);
 }
 
@@ -171,7 +170,6 @@ export function createTaskJournalManager(baseDir: string) {
 				try {
 					sequence = Number((JSON.parse(line) as { sequence?: unknown }).sequence);
 				} catch {
-
 					continue;
 				}
 				if (!Number.isSafeInteger(sequence) || sequence <= 0) continue;
@@ -236,7 +234,6 @@ export function createTaskJournalManager(baseDir: string) {
 			await mkdir(dir, { recursive: true });
 			await writeAtomicAsync(join(dir, "meta.json"), JSON.stringify(meta, null, 2));
 		} else {
-
 			meta = await recalibrateMeta(dir, meta);
 		}
 

@@ -244,7 +244,6 @@ export function useProjectTree({
 				initialRequestedRef.current.add(pNorm);
 			}
 		}
-
 	}, [
 		effectiveProjects,
 		expandedProjects,

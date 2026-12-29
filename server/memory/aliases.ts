@@ -41,7 +41,6 @@ function openAliasDoc(dataDir: string) {
 			}
 			const aliases: MemoryAliasMap = {};
 			for (const [key, value] of Object.entries(obj.aliases as Record<string, unknown>)) {
-
 				if (typeof key !== "string" || typeof value !== "string") continue;
 				const clean = value.trim();
 				if (!clean) continue;
@@ -76,7 +75,6 @@ export function readMemoryAliases(dataDir: string): MemoryAliasMap {
 export async function setMemoryAlias(dataDir: string, input: MemoryAliasSetInput): Promise<MemoryAliasMap> {
 	const path = input.kind === "folder" ? normalizeMemoryFolderPath(input.path) : normalizeMemoryDocPath(input.path);
 	const alias = String(input.alias ?? "")
-
 		.replace(/[\u0000-\u001f\u007f]+/g, " ")
 		.trim()
 		.slice(0, MEMORY_ALIAS_MAX_CHARS);

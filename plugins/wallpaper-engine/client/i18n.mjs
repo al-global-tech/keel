@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		libraryTitle: "🖼️ 壁纸库",
 		libraryTitleTooltip: "Wallpaper Engine 壁纸库",
 		settingsToggleTooltip: "折叠/展开外观与渲染配置",
@@ -105,7 +104,6 @@ export const DICT = {
 		statusDone: "已完成",
 	},
 	"zh-TW": {
-
 		libraryTitle: "🖼️ 桌布庫",
 		libraryTitleTooltip: "Wallpaper Engine 桌布庫",
 		settingsToggleTooltip: "摺疊/展開外觀與渲染配置",
@@ -208,7 +206,6 @@ export const DICT = {
 		statusDone: "已完成",
 	},
 	en: {
-
 		libraryTitle: "🖼️ Wallpaper library",
 		libraryTitleTooltip: "Wallpaper Engine library",
 		settingsToggleTooltip: "Collapse / expand appearance and rendering settings",

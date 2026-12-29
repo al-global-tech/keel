@@ -5,7 +5,6 @@ export type InboxClaimStatus = "new" | "duplicate";
 export type InboxClaimDupReason = "done" | "in-flight" | "dead";
 
 export interface InboxClaimResult {
-
 	id: string;
 	status: InboxClaimStatus;
 	attempts: number;
@@ -33,7 +32,6 @@ export interface InboxRecordSnapshot {
 }
 
 export interface PluginInboxOptions extends PluginLedgerOptions {
-
 	stallMs?: number;
 
 	ledger?: PluginLedgerStore;
@@ -60,7 +58,6 @@ export class PluginInbox {
 		const now = this.now;
 		const k = normalizeLedgerKey(key);
 		if (!k) {
-
 			return { id: `${this.ledger.pluginId}:`, status: "new", attempts: 1 };
 		}
 		const existing = this.ledger.get(k, "in");

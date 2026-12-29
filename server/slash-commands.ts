@@ -497,7 +497,6 @@ export class SlashCommandsService {
 			case "copy":
 				return true;
 			case "tree":
-
 				return true;
 			default:
 				if (this.host.execExtensionCommand) {

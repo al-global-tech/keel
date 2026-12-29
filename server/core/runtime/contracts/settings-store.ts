@@ -9,7 +9,6 @@ export interface InterruptedRunRecord {
 }
 
 export interface SettingsStorePort {
-
 	readonly dataDir: string;
 
 	getSettings(clientId: string): ClientSettings;

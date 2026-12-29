@@ -118,7 +118,6 @@ export function buildRecapTranscript(snapshot: Pick<QuickAskConversationSnapshot
 }
 
 export function parseRecapOutput(raw: string): { text: string; segments: RecapSegments | null } {
-
 	const flat = flatten(raw);
 	const start = flat.indexOf("{");
 	const end = flat.lastIndexOf("}");
@@ -132,9 +131,7 @@ export function parseRecapOutput(raw: string): { text: string; segments: RecapSe
 				const segments = { goal, now, next: next === "-" ? "" : next };
 				return { text: sanitizeRecapLine(`${goal} ${now}`, RECAP_MAX_TEXT_CHARS), segments };
 			}
-		} catch {
-
-		}
+		} catch {}
 	}
 	if (!flat) throw new RecapError(502, "Recap model returned no text");
 	return { text: sanitizeRecapLine(flat, RECAP_MAX_TEXT_CHARS), segments: null };

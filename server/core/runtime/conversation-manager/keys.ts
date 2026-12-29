@@ -7,7 +7,6 @@ export function keyStringOf(key: SessionKey): string {
 function stripTrailingSlashes(value: string): string {
 	let out = value;
 	while (out.length > 1 && out.endsWith("/")) {
-
 		if (/^[a-zA-Z]:\/$/.test(out)) break;
 		out = out.slice(0, -1);
 	}

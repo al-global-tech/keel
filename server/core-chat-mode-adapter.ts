@@ -32,7 +32,6 @@ export function createCoreChatModePort(sinks: CoreChatModeSinks): ChatModePort {
 		kind === "plan" ? planModeNoticeText(enabled) : delegateNoticeText(enabled);
 
 	const apply = async (kind: ChatModeKind, enabled: boolean, conversationId?: string): Promise<void> => {
-
 		const transcript = await sinks.ensureTranscript(conversationId).catch(() => undefined);
 		const persisted = appendModeEntry(transcript?.manager, MODE_ENTRY_TYPES[kind], { enabled });
 		if (!transcript || persisted === "failed") {

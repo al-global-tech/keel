@@ -115,7 +115,6 @@ for (const [archive, directory] of [
 			),
 		);
 	} catch {
-
 		await (archive.endsWith(".zip")
 			? run(join(bin, "unzip.exe"), ["-q", "-o", "-d", work, join(work, archive)])
 			: run("tar", ["-xf", join(work, archive), "-C", work]));

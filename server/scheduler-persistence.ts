@@ -84,7 +84,6 @@ export function editablePatch(
 		updatedAt: now,
 	};
 	if (input.target !== undefined || input.graphId !== undefined) {
-
 		patch.target = task.target;
 		patch.graphId = task.graphId;
 	}
@@ -489,7 +488,6 @@ function writeFullTx(db: DatabaseSync, next: Map<string, StoredTask>, includeRun
 		for (const task of next.values()) {
 			runUpsertTask(upsertStmt, task);
 			if (runStmt && task.history?.length) {
-
 				const chronological = [...task.history].reverse();
 				for (const r of chronological) runInsertRun(runStmt, task.id, r);
 			}

@@ -20,7 +20,6 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export interface BotDraftRunnerOptions {
-
 	agentDir: string;
 
 	cwd: string;

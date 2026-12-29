@@ -19,7 +19,6 @@ export interface NativeCliLaunch {
 }
 
 export interface NativeCliLaunched {
-
 	terminalId: string;
 
 	cwd: string;
@@ -41,7 +40,6 @@ export interface NativeCliRestored {
 }
 
 export interface NativeCliPort {
-
 	launch(input: NativeCliLaunch): Promise<NativeCliLaunched>;
 
 	restore?(input: NativeCliRestore): Promise<NativeCliRestored | undefined>;

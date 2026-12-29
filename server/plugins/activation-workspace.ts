@@ -101,7 +101,6 @@ export function createActivationWorkspace(
 						.filter((s) => s.length > 0)
 						.join("/");
 					if (e.isDirectory()) {
-
 						if (e.isSymbolicLink() && !isInsideRoots(abs, roots)) continue;
 						if (re.test(rel) || re.test(`${rel}/`)) out.push(abs);
 						stack.push(abs);

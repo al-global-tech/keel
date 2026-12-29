@@ -31,7 +31,6 @@ type AttachmentSink = (items: DraftAttachment[]) => void;
 type FocusSink = () => void;
 type AttachmentRestoreSink = (items: DraftAttachment[]) => void;
 export interface InsertOptions {
-
 	dedupe?: boolean;
 }
 type InsertSink = (text: string, options?: InsertOptions) => void;

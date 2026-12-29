@@ -283,9 +283,7 @@ export function createPlayer(host, options = {}) {
 			owner.removeEventListener("lostpointercapture", stop);
 			try {
 				if (owner.hasPointerCapture?.(event.pointerId)) owner.releasePointerCapture(event.pointerId);
-			} catch {
-
-			}
+			} catch {}
 			root.classList.remove("hg-dragging");
 			gestureCleanup = null;
 			savePrefs();
@@ -298,9 +296,7 @@ export function createPlayer(host, options = {}) {
 		owner.addEventListener("lostpointercapture", stop);
 		try {
 			owner.setPointerCapture?.(event.pointerId);
-		} catch {
-
-		}
+		} catch {}
 		gestureCleanup = () => stop();
 	}
 

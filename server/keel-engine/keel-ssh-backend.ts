@@ -74,7 +74,6 @@ export function createRemoteSshBackend(options: RemoteSshBackendOptions): Execut
 			return entries.map((entry) => ({ name: entry.name, kind: entry.type === "dir" ? "dir" : "file" }));
 		},
 		async exec(command: string, opts?: ExecOptions): Promise<ExecResult> {
-
 			const cwd = opts?.cwd ? resolveInside(opts.cwd) : root;
 			try {
 				const res = await transport.execInWorkspace(uri, command, {
@@ -90,7 +89,6 @@ export function createRemoteSshBackend(options: RemoteSshBackendOptions): Execut
 					aborted: Boolean(opts?.signal?.aborted),
 				};
 			} catch (error) {
-
 				return {
 					exitCode: 1,
 					stdout: "",
@@ -110,7 +108,6 @@ export function isInsideRoot(absolutePath: string, root: string): boolean {
 
 export function createRemoteBackendPlugin(target: RemoteSshTarget): PluginDef {
 	return {
-
 		id: "exec-backend",
 		description: "Remote SSH execution backend (sftp + exec over the host SSH service)",
 		provides: ["execBackend"],

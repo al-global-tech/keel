@@ -618,7 +618,6 @@ export async function fetchLatest(
 	authHeader: string | null = null,
 ): Promise<{ latest: string | null; latestPublishedAt: string | null }> {
 	const headers: Record<string, string> = {
-
 		accept: "application/vnd.npm.install-v1+json, application/json",
 	};
 	if (authHeader) headers.authorization = authHeader;

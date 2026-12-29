@@ -246,7 +246,6 @@ export class MemoryIndexDb {
 					chunksEmbedded++;
 				}
 			} catch {
-
 				vectorStatus = "fts_only";
 			}
 		}
@@ -438,7 +437,6 @@ export class MemoryIndexDb {
 					)
 					.all(ftsQuery, ...scopes, topK * 4) as unknown as FtsCandidateRow[];
 				for (const row of rows) {
-
 					const normScore =
 						1 / (1 + Math.max(0, -row.rank === 0 ? 0 : Math.abs(row.rank) === 0 ? 1 : 1 / (1 + Math.abs(row.rank))));
 					ftsRanked.push({ row, score: Number.isFinite(normScore) ? normScore : 0.5 });
@@ -520,7 +518,6 @@ export class MemoryIndexDb {
 				});
 			});
 		} else {
-
 			vectorRanked.slice(0, topK * 4).forEach((item, idx) => {
 				const rrf = 1 / (RRF_K + idx + 1);
 				merged.set(item.row.id, {

@@ -139,7 +139,6 @@ export function createLocalCommands(
 		}
 		const refusal = managedRefusal(msg.type, MANAGED) ?? tabsRefusal(msg.type, TABS);
 		if (refusal) {
-
 			refuse(msg, { text: refusal, textEn: refusal, error: refusal }, send);
 			return;
 		}
@@ -197,7 +196,6 @@ export function createLocalCommands(
 				msg.type === "new_cli_chat" ||
 				msg.type === "switch_conversation" ||
 				msg.type === "switch_session" ||
-
 				msg.type === "open_session_command" ||
 				msg.type === "session_command" ||
 				msg.type === "dismiss_conversation" ||

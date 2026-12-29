@@ -65,7 +65,6 @@ export async function steerActiveTurn(
 			return false;
 		}
 		if (outcome !== "injected") {
-
 			if (outcome === "unsupported") host.flushSnapshot();
 			return false;
 		}

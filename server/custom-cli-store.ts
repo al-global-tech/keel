@@ -82,7 +82,6 @@ function openStore(dataDir: string) {
 		label: "custom-clis",
 		versions: [CUSTOM_CLI_DOC_VERSION],
 		parse: (value) => {
-
 			if (!isRecord(value) || !Array.isArray(value.clis)) return null;
 			return { clis: normalizeList(value.clis) };
 		},

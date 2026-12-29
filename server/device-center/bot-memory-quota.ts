@@ -2,7 +2,6 @@ export const MEMORY_WRITES_PER_TURN = 2;
 export const MEMORY_WRITES_PER_SESSION = 20;
 
 export interface MemoryWriteQuota {
-
 	beginTurn(): void;
 
 	consume(): { ok: true } | { ok: false; reason: string };

@@ -166,7 +166,6 @@ export function sanitizeCompletionSuffix(input: string, rawOutput: string): stri
 	if (text.startsWith(input)) {
 		text = text.slice(input.length);
 	} else {
-
 		text = text.replace(/^\n+/, "");
 	}
 	if (!text.trim()) return "";

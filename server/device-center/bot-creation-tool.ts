@@ -52,7 +52,6 @@ const parameters = Type.Object({
 });
 
 export interface AgentBotToolOptions {
-
 	blocking?: boolean;
 }
 

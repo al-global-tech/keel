@@ -27,9 +27,7 @@ function writeSkipConfirm(value: boolean): void {
 	try {
 		if (value) window.localStorage.setItem(SKIP_CONFIRM_KEY, "1");
 		else window.localStorage.removeItem(SKIP_CONFIRM_KEY);
-	} catch {
-
-	}
+	} catch {}
 }
 
 export function HandoffMenu({

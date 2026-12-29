@@ -89,7 +89,6 @@ export const MAX_ITEM_BLOCKS = 40;
 export const MAX_ITEM_CHARS = 60_000;
 
 export function singleItemId(item: { message: UiMessage; range?: BlockRange }): string {
-
 	return item.range && item.range.start > 0 ? `${item.message.id}#${item.range.start}` : item.message.id;
 }
 

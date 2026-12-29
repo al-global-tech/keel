@@ -59,7 +59,6 @@ export function buildClientFrames(opts: {
 		});
 	};
 	const runScan = async (targetCwd: string, limit: number): Promise<void> => {
-
 		const { root, matchCwd } = runtime.historyScanFor(targetCwd);
 		if (!root) return;
 
@@ -104,7 +103,6 @@ export function buildClientFrames(opts: {
 		if (existing && existing.limit === limit) {
 			await existing.promise;
 			if (requestId && runtime.sessionListRequestIds?.has(key)) {
-
 				const cached = cachedScans.get(key);
 				if (cached) {
 					runtime.sessionListRequestIds.delete(key);
@@ -135,7 +133,6 @@ export function buildClientFrames(opts: {
 		},
 
 		refreshSessionsFor: async (targetCwd: string, requestId?: string) => {
-
 			await pushSessionsFor(targetCwd, requestId);
 		},
 
@@ -144,7 +141,6 @@ export function buildClientFrames(opts: {
 			const currentCwd = runtime.cwd;
 			const currentKey = normalizePathKey(currentCwd);
 			if (currentCwd && currentKey && !cachedScans.has(currentKey)) {
-
 				void pushSessionsFor(currentCwd).catch(() => {});
 			}
 			for (const scan of cachedScans.values()) emitSessionRows(scan);
@@ -208,7 +204,6 @@ export function flushConversationAndPeer(
 }
 
 export interface CoreNativeCliSinks {
-
 	terminalOf(conversationId: string, cwd?: string): unknown;
 
 	emit(msg: ServerMessage): void;

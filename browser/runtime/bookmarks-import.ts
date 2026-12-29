@@ -99,7 +99,6 @@ export function parseNetscapeBookmarks(html: string): ParsedBookmarks {
 				container.push(folder);
 				stack.push(folder.children ?? []);
 			} else if (folder) stack.push([]);
-
 			else stack.push(container);
 			continue;
 		}

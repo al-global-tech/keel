@@ -60,7 +60,6 @@ interface EntryLike {
 }
 
 export interface AgentProfileMarker {
-
 	profile: ConversationAgentProfile | null;
 }
 

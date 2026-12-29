@@ -84,7 +84,6 @@ async function atomicWriteCredentialJson(path: string, data: unknown): Promise<v
 	try {
 		await credentialWriter(path).writeNow(data);
 	} catch (error) {
-
 		credentialWriters.delete(path);
 		throw error;
 	}

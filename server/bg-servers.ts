@@ -77,7 +77,6 @@ export class BackgroundRows {
 		const pruned = this.opts.pruneFinishedJobs?.(thresholdMs) ?? [];
 		const minutes = Math.round(thresholdMs / 60_000);
 		if (pruned.length > 0) {
-
 			this.push();
 			this.opts.emit({
 				type: "notice",

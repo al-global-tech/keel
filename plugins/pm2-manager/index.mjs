@@ -354,7 +354,6 @@ export default {
 		}
 
 		async function uninstallPm2() {
-
 			try {
 				if (st.pm2.installed) await pm2(["kill"]);
 			} catch {}

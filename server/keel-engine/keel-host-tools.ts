@@ -5,14 +5,12 @@ import type { KeelExternalTool } from "./keel-external-tool.js";
 import { isTranscriptCardTool } from "../../shared/tool-surface.js";
 
 function mapExternalExposure(exp?: KeelExternalTool["exposure"]): ToolExposure {
-
 	if (exp === "direct" || exp === "model-only") return exp;
 	if (exp === "deferred" || exp === "codemode" || exp === "hidden") return exp;
 	return "codemode";
 }
 
 export function externalToolEntry(ext: KeelExternalTool): HostToolEntry {
-
 	const absentExposure: ToolExposure = ext.namespace?.name?.startsWith("mcp__") ? "codemode" : "direct";
 	return {
 		name: ext.name,

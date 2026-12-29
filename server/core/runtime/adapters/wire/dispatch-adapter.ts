@@ -49,7 +49,6 @@ export function createDispatchSurfaceAdapter(
 		if (handler !== undefined) {
 			surface[member] = handler;
 		} else if (!isOptionalMember(member)) {
-
 			surface[member] = () => notImplemented(member);
 		}
 	}

@@ -10,7 +10,6 @@ export interface TurnStatsHost {
 }
 
 export class TurnStats {
-
 	private readonly costBaselines = new Map<string, number>();
 
 	constructor(

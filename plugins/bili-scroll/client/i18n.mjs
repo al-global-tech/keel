@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		brandTitle: "刷 B 站",
 		badgeAlwaysTitle: "无界面也自动跑：服务器启动即常驻，峰谷窗口+私信监听都在后台",
 		badgeAlways: "● 常驻自跑",
@@ -483,7 +482,6 @@ export const DICT = {
 		emptyContent: "暂无内容",
 	},
 	"zh-TW": {
-
 		brandTitle: "刷 B 站",
 		badgeAlwaysTitle: "無介面也自動跑：伺服器啟動即常駐，峰谷視窗+私信監聽都在後臺",
 		badgeAlways: "● 常駐自跑",
@@ -964,7 +962,6 @@ export const DICT = {
 		emptyContent: "暫無內容",
 	},
 	en: {
-
 		brandTitle: "Bili Scroll",
 		badgeAlwaysTitle:
 			"Runs without a UI: installed as a resident job on server start, so peak-valley windows and DM watching keep running in the background",

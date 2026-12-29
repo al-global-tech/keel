@@ -169,7 +169,6 @@ export function HistorySessionRow({
 				aria-current={active ? "true" : undefined}
 				data-lp-nav=""
 				onClick={() => {
-
 					if (renaming === v.address || switching) return;
 					clearConversationUnread(v.address);
 					if (v.sessionId) clearConversationUnread(v.sessionId);

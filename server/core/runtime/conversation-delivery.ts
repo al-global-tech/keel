@@ -413,7 +413,6 @@ export class ConversationDeliveryRouter {
 		const initiator = String(ev.controllerId ?? ev.clientId ?? "").trim();
 		const exact = initiator ? candidates.filter((b) => !b.clientId || b.clientId === initiator) : candidates;
 		if (exact.length === 0) {
-
 			const keys = this.identityKeysOf(ev);
 			for (const candidate of this.sessionBindings.values()) {
 				if ([...candidate.keys].some((key) => keys.has(key))) return undefined;

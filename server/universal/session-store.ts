@@ -130,7 +130,6 @@ export class UniversalSessionStore {
 					continue;
 				}
 				for (const file of names) {
-
 					if (!file.endsWith(".json")) continue;
 					const conv = this.readMetadata(join(dir, file));
 					if (!conv || !conv.isSubagent || !conv.subagentParentId) continue;
@@ -331,7 +330,6 @@ export class UniversalSessionStore {
 	}
 
 	async renameConversation(cwd: string, convId: string, title: string): Promise<void> {
-
 		await this.flushWrites(this.convPath(cwd, convId));
 		const conv = this.loadConversation(cwd, convId);
 		if (conv) {

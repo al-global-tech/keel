@@ -34,7 +34,6 @@ interface UpdateCheckerBaseOptions {
 
 type UpdateCheckerChannelOptions =
 	| {
-
 			includePiCore: true;
 
 			getSdkVersion(): string;
@@ -44,7 +43,6 @@ type UpdateCheckerChannelOptions =
 export type UpdateCheckerOptions = UpdateCheckerBaseOptions & UpdateCheckerChannelOptions;
 
 export interface UpdateChecker {
-
 	checkPluginUpdates(manual?: boolean, id?: string): Promise<void>;
 	checkUpdate(): Promise<void>;
 	checkUpdatesAll(force?: boolean): Promise<void>;
@@ -154,7 +152,6 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 				);
 				let list = mapPluginUpdates(updates);
 				if (targetId) {
-
 					const merged = new Map(lastPluginUpdates.map((p) => [p.id, p] as const));
 					for (const p of list) merged.set(p.id, p);
 					list = [...merged.values()];
@@ -163,7 +160,6 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 				options.emit({ type: "plugin_updates", updates: list });
 				if (!targetId) notifyNewBuiltinUpdates(list, manual);
 			} catch (err) {
-
 				options.emit({ type: "plugin_updates", updates: lastPluginUpdates });
 				if (!manual) return;
 				const message = err instanceof Error ? err.message : String(err);
@@ -191,7 +187,6 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 		},
 
 		async checkUpdatesAll(force = false): Promise<void> {
-
 			const current = options.getAppVersion();
 			const piSdk = options.includePiCore
 				? (() => {
@@ -223,7 +218,6 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 						resolveNpmRegistry(options.agentDir),
 					);
 				} catch (err) {
-
 					items = [
 						{
 							name: WEBUI_PACKAGE,

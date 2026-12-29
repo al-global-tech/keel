@@ -2,7 +2,6 @@ import { CoreEngineNotReadyError } from "../../contracts/core-engine-errors.js";
 import type { FilesPort, WorkspacePort } from "../../contracts/files.js";
 
 export interface FilesHandlersOptions {
-
 	files?: () => FilesPort | undefined;
 
 	workspace?: () => WorkspacePort | undefined;
@@ -63,7 +62,6 @@ export function createFilesHandlers(options: FilesHandlersOptions): FilesHandler
 			if (setAsCwd !== true) return port.makeDir(path).then(() => undefined);
 			const target = workspace("makeDir.setAsCwd");
 			return port.makeDir(path).then(async (created) => {
-
 				if (!created) return;
 				await target.setCwd(created);
 			});

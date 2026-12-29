@@ -157,14 +157,11 @@ function applyLine(line: Buffer, st: Fields): void {
 			delete st.nativeCli;
 		}
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_LINK_CUSTOM_TYPE) {
-
 		const link = parseSubagentLink(rec.data);
 		if (link) st.subagentLink = link;
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_UNLINK_CUSTOM_TYPE) {
-
 		delete st.subagentLink;
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_CHILD_CUSTOM_TYPE) {
-
 		const child = parseSubagentChildRecord(rec.data);
 		if (child) {
 			const list = Array.isArray(st.subagentChildren) ? st.subagentChildren : (st.subagentChildren = []);

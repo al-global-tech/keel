@@ -67,9 +67,7 @@ function appendEntryToTranscript(
 		try {
 			opened.appendCustomEntry(customType, data);
 			return;
-		} catch {
-
-		}
+		} catch {}
 	}
 	appendSubagentCustomEntry(file, customType, data);
 }
@@ -127,9 +125,7 @@ export async function detachSubagent(
 				});
 			}
 		}
-	} catch {
-
-	}
+	} catch {}
 
 	const detachedAt = deps.now();
 	appendEntryToTranscript(deps, file, conv, SUBAGENT_UNLINK_CUSTOM_TYPE, createSubagentUnlinkRecord({ detachedAt }));

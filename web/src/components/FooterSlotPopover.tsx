@@ -4,7 +4,6 @@ import { useFloatingPanel } from "../use-floating-panel";
 import type { FooterStatusContent } from "../footer-status";
 
 export interface FooterSlotPopoverProps {
-
 	anchor: HTMLElement | null;
 
 	content: FooterStatusContent;

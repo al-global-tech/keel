@@ -114,7 +114,6 @@ export function capContent(messages: readonly MessageRecord[]): NormalizeResult 
 		const blocks: Block[] = [];
 		for (const block of message.blocks) {
 			if (block.type === "image" && (block as { dataUrl?: unknown }).dataUrl !== undefined) {
-
 				const { mimeType } = block as { mimeType?: string };
 				dropped.images += 1;
 				blocks.push({ type: "image", ...(mimeType ? { mimeType } : {}) });

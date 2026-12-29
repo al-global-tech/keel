@@ -2,7 +2,6 @@ import { currentThemeScheme } from "./theme";
 import { parseMermaidSvgSize, preserveMermaidSvgWidth, type DiagramSize } from "./components/mermaid";
 
 export interface MermaidRender {
-
 	svg: string;
 
 	size: DiagramSize | null;

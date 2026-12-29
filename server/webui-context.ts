@@ -206,7 +206,6 @@ export class WebUIContext {
 		const switched = this.lastSeenConv !== undefined && this.lastSeenConv !== active;
 		this.lastSeenConv = active;
 		if (switched) {
-
 			this.push();
 			this.pushStatuses();
 			return;
@@ -235,7 +234,6 @@ export class WebUIContext {
 	}
 
 	releaseConversation(convId: string): void {
-
 		const deadWidgets = Array.from(this.widgets).filter(([, entry]) => entry.convId === convId);
 		const deadStatuses = Array.from(this.statuses).filter(([, entry]) => entry.convId === convId);
 		if (deadWidgets.length === 0 && deadStatuses.length === 0) return;
@@ -401,7 +399,6 @@ export class WebUIContext {
 				this.emit({ type: "tui_overlay_render", id, ansi });
 			},
 			onClose: () => {
-
 				this.overlays.remove(id);
 				this.emit({ type: "tui_overlay_close", id });
 			},

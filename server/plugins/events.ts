@@ -289,7 +289,6 @@ export function removeUiItem(host: PluginEventsHost, pluginId: string, itemId: s
 	rt.removed.add(itemId);
 }
 export function isInsideWorkspace(host: PluginEventsHost, abs: string): boolean {
-
 	return isInsideRoots(abs, [host.cwdValue, ...host.workspaceRoots]);
 }
 export function uiOf(host: PluginEventsHost, pluginId: string): UiPluginUi | undefined {

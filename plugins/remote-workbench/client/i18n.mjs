@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		title: "🖥️ 远程工作台",
 		subtitle: "全局主机 · Web SSH 终端 · 画布分屏 · SFTP 联动 · 端口转发",
 		navHosts: "主机资产",
@@ -256,7 +255,6 @@ export const DICT = {
 		inputNotAccepted: "输入尚未接受，已保留等待恢复",
 	},
 	"zh-TW": {
-
 		title: "🖥️ 遠端工作臺",
 		subtitle: "全域性主機 · Web SSH 終端 · 畫布分屏 · SFTP 聯動 · 埠轉發",
 		navHosts: "主機資產",
@@ -510,7 +508,6 @@ export const DICT = {
 		inputNotAccepted: "輸入尚未接受，已保留等待恢復",
 	},
 	en: {
-
 		title: "🖥️ Remote Workbench",
 		subtitle: "Global hosts · Web SSH terminal · Canvas split view · SFTP integration · Port forwarding",
 		navHosts: "Hosts",

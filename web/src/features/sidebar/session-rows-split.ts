@@ -4,7 +4,6 @@ import { isBlankSessionRow, sessionKeyId } from "../../../../shared/session";
 import { rowId } from "./session-row-view";
 
 export interface SplitSessionRows {
-
 	running: SessionRow[];
 
 	idle: Record<string, SessionRow[]>;
@@ -27,7 +26,6 @@ export function splitSessionRows(
 	normalizeProject: (path: string) => string,
 	activeConversationId?: string,
 ): SplitSessionRows {
-
 	const ownerOf = new Map<string, string>();
 	for (const [projectKey, frame] of Object.entries(framesByProject)) {
 		const key = normalizeProject(projectKey) || projectKey;

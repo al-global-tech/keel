@@ -9,7 +9,6 @@ export interface MockLlmToolCall {
 }
 
 export interface MockLlmStep {
-
 	matchLast?: string;
 
 	matchTool?: string;
@@ -105,9 +104,7 @@ export async function startMockOpenAiLlm(): Promise<MockOpenAiServer> {
 			let body: RecordedLlmRequest & Record<string, unknown> = { messages: [] };
 			try {
 				body = JSON.parse(raw) as RecordedLlmRequest & Record<string, unknown>;
-			} catch {
-
-			}
+			} catch {}
 			const messages = Array.isArray(body.messages) ? body.messages : [];
 			const rawBlob = JSON.stringify(messages);
 			const isProbe = rawBlob.includes("续写文本") || (body.stream === false && !rules.some((r) => r.nonStream));
@@ -115,7 +112,6 @@ export async function startMockOpenAiLlm(): Promise<MockOpenAiServer> {
 			if (!isProbe) requests.push({ model: body.model, stream: body.stream, messages });
 			const step = pickRule(rules, messages, body.stream !== false);
 			if (!step.sticky && !("matchLast" in step) && !("matchTool" in step) && !("match" in step)) {
-
 			} else if (!step.sticky) {
 				const idx = rules.indexOf(step);
 				if (idx >= 0) rules.splice(idx, 1);

@@ -8,7 +8,6 @@ export interface KernelResolution {
 }
 
 export interface ResolveKernelEntryInput {
-
 	globalEntry: string | null;
 
 	runtimeEntry: string | null;

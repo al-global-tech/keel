@@ -391,7 +391,6 @@ export abstract class EngineSeatService implements EngineService {
 		}
 		for (const session of holders) {
 			try {
-
 				await session.wakeConversation(conversationId, text);
 				return { ok: true, conversationId };
 			} catch (error) {

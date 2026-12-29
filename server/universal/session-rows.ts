@@ -138,7 +138,6 @@ export function emitUniversalShadowSessionRows(
 	const disk = load(project);
 	const diskIds = new Set(disk.map((conv) => conv.id));
 	for (const conv of host.conversations().values()) {
-
 		if (normalizePathKey(conv.cwd ?? host.cwd()) !== projectKey) continue;
 		residency.open(keyOf(conv.id));
 

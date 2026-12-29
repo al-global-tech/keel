@@ -37,7 +37,6 @@ export interface ExtensionInventoryInput {
 }
 
 function isCliSwitchable(builtin: SdkBuiltinInput): boolean {
-
 	if (builtin.hidden) return false;
 	return true;
 }

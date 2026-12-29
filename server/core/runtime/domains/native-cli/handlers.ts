@@ -8,7 +8,6 @@ import { defaultNativeCliTitle, deriveNativeCliTitleFromInput, isDefaultNativeCl
 import { NativeCliConversations, type NativeCliBinding } from "./state.js";
 
 export interface NativeCliHandlersOptions {
-
 	nativeCli?: () => NativeCliPort | undefined;
 	registry: ConversationRegistry<Conversation>;
 
@@ -149,7 +148,6 @@ export function createNativeCliHandlers(options: NativeCliHandlersOptions): Nati
 	};
 
 	return {
-
 		newCliChat(config, cwd, onReady, initialTitle) {
 			const target = port("newCliChat");
 			return launch(target, config, cwd, onReady, initialTitle);

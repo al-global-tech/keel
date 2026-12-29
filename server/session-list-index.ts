@@ -219,9 +219,7 @@ export class SessionListDiskIndex {
 		if (payload === null) return;
 		try {
 			await writeAtomic(this.file, payload);
-		} catch {
-
-		}
+		} catch {}
 	}
 
 	private serialize(): string | null {

@@ -293,7 +293,6 @@ export function createLocalTaskBridge(options: LocalTaskBridgeOptions): LocalTas
 					},
 				});
 			} catch (error) {
-
 				void settle(task, "failed", deviceTaskFailure(error));
 				return true;
 			}

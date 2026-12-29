@@ -104,7 +104,6 @@ export function readMcpAuthStore(options: McpAuthStoreOptions = {}): McpAuthStor
 }
 
 export async function writeMcpAuthStore(store: McpAuthStore, options: McpAuthStoreOptions = {}): Promise<void> {
-
 	await writeAtomic(getMcpAuthStorePath(options), `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
 }
 

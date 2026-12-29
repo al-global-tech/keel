@@ -25,7 +25,6 @@ export interface CoreMcpProjectRuntime {
 }
 
 export interface CorePluginsAdapterOptions extends CorePluginsSinks {
-
 	agentDir: string;
 	dataDir: string;
 
@@ -244,7 +243,6 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 		},
 
 		async fetchSkillContent(repo: string, skillId: string): Promise<void> {
-
 			if (repo === "local" || !repo) {
 				const diskSkills = discoverDiskSkills({ cwd: options.getCwd(), agentDir: options.agentDir });
 				const matched = diskSkills.find((s) => s.name.toLowerCase() === skillId.toLowerCase());

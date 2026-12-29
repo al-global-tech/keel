@@ -198,7 +198,6 @@ export function createForwarder(
 						return sessionDirectory?.findSessionFileById(sid);
 					},
 					findLocalSession: (key) => {
-
 						const local = cs.findLocalConversation?.(key);
 						if (local) return local;
 
@@ -285,7 +284,6 @@ export function createForwarder(
 							})
 						: cs.prompt(msg.text, msg.attachments, msg.queue);
 					void promptPromise.catch((err: unknown) => {
-
 						send({
 							type: "notice",
 							level: "error",
@@ -331,7 +329,6 @@ export function createForwarder(
 					}
 					break;
 				case "open_scheduled_conversation": {
-
 					service.closeSharedConversation?.(cid);
 					const ownerId = msg.taskId.startsWith("scheduler:") ? msg.taskId : `scheduler:${msg.taskId}`;
 					const file =
@@ -357,7 +354,6 @@ export function createForwarder(
 					break;
 				}
 				case "open_shared_conversation": {
-
 					if (
 						service.openSharedConversation?.(cid, msg.owner, msg.id, sendShared, {
 							readOnly: msg.readOnly === true,

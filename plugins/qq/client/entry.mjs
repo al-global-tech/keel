@@ -90,7 +90,6 @@ whenBridge((bridge) => {
 
 export default {
 	async mount(el, ctx) {
-
 		try {
 			globalThis.window?.__piWebUiHost?.locale?.current?.();
 		} catch {}
@@ -476,7 +475,6 @@ export default {
 		const QQ_MODAL_ID = `${ctx?.pluginId || "qq"}:qq-workspace`;
 
 		if (surface === "view") {
-
 			const launcher = el.querySelector(".qq-launcher");
 			const strayPanel = el.querySelector(".qq-panel");
 			if (strayPanel) strayPanel.remove();
@@ -775,7 +773,6 @@ export default {
 
 			listEl.innerHTML = "";
 			for (const item of chats) {
-
 				const row = document.createElement("div");
 				row.className = "qq-recent-item";
 
@@ -813,7 +810,6 @@ export default {
 					btn.textContent = t("opening");
 					try {
 						if (bridge?.sessions?.open) {
-
 							await bridge.sessions.open(item.sessionId || item.openId || item.conversationId);
 						}
 						bridge?.setView?.("chat");
@@ -896,7 +892,6 @@ export default {
 		q(".qq-panel-close")?.addEventListener("click", () => closePanel());
 
 		async function applyWorkspace(path) {
-
 			const next = path === currentHostCwd && !currentWorkspace ? "" : path;
 			const r = await sendHost("set_workspace", { workspace: next });
 			if (r?.success) await refresh();
@@ -938,7 +933,6 @@ export default {
 		});
 
 		modelClearBtn?.addEventListener("click", () => {
-
 			modelInputEl.value = "";
 			thinkingSelectEl.value = "";
 		});

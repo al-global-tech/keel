@@ -366,7 +366,6 @@ export function subscribePluginSessionEvents(options: {
 					break;
 				}
 				case "message_update": {
-
 					turnTimer.first(now);
 					const ame = event.assistantMessageEvent as { type?: unknown; delta?: unknown } | undefined;
 					if (ame?.type === "text_delta" && typeof ame.delta === "string" && ame.delta) {
@@ -504,7 +503,6 @@ export async function chatFromPlugin(
 		engine.delivery.bindRun(input);
 	};
 	const openConv = async (ownerId: string, runtime: ClientRuntime, conv: Conversation) => {
-
 		const owned = ownsChannel(conv);
 		if (runtime.registry.activeId() !== conv.id) {
 			await runtime.handlers().switchConversation(conv.id);
@@ -577,9 +575,7 @@ export async function chatFromPlugin(
 	if (targetSession && !runtime.registry.bySessionFile(targetSession)) {
 		try {
 			await runtime.handlers().switchSession(targetSession);
-		} catch {
-
-		}
+		} catch {}
 	}
 	const resumed = targetSession ? runtime.registry.bySessionFile(targetSession) : undefined;
 

@@ -3,7 +3,6 @@ import type { ApprovalDecision } from "../../keel-engine/src/index.js";
 import type { AgentEventSink } from "../universal/driver-base.js";
 
 export interface ApprovalBridgeOptions {
-
 	readonly sink: () => AgentEventSink | null;
 
 	readonly enabled: () => boolean;

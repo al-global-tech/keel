@@ -6,7 +6,6 @@ import type { ClientStateStore } from "./client-state.js";
 import { generateScmCommitMessageForCurrent } from "./scm-commitmsg.js";
 
 export interface CoreScmCommitMessageOptions {
-
 	agentDir: string;
 
 	stateStore: ClientStateStore;
@@ -29,7 +28,6 @@ export function createCoreScmCommitMessage(
 
 	return {
 		async generateCommitMessage(input) {
-
 			const settings = options.stateStore.getSettingsSnapshot(options.clientId);
 			return generateScmCommitMessageForCurrent({
 				cwd: input.cwd,

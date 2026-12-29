@@ -12,9 +12,7 @@ export function useCustomClis(open: boolean) {
 			.then((list) => {
 				if (!controller.signal.aborted) setCustomClis(list);
 			})
-			.catch(() => {
-
-			});
+			.catch(() => {});
 		return () => controller.abort();
 	}, [open]);
 

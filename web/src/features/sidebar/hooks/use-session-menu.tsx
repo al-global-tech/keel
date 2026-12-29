@@ -188,7 +188,6 @@ export function useSessionMenu({
 					return scopeId ? entry : { ...entry, hidden: true };
 				}
 				if (entry.id === "host:conv-handoff") {
-
 					return scopeId ? entry : { ...entry, hidden: true };
 				}
 				if (entry.id === "host:conv-quote")
@@ -372,7 +371,6 @@ export function useSessionMenu({
 						try {
 							const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "zh";
 							const query = new URLSearchParams({
-
 								engine: conv.key.engine ?? sessionEngine ?? "",
 								cwd: conv.project ?? "",
 								id,
@@ -383,9 +381,7 @@ export function useSessionMenu({
 							const response = await apiFetch(`/api/conversation-export?${query.toString()}`);
 							if (!response.ok) return;
 							await copyText(await response.text());
-						} catch {
-
-						}
+						} catch {}
 					})();
 				}
 				return;

@@ -1196,7 +1196,6 @@ export default {
 
 		async function ensureSshCfgs() {
 			if (sshCfgs) {
-
 				if (!Array.isArray(sshCfgs.hosts)) sshCfgs.hosts = [];
 				return sshCfgs;
 			}

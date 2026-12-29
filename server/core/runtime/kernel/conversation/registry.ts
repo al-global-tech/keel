@@ -10,7 +10,6 @@ export class ConversationRegistryError extends Error {
 }
 
 export interface ConversationRegistryOptions<T> {
-
 	isLive?(conv: T): boolean;
 }
 

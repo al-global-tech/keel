@@ -113,7 +113,6 @@ export class MultiEngineBroker {
 	}
 
 	private async mountBackgroundEngines(): Promise<void> {
-
 		await new Promise<void>((r) => setTimeout(r, 0));
 		if (this.disposed) return;
 		const activeCwd = this.getActiveSession()?.cwd;
@@ -225,7 +224,6 @@ export class MultiEngineBroker {
 		) {
 			this.options.send(msg);
 		} else if (msg.type === "session_command_result") {
-
 			this.options.send(msg);
 		} else if (
 			msg.type === "global_interactions" ||
@@ -512,7 +510,6 @@ export class MultiEngineBroker {
 		}
 
 		if (msg.type === "open_session_command") {
-
 			for (const [engine, entry] of this.attached) {
 				if (engine === effectiveEngine) continue;
 				try {
@@ -522,7 +519,6 @@ export class MultiEngineBroker {
 			if (effectiveEngine !== this.activeEngine) {
 				const cs = await this.switchActiveEngine(effectiveEngine);
 				if (!cs) {
-
 					this.options.send({
 						type: "session_command_result",
 						requestId: msg.requestId,

@@ -195,7 +195,6 @@ export class McpClient {
 
 		child.stdin.on("error", () => {});
 		child.on("error", (err) => {
-
 			if (this.child === child) this.child = null;
 			this.rejectAll(new Error(this.launchFailure(command, spawned.spec.resolutionError ?? err.message)));
 		});
@@ -371,7 +370,6 @@ export class McpClient {
 			throw new Error(msg);
 		}
 		if (res?.structuredContent !== undefined) {
-
 			const imgBlocks: McpToolResultBlock[] = (res.content ?? [])
 				.filter((c) => c && c.type === "image" && typeof c.data === "string" && c.data)
 				.map((c) => ({ type: "image" as const, data: c.data as string, mimeType: c.mimeType?.trim() || "image/png" }));

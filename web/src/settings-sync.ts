@@ -4,7 +4,6 @@ export type SettingsSnapshot = Record<string, unknown>;
 export type SettingsPatch = Record<string, unknown>;
 
 export interface PendingSetting {
-
 	value: unknown;
 
 	at: number;
@@ -129,7 +128,6 @@ export function releaseConfirmedDrafts(
 }
 
 export interface SettingsSync<S extends object> {
-
 	settings: S;
 	status: SettingsSaveStatus;
 

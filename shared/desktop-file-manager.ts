@@ -230,7 +230,6 @@ export function desktopFileManager(options: {
 				try {
 					data = await list(next);
 				} catch (error: any) {
-
 					if (!/\bENOTDIR\b/.test(error.message) || disposed || revision !== p.revision) throw error;
 					const split = /^[A-Za-z]:[\\/]/.test(next)
 						? Math.max(next.lastIndexOf("\\"), next.lastIndexOf("/"))

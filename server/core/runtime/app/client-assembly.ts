@@ -231,7 +231,6 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				textEn: `Context compaction failed: ${message}`,
 			});
 		} finally {
-
 			clearManualCompaction(conv, options.pendingCheckpoint);
 			if (session) faces.settingsFrame?.applyCompactionBoundary?.(session, undefined);
 		}
@@ -324,23 +323,18 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		},
 		turnEvents: {
 			onStreamingChanged: (conversationId, streaming) => {
-
 				if (streaming) {
 					subagents?.reopen(conversationId, "continuation");
 					const conv = runtime.registry.get(conversationId);
 					if (conv?.meta.cwd && conv.meta.kind !== "subagent" && typeof stateStore.remember === "function") {
 						try {
 							stateStore.remember(runtime.clientId, conv.meta.cwd);
-						} catch {
-
-						}
+						} catch {}
 						for (const peer of ctx.runtimes.values()) {
 							void peer
 								.optionalFrames()
 								?.pushProjects()
-								.catch(() => {
-
-								});
+								.catch(() => {});
 						}
 					}
 				}
@@ -348,7 +342,6 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				ctx.notifyExternalRunning(runtime.clientId);
 			},
 			onTurnSettled: (conversationId, outcome, _at, error) => {
-
 				markerPort?.onTurnSettled(conversationId, () => {
 					const opened = sessions.get(conversationId);
 					return opened?.session.getLastAssistantText?.() ?? "";

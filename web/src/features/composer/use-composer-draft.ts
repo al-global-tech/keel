@@ -234,7 +234,6 @@ export function useComposerDraft({
 	}, [draftSessionKey]);
 
 	useEffect(() => {
-
 		const previousScope = draftScopeRef.current;
 
 		const transitionedScope = scopeInitializedRef.current;

@@ -1,5 +1,4 @@
 @layer drawer {
-
 	.term-drawer {
 		--td-h: 318px;
 	}
@@ -592,7 +591,6 @@
 	}
 
 	.term-drawer .td-tabs .term-tab:hover {
-
 		background: var(--bg-elev3);
 		color: var(--text-dim);
 	}

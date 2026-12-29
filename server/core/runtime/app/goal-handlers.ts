@@ -8,7 +8,6 @@ import { PlanStore, createGoalHandlers, type GoalHandlers } from "../domains/goa
 import type { SessionRegistry } from "./session-registry.js";
 
 export interface GoalHostPorts {
-
 	readonly goalRun?: GoalRunPortFactory;
 
 	readonly chatMode?: () => ChatModePort | undefined;
@@ -42,7 +41,6 @@ export function createPlanStoreFor(dataDir: string | undefined): PlanStore | und
 }
 
 export function createGoalHandlersFor(bindings: GoalHandlerBindings): GoalHandlers {
-
 	const chatMode = bindings.chatMode ?? bindings.options.chatMode;
 
 	let ownPlans: PlanStore | undefined;

@@ -18,7 +18,6 @@ export interface TurnCostInput {
 }
 
 export interface TurnCostResult {
-
 	costUSD: number;
 
 	lastCumulativeUSD?: number;

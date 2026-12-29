@@ -111,9 +111,7 @@ export function readCatalog({ repoRoot = root, ref, includeTranslations = true }
 		let source;
 		try {
 			source = git(repoRoot, ["show", `${ref}:${LEGACY_FILE}`]);
-		} catch {
-
-		}
+		} catch {}
 		const maps = source
 			? parseLocaleMaps(source)
 			: { zh: { order: [], map: new Map() }, en: { order: [], map: new Map() } };

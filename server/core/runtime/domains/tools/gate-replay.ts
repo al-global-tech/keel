@@ -24,7 +24,6 @@ export interface ToolGateReplayInput {
 }
 
 export interface ToolGateReplayResult {
-
 	active: string[];
 
 	lazy: boolean;
@@ -113,7 +112,6 @@ export function replayToolGate(input: ToolGateReplayInput): ToolGateReplayResult
 }
 
 export interface AutoActivateLazyToolInput extends ToolGateReplayInput {
-
 	toolName: string;
 
 	deferReplay?: boolean;

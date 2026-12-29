@@ -163,7 +163,6 @@ export function watchBrowserPeerRoute(pc: any, report: (route: "lan" | "p2p" | "
 			const result = await read();
 			if (!stopped && !changedDuringRead && result) report(result);
 		} catch {
-
 		} finally {
 			reading = false;
 			if (changedDuringRead) {

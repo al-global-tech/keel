@@ -1757,7 +1757,6 @@ export async function createDeviceHub(options: DeviceHubOptions) {
 		getRelay: () => options.relay,
 	});
 	app.use((error: Error & { status?: number; code?: string }, _req: Request, res: Response, _next: NextFunction) => {
-
 		const code = typeof error.code === "string" && /^[A-Z][A-Z0-9_]{2,63}$/.test(error.code) ? error.code : undefined;
 		res.status(error.status ?? 500).json({
 			error: error.status && error.status < 500 ? error.message : "Storage or internal error",

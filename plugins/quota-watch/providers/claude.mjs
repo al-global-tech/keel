@@ -35,7 +35,6 @@ const WINDOWS = [
 const tokenCache = new Map();
 
 function readCredentials(home) {
-
 	const dirs = [process.env.CLAUDE_CONFIG_DIR, join(home, ".claude")].filter((dir) => typeof dir === "string" && dir);
 	for (const dir of dirs) {
 		const file = join(dir, ".credentials.json");
@@ -91,11 +90,7 @@ async function ensureAccessToken(host, cred) {
 		} catch (error) {
 			lastError = error;
 
-			if (
-				!/invalid_grant|token_expired/i.test(String( (error)?.code ?? "")) &&
-				Number( (error)?.status) >= 500
-			)
-				continue;
+			if (!/invalid_grant|token_expired/i.test(String(error?.code ?? "")) && Number(error?.status) >= 500) continue;
 			break;
 		}
 	}

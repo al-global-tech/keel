@@ -5,7 +5,6 @@ export type { EngineExtrasHandlers };
 
 export interface EngineExtrasRuntime {
 	readonly options: {
-
 		readonly enginePermissionMode?: () => EnginePermissionModePort | undefined;
 	};
 }

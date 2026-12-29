@@ -48,7 +48,6 @@ function sha256(data: Buffer): string {
 }
 
 function buildKey(password: string, salt: Buffer): Buffer {
-
 	return scryptSync(password, salt, 32, { N: 1 << SCRYPT.logN, r: SCRYPT.r, p: SCRYPT.p, maxmem: 96 * 1024 * 1024 });
 }
 

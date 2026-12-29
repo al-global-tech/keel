@@ -22,7 +22,6 @@ const PI_ACP_INSTALL_HINT = `npm i -g ${PI_ACP_PACKAGE}`;
 const PI_ACP_THINKING_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
 export interface PiAcpDriverOptions {
-
 	acpExecutablePath?: string;
 
 	autoInstall?: boolean;
@@ -108,7 +107,6 @@ export class PiAcpDriver extends AcpAgentDriver {
 	readonly id = "pi-acp";
 	readonly name = "Pi ACP";
 	readonly capabilities: AgentCapabilities = {
-
 		supportsTreeFork: false,
 		supportsHistoryEdit: false,
 		supportsToolPromptOverride: false,

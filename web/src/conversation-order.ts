@@ -101,7 +101,6 @@ export class ConversationOrder {
 	getSnapshot = () => this.version;
 
 	private aliases(scope: string, target: ConversationOrderTarget): string[] {
-
 		const idKey = target.id ? normalize(target.id) : "";
 		return sessionIdentityKeys(target)
 			.filter((key) => !(idKey && key.startsWith("sid:") && key.slice(4) === idKey))

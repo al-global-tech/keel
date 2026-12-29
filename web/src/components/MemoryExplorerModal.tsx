@@ -185,9 +185,7 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 			setSaveNote("");
 			setActiveLineIdx(null);
 			setHighlightRange(range ?? null);
-		} catch {
-
-		}
+		} catch {}
 	}, []);
 
 	const applyInitialFocus = useCallback(
@@ -266,9 +264,7 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 				}
 				setBotNames(next);
 			})
-			.catch(() => {
-
-			});
+			.catch(() => {});
 		return () => {
 			alive = false;
 		};
@@ -288,7 +284,6 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
-
 				if (botEntriesId) return;
 				if (pendingDelete) setPendingDelete(null);
 				else if (ctxMenu) setCtxMenu(null);

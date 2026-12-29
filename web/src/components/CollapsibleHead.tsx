@@ -31,7 +31,6 @@ export function CollapsibleHead({
 	children: ReactNode;
 	after?: ReactNode;
 }) {
-
 	const interactionProps = interactive
 		? {
 				role: "button" as const,

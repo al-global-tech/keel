@@ -42,9 +42,7 @@ function parsePackOutput(text) {
 			try {
 				const info = extractPackInfo(JSON.parse(text.slice(start, end + 1)));
 				if (info?.filename) return info;
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 	throw new PackageError(`看不懂 npm pack 的输出：\n${text.trim()}`);

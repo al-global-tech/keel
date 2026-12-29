@@ -3,7 +3,6 @@ import type { ServerLang } from "./core/runtime/i18n.js";
 import { FilesService } from "./files-service.js";
 
 export interface CoreFilesSinks {
-
 	emit(msg: import("../shared/protocol.js").ServerMessage): void;
 	isDisposed(): boolean;
 

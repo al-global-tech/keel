@@ -5,7 +5,6 @@ import type { SandboxLocated, SandboxPort } from "../../contracts/sandbox.js";
 import { planSandboxLifecycle, type SandboxLifecycleAction, type SandboxOwnerFact } from "./lifecycle.js";
 
 export interface SandboxOwners {
-
 	facts(): readonly SandboxOwnerFact[];
 
 	move(conversationId: string, to: string): Promise<void>;
@@ -14,7 +13,6 @@ export interface SandboxOwners {
 }
 
 export interface SandboxHandlersOptions {
-
 	sandbox?: () => SandboxPort | undefined;
 
 	workspace?: () => WorkspacePort | undefined;
@@ -72,7 +70,6 @@ export function createSandboxHandlers(options: SandboxHandlersOptions): SandboxH
 	};
 
 	return {
-
 		createSandbox(opts) {
 			const port = sandbox("createSandbox");
 			const target2 = workspace("createSandbox.setCwd");
@@ -80,7 +77,6 @@ export function createSandboxHandlers(options: SandboxHandlersOptions): SandboxH
 			return port
 				.create({ name: opts.name, sourcePath: opts.sourcePath, ephemeral: opts.ephemeral })
 				.then(async (created) => {
-
 					if (created.path) await target2.setCwd(created.path);
 				});
 		},
@@ -97,7 +93,6 @@ export function createSandboxHandlers(options: SandboxHandlersOptions): SandboxH
 
 			const dest = switchToTarget ? workspace("promoteSandbox.setCwd") : undefined;
 			return port.promote(targetPath, path, switchToTarget).then(async (promoted) => {
-
 				if (dest && promoted.targetPath) await dest.setCwd(promoted.targetPath);
 			});
 		},

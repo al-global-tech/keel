@@ -15,7 +15,6 @@ export interface FileStateSnapshot {
 }
 
 export interface FileStatePort extends StatePort {
-
 	close(): void;
 
 	flush(): Promise<void>;

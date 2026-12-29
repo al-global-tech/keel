@@ -118,7 +118,6 @@ export class SnapshotSinkSet {
 	constructor(private readonly sinks: () => Iterable<SnapshotSink>) {}
 
 	push(product: SnapshotProduct, options: { force?: boolean; cacheOnly?: boolean } = {}): void {
-
 		// eslint-disable-next-line unicorn/no-useless-spread -- snapshot: handlers may unsubscribe mid-emit
 		for (const sink of [...this.sinks()]) {
 			this.channelFor(sink).push(product, (message) => deliverTo(sink, message), options);

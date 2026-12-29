@@ -147,7 +147,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 	}
 
 	override getEngineCapabilities(): AgentEngineCapabilities {
-
 		const gates = [
 			...(this.options.planModePolicy ? (["plan"] as const) : []),
 			...(this.options.delegateModePolicy ? (["delegate"] as const) : []),
@@ -303,7 +302,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			delegateMode: this.delegateMode,
 			...(this.options.transport ? { transport: this.options.transport } : {}),
 			slots: {
-
 				soul: () => (this.planPromptReplacesSoul() ? "" : this.buildPromptState().effectiveSystemPrompt),
 				planMode: () => {
 					if (!this.planMode || !this.options.planModePolicy) return "";
@@ -505,7 +503,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 	}
 
 	override async forkSession(sessionId: string, atEntryId?: number): Promise<string> {
-
 		const own = this.session?.id === sessionId ? (this.session.transcriptStore ?? null) : null;
 
 		const file = this.transcriptFileOf(sessionId);

@@ -3,7 +3,6 @@ import { SCM_COMMITMSG_UNWIRED, type ScmCommitMessagePort, type ScmCommitMessage
 import type { ServerMessage } from "../../../../../shared/protocol.js";
 
 export interface ScmHandlersOptions {
-
 	scm?: () => ScmCommitMessagePort | undefined;
 	transport: TransportPort;
 
@@ -15,7 +14,6 @@ export interface ScmHandlers {
 }
 
 export function createScmHandlers(options: ScmHandlersOptions): ScmHandlers {
-
 	const port = (what: string): ScmCommitMessagePort | undefined => {
 		const target = options.scm?.();
 		if (!target) console.warn(`[core] ${what}: ${SCM_COMMITMSG_UNWIRED}`);
@@ -41,7 +39,6 @@ export function createScmHandlers(options: ScmHandlersOptions): ScmHandlers {
 	};
 
 	return {
-
 		scmGenCommitMessage(reqId: number): Promise<void> {
 			return generate(reqId);
 		},

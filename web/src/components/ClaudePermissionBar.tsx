@@ -5,7 +5,6 @@ import { appSend } from "../app-globals";
 import { Dropdown, DropdownItem } from "./Dropdown";
 
 interface Props {
-
 	current: string | null;
 
 	modes: string[];

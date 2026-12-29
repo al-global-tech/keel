@@ -14,7 +14,6 @@ export class BashKills implements BashAbortRegistry {
 		return {
 			signal: controller.signal,
 			release: () => {
-
 				if (released) return;
 				released = true;
 				bucket.delete(controller);

@@ -88,9 +88,7 @@ async function copyText(value: string): Promise<void> {
 	try {
 		await navigator.clipboard.writeText(value);
 		return;
-	} catch {
-
-	}
+	} catch {}
 	const area = element("textarea");
 	area.value = value;
 	area.style.position = "fixed";

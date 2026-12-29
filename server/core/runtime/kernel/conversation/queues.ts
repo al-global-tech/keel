@@ -118,7 +118,6 @@ export class ConversationQueues {
 	}
 
 	clear(kind?: QueueKind): void {
-
 		this.delivered.length = 0;
 		if (kind) {
 			for (const entry of this.lists[kind]) this.reconciledIds.delete(entry.id);

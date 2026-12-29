@@ -9,10 +9,8 @@ import type { SessionRegistry } from "./session-registry.js";
 export type { ToolInfoHandlers };
 
 export interface ToolInfoRuntime {
-
 	readonly registry: ConversationRegistry<Conversation>;
 	readonly options: {
-
 		readonly sessions?: SessionRegistry;
 
 		readonly toolInfo?: () => ToolInfoPort | undefined;

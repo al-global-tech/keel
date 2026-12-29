@@ -333,7 +333,6 @@ export class BgTaskRegistry {
 				.stop()
 				.catch(() => {})
 				.finally(() => {
-
 					setTimeout(() => {
 						const cur = this.tasks.get(id);
 						if (!cur || cur.snapshot.status !== "running") return;
@@ -457,7 +456,6 @@ export class BgTaskRegistry {
 			return;
 		}
 		for (const task of tasks) {
-
 			if (task.foreground === true) {
 				removeTaskFiles(this.opts.dir(), task.id);
 				continue;
@@ -558,7 +556,6 @@ export class BgTaskRegistry {
 		if (
 			record.progressNotifySec > 0 &&
 			!snapshot.notified &&
-
 			!snapshot.foreground &&
 			now - snapshot.startTime >= record.progressNotifySec * 1000
 		) {
@@ -634,7 +631,6 @@ export class BgTaskRegistry {
 			}
 		};
 		if (record.stream && !record.stream.writableEnded) {
-
 			record.stream.once("close", done);
 			record.stream.end(done);
 		} else done();
@@ -665,7 +661,6 @@ export class BgTaskRegistry {
 	}
 
 	private sorted(): BgTaskSnapshot[] {
-
 		const all = [...this.tasks.values()]
 			.filter((record) => record.snapshot.foreground !== true)
 			.map((record) => this.copy(record));
@@ -701,7 +696,6 @@ export class BgTaskRegistry {
 	}
 
 	private persist(record: TaskRecord): Promise<void> {
-
 		if (record.snapshot.foreground === true) return record.writeChain ?? Promise.resolve();
 		const next = (record.writeChain ?? Promise.resolve()).then(async () => {
 			try {

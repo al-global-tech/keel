@@ -10,7 +10,6 @@ import {
 } from "../../keel-engine/src/index.js";
 
 export interface SandboxBackendOptions {
-
 	readonly root: string;
 
 	readonly pathGuard: PathGuard;
@@ -20,7 +19,6 @@ export interface SandboxBackendOptions {
 }
 
 export function createSandboxBackend(options: SandboxBackendOptions): ExecutionBackend {
-
 	const io = new LocalExecutionBackend(options.root, {
 		pathGuard: options.pathGuard,
 		...(options.shell ? { shell: options.shell } : {}),
@@ -40,7 +38,6 @@ export function createSandboxBackend(options: SandboxBackendOptions): ExecutionB
 
 export function createSandboxBackendPlugin(options: SandboxBackendOptions): PluginDef {
 	return {
-
 		id: "exec-backend",
 		description:
 			"Sandbox execution backend (file tools confined to the managed copy; exec refused without an OS-isolated runner)",

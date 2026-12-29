@@ -94,7 +94,6 @@ export function closeOrphanToolCalls(
 	turnStartId?: string,
 	skipToolCallIds?: ReadonlySet<string>,
 ): number {
-
 	const start = turnStartId ? conv.messages.findIndex((m) => m.id === turnStartId) : -1;
 	if (start < 0) return 0;
 	const dangling = findDanglingToolCalls(conv.messages.slice(start)).filter(
@@ -140,7 +139,6 @@ export function makeTurnErrorMessage(input: {
 }
 
 export interface TurnOpenInput {
-
 	subagentReadOnly: boolean;
 
 	switchingProject: boolean;
@@ -200,7 +198,6 @@ export interface ModelFallbackInput {
 }
 
 export interface ModelFallbackPlan {
-
 	switchTo: string | null;
 }
 
@@ -212,7 +209,6 @@ export function planModelFallback(input: ModelFallbackInput): ModelFallbackPlan 
 }
 
 export interface IngestPlanInput {
-
 	text: string;
 
 	messages: readonly UiMessage[];
@@ -231,7 +227,6 @@ export interface IngestPlanInput {
 }
 
 export interface IngestPlan {
-
 	title: string | null;
 
 	rebuiltContext: string;

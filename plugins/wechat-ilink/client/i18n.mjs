@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		reading: "读取中…",
 		cancel: "取消",
 
@@ -66,7 +65,6 @@ export const DICT = {
 		openSession: "在主界面打开对话流",
 	},
 	"zh-TW": {
-
 		reading: "讀取中…",
 		cancel: "取消",
 
@@ -130,7 +128,6 @@ export const DICT = {
 		openSession: "在主介面開啟對話流",
 	},
 	en: {
-
 		reading: "Loading…",
 		cancel: "Cancel",
 

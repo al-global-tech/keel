@@ -77,7 +77,6 @@ export interface CompactionPatchHooks {
 }
 
 export interface SettingsFramePort {
-
 	push(): void;
 
 	refreshResources(): void;

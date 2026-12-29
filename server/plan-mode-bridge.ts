@@ -1,7 +1,6 @@
 import { buildPlanModePrompt, planModeDenial } from "./core/runtime/plan-mode.js";
 
 export interface HostPlanModePolicy {
-
 	readonly denial: (toolName: string, args: Record<string, unknown>) => string | null;
 
 	readonly prompt: (mode: "append" | "replace", custom: string) => string;

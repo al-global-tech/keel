@@ -246,7 +246,6 @@ export async function sendMediaToTarget({ cfg, target, media, content = "", canD
 }
 
 export class QqBotBridge {
-
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;
@@ -654,7 +653,6 @@ export class QqBotBridge {
 			if (again && alive(Number(again.pid))) return refuse(again);
 			let claimed = false;
 			for (let attempt = 0; attempt < 3 && !claimed; attempt++) {
-
 				const current = readOwner();
 				if (current?.instanceId === this.instanceId) {
 					claimed = true;
@@ -676,7 +674,6 @@ export class QqBotBridge {
 					} else if (winner && alive(Number(winner.pid))) {
 						return refuse(winner);
 					}
-
 				}
 			}
 			if (!claimed) {
@@ -732,7 +729,6 @@ export class QqBotBridge {
 		}
 
 		try {
-
 			if (!this.accessToken || this.tokenAppId !== cfg.appId || Date.now() >= this.tokenExpiresAt - 5 * 60 * 1000) {
 				const auth = await getQqAccessToken(cfg.appId, cfg.clientSecret);
 				this.accessToken = auth.accessToken;
@@ -778,7 +774,6 @@ export class QqBotBridge {
 		}
 
 		if (this.ws) {
-
 			const stale = this.ws;
 			this.ws = null;
 			try {
@@ -879,7 +874,6 @@ export class QqBotBridge {
 		};
 
 		ws.onclose = (event) => {
-
 			if (this.ws !== ws) return;
 			this.ws = null;
 			this.status.connected = false;
@@ -949,7 +943,6 @@ export class QqBotBridge {
 
 		if (op === 0) {
 			if (t === "READY") {
-
 				this.reconnectAttempt = 0;
 				this.botUser = d?.user || {};
 				this.status.botUsername = this.botUser.username || "QQBot";
@@ -970,7 +963,6 @@ export class QqBotBridge {
 					this.log("warn", `Inbound message handling error: ${err.message}`);
 				});
 			} else if (t && t !== "RESUMED") {
-
 				this.log("info", `QQ dispatch event ignored: ${String(t)}`);
 			}
 		}
@@ -983,7 +975,6 @@ export class QqBotBridge {
 		const isGroupEvent = eventType === "GROUP_AT_MESSAGE_CREATE" || eventType === "GROUP_MESSAGE_CREATE";
 		const inboxKey = data.id ? `msg:${isGroupEvent ? "group" : eventType}:${data.id}` : "";
 		if (!inbox && data.id) {
-
 			if (this.seenMessageIds.has(data.id)) return;
 			this.seenMessageIds.add(data.id);
 			if (this.seenMessageIds.size > 500) {
@@ -1393,7 +1384,6 @@ export class QqBotBridge {
 
 		const activeScopeRun = [...this.pendingRuns.values()].find((run) => run.scopeKey === scope.key);
 		if (activeScopeRun) {
-
 			const workspace = this.resolveWorkspace(authorId, cfg);
 			const resumeSessionId = this.convSessionFor(scope.key, cfg, workspace);
 			const model = this.resolveModel(authorId, cfg);
@@ -1933,7 +1923,6 @@ export class QqBotBridge {
 					if (run.authorId !== authorId) continue;
 					const key = [...this.pendingRuns].find(([, value]) => value === run)?.[0];
 					try {
-
 						const result = await this.host.abortRun?.(run.hostRunId || run.canonicalId || key);
 						if (!result?.ok) throw new Error(result?.error || "宿主未确认中止");
 						if (run.hostRunId) {
@@ -1977,7 +1966,6 @@ export class QqBotBridge {
 		try {
 			return await this.sendDeliveryItemInner(item);
 		} catch (err) {
-
 			this.status.lastError = `QQ reply delivery failed: ${err?.message || err}`;
 			this.host?.broadcast?.({ type: "bot_status", status: this.getStatus() });
 			throw err;
@@ -2000,7 +1988,6 @@ export class QqBotBridge {
 			if (rid && this.suppressedResults.delete(rid)) return;
 			const failed = payload.stopReason === "error" || payload.isError === true;
 			if (alreadyReplied && !failed) {
-
 				this.host?.broadcast?.({ type: "bot_status", status: this.getStatus() });
 				return;
 			}
@@ -2034,7 +2021,6 @@ export class QqBotBridge {
 			return;
 		}
 		if (payload.kind === "progress") {
-
 			if (payload.stage !== "heartbeat") return;
 			await this.replyMessage(target, "⏳ 任务还在深度执行中，稍后把结果推给您…");
 			return;
@@ -2052,7 +2038,6 @@ export class QqBotBridge {
 			}
 		}
 		if (!found && (payload?.conversationId || payload?.sessionFile)) {
-
 			for (const [key, run] of [...this.pendingRuns]) {
 				const sameConv = payload.conversationId && run.canonicalId === payload.conversationId;
 				const sameSession = payload.sessionFile && run.sessionId === payload.sessionFile;
@@ -2566,7 +2551,6 @@ export default async function activate(host) {
 				}
 
 				case "allow_sender": {
-
 					const target = String(msg.authorId ?? "").trim();
 					if (!target) {
 						reply({ type: "allow_sender_done", success: false, message: "缺少发送者 openid" });

@@ -129,7 +129,6 @@ export function createConversationDispatchHandlers(options: ConversationDispatch
 		});
 	};
 	return {
-
 		async switchConversation(id: string): Promise<void> {
 			if (!options.registry.has(id) && id && !/^c-\d+$/.test(id)) {
 				const match = options.registry.list().find((conv) => conv.meta.sessionFile?.includes(id));
@@ -237,7 +236,6 @@ export function createConversationDispatchHandlers(options: ConversationDispatch
 		},
 
 		async dismissConversation(id: string, withFinishedSubagents?: boolean, force?: boolean): Promise<void> {
-
 			const conversation = resolveConversationByRowId(options.registry, id, options.sessionIdOf);
 			if (!conversation) {
 				notice("warning", "该对话不存在或已关闭", "This conversation does not exist or is already closed");

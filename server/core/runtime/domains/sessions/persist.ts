@@ -29,7 +29,6 @@ export interface PersistConversationHandlers {
 export function createPersistConversationHandlers(options: PersistConversationOptions): PersistConversationHandlers {
 	return {
 		persistConversation(id: string): Promise<void> {
-
 			const persist = options.sessionPersist;
 			if (!persist) throw new CoreEngineNotReadyError("persistConversation");
 			return run(id, persist, options);

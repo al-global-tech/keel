@@ -107,7 +107,6 @@ CREATE TABLE IF NOT EXISTS asks (
 const EVIDENCE_KINDS = new Set(["subtitle", "asr", "ocr"]);
 
 export class BiliStore {
-
 	constructor(dir) {
 		mkdirSync(dir, { recursive: true });
 		this.dir = dir;

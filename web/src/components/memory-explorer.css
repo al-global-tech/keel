@@ -11,7 +11,6 @@
 }
 
 .mem-folio {
-
 	--folio-bg: #09090b;
 	--folio-sidebar: color-mix(in oklab, #0c0c0f 88%, transparent);
 	--folio-surface: rgba(255, 255, 255, 0.03);

@@ -14,7 +14,6 @@ export interface ConversationDeliveryProgressPolicy {
 }
 
 export interface ConversationDeliverySpec {
-
 	channel: string;
 
 	target: unknown;
@@ -182,7 +181,6 @@ export interface QuickAskConversationSnapshot {
 }
 
 export interface PluginToolSyncPort {
-
 	syncIntoSession(
 		session: unknown,
 		defs: readonly unknown[],

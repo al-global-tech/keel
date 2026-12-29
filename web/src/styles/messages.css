@@ -4117,7 +4117,6 @@ div.chead[role="button"]:focus-visible,
 	cursor: crosshair;
 }
 @media (max-width: 640px) {
-
 	.img-lightbox {
 		align-items: flex-end;
 		padding: 0;

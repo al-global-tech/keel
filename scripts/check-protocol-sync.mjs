@@ -79,7 +79,6 @@ if (!mServer) {
 	};
 	let tag = null;
 	try {
-
 		tag = execFileSync("git", ["describe", "--tags", "--abbrev=0", "--match", "v*"], {
 			cwd: root,
 			encoding: "utf8",

@@ -7,7 +7,6 @@ import { makeBotMemoryTool } from "../bot-memory-tool.js";
 function faceForCapability(capability: BotExecutionCapability, includeCollab: boolean): BotToolFace {
 	return {
 		allows(name) {
-
 			try {
 				capability.assertActive();
 			} catch {
@@ -16,7 +15,6 @@ function faceForCapability(capability: BotExecutionCapability, includeCollab: bo
 			return capability.allowsToolRegistration(name);
 		},
 		tools() {
-
 			const memory = capability.memoryRoot
 				? makeBotMemoryTool({
 						root: capability.memoryRoot,
@@ -33,7 +31,6 @@ function faceForCapability(capability: BotExecutionCapability, includeCollab: bo
 }
 
 export function deviceTaskToolFace(input: { clientId: string; botId?: string }): BotToolFace | undefined {
-
 	if (isBotExecutionRegistered(input.clientId)) {
 		const capability = getBotExecution(input.clientId);
 		return capability ? faceForCapability(capability, true) : undefined;

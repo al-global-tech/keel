@@ -187,7 +187,6 @@ async function describeHttpError(response: Response): Promise<string> {
 }
 
 async function readTemplatesResponse(response: Response): Promise<StoredTemplate[]> {
-
 	if (!response.ok) throw new Error(await describeHttpError(response));
 	const data = await parseJsonBody(response);
 	if (!Array.isArray(data.templates)) throw new Error("Invalid prompt templates response");

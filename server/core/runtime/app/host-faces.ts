@@ -51,7 +51,6 @@ function approvalPolicyState(conv: Conversation | undefined): UiApprovalPolicySt
 }
 
 export interface CorePluginsSinks {
-
 	emit(msg: ServerMessage): void;
 	isDisposed(): boolean;
 
@@ -63,7 +62,7 @@ export interface CorePluginsSinks {
 	getDisabledPlugins(): readonly string[] | undefined;
 	setDisabledPlugins(next: string[]): Promise<void>;
 }
- export interface CoreFilesSinks {
+export interface CoreFilesSinks {
 	emit(msg: ServerMessage): void;
 	isDisposed(): boolean;
 	getCwd(): string;
@@ -173,12 +172,10 @@ export interface CoreScmCommitMessageSinks {
 }
 
 export interface UiBridgeHostContext {
-
 	activeConversationId: () => string | null;
 }
 
 export interface HostFaceFactories {
-
 	settingsFrame?: (sinks: CoreSettingsSinks) => SettingsFramePort & PromptRenderCapable;
 
 	slashCommands?: (sinks: SlashCommandSinks) => SlashCommandsPort;
@@ -438,9 +435,7 @@ export function createHostFaces(deps: HostFaceDeps): HostFaces {
 					if (nextCwd && typeof stateStore.remember === "function") {
 						try {
 							stateStore.remember(runtime.clientId, nextCwd, { promote: false });
-						} catch {
-
-						}
+						} catch {}
 					}
 					return await rawWorkspaceHost.onChanged?.(nextCwd, roots);
 				},

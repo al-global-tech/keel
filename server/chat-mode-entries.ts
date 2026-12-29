@@ -78,9 +78,7 @@ export function appendModeEntry(sm: unknown, customType: string, data: Record<st
 
 	try {
 		if (typeof manager.isPersisted === "function" && manager.isPersisted() === false) return "transient";
-	} catch {
-
-	}
+	} catch {}
 	return "ok";
 }
 

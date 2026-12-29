@@ -279,7 +279,6 @@ export function createPiEngine(deps: PiEngineDeps): EngineService {
 		},
 
 		hostTools: {
-
 			editTool: ({ cwd, lang }) => makeEditToolDefinition(cwd, () => lang() as ServerLang),
 
 			schedule: ({ cwd, conversationId, sessionFile, botId, lang }) =>

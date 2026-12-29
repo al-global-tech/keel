@@ -127,12 +127,10 @@ export function createExtraHandlers(runtime: ExtraHandlerRuntime, frames: () => 
 		const cwd = runtime.cwd;
 		const q = query.trim().toLowerCase();
 		const reply = (ok: boolean, results: SessionSearchResult[]): void => {
-
 			if (controller.signal.aborted || runtime.cwd !== cwd) return;
 			send({ type: "session_search_results", reqId, query, ok, results });
 		};
 		try {
-
 			const { root, matchCwd } = runtime.historyScanFor();
 			if (!q || !root) {
 				reply(true, []);
@@ -190,7 +188,6 @@ export function createExtraHandlers(runtime: ExtraHandlerRuntime, frames: () => 
 	};
 
 	return {
-
 		setSessionListLimit: (cwd, limit) => applySessionListLimit(runtime.sessionLimits, cwd, limit),
 		removeProject: (path) => removeProject({ store: store("removeProject"), sandbox: sandbox() }, path),
 		renameProject: async (path, name) => {

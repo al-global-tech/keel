@@ -242,7 +242,6 @@ export function DeviceGroupSection({
 		setBusy(true);
 		setError(null);
 		try {
-
 			const prefix = room.scope === "shared" ? "shared-rooms" : "rooms";
 			await deviceGroupRequest(
 				`${prefix}/${encodeURIComponent(room.id)}/${action}`,

@@ -241,7 +241,6 @@ export function healDanglingToolCallsInText(filePath: string, raw: string, cause
 }
 
 interface TailChain {
-
 	lastId: string | null;
 
 	tailIndex: number;
@@ -358,7 +357,6 @@ export function appendDanglingResults(
 const TAIL_WINDOWS = [256 * 1024, 1024 * 1024, 4 * 1024 * 1024, 16 * 1024 * 1024];
 
 export interface TailDanglingProbe {
-
 	lastId: string | null;
 	dangling: DanglingToolCall[];
 }

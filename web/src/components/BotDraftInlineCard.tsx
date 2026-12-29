@@ -270,7 +270,6 @@ export function BotDraftInlineCard({ draft }: { draft: AgentBotDraftDetail }) {
 				}
 				if (!draft.id) setResolvedId(live.id);
 				setForm((cur) => ({
-
 					...cur,
 					name: cur.name === draft.name ? live.name : cur.name,
 					description: cur.description === draft.description ? live.description : cur.description,

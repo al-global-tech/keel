@@ -62,7 +62,6 @@ export function stripMentions(text) {
 }
 
 export class FeishuBotBridge {
-
 	constructor({ host, getConfig, sendMessage, replyMessage, reactMessage, downloadResource, log }) {
 		this.downloadResource = downloadResource;
 		this.host = host;

@@ -1,12 +1,10 @@
 import { useSyncExternalStore } from "react";
 
 export interface FooterStatusContent {
-
 	render(container: HTMLElement): void | (() => void);
 }
 
 export interface FooterStatus {
-
 	text: string;
 
 	tip?: string;
@@ -61,7 +59,6 @@ export function setFooterStatus(key: string, value: FooterStatus | null): boolea
 		prev.text === next.text &&
 		prev.tip === next.tip &&
 		prev.action === next.action &&
-
 		prev.content?.render === next.content?.render
 	)
 		return false;

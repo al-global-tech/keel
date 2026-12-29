@@ -297,7 +297,6 @@ export function QuickAskPopover({
 		setInputExpanded(true);
 		setInput("");
 		try {
-
 			if (contextOnRef.current) await refreshLiveContext();
 			if (topic !== topicRef.current || controllerRef.current) return;
 			const history = [...contextAttachmentIds.current].reduce<QuickAskMessage[]>(

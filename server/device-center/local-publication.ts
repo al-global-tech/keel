@@ -92,9 +92,7 @@ export function runPublicationGit(
 				}
 			: {}),
 	}).then((result: RunGitResult) => {
-
 		if (key) {
-
 			for (const pid of children) if (!pidAlive(pid)) children.delete(pid);
 			if (children.size === 0) activeChildren.delete(key);
 		}

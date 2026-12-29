@@ -256,14 +256,7 @@ export async function uploadQqMedia({
 	return fileInfoOf(done);
 }
 
-export async function sendQqMediaMessage({
-	api,
-	scope,
-	fileInfo,
-	msgId = "",
-	 msgSeq = undefined,
-	content = "",
-}) {
+export async function sendQqMediaMessage({ api, scope, fileInfo, msgId = "", msgSeq = undefined, content = "" }) {
 	const info = String(fileInfo ?? "").trim();
 	if (!info) throw new Error("缺少 file_info，无法发送富媒体消息");
 	const base = mediaScopePath(scope);

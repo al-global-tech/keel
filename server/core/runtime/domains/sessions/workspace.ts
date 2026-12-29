@@ -117,11 +117,9 @@ export function createWorkspaceSwitcher(options: WorkspaceSwitcherOptions): Work
 		const roots = options.store?.getRoots(target.cwd) ?? [];
 		options.setWorkspace(target.cwd, roots);
 		try {
-
 			const recent = await resumeTarget(target, switchOptions?.openRecent !== false).catch(() => undefined);
 			const existing = recent ? options.registry.bySessionFile(recent) : undefined;
 			if (existing) {
-
 				const previous = options.registry.activeConv();
 				if (previous && previous.id !== existing.id) displacePrevious(rebindCtx, previous);
 				options.registry.activate(existing.id);
@@ -138,7 +136,6 @@ export function createWorkspaceSwitcher(options: WorkspaceSwitcherOptions): Work
 						...(recent ? { sessionFile: recent } : {}),
 					});
 				} catch (error) {
-
 					if (!recent || !isSessionHeldError(error)) throw error;
 					options.notice(
 						"info",
@@ -180,7 +177,6 @@ export function createWorkspaceSwitcher(options: WorkspaceSwitcherOptions): Work
 	};
 
 	return {
-
 		setCwd(path: string, setCwdOptions?: { openRecent?: boolean }): Promise<void> {
 			const from = options.cwd();
 			const resolveTarget = options.host?.resolveTarget ?? defaultResolveTarget;
@@ -194,7 +190,6 @@ export function createWorkspaceSwitcher(options: WorkspaceSwitcherOptions): Work
 					await switchWorkspace(target, setCwdOptions);
 				})
 				.catch((error: unknown) => {
-
 					const { text, textEn } = workspaceSwitchFailure(error);
 					options.progress?.("cwd", path.trim(), "error", text, textEn);
 					throw error;

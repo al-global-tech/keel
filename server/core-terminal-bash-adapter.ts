@@ -26,7 +26,6 @@ export function terminalBashDoneNote(
 export function createCoreTerminalBash(options: {
 	getSettings(clientId: string): TerminalBashSettings | undefined;
 }): TerminalBashFactory {
-
 	return ({ clientId, conversationId, cwd, manager, kills, lang, deliverNote }) => {
 		const settings = options.getSettings(clientId);
 		if (!settings?.terminalBash) return undefined;
@@ -41,7 +40,6 @@ export function createCoreTerminalBash(options: {
 					Math.max(0, Math.floor(options.getSettings(clientId)?.terminalBashMaxForegroundMs ?? 0) || 0),
 				kills,
 				notifyBackgroundDone: (info) => {
-
 					let tail = "";
 					try {
 						const end = terminals.endCursor(info.terminalId);

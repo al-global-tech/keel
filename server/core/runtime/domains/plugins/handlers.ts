@@ -3,7 +3,6 @@ import type { McpOAuthMessage, PluginsPort } from "../../contracts/plugins.js";
 import type { McpScope, UiMcpServer } from "../../../../../shared/protocol.js";
 
 export interface PluginsHandlersOptions {
-
 	plugins?: () => PluginsPort | undefined;
 
 	pushSettings?(): void;
@@ -35,13 +34,10 @@ export function createPluginsHandlers(options: PluginsHandlersOptions): PluginsH
 	const pushSettings = (): void => {
 		try {
 			options.pushSettings?.();
-		} catch {
-
-		}
+		} catch {}
 	};
 
 	return {
-
 		saveMcpServer(server: UiMcpServer, prevName?: string, prevScope?: McpScope): Promise<void> {
 			const mcp = port("saveMcpServer");
 			return mcp.saveMcpServer(server, prevName, prevScope).then(pushSettings);

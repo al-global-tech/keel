@@ -74,7 +74,7 @@ export async function requestJson(host, url, init = {}) {
 		if (res?.error) throw new Error(String(res.error));
 
 		if (!res?.ok || (status >= 400 && status <= 599)) {
-			const err =  (new Error(""));
+			const err = new Error("");
 			err.status = status;
 			const inner = data?.error;
 
@@ -102,9 +102,7 @@ export async function requestJson(host, url, init = {}) {
 }
 
 export function isNetworkError(error) {
-	const e =  (
-		error ?? {}
-	);
+	const e = error ?? {};
 	const text = [e.message, e.code, e.cause?.message, e.cause?.code].filter(Boolean).join(" ");
 	if (/invalid_grant|invalid_client|token_expired|authentication_error|unauthenticated/i.test(text)) return false;
 	return /fetch failed|请求超时|timeout|timed out|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket|TLS|network|aborted/i.test(
@@ -113,7 +111,7 @@ export function isNetworkError(error) {
 }
 
 export function needsReauth(error) {
-	const e =  (error ?? {});
+	const e = error ?? {};
 	const code = String(e.code ?? "").toLowerCase();
 	if (
 		[

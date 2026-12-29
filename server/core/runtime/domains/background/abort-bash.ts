@@ -5,7 +5,6 @@ export const ABORT_BASH_NOTE =
 	"（系统：用户手动停止了刚才的 bash 命令——命令被中止，终止前已输出的内容在对应工具结果里。请据此继续，不要重跑被中止的命令，除非确实必要。）";
 
 export interface AbortBashDeps {
-
 	emit(msg: ServerMessage): void;
 	flushSnapshot(): void;
 
@@ -15,7 +14,6 @@ export interface AbortBashDeps {
 }
 
 export async function abortBashCommand(kills: BashKills, deps: AbortBashDeps, conversationId?: string): Promise<void> {
-
 	const target = conversationId ?? deps.activeConversationId();
 	if (kills.abort(target) === 0) {
 		deps.emit({
@@ -36,9 +34,7 @@ export async function abortBashCommand(kills: BashKills, deps: AbortBashDeps, co
 	if (target) {
 		try {
 			await deps.deliverNote(target, ABORT_BASH_NOTE);
-		} catch {
-
-		}
+		} catch {}
 	}
 	deps.flushSnapshot();
 }

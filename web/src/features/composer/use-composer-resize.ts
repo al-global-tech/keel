@@ -78,7 +78,6 @@ export function useComposerResize({
 	}, [text, composerH, maxH]);
 
 	useEffect(() => {
-
 		const rows = [recapRowRef.current, attachRowRef.current, quickRowRef.current].filter(
 			(el): el is HTMLDivElement => el !== null,
 		);

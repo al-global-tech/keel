@@ -217,9 +217,7 @@ export class NotificationService {
 				handle.assertWritable();
 				await handle.write(payload);
 			})
-			.catch(() => {
-
-			});
+			.catch(() => {});
 		const snap = this.snapshot();
 		for (const listener of this.listeners) {
 			try {

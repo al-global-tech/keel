@@ -58,7 +58,6 @@ export function reduceMessages(state: ChatState, action: Action): ChatState | un
 			};
 		}
 		case "prompt_queued": {
-
 			const tracker = markOptimisticPromptEchoQueued(
 				state.optimisticQueue,
 				action.conversationId,

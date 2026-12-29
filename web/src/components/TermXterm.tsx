@@ -127,7 +127,6 @@ export function TermXterm({
 			{
 				write: (data) => term.write(stripExitBanner(data).clean),
 				reset: () => {
-
 					term.write("", () => term.reset());
 				},
 				dispose: () => disposeDisplay(),

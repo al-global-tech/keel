@@ -2,7 +2,6 @@ import { bgJobRow, bgJobStatusOf, type BgJobRowInput } from "./bg-job-row.js";
 import { BG_TASK_NOTIFICATION_TYPE, type BgJobRow } from "../../../shared/protocol-background.js";
 
 export interface BgJobNotice {
-
 	customType: string;
 
 	text: string;
@@ -22,7 +21,6 @@ function exitStatusText(job: BgJobRowInput): string {
 }
 
 export interface JobExitNoticeOptions {
-
 	triggerTurn?: boolean;
 }
 

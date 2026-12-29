@@ -163,7 +163,6 @@ export const ChatInput = memo(function ChatInput({
 	const { openPicker, templates } = useTemplates();
 	const commandTemplates = availableTemplateCommands(templates, slashCommands);
 	const allSlashCommands: SlashCommandInfo[] = [
-
 		...slashCommands.filter((c) => c.name !== "tree" || capabilities.treeFork === true),
 		...commandTemplates.map((tpl) => ({
 			name: normalizeTemplateCommand(tpl.command ?? ""),
@@ -380,7 +379,6 @@ export const ChatInput = memo(function ChatInput({
 	useEffect(() => {
 		if (groupDevices) return;
 		registerInsertSink((textToInsert, options) => {
-
 			if (options?.dedupe !== false && shouldSkipInsertion(textRef.current, textToInsert)) return;
 			const ta = taRef.current;
 			const current = textRef.current;
@@ -409,7 +407,6 @@ export const ChatInput = memo(function ChatInput({
 			const seq = (pending?.seq ?? 0) + 1;
 			pendingInsertCursorRef.current = { seq, pos: newCursor };
 			requestAnimationFrame(() => {
-
 				if (pendingInsertCursorRef.current?.seq !== seq) return;
 				pendingInsertCursorRef.current = null;
 				ta.focus();
@@ -798,12 +795,7 @@ export const ChatInput = memo(function ChatInput({
 		attachments,
 		conversationRefSupported: Boolean(capabilities.conversationRef),
 	});
-	const canSubmit =
-		sessionReady &&
-		!sendBlock &&
-		hasSendableContent(text, attachments) &&
-
-		!(goalMode && !text.trim());
+	const canSubmit = sessionReady && !sendBlock && hasSendableContent(text, attachments) && !(goalMode && !text.trim());
 
 	const pluginActions = useMemo(
 		() => groupByAlign((composerActions ?? []).filter((it) => it.source !== "host" && !it.hidden)),

@@ -27,7 +27,6 @@ export type UpdaterPhase = "idle" | "checking" | "available" | "downloading" | "
 export type UpdaterErrorCode = "network" | "feed" | "permission" | "disk" | "signature" | "unknown";
 
 export interface UpdaterReleaseNote {
-
 	version: string;
 
 	markdown: string;
@@ -76,7 +75,6 @@ export type RuntimeUpdaterPhase =
 	| "error";
 
 export interface RuntimeUpdaterState {
-
 	enabled: boolean;
 	phase: RuntimeUpdaterPhase;
 
@@ -694,7 +692,6 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 			}
 			if (state.mode === "manual") return false;
 			if (!adapter) {
-
 				apply({ type: "error", message: "electron-updater 未加载", code: "unknown" });
 				return false;
 			}
@@ -752,7 +749,6 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 				if (state.phase !== "downloaded") apply({ type: "downloaded", version: state.targetVersion });
 				return true;
 			} catch (error) {
-
 				if (!cancelRequested && state.phase !== "downloaded") {
 					apply({ type: "error", message: error instanceof Error ? error.message : String(error) });
 				}

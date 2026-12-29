@@ -1,5 +1,4 @@
 export interface PromptBaseRecord {
-
 	system: string;
 
 	soul: string;
@@ -46,7 +45,6 @@ export interface PromptBaseObservers {
 }
 
 export interface PromptBaseHandlers {
-
 	soul?: () => string | undefined;
 	append?: (base: string[]) => string[];
 }

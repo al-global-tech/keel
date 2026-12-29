@@ -72,7 +72,6 @@ export function collectPromptToolSnapshot(input: {
 			})),
 		};
 	} catch {
-
 		return { known, active: [] };
 	}
 }

@@ -47,7 +47,6 @@ export function goalStatusOfPrefs(prefs: GoalPrefs): GoalStatus {
 }
 
 export interface GoalHandlersOptions {
-
 	plans?: () => PlanStore | undefined;
 
 	prefs?: () => SettingsStorePort | undefined;
@@ -97,7 +96,6 @@ export function createGoalHandlers(options: GoalHandlersOptions): GoalHandlers {
 		const factory = options.goalRun;
 		if (!factory) throw new CoreEngineNotReadyError(what);
 		runPort ??= factory({
-
 			setPlan: (conversationId, steps) => {
 				const plans = options.plans?.();
 				if (!plans) return;
@@ -156,7 +154,6 @@ export function createGoalHandlers(options: GoalHandlersOptions): GoalHandlers {
 	};
 
 	return {
-
 		setGoal: (goal: string, opts?: GoalStartOptions) => enableRun("goals.setGoal").setGoal(goal, opts),
 		clearGoal: (conversationId?: string) => enableRun("goals.clearGoal").clearGoal(conversationId),
 		startGoalWizard: (text: string, opts?: GoalWizardOptions) =>

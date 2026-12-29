@@ -133,7 +133,6 @@ function settings(value: unknown, base = DEFAULT_SETTINGS): BrowserSettings {
 		if (typeof value[key] === "boolean") next[key] = value[key];
 	if (["browser", "agent", "split"].includes(String(value.defaultMode)))
 		next.defaultMode = value.defaultMode as BrowserMode;
-
 	else if (["browser", "agent", "split"].includes(String(value.mode))) next.defaultMode = value.mode as BrowserMode;
 	if (typeof value.splitRatio === "number" && Number.isFinite(value.splitRatio))
 		next.splitRatio = Math.max(0.15, Math.min(0.85, value.splitRatio));

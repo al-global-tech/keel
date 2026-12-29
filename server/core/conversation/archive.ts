@@ -64,9 +64,7 @@ export async function exportConversation(
 					text,
 				});
 			}
-		} catch {
-
-		}
+		} catch {}
 	}
 
 	return deps.ports.bundle.encode({

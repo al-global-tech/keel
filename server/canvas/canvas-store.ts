@@ -171,7 +171,6 @@ export function listCanvasGraphs(dataDir: string): CanvasGraphSummary[] {
 	const dir = ensureCanvasDir(dataDir);
 	const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
 	if (files.length === 0) {
-
 		const def = createDefaultCanvasGraph();
 		return [
 			{
@@ -209,7 +208,6 @@ export function loadCanvasGraph(dataDir: string, id: string): CanvasGraph {
 	const path = join(dir, `${id}.json`);
 	if (!existsSync(path)) {
 		if (id === "default") {
-
 			return createDefaultCanvasGraph(id);
 		}
 		throw new CanvasRuntimeError(`Canvas graph not found: ${id}`, "error.graphNotFound", { id });

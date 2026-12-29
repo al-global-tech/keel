@@ -4,14 +4,12 @@ export interface LazySettingsSnapshot {
 }
 
 export interface LazyCatalogInput {
-
 	resident: readonly string[];
 
 	catalog: readonly string[];
 }
 
 export interface PromptRenderInput {
-
 	cwd: string;
 	clientId: string;
 	conversationId: string;
@@ -27,7 +25,6 @@ export interface PromptRenderPort {
 }
 
 export interface LazyCatalogProbe {
-
 	session: object;
 
 	all: readonly string[];

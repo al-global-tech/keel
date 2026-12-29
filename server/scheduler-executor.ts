@@ -6,7 +6,6 @@ import { deliverScheduledRun, type SchedulerWakeReceipt } from "./scheduler-deli
 import type { SchedulerExecutor, SchedulerStore, SchedulerTask } from "./scheduler-tasks.js";
 
 export interface SchedulerWakeEngine {
-
 	getConversation?: (id: string) => { cwd?: string } | undefined;
 
 	getConversationBySessionFile?: (sessionFile: string) => { cwd?: string; conversationId?: string } | undefined;
@@ -61,7 +60,6 @@ export function createSchedulerExecutor(deps: SchedulerExecutorDeps): SchedulerE
 			return { ok: false, error: pick(lang(), "任务已中止", "Task aborted") };
 		}
 		if (task.target === "canvas") {
-
 			const res = await executeScheduledCanvas(deps.dataDir, deps.canvas, task, { signal });
 			if (!signal?.aborted) publishResult(deps, task, res);
 			return res;
@@ -103,7 +101,6 @@ export function createSchedulerExecutor(deps: SchedulerExecutorDeps): SchedulerE
 				runCwd: (t) => {
 					const file = String(t.sessionFile ?? "").trim();
 					if (file) {
-
 						const byFile =
 							holderSvc?.getConversationBySessionFile?.(file) ?? target.getConversationBySessionFile?.(file);
 						const cwd = String(byFile?.cwd ?? "").trim();
@@ -181,7 +178,6 @@ export function createSchedulerExecutor(deps: SchedulerExecutorDeps): SchedulerE
 			{ signal },
 		);
 		if (signal?.aborted) {
-
 			return { ok: false, error: result.error || pick(lang(), "任务已中止", "Task aborted") };
 		}
 		const nextAddress = addressToPersist(task, result);

@@ -339,9 +339,7 @@ export class MemoryService {
 			try {
 				assertCallerScopeAccess(caller, scopeOfMemoryPath(path));
 				visible[path] = alias;
-			} catch {
-
-			}
+			} catch {}
 		}
 		return visible;
 	}
@@ -372,9 +370,7 @@ export class MemoryService {
 				try {
 					assertCallerScopeAccess(caller, rel);
 					scopes.push(rel);
-				} catch {
-
-				}
+				} catch {}
 			}
 		};
 		await walk(base, "", 0);
@@ -538,9 +534,7 @@ export class MemoryService {
 				const raw = readFileSync(fullPath, "utf8").trim();
 				if (!raw) continue;
 				sections.push(`### ${scope}/MEMORY.md\n${raw}`);
-			} catch {
-
-			}
+			} catch {}
 		}
 		if (sections.length === 0) return "";
 		const header =

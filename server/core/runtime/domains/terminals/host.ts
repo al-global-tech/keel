@@ -4,7 +4,6 @@ import type { TerminalManagerLike } from "../../engine-service.js";
 import type { TransportPort } from "../../contracts/ports.js";
 
 export interface TerminalHostInput {
-
 	transport: TransportPort;
 
 	cwdOf: (conversationId: string) => string;
@@ -19,7 +18,6 @@ export interface TerminalHostInput {
 }
 
 export interface TerminalHost {
-
 	managerFor(conversationId: string, cwd: string): TerminalManagerLike;
 	disposeConversation(conversationId: string): void;
 	disposeAll(): void;
@@ -52,9 +50,7 @@ export function createTerminalHost(input: TerminalHostInput): TerminalHost {
 			if (!terminal.running) continue;
 			try {
 				manager.kill(terminal.id);
-			} catch {
-
-			}
+			} catch {}
 		}
 	};
 

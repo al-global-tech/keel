@@ -4,7 +4,6 @@ import { appendModeEntry, MODE_ENTRY_TYPES } from "./chat-mode-entries.js";
 import { readPermissionFromSession } from "./permission-preset.js";
 
 export interface CorePresetSinks {
-
 	transcriptOf(conversationId?: string): ChatModeTranscript | undefined;
 
 	ensureTranscript(conversationId?: string): Promise<ChatModeTranscript | undefined>;

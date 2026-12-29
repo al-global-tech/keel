@@ -19,7 +19,6 @@ export const NATIVE_CLI_HOOK_TYPES = [
 export type NativeCliHookType = (typeof NATIVE_CLI_HOOK_TYPES)[number];
 
 export interface NativeCliHookRule {
-
 	event: string;
 	type: NativeCliHookType;
 
@@ -60,7 +59,6 @@ export const NATIVE_CLI_HOOK_RULES: readonly NativeCliHookRule[] = [
 ];
 
 export const NATIVE_CLI_HOOK_CAPABILITIES: Record<string, readonly NativeCliHookType[]> = {
-
 	agy: ["session", "submitted", "working", "tool", "approval", "subagent", "done", "error"],
 	claude: [...NATIVE_CLI_HOOK_TYPES],
 	codex: ["session", "submitted", "working", "tool", "approval", "compact", "subagent", "done", "error", "end"],
@@ -69,7 +67,6 @@ export const NATIVE_CLI_HOOK_CAPABILITIES: Record<string, readonly NativeCliHook
 };
 
 export interface NativeCliHookEngineSpec {
-
 	events: readonly string[];
 
 	grouped: readonly string[];
@@ -116,7 +113,6 @@ export const NATIVE_CLI_HOOK_ENGINES: Record<string, NativeCliHookEngineSpec> = 
 		matcher: "*",
 	},
 	codex: {
-
 		events: [
 			"SessionStart",
 			"UserPromptSubmit",
@@ -243,7 +239,6 @@ function outputPolicy(engine: string): { preToolUse: string; other: string } {
 }
 
 export interface NativeCliHookApprovalPolicy {
-
 	mode: "allow" | "ask";
 
 	tools: readonly string[];

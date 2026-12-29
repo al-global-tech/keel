@@ -150,9 +150,7 @@ function installAutoCompactionYield(session: object, isPending?: () => boolean):
 		}
 		installMethod(session, "_runAutoCompaction", target.owner, target.descriptor, yielding);
 		installedWrappers.add(yielding);
-	} catch {
-
-	}
+	} catch {}
 }
 
 export function installCompactionInstructions(session: unknown, options?: CompactionInstructionsOptions): boolean {
@@ -233,7 +231,6 @@ export function installCompactionInstructions(session: unknown, options?: Compac
 			reason: unknown,
 			...rest: unknown[]
 		) {
-
 			const provided = takeProvidedSummary?.();
 			if (typeof provided === "string" && provided.trim()) {
 				const summary = provided.trim();

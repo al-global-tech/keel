@@ -90,9 +90,7 @@ async function openSessionManager(
 	placement?: TranscriptPlacement,
 	sessionId?: string,
 ): Promise<SessionManager> {
-
 	if (sessionFile === undefined) {
-
 		const options = sessionId ? { id: sessionId } : undefined;
 
 		if (placement?.kind === "memory") return SessionManager.inMemory(cwd, options);
@@ -118,7 +116,6 @@ async function openSessionManager(
 }
 
 export interface BranchFileOptions {
-
 	sessionFile: string;
 
 	leafId: string;
@@ -134,7 +131,6 @@ export async function createBranchFile(options: BranchFileOptions): Promise<stri
 	const branch = manager.createBranchedSession(options.leafId);
 	if (!branch) throw new Error(`SDK 没有为分叉写出新转录（内存会话不支持派生）：${source}`);
 	if (!(await isExistingFile(branch))) {
-
 		throw new Error(`分叉路径上没有消息，SDK 未落盘任何内容：${branch}`);
 	}
 	assertSupportedTranscriptVersion(branch);
@@ -155,7 +151,6 @@ export async function openTurnSession(opts: OpenSessionOptions): Promise<OpenedS
 
 	let session: AgentSession;
 	try {
-
 		const extensionFactories = [
 			...(await piSessionBuiltinExtensions()),
 			createSanitizeUnavailableToolsExtension(),
@@ -214,7 +209,6 @@ export async function openTurnSession(opts: OpenSessionOptions): Promise<OpenedS
 			return manager.getEntries?.() ?? [];
 		},
 		dispose() {
-
 			if (disposed) return;
 			disposed = true;
 			guarded.dispose();

@@ -45,7 +45,6 @@ interface ApplyResponse {
 }
 
 export interface ImportConversationsModalProps {
-
 	cwd: string;
 
 	preferredEngine?: string;

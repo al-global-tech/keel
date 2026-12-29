@@ -193,11 +193,9 @@ export class ClientStateStore {
 		}
 		let raw: string | undefined;
 		try {
-
 			raw = readFileSyncRetry(this.filePath);
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-
 				this.writeBlocked = true;
 				console.error(`[client-state] 读取 ${this.filePath} 失败，本次以空设置启动并停止写盘（原文件保持不动）`, error);
 			}
@@ -305,7 +303,6 @@ export class ClientStateStore {
 	}
 
 	private save(): void {
-
 		if (this.writeBlocked) {
 			throw new Error(`配置文件读取失败，本次运行不写盘以避免覆盖：${this.filePath}`);
 		}
@@ -347,7 +344,6 @@ export class ClientStateStore {
 				...(globalState.projects ?? []).filter((p) => normalizePathKey(p.path) !== targetKey),
 			].slice(0, RECENT_PROJECTS_MAX);
 		} else {
-
 			if (!state.projects.some((p) => normalizePathKey(p.path) === targetKey)) {
 				state.projects = [{ path: cwd, lastUsed: 0 }, ...state.projects].slice(0, RECENT_PROJECTS_MAX);
 			}

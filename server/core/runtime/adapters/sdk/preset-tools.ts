@@ -3,7 +3,6 @@ import type { TurnCapableSession } from "../../contracts/session.js";
 import type { ActiveToolSet } from "../../../../../shared/tool-catalog.js";
 
 export interface PresetToolHost {
-
 	readonly activeTools: ActiveToolSet;
 
 	reloadPrompt(): Promise<void>;
@@ -26,7 +25,6 @@ export function presetToolHostOf(session: TurnCapableSession | undefined): Prese
 	return {
 		activeTools: surface as unknown as ActiveToolSet,
 		async reloadPrompt(): Promise<void> {
-
 			await reload.call(surface.resourceLoader);
 		},
 	};

@@ -52,11 +52,8 @@ export function readBotExecutionAnchor(
 
 export type BotBindingDecision =
 	| { action: "accept" }
-
 	| { action: "rebind" }
-
 	| { action: "degrade" }
-
 	| { action: "reject"; reason: "orphan" | "owner" | "revision" };
 
 export function decideTranscriptBotBinding(input: {
@@ -76,7 +73,6 @@ export function decideTranscriptBotBinding(input: {
 }
 
 export interface BotChatHost {
-
 	resolve(botId: string): LocalBot | undefined | Promise<LocalBot | undefined>;
 
 	dataDir?: string;
@@ -387,7 +383,6 @@ export async function createBotChatCapability(botId: string): Promise<
 	const memoryRoot = host?.dataDir ? botMemoryRoot(host.dataDir, bot.id) : undefined;
 	const memoryBlock = await computeMemoryBlock(bot, memoryRoot);
 	const binding = registerBotExecution(bot, undefined, {
-
 		primary: false,
 		chat: true,
 		executionCwd: bot.cwd,

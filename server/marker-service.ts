@@ -80,7 +80,6 @@ export class MarkerService {
 	}
 
 	private actionsSupported(): boolean {
-
 		const caps = this.host.capabilities?.();
 		return caps ? caps.actions === true : true;
 	}

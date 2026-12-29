@@ -151,9 +151,7 @@ export function readSubagentLinkFromFile(file: unknown): SubagentLink | undefine
 			if (entry.customType !== SUBAGENT_LINK_CUSTOM_TYPE) return;
 			const parsed = parseSubagentLink(entry.data);
 			if (parsed) link = parsed;
-		} catch {
-
-		}
+		} catch {}
 	};
 	try {
 		fd = openSync(file, "r");

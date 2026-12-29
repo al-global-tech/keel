@@ -4,7 +4,6 @@ import { normalizeDisabledPluginTools } from "../../settings-normalize.js";
 import { presetAllowsPluginTools } from "../../../../../shared/tool-catalog.js";
 
 export interface PluginAgentToolFilter {
-
 	tools: readonly PluginAgentTool[];
 
 	preset?: string;

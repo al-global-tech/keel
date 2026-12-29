@@ -116,7 +116,6 @@ describe("acquireKernelLock", () => {
 	});
 
 	it("默认探活：本进程自己一定活着（回归：EPERM/ESRCH 判定）", () => {
-
 		writeLock({ pid: process.pid, port: null, version: "", cwd: "", startedAt: Date.now() });
 		expect(acquireKernelLock({ dataDir, pid: 888 }).state).toBe("denied");
 	});

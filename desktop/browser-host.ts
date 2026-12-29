@@ -361,7 +361,6 @@ export class DesktopBrowserHost {
 			(event.sender === this.window.webContents ||
 				event.sender === this.panelView?.webContents ||
 				this.browser.isInternalContents(event.sender)) &&
-
 			isBrowserAssetUrl(event.sender.getURL(), this.options.assetsDir, [this.browser.customization.path("newtab")])
 		);
 	}
@@ -774,7 +773,6 @@ export class DesktopBrowserHost {
 				});
 				extensionInstances.set(session, extensions);
 			} catch (err) {
-
 				console.warn(`[desktop] [extensions] 扩展语义层初始化失败：${(err as Error).message}`);
 				return;
 			}
@@ -811,7 +809,6 @@ export class DesktopBrowserHost {
 	}
 
 	private removeExtensionWindow(window: Electron.BaseWindow): void {
-
 		if (window === this.window) throw new Error("Refusing to close the application window");
 		if (!window.isDestroyed()) window.destroy();
 	}
@@ -908,7 +905,6 @@ export class DesktopBrowserHost {
 			extensionItems = this.chromeExtensions?.getContextMenuItems(contents, params) ?? [];
 		} catch {}
 		if (extensionItems.length) {
-
 			template.push(...(extensionItems as unknown as Electron.MenuItemConstructorOptions[]), { type: "separator" });
 		}
 		const history = contents.navigationHistory;
@@ -1182,7 +1178,6 @@ export class DesktopBrowserHost {
 		if (this.shortcutContents.has(contents)) return;
 		this.shortcutContents.add(contents);
 		contents.on("before-input-event", (event, input) => {
-
 			const action = matchWindowShortcut(input, {
 				agentView: contents === this.agent?.webContents,
 				shellView: contents === this.window.webContents,
@@ -1315,7 +1310,6 @@ export class DesktopBrowserHost {
 	}
 
 	private async call(action: string, args: Record<string, unknown>, sender: WebContents): Promise<unknown> {
-
 		if (isCustomCredentialAction(action)) {
 			try {
 				const url = sender.getURL();
@@ -1331,7 +1325,6 @@ export class DesktopBrowserHost {
 			case "state":
 				return this.getState();
 			case "focus": {
-
 				if (this.mode === "agent" || this.overlay) return false;
 				const active = this.browser.getWebContents(this.browser.getActiveTabId() ?? "");
 				if (!active || active.isDestroyed() || active !== sender) return false;
@@ -1339,14 +1332,12 @@ export class DesktopBrowserHost {
 				return true;
 			}
 			case "overlay":
-
 				if (sender === this.window.webContents) {
 					this.overlay = args.open === true;
 					this.layout();
 				}
 				return true;
 			case "panel": {
-
 				const size = object(args.size);
 				if (sender === this.panelView?.webContents && Number(size.width) > 0 && Number(size.height) > 0) {
 					this.panelSize = { width: Number(size.width), height: Number(size.height) };
@@ -1356,7 +1347,6 @@ export class DesktopBrowserHost {
 				}
 				const event = text(args.event);
 				if (event && (BROWSER_PANEL_EVENTS as readonly string[]).includes(event)) {
-
 					this.broadcast("pi-browser:panel-event", event);
 					return true;
 				}
@@ -1437,7 +1427,6 @@ export class DesktopBrowserHost {
 				this.publish();
 				return true;
 			case "bookmarks.import": {
-
 				const chosen = await dialog.showOpenDialog(this.window, {
 					properties: ["openFile"],
 					filters: [
@@ -1484,7 +1473,6 @@ export class DesktopBrowserHost {
 				return true;
 			}
 			case "passwords.list":
-
 				return this.browser.storage.listPasswords().map(publicCredential);
 			case "passwords.reveal": {
 				const entry = this.browser.storage.listPasswords().find((item) => item.id === text(args.id));
@@ -1519,7 +1507,6 @@ export class DesktopBrowserHost {
 				return this.browser.storage.listPasswords().map(publicCredential);
 			}
 			case "passwords.import": {
-
 				const chosen = await dialog.showOpenDialog(this.window, {
 					properties: ["openFile"],
 					filters: [{ name: "CSV 密码文件", extensions: ["csv", "tsv", "txt"] }],
@@ -1550,7 +1537,6 @@ export class DesktopBrowserHost {
 			case "passwords.available":
 				return this.browser.storage.isEncryptionAvailable();
 			case "passkeys.list":
-
 				return this.browser.storage.listPasskeys().map(publicPasskey);
 			case "passkeys.remove": {
 				const id = text(args.id);
@@ -1884,7 +1870,6 @@ export class DesktopBrowserHost {
 			}
 		});
 		win.once("ready-to-show", () => {
-
 			if (win.isDestroyed() || action) return;
 			win.show();
 			win.focus();
@@ -1896,7 +1881,6 @@ export class DesktopBrowserHost {
 			throw err;
 		}
 		if (action && !win.isDestroyed()) {
-
 			applyPopupSize(win, await measurePopupContent(win), point, area);
 			if (!win.isDestroyed()) {
 				this.actionPopupShownAt.set(win, Date.now());
@@ -1925,7 +1909,6 @@ export class DesktopBrowserHost {
 			const parsed: unknown = raw ? JSON.parse(raw) : null;
 			return parsed && typeof parsed === "object" ? (parsed as { pageState?: string }) : null;
 		} catch {
-
 			return null;
 		}
 	}
@@ -1970,7 +1953,6 @@ export class DesktopBrowserHost {
 			return "已复制链接";
 		}
 		if (choice === "reload") {
-
 			this.browser.activateTab(id);
 			this.browser.reload();
 		}

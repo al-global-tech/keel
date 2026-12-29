@@ -14,7 +14,6 @@ export interface ProjectEntry {
 }
 
 export interface ProjectSourceOptions {
-
 	store: SettingsStorePort;
 
 	agentDir?: string;
@@ -25,7 +24,6 @@ export interface ProjectSourceOptions {
 }
 
 export interface ProjectSource {
-
 	recent(clientId: string): Promise<ProjectEntry[]>;
 
 	removed(clientId: string): readonly string[];
@@ -36,7 +34,6 @@ export interface ProjectSource {
 }
 
 function defaultSessionRoots(dataDir: string, agentDir?: string): string[] {
-
 	const roots = [...new Set([...(agentDir ? [resolve(agentDir, "sessions")] : []), resolve(dataDir, "sessions")])];
 	const extra = piSessionsRoot();
 	if (extra) roots.push(resolve(extra));
@@ -57,7 +54,6 @@ export function createProjectSource(options: ProjectSourceOptions): ProjectSourc
 			store.mergeDiscoveredProjects(await discoverRecentProjectsFromDisk(roots, limit));
 			scannedAt = Date.now();
 		} catch {
-
 		} finally {
 			scanning = null;
 		}
@@ -70,7 +66,6 @@ export function createProjectSource(options: ProjectSourceOptions): ProjectSourc
 
 	return {
 		async recent(clientId) {
-
 			if (!closed && (scannedAt === null || Date.now() - scannedAt >= ttl)) await discover();
 			return store.getRecentProjects(clientId);
 		},

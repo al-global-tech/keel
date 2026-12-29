@@ -152,7 +152,6 @@ export function openChatSocket(deps: ConnectionDeps): void {
 		ops.noteFrame(msg);
 
 		if (!dispatchFrame(frameCtx, msg)) {
-
 			logUnknownServerMessage(msg.type);
 		}
 	};

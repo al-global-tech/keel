@@ -23,7 +23,6 @@ export interface SnapshotPublisherOptions {
 }
 
 export interface SnapshotEmitOptions {
-
 	forceFull?: boolean;
 
 	since?: number;
@@ -71,7 +70,6 @@ export class SnapshotPublisher {
 	}
 
 	switchConversation(id: ConversationId): void {
-
 		if (id !== this.targetId) {
 			this.revSeq += 1;
 			this.targetId = id;
@@ -148,7 +146,6 @@ export class SnapshotPublisher {
 			...(options.cacheOnly === true ? { cacheOnly: true } : {}),
 		};
 		if (this.transport.publishSnapshot) this.transport.publishSnapshot(product, delivery);
-
 		else this.transport.send(fullSnapshotFrame(product, options.cacheOnly));
 		return { rev };
 	}

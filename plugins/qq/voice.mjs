@@ -115,7 +115,6 @@ export function createQqVoiceRenderer(host) {
 			pcm = await ffmpegPcm(ffmpeg, pcm, signal);
 			sampleRate = 24000;
 		} else if (audio.format === "wav") {
-
 			const encoded = await codec.encode(pcm, sampleRate);
 			signal?.throwIfAborted();
 			if (encoded.data?.length && encoded.duration <= MAX_QQ_VOICE_MS) {

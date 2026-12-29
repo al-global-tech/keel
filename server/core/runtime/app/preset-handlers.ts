@@ -194,7 +194,6 @@ export function createPresetHandlers(runtime: PresetHandlerRuntime): PresetHandl
 			return;
 		}
 		try {
-
 			await gate.reloadPrompt();
 		} catch {}
 		state.setAgentPreset(conv.id, hit.id, false);
@@ -220,7 +219,6 @@ export function createPresetHandlers(runtime: PresetHandlerRuntime): PresetHandl
 		try {
 			persisted = await port.setPermission(hit.value, conv.id);
 		} catch {
-
 			persisted = "failed";
 		}
 		if (persisted === "failed") {
@@ -242,7 +240,6 @@ export function createPresetHandlers(runtime: PresetHandlerRuntime): PresetHandl
 	};
 
 	return {
-
 		selectAgentPreset: (preset: string) =>
 			selectAgentPreset(
 				{ state: presets("selectAgentPreset"), lookup: sessions("selectAgentPreset.sessions") },

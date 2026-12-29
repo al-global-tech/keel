@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		connectingFailed: "连接失败：{error}",
 		unknownError: "未知错误",
 		failed: "失败：{error}",
@@ -105,7 +104,6 @@ export const DICT = {
 		subtitle: "frpc 穿透列表 · 本地 frps 联调 · 远端一键部署",
 	},
 	"zh-TW": {
-
 		connectingFailed: "連線失敗：{error}",
 		unknownError: "未知錯誤",
 		failed: "失敗：{error}",
@@ -208,7 +206,6 @@ export const DICT = {
 		subtitle: "frpc 穿透列表 · 本地 frps 聯調 · 遠端一鍵部署",
 	},
 	en: {
-
 		connectingFailed: "Connection failed: {error}",
 		unknownError: "unknown error",
 		failed: "Failed: {error}",

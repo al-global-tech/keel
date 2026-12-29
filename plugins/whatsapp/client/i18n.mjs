@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		workspaceTitle: "WhatsApp 机器人工作台",
 		checking: "检测中...",
 		configureCredentials: "⚙️ 配置凭证",
@@ -91,7 +90,6 @@ export const DICT = {
 		unknownError: "未知错误",
 	},
 	"zh-TW": {
-
 		workspaceTitle: "WhatsApp 機器人工作臺",
 		checking: "檢測中...",
 		configureCredentials: "⚙️ 配置憑證",
@@ -180,7 +178,6 @@ export const DICT = {
 		unknownError: "未知錯誤",
 	},
 	en: {
-
 		workspaceTitle: "WhatsApp bot workspace",
 		checking: "Checking...",
 		configureCredentials: "⚙️ Configure credentials",

@@ -35,7 +35,6 @@ export function extractKeywords(intent, { knownTopics = [] } = {}) {
 			if (!run) continue;
 			if (run.length <= 10) push(run);
 			else {
-
 				push(run.slice(0, 6));
 				push(run.slice(-4));
 			}

@@ -52,7 +52,6 @@ function isActiveSessionRow(row: SessionRow): boolean {
 }
 
 export function buildSessionRows(input: SessionFrameInput): SessionRow[] {
-
 	const records = input.index.list(input.project);
 	const lineageIndex = input.lineage ?? input.index.lineage();
 	const rows: SessionRow[] = records.map((record) => {
@@ -88,7 +87,6 @@ export function buildSessionRows(input: SessionFrameInput): SessionRow[] {
 	const windowed: SessionRow[] = [];
 	let kept = 0;
 	for (const row of rows) {
-
 		if (isActiveSessionRow(row) || row.lineage?.parent) {
 			windowed.push(row);
 		} else if (kept < input.limit) {
@@ -212,7 +210,6 @@ function mergeElsewhere(input: SessionFrameInput, rows: SessionRow[]): void {
 				childCount: row.lineage?.childCount ?? 0,
 			};
 		} else if (row.lineage?.parent && !rows.some((r) => sameSessionKey(r.key, row.lineage?.parent))) {
-
 			const { parent: _unreachable, ...rest } = row.lineage;
 			row.lineage = { ...rest, depth: 0 };
 		}

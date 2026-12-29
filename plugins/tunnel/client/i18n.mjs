@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		reading: "读取中…",
 		loading: "加载中…",
 		close: "关闭",
@@ -129,7 +128,6 @@ export const DICT = {
 		tkResultPlaceholder: "（结果将显示在这里）",
 	},
 	"zh-TW": {
-
 		reading: "讀取中…",
 		loading: "載入中…",
 		close: "關閉",
@@ -256,7 +254,6 @@ export const DICT = {
 		tkResultPlaceholder: "（結果將顯示在這裡）",
 	},
 	en: {
-
 		reading: "Loading…",
 		loading: "Loading…",
 		close: "Close",

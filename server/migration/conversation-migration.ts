@@ -66,9 +66,7 @@ function atomicWriteJson(filePath: string, data: unknown): void {
 function log(deps: ConversationMigrationDeps, msg: string): void {
 	try {
 		deps.logger?.(`[conversation-migration] ${msg}`);
-	} catch {
-
-	}
+	} catch {}
 }
 
 function firstUserText(conv: UniversalConversation): string {
@@ -119,9 +117,7 @@ function resolvePiFile(key: string, pi: PiSessionTitlesLike): string | undefined
 		try {
 			const found = pi.findFileByPathOrId(candidate);
 			if (found) return found;
-		} catch {
-
-		}
+		} catch {}
 	}
 	return undefined;
 }

@@ -50,7 +50,6 @@ const REPO_QUERY_PATTERNS: ReadonlyArray<ReadonlyArray<string>> = [
 	["--is-inside-work-tree"],
 ];
 function repoQueryOf(args: string[]): string | undefined {
-
 	if (args[0] !== "rev-parse") return undefined;
 	const rest = args.slice(1);
 	const hit = REPO_QUERY_PATTERNS.find(
@@ -102,7 +101,6 @@ const GIT_HARDENING = [
 ];
 
 function gitCallError(result: RunGitResult): Error & { code: number | null; stdout: string; stderr: string } {
-
 	const message = result.timedOut ? "git 命令超时（> 60s）" : gitFailureMessage(result);
 	return Object.assign(new Error(message), {
 		code: result.code,

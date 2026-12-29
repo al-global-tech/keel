@@ -3,7 +3,6 @@ import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 
 export interface ModelRewriteProxyOptions {
-
 	upstreamBaseUrl: string;
 
 	targetModel: string;
@@ -12,7 +11,6 @@ export interface ModelRewriteProxyOptions {
 }
 
 export interface ModelRewriteProxy {
-
 	readonly baseUrl: string;
 	close(): Promise<void>;
 }

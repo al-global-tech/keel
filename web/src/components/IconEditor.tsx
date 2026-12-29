@@ -150,7 +150,6 @@ export function IconEditor({ slots, layout, exclude, onClose }: IconEditorProps)
 	};
 
 	const renderChip = (entry: UiSlotEntry, inTray: boolean): ReactNode => {
-
 		const hideable = !inTray && !REQUIRED_TOPBAR_ITEM_IDS.has(entry.id);
 		return (
 			<span key={entry.id} className={`icon-editor-chip-wrap${dragId === entry.id ? " dragging" : ""}`}>

@@ -20,7 +20,6 @@ export function createAcpReplayState(): AcpReplayState {
 }
 
 export interface AcpSubagentRuntimeHost {
-
 	conversations: Map<string, UniversalConversation>;
 
 	engine?: string;
@@ -279,7 +278,6 @@ export function noteAcpSubagentTurnEnd(session: AcpSubagentRuntimeHost, rootConv
 		stats.maxLive = Math.max(stats.maxLive, census.live);
 	}
 	if (censusLogEnabled()) {
-
 		console.info(
 			`[acp-subagent] turn-end ${JSON.stringify({
 				live: census.live,
@@ -476,7 +474,6 @@ export function createAcpSubagentSink(
 			const sender = message.senderSessionId;
 			const recipient = message.recipientSessionId;
 			if (recipient === mySession && sender !== mySession) {
-
 				if (!text) return;
 				childConv.messages.push({
 					id: `u-${Date.now()}-${randomUUID()}`,

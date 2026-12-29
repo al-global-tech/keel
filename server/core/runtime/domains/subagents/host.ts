@@ -43,7 +43,6 @@ export interface SubagentSnapshotSource {
 }
 
 export interface SubagentHostInput {
-
 	registry: SubagentRegistry;
 	snapshots: SubagentSnapshotSource;
 	spawn: (spec: SubagentSpawnSpec) => Promise<string>;
@@ -203,7 +202,6 @@ export function createSubagentToolHost(input: SubagentHostInput): SubagentToolHo
 			: {}),
 		...(input.dismiss ? { dismissSubagent: (convId, opts) => input.dismiss!(convIdOf(convId), opts) } : {}),
 		handoffSubagent: async (fromRunId, toRunId, payload) => {
-
 			if (!input.handoff) throw new Error("Handoff is unavailable: this host has no collaboration channel.");
 			return input.handoff(fromRunId, toRunId, payload);
 		},

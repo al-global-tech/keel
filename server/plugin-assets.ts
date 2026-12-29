@@ -233,7 +233,6 @@ export async function ensurePluginAsset(
 			mkdirSync(stagingDir, { recursive: true });
 
 			try {
-
 				const extracted = await runProcess({
 					cmd: "tar",
 					args: ["-xzf", `./${basename(tempTar)}`, "-C", resolve(stagingDir)],

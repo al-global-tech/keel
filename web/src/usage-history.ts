@@ -44,9 +44,7 @@ function load(): void {
 			const samples = value.filter(isSample);
 			if (samples.length > 0) store.set(conversationId, samples);
 		}
-	} catch {
-
-	}
+	} catch {}
 }
 
 function prune(): void {
@@ -64,9 +62,7 @@ function persist(): void {
 		prune();
 		try {
 			globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(store)));
-		} catch {
-
-		}
+		} catch {}
 	}, PERSIST_DELAY_MS);
 }
 
@@ -75,9 +71,7 @@ function notify(): void {
 	for (const listener of [...listeners]) {
 		try {
 			listener();
-		} catch {
-
-		}
+		} catch {}
 	}
 }
 

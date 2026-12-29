@@ -26,7 +26,6 @@ export function asCoreNativeCliTerminals(manager: unknown): CoreNativeCliTermina
 }
 
 export interface CoreNativeCliSinks {
-
 	dataDir: string;
 
 	terminalOf(conversationId: string, cwd?: string): CoreNativeCliTerminals | undefined;

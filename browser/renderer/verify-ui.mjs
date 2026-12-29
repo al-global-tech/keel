@@ -110,7 +110,6 @@ await page.addInitScript(() => {
 	window.__calls = [];
 	setTimeout(() => {
 		window.piBrowserShell = {
-
 			filePath: () => "C:/mock-extension.crx",
 			onState(callback) {
 				listeners.push(callback);

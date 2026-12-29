@@ -163,7 +163,6 @@ export class DeliveryQueue {
 	}
 
 	async pump(now = this.now()): Promise<{ sent: number; retried: number; dead: number }> {
-
 		if (this.pumping) return { sent: 0, retried: 0, dead: 0 };
 		this.pumping = true;
 		try {

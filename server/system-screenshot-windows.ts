@@ -228,7 +228,6 @@ export function captureWindowsScreenshot(
 			closing = true;
 			child.stdin.end("cancel\n");
 			forceTimer = setTimeout(() => {
-
 				void spawned.stop({ graceMs: 0 });
 				const window = /window:(\d+):(3|9)/.exec(stderr);
 				if (!window) return;

@@ -1114,7 +1114,6 @@ export default {
 					return;
 				}
 				if (payload.kind === "progress") {
-
 					if (payload.source === "external" || payload.stage !== "heartbeat") return;
 					await sendText(to, "⏳ 任务还在执行中，稍后把结果推给您…", ctx);
 				}

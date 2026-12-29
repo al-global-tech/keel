@@ -50,7 +50,6 @@ type State = {
 };
 export type MobilePushDevice = Omit<Device, "registrationId" | "revision" | "scopeId">;
 export interface MobilePushRouteOptions {
-
 	getScope?: (req: Request) => string;
 }
 export interface MobilePushStatus {
@@ -281,7 +280,6 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 		);
 	}
 	async function save(draft: State) {
-
 		await writeAtomic(file, JSON.stringify(draft), { mode: 0o600 });
 	}
 	function transaction<T>(action: (draft: State) => T): Promise<T> {
@@ -308,9 +306,7 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 			timer = undefined;
 			if (worker || stopped) return;
 			worker = runWorker()
-				.catch(() => {
-
-				})
+				.catch(() => {})
 				.finally(() => {
 					worker = undefined;
 					if (!stopped) {
@@ -359,7 +355,6 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 	}
 	async function runWorker() {
 		while (!stopped) {
-
 			const job = await transaction((draft) => {
 				const pending = draft.outbox.find((p) => p.nextAttemptAt <= now());
 				if (!pending || !configured || stopped) return undefined;
@@ -394,7 +389,6 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 				}
 				await response.body?.cancel().catch(() => {});
 			} catch {
-
 			} finally {
 				clearTimeout(timeout);
 				controller = undefined;

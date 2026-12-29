@@ -159,7 +159,6 @@ body.rp-resizing .rp-sash.dragging::after {
 }
 
 .lp-workspace-menu {
-
 	min-width: 105px;
 	max-width: 140px;
 	max-height: calc(100vh - 16px);

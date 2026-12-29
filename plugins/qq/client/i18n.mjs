@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		cancel: "取消",
 		unknownError: "未知错误",
 		saveConfigBtn: "保存配置",
@@ -224,7 +223,6 @@ export const DICT = {
 		enableNeedsCreds: "启用机器人对话服务需要先配置 AppID 和 AppSecret",
 	},
 	"zh-TW": {
-
 		cancel: "取消",
 		unknownError: "未知錯誤",
 		saveConfigBtn: "儲存配置",
@@ -446,7 +444,6 @@ export const DICT = {
 		enableNeedsCreds: "啟用機器人對話服務需要先配置 AppID 和 AppSecret",
 	},
 	en: {
-
 		cancel: "Cancel",
 		unknownError: "unknown error",
 		saveConfigBtn: "Save",

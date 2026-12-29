@@ -79,9 +79,7 @@ function resolveKey(host, settings, home) {
 	try {
 		const secret = host.secrets?.get?.("setting:opencodeKey");
 		if (typeof secret === "string" && secret.trim()) return secret.trim();
-	} catch {
-
-	}
+	} catch {}
 	const env = process.env.OPENCODE_API_KEY;
 	if (typeof env === "string" && env.trim()) return env.trim();
 	const configured = String(process.env.PI_CODING_AGENT_DIR ?? "").trim();

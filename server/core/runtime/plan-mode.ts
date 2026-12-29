@@ -385,7 +385,6 @@ export interface ToolReadOnlyMeta {
 }
 
 export interface ReadOnlyCheckContext {
-
 	toolDef?: unknown;
 
 	trustedReadOnlyTools?: ReadonlySet<string>;

@@ -292,7 +292,6 @@ export class PartitionedAppendLog<T> {
 	}
 
 	private async rewrite(partition: string, values: readonly T[]): Promise<void> {
-
 		if (this.sealed.has(partition)) return;
 		const file = this.file(partition);
 		if (!file) return;

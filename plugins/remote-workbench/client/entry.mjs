@@ -834,7 +834,6 @@ export default {
 				hosts = data?.hosts ?? [];
 				renderHosts();
 			} catch (err) {
-
 				console.error("[remote-workbench] 加载主机失败:", err);
 			}
 		}
@@ -845,7 +844,6 @@ export default {
 				tunnels = data?.tunnels ?? [];
 				renderTunnels();
 			} catch (err) {
-
 				console.error("[remote-workbench] 加载隧道失败:", err);
 			}
 		}

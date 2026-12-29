@@ -224,14 +224,12 @@ export class SchedulerStore {
 	}
 
 	start(): void {
-
 		if (this.started) return;
 		this.load();
 		this.started = true;
 		this.postponed.clear();
 		this.root = new Scope(undefined, "scheduler");
 		if (this.loadError) {
-
 			this.announce(loadFailedNotice(this.loadError));
 		}
 		this.reconcileInterruptedRuns();
@@ -251,7 +249,6 @@ export class SchedulerStore {
 			}
 			if (next === null) continue;
 			if (next <= now && task.oneShot && task.catchUp !== "once") {
-
 				this.markOneShotMissed(task.id, next);
 				continue;
 			}
@@ -524,7 +521,6 @@ export class SchedulerStore {
 					: computeNextFire(task, Date.now());
 			storedPhase = phase;
 			if (!latest) {
-
 				if (tasks.size >= this.maxTasks) {
 					throw new SchedulerValidationError(
 						"too_many_tasks",
@@ -716,7 +712,6 @@ export class SchedulerStore {
 			const next = this.phaseOf(task, now);
 			if (next === null) continue;
 			if (this.running.has(task.id)) {
-
 				if (!task.oneShot && next <= now) {
 					const nextSlot = nextSlotFrom(task, next, now);
 					if (nextSlot !== null) {
@@ -741,7 +736,6 @@ export class SchedulerStore {
 		dueTasks.sort((a, b) => a.next - b.next);
 		for (const { task, next } of dueTasks) {
 			if (this.running.size >= this.maxConcurrentRuns) {
-
 				this.capRetryAt = now + CAP_RETRY_MS;
 				break;
 			}
@@ -801,7 +795,6 @@ export class SchedulerStore {
 		let startRowFound = false;
 		let startFailure: unknown;
 		try {
-
 			await this.commit((tasks) => {
 				const latest = tasks.get(id);
 
@@ -825,7 +818,6 @@ export class SchedulerStore {
 
 		const startPersisted = !startFailure && startRowFound;
 		if (!startPersisted) {
-
 			run.dispose(startFailure ? "scheduler:persist-failed" : "scheduler:task-removed");
 			if (this.running.get(id)?.scope === run) this.running.delete(id);
 
@@ -852,7 +844,6 @@ export class SchedulerStore {
 					),
 				};
 			} else if (run.signal.aborted) {
-
 				result = {
 					ok: false,
 					error: pick(this.lang(), "任务已中止（调度器已停止）", "Task aborted (scheduler stopped)"),
@@ -902,7 +893,6 @@ export class SchedulerStore {
 				occurrence.runId,
 			);
 		} catch (err) {
-
 			recorded = false;
 			result = {
 				ok: false,
@@ -912,7 +902,6 @@ export class SchedulerStore {
 		}
 		await this.finalizeRun({ task, id, manual, occurrence, scheduleKeyAtStart, ok: result.ok, recorded });
 		if (result.ok) {
-
 			this.announce(runSettledNotice(task, { manual, accepted: result.accepted === true, durationMs }));
 		} else {
 			this.announce(runFailedNotice(task, { manual, error: result.error }));
@@ -937,7 +926,6 @@ export class SchedulerStore {
 			const cur = this.tasks.get(id);
 			if (!ownsSlot) return;
 			if (cur && task.oneShot) {
-
 				if (manual) return;
 				this.setPhase(id, null);
 
@@ -947,15 +935,12 @@ export class SchedulerStore {
 				const now = Date.now();
 				const currentNext = this.nextFire.get(id) ?? cur.nextFireAt;
 				if (scheduleKey(cur) !== scheduleKeyAtStart) {
-
 					this.setPhase(id, computeNextFire(cur, now));
 				} else if (currentNext === undefined || currentNext <= now) {
-
 					this.setPhase(id, nextSlotFrom(cur, occurrence.scheduledFor, now));
 				}
 			}
 		} finally {
-
 			if (ownsSlot) this.running.delete(id);
 			if (this.running.size < this.maxConcurrentRuns) this.capRetryAt = 0;
 			this.scheduleNextTimer();

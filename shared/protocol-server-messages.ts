@@ -285,14 +285,11 @@ export type ServerMessage =
 	| { type: "commands"; commands: CommandDef[]; path: string }
 	| { type: "slash_commands"; commands: SlashCommandInfo[] }
 	| { type: "notice"; level: "info" | "warning" | "error"; text: string; textEn?: string }
-
 	| { type: "session_tree"; view: SessionTreeView; result?: SessionTreeNavigateResult }
-
 	| { type: "prompt_queued"; conversationId: string; text: string; clientId?: string }
 	| { type: "scm_changed" }
 	| { type: "extension_inventory_changed" }
 	| { type: "heartbeat"; hostMetrics?: UiHostMetrics; latencyMs?: number }
-
 	| {
 			type: "session_rows";
 			project: string;
@@ -301,7 +298,6 @@ export type ServerMessage =
 
 			requestId?: string;
 	  }
-
 	| {
 			type: "search_files_result";
 			reqId: number;
@@ -309,7 +305,6 @@ export type ServerMessage =
 			results: FileSearchResult[];
 			truncated?: boolean;
 	  }
-
 	| {
 			type: "session_search_results";
 			reqId: number;
@@ -454,7 +449,6 @@ export type ServerMessage =
 	  }
 	| { type: "install_result"; ok: boolean; detail: string }
 	| {
-
 			type: "extension_inventory_data";
 			reqId: number;
 			ok: boolean;

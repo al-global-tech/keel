@@ -35,7 +35,6 @@ export function startWindowsServiceDesktop(
 	options: NativeDesktopOptions,
 	start: (options: NativeDesktopOptions) => NativeDesktopHandle,
 ): NativeDesktopHandle {
-
 	const mode = { readOnly: options.preview === true || options.readOnly !== false, preview: options.preview === true };
 	let current: NativeDesktopHandle | undefined;
 	let profile: DesktopProfile | undefined;

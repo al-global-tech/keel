@@ -27,7 +27,6 @@ export class ApiError extends Error {
 }
 
 export interface ApiRequestInit extends Omit<RequestInit, "body"> {
-
 	body?: unknown;
 
 	rawBody?: BodyInit;

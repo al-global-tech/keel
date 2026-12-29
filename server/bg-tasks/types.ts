@@ -49,7 +49,6 @@ export function normalizeStatus(raw: unknown): BgTaskStatus | null {
 }
 
 export interface BgTaskSpec {
-
 	command: string;
 	cwd: string;
 
@@ -101,7 +100,6 @@ export interface BgTaskSnapshot {
 }
 
 export interface BgTaskRegistryOptions {
-
 	dir: () => string;
 
 	onChange?: () => void;

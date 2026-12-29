@@ -194,7 +194,6 @@ export function nativeCliCodexHookConflicts(text: string): Set<string> {
 					identifier.replace(/\\U([0-9a-fA-F]{8})/g, (_escape, hex) => String.fromCodePoint(Number.parseInt(hex, 16))),
 				);
 			} catch {
-
 				return new Set(events);
 			}
 		}

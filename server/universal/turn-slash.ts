@@ -46,7 +46,6 @@ export async function runSlashTurn(host: UniversalSlashHost, input: SlashTurnInp
 		const lang = host.lang === "zh" ? "zh" : "en";
 		const parsed = parseSubagentSlash(slash.name, slash.args, lang);
 		if ("error" in parsed) {
-
 			host.emitNotice("warning", parsed.error, parsed.error);
 			return true;
 		}

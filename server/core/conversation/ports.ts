@@ -42,7 +42,6 @@ export interface TranscriptLocator {
 }
 
 export interface ReadContext {
-
 	root: string | null;
 
 	files: FilePort;
@@ -51,20 +50,17 @@ export interface ReadContext {
 }
 
 export interface ConversationSource {
-
 	list(limit: number, ctx: ReadContext): Promise<SourceSessionMeta[]>;
 	read(meta: SourceSessionMeta, ctx: ReadContext): AsyncIterable<MessageRecord>;
 }
 
 export interface PlanContext {
-
 	root: string | null;
 
 	existingSessionId?: string;
 }
 
 export interface SinkContext extends PlanContext {
-
 	tmpPath: string;
 	files: FilePort;
 }
@@ -136,7 +132,6 @@ export interface BundleContents {
 }
 
 export interface BundleCodec {
-
 	encode(input: {
 		manifest?: Partial<BundleManifest>;
 		record: ConversationRecord;
@@ -147,7 +142,6 @@ export interface BundleCodec {
 }
 
 export interface DigestComposer {
-
 	compose(record: ConversationRecord, options: { target: EngineId; maxChars?: number }): string;
 }
 
@@ -161,7 +155,6 @@ export interface ConversationPorts {
 }
 
 export interface ConversationHooks {
-
 	beforeWrite?(request: { id: string; target: EngineId }): Promise<Refusal | undefined>;
 
 	composeDigest?(base: string, ctx: { record: ConversationRecord; target: EngineId }): Promise<string>;

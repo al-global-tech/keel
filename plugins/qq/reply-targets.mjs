@@ -62,7 +62,6 @@ export class ReplyTargetStore {
 			return this.latestByScope.get(scopeKey);
 		}
 		if (!scopeKey) {
-
 			const activeScopes = [...this.activeRunByScope.keys()];
 			if (activeScopes.length === 1 && this.latestByScope.has(activeScopes[0])) {
 				return this.latestByScope.get(activeScopes[0]);

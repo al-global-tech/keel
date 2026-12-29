@@ -30,7 +30,6 @@ export const MIRRORS = [
 		guard: "tests/unit/bin-mirror.test.ts",
 	},
 	{
-
 		distPath: "dist/shared/instance-lock.js",
 		targetPath: "bin/lib/instance-lock.mjs",
 		source: "shared/instance-lock.ts",

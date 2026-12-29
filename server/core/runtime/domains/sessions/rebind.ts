@@ -7,7 +7,6 @@ export interface RebindSessions {
 }
 
 export interface RebindFrames {
-
 	flush(forceFull?: boolean): void;
 	pushSessions?(): void | Promise<void>;
 	pushProjects?(): void | Promise<void>;
@@ -47,7 +46,6 @@ export interface RebindConversationInit {
 }
 
 export interface RebindRequest {
-
 	cwd: string;
 
 	sessionCwd?: string;
@@ -78,7 +76,6 @@ export type DisplaceContext = Pick<
 
 export function displacePrevious(ctx: DisplaceContext, conversation: Conversation): boolean {
 	if (ctx.shouldRetainPrevious?.(conversation) === true) {
-
 		if (ctx.inFlight?.(conversation) === true && conversation.phase !== "running") {
 			const title = conversation.meta.title;
 			ctx.notice?.(
@@ -115,7 +112,6 @@ export async function rebindSession(ctx: RebindContext, request: RebindRequest):
 			await ctx.sessions.ensure(candidate, request.sessionCwd ? { cwd: request.sessionCwd } : undefined);
 		}
 	} catch (error) {
-
 		if (candidate) {
 			ctx.sessions.close(candidate.id);
 			retire(candidate);

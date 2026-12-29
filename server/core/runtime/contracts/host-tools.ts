@@ -53,7 +53,6 @@ export interface ManualCompactionSink {
 export type HostTurnContext = (input: { messages: readonly unknown[] }) => string | undefined;
 
 export interface HostToolPorts {
-
 	schedule?(ctx: HostToolMountContext): unknown;
 
 	presentFiles?(ctx: HostToolMountContext): unknown;

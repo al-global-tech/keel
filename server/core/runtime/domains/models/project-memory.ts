@@ -40,7 +40,6 @@ export interface ProjectModelRestore {
 }
 
 export interface ProjectMemory {
-
 	rememberActiveKey(cwd: string, provider: string, keyName: string): void;
 
 	forgetKey(cwd: string, provider: string): void;
@@ -59,7 +58,6 @@ export interface ProjectMemory {
 }
 
 export interface ProjectKeyPinsOptions {
-
 	clientId(): ClientId;
 
 	cwd(): string;
@@ -131,7 +129,6 @@ export function createProjectMemory(options: ProjectMemoryOptions): ProjectMemor
 		},
 
 		async restoreKeysForProject(cwd): Promise<void> {
-
 			const saved = memory.getProjectProviderKeys?.(clientId, cwd);
 			if (!saved || !admin) return;
 			for (const [provider, keyName] of Object.entries(saved)) {

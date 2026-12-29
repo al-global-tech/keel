@@ -17,7 +17,6 @@ export interface QuietFoldItem {
 export type QuietItem = MessageClusterItem | QuietFoldItem;
 
 export interface QuietFoldOptions {
-
 	streamingId?: string | null;
 
 	keepIds?: ReadonlySet<string>;
@@ -174,7 +173,6 @@ function turnKeepSet(messages: readonly UiMessage[], opts: QuietFoldOptions): Se
 		const m = messages[i];
 		if (isFoldableNonAssistant(m)) continue;
 		if (!isAssistantLike(m)) {
-
 			keep.add(m);
 			continue;
 		}

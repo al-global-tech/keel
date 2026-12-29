@@ -3,7 +3,6 @@ import { dirname, extname, resolve } from "node:path";
 import { findNativeCliExecutable, type NativeCliDiscoveryOptions } from "./native-cli-discovery.js";
 
 export interface CommandSpawnOptions extends NativeCliDiscoveryOptions {
-
 	resolveExecutable?: (command: string, options: NativeCliDiscoveryOptions) => string | undefined;
 }
 
@@ -54,7 +53,6 @@ function quoteWindowsArgument(value: string): string {
 			continue;
 		}
 		if (char === '"') {
-
 			out += "\\".repeat(backslashes * 2) + '""';
 		} else {
 			out += "\\".repeat(backslashes) + char;
@@ -111,7 +109,6 @@ export function resolveCommandLaunch(
 	if (extension === ".js" || extension === ".mjs" || extension === ".cjs")
 		return { file: nodeBinary(options), args: [executable, ...args], cmdLine: false };
 	if (extension === ".cmd" || extension === ".bat") {
-
 		let shimText = "";
 		try {
 			shimText = readFileSync(executable, "utf8");

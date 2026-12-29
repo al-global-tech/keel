@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 
 export interface SessionCwdPrompt {
-
 	path: string;
 }
 

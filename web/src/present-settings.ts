@@ -69,7 +69,6 @@ function markAutoOpened(toolCallId: string): boolean {
 }
 
 export function takeAutoOpen(toolCallId: string, resultTimestamp: number | undefined, now = Date.now()): boolean {
-
 	const effectiveTimestamp =
 		typeof resultTimestamp === "number" && Number.isFinite(resultTimestamp) ? resultTimestamp : now;
 	if (

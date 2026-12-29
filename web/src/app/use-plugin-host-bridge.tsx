@@ -235,7 +235,6 @@ export function usePluginHostBridge({
 					setOpenModalId(target.id);
 					return;
 				}
-
 			}
 			const action = (item.action ?? "").trim();
 			if (item.kind === "view" || ((!action || action === "view") && item.source !== "host")) {

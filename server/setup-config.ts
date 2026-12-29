@@ -66,7 +66,6 @@ export async function saveSetupConfig(
 		(typeof body.allowHosts === "string" && norm(body.allowHosts) !== current.allowHosts.join(",")) ||
 		(typeof body.allowOrigins === "string" && norm(body.allowOrigins) !== current.allowOrigins.join(","));
 	try {
-
 		await save(next);
 	} catch (err) {
 		return { ok: false, status: 500, error: `写入配置失败：${err instanceof Error ? err.message : String(err)}` };

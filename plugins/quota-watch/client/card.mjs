@@ -133,7 +133,6 @@ function renderProvider(provider, zh, flags) {
 
 export function createQuotaCard({ apiBase, store }) {
 	return function render(container) {
-
 		const zh = detectLang() === "zh";
 
 		const own = store ? null : createSummaryStore({ apiBase });

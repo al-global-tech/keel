@@ -4,7 +4,6 @@ import type { ServerLang } from "./core/runtime/i18n.js";
 import { SandboxManager } from "./sandbox-data.js";
 
 export interface CoreSandboxOptions {
-
 	dataDir: string;
 
 	manager?: SandboxManager;
@@ -140,7 +139,6 @@ export function createCoreSandbox(options: CoreSandboxOptions): SandboxPort {
 					},
 				});
 			} catch (error) {
-
 				send({
 					type: "sandbox_diff",
 					diff: {

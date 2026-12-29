@@ -337,7 +337,6 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 	const compacted = createCompactedMessagesHandlers({
 		registry: runtime.registry,
 		managerOf: (id) => {
-
 			const session = runtime.options.sessions?.get(id)?.session as { sessionManager?: SessionManagerLike } | undefined;
 			return session?.sessionManager;
 		},

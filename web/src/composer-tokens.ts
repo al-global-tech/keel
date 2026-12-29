@@ -14,7 +14,6 @@ export function attachmentToken(a: TokenAttachmentLike): string | null {
 }
 
 export interface TokenHit {
-
 	tokenStart: number;
 	tokenEnd: number;
 

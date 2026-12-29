@@ -4,7 +4,6 @@ import { effectiveToolPrompt, toolPromptOverrideOf } from "./tool-prompt-overrid
 import { normalizeToolInfo } from "./tool-info.js";
 
 export interface CoreToolInfoAdapterOptions {
-
 	toolPromptOverrides(): Record<string, UiToolPromptOverride> | undefined;
 }
 

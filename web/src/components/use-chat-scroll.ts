@@ -219,13 +219,11 @@ export function useChatScroll(opts: UseChatScrollOptions): UseChatScrollReturn {
 			const deltaY = y - lastTouchYRef.current;
 			lastTouchYRef.current = y;
 			if (deltaY > 2) {
-
 				userUpwardGestureTimeRef.current = Date.now();
 				if (stickRef.current || !escapedRef.current) {
 					disengageStick();
 				}
 			} else if (deltaY < -4) {
-
 				userUpwardGestureTimeRef.current = 0;
 			}
 		},

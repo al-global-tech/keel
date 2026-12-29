@@ -191,7 +191,6 @@ export const agyImportSource: ImportSource = {
 				return;
 			}
 			if (type === "GENERIC") {
-
 				const callId = pending.shift();
 				if (!callId) return;
 				const output = stripAgyStepNoise(asString(entry.content));

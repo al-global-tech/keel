@@ -1044,7 +1044,6 @@ export function ProjectsSection({
 					preferredEngine={engine}
 					onClose={() => setImportOpen(false)}
 					onImported={(target) => {
-
 						requestSessions({ type: "list_sessions", path: target });
 					}}
 				/>

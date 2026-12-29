@@ -22,7 +22,6 @@ export function restoreConnection(saved: MobileConnection & { mode?: unknown }):
 		throw new Error("保存的连接方式无法识别，请重新连接。");
 	}
 	if (saved.mode === "local") {
-
 		return { mode: "local", serverUrl: "", token: "" };
 	}
 	const token = saved.token.trim();

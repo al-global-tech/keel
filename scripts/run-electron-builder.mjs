@@ -37,9 +37,7 @@ export function resolveElectronBuilderOutputDir(args, cwd = repoRoot) {
 				if (match?.[1]?.trim()) {
 					return resolve(cwd, match[1].trim());
 				}
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 	return resolve(cwd, "release");

@@ -30,7 +30,6 @@ export interface AttachmentTokenItem {
 }
 
 export interface RemoveAttachmentOptions {
-
 	keepToken?: boolean;
 }
 
@@ -58,7 +57,6 @@ export function useComposerAttachmentTokens({
 	noteComposerEdit,
 	onRemoveAttachment,
 }: UseComposerAttachmentTokensOptions) {
-
 	const latest = useRef({ setText, menuTextRef, noteComposerEdit });
 	latest.current = { setText, menuTextRef, noteComposerEdit };
 	const textRef = useRef(text);
@@ -75,7 +73,6 @@ export function useComposerAttachmentTokens({
 	};
 
 	useEffect(() => {
-
 		registerRemoveTokenSink((token) => {
 			const next = removeTokenOnce(textRef.current, token);
 			if (next !== null) applyText(next);

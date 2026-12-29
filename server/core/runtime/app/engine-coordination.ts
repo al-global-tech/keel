@@ -227,11 +227,9 @@ export async function chatFromScheduler(
 		if (botId) {
 			await cs.newChat(undefined, false, undefined, true, botId);
 		} else if (task.newConversation) {
-
 			const fresh = runtime.openBackgroundConversation({ id: newConversationId(), cwd });
 			runtime.registry.activate(fresh.id);
 		} else {
-
 			const ownId = String(task.conversationId ?? "").trim() || newConversationId();
 			const cached = runtime.registry.get(ownId);
 
@@ -278,7 +276,6 @@ export async function chatFromScheduler(
 		const conversationId = conv?.id ?? "";
 		const taskTitle = (task.name || "").trim() || (text.length > 30 ? text.slice(0, 30) : text);
 		if (conversationId && taskTitle && conv) {
-
 			conv.rename(taskTitle);
 		}
 		const turn = cs.prompt(text);
@@ -382,7 +379,6 @@ export async function wakeConversation(
 	if (!text.trim()) return { ok: false, error: "触发指令为空" };
 	if (deps.isQuiesced()) return { ok: false, error: "服务器正忙（quiesced），请稍后重试" };
 	const settle = async (runtime: ClientRuntime, conv: Conversation, resumed: boolean): Promise<WakeReceipt> => {
-
 		const receipt = await (typeof runtime.deliverNoteWhenIdle === "function"
 			? runtime.deliverNoteWhenIdle(conv.id, text)
 			: runtime.deliverNote(conv.id, text));
@@ -396,7 +392,6 @@ export async function wakeConversation(
 	};
 	const sessionFile = String(opts.sessionFile ?? "").trim();
 	if (sessionFile && deps.ownsSessionFile && !deps.ownsSessionFile(sessionFile)) {
-
 		return { ok: false, error: `转录文件不属于本引擎，拒绝在其上恢复对话：${sessionFile}` };
 	}
 
@@ -407,7 +402,6 @@ export async function wakeConversation(
 		if (runtime && conv) return settle(runtime, conv, false);
 	}
 	if (!sessionFile) {
-
 		const matches: Array<{ runtime: ClientRuntime; conv: Conversation }> = [];
 		for (const runtime of deps.runtimes.values()) {
 			const conv = runtime.registry.get(conversationId);

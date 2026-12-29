@@ -2,7 +2,6 @@ import type { ClockPort } from "../../contracts/ports.js";
 import type { UiBridgeCallResult } from "../../contracts/ui-bridge.js";
 
 export interface PendingCallTableOptions {
-
 	prefix: string;
 
 	clock: ClockPort;
@@ -11,7 +10,6 @@ export interface PendingCallTableOptions {
 }
 
 export interface PendingCallInput {
-
 	timeoutMs: number;
 
 	conversationId?: string;
@@ -55,9 +53,7 @@ export class PendingCallTable {
 		entry.cancelTimer();
 		try {
 			entry.resolve(result);
-		} catch {
-
-		}
+		} catch {}
 		return true;
 	}
 

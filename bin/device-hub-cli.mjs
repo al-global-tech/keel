@@ -330,7 +330,6 @@ export function probeHub(settings, signal) {
 		);
 		req.on("socket", (socket) => {
 			const rejectSelfConnection = () => {
-
 				if (
 					socket.localPort &&
 					socket.localPort === socket.remotePort &&
@@ -388,7 +387,6 @@ export function runManager(
 		}
 	}
 	if (file === "schtasks.exe" && args[0] === "/End") {
-
 		const taskName = args[args.indexOf("/TN") + 1].replace(/'/g, "''");
 		file = "powershell.exe";
 		args = [

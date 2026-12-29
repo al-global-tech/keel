@@ -22,9 +22,7 @@ export function deliverTurnContextNote(session: TurnCapableSession, note: TurnCo
 			},
 			{ deliverAs: "nextTurn" },
 		),
-	).catch(() => {
-
-	});
+	).catch(() => {});
 }
 
 export function withTurnContext(text: string, note: TurnContextNote | undefined): string {

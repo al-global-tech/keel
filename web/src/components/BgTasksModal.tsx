@@ -147,7 +147,6 @@ export function BgTasksModal({
 	};
 
 	useEffect(() => {
-
 		if (!liveLogTarget || !clientId) return;
 		let cancelled = false;
 		liveLogOffsetRef.current = null;

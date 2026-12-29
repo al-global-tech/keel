@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		viewTitle: "📬 网页邮箱",
 		btnCompose: "✉ 写信",
 		btnSettings: "⚙ 设置",
@@ -96,7 +95,6 @@ export const DICT = {
 		updateTerminalTitle: "webmail 更新",
 	},
 	"zh-TW": {
-
 		viewTitle: "📬 網頁郵箱",
 		btnCompose: "✉ 寫信",
 		btnSettings: "⚙ 設定",
@@ -190,7 +188,6 @@ export const DICT = {
 		updateTerminalTitle: "webmail 更新",
 	},
 	en: {
-
 		viewTitle: "📬 Webmail",
 		btnCompose: "✉ Compose",
 		btnSettings: "⚙ Settings",

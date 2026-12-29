@@ -63,7 +63,6 @@ export interface NoteStructured {
 }
 
 export interface TurnStartOptions {
-
 	deliverAs?: "steer" | "followUp";
 	turnId?: string;
 

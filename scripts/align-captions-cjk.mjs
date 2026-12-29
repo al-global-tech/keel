@@ -113,7 +113,6 @@ if (dir) {
 		}
 	}
 } else {
-
 	let i = 0;
 	let j = 0;
 	const LOOK = 4;

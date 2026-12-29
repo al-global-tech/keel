@@ -15,7 +15,6 @@ export function buildUserContent(
 
 	for (const att of attachments) {
 		if (att.imageData && att.mimeType?.startsWith("image/")) {
-
 			const cleanBase64 = att.imageData.replace(/^data:[^;]+;base64,/, "");
 			blocks.push({ type: "image", data: cleanBase64, mimeType: att.mimeType });
 			continue;

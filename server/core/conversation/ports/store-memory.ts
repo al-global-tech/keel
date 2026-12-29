@@ -21,7 +21,6 @@ function summarize(record: ConversationRecord): ConversationSummary {
 }
 
 export interface MemoryStore extends ConversationStore {
-
 	size(): number;
 }
 

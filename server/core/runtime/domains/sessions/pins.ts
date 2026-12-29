@@ -76,7 +76,6 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 	};
 
 	const pin = async (store: SettingsStorePort, sessionFile: string, pinned: boolean): Promise<void> => {
-
 		const pinCwd = (await ownerCwdOf(sessionFile)) ?? options.cwd();
 		store.setSessionPinned(pinCwd, resolve(sessionFile), pinned);
 		await options.refreshSessionsFor?.(pinCwd);
@@ -130,12 +129,10 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 				return;
 			}
 			if (pinned === pins.isPinned(id)) {
-
 				options.pushConversations?.();
 				return;
 			}
 			try {
-
 				await pin(store, resolve(sessionFile), pinned);
 				pins.setPinned(id, pinned);
 				options.pushConversations?.();

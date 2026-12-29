@@ -27,7 +27,6 @@ export class ClientTurnLifecycle {
 			events: {
 				...options.events,
 				onStreamingChanged: (conversationId, streaming, at) => {
-
 					if (!streaming) {
 						const conv = options.registry.get(conversationId);
 						if (conv) this.scheduleSessionsPush(conv.meta.cwd);

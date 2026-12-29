@@ -82,7 +82,6 @@ export async function publishDesktopFiles(root: string, destination: string, pub
 				const path = join(parent, n ? name.slice(0, name.length - extension.length) + ` (${n + 1})` + extension : name);
 				try {
 					if (info.isDirectory()) await mkdir(path);
-
 					else await publishFileExclusive(source, path);
 					const created = await lstat(path);
 					saved = { path, ino: created.ino, dev: created.dev, directory: info.isDirectory() };

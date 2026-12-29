@@ -213,7 +213,6 @@ const TOOLS_TAIL =
 function buildToolsText(inputs: PromptComposerInputs): string {
 	const listed = inputs.catalogTools ?? inputs.selectedTools;
 	if (inputs.lazy) {
-
 		if (listed.length === 0) return "";
 		const onDemandList = listed
 			.map((n) => {

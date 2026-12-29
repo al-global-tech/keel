@@ -284,7 +284,6 @@ export function resetGoalRoundCounters(counters: GoalRoundCounters): void {
 }
 
 export interface GoalRoundSample {
-
 	errorSnippet?: string;
 
 	diffFingerprint?: string;

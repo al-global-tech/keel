@@ -17,9 +17,7 @@ export function createSummaryStore({ apiBase, idleMs = 60_000, activeMs = 15_000
 		for (const fn of [...listeners]) {
 			try {
 				fn(data);
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 
@@ -46,9 +44,7 @@ export function createSummaryStore({ apiBase, idleMs = 60_000, activeMs = 15_000
 		if (data) {
 			try {
 				fn(data);
-			} catch {
-
-			}
+			} catch {}
 		}
 		return () => listeners.delete(fn);
 	}
@@ -68,9 +64,7 @@ export function createSummaryStore({ apiBase, idleMs = 60_000, activeMs = 15_000
 				return;
 			}
 			void refresh(false)
-				.catch(() => {
-
-				})
+				.catch(() => {})
 				.finally(schedule);
 		}, intervalMs());
 

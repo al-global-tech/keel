@@ -99,9 +99,7 @@ function readRailOpen(): boolean {
 	try {
 		const raw = localStorage.getItem(RAIL_OPEN_KEY);
 		if (raw === "0" || raw === "1") return raw === "1";
-	} catch {
-
-	}
+	} catch {}
 	return true;
 }
 
@@ -110,9 +108,7 @@ function readRailWidth(): number {
 		const raw = localStorage.getItem(RAIL_WIDTH_KEY);
 		const v = raw === null ? Number.NaN : Number(raw);
 		if (Number.isFinite(v) && v >= RAIL_MIN_W) return v;
-	} catch {
-
-	}
+	} catch {}
 	return RAIL_DEFAULT_W;
 }
 
@@ -198,22 +194,17 @@ export function TerminalPanel({
 	}, [chat.terminalActiveId, chat.terminals, activeId, setActiveId]);
 
 	useEffect(() => {
-
 		if (isNarrowViewport()) return;
 		try {
 			localStorage.setItem(RAIL_OPEN_KEY, cmdRailOpen ? "1" : "0");
-		} catch {
-
-		}
+		} catch {}
 	}, [cmdRailOpen]);
 
 	useEffect(() => {
 		if (railDragging) return;
 		try {
 			localStorage.setItem(RAIL_WIDTH_KEY, String(Math.round(railWidth)));
-		} catch {
-
-		}
+		} catch {}
 	}, [railWidth, railDragging]);
 
 	const dismissRailOnNarrow = () => {
@@ -247,9 +238,7 @@ export function TerminalPanel({
 			setRailDragging(false);
 			try {
 				localStorage.setItem(RAIL_WIDTH_KEY, String(last));
-			} catch {
-
-			}
+			} catch {}
 		};
 		el.addEventListener("pointermove", move);
 		el.addEventListener("pointerup", up);
@@ -434,7 +423,6 @@ export function TerminalPanel({
 			}`}
 			data-terminal-tab-key={terminalTabKey(tab)}
 			onContextMenu={(e) => {
-
 				if (e.target instanceof Element && e.target.closest("input, textarea")) return;
 				e.preventDefault();
 				e.stopPropagation();

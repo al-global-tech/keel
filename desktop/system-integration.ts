@@ -269,9 +269,7 @@ function repairMojibake(value: string): string {
 	try {
 		const decoded = new TextDecoder("gbk", { fatal: true }).decode(Buffer.from(value, "latin1"));
 		if (decoded !== value && /[\u4e00-\u9fff]/.test(decoded)) return decoded;
-	} catch {
-
-	}
+	} catch {}
 	return value;
 }
 

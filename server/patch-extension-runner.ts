@@ -71,7 +71,6 @@ export function registerExtensionRunnerPatch(): void {
 			const source = typeof loaded.source === "string" ? loaded.source : new TextDecoder().decode(loaded.source);
 			const result = applyExtensionRunnerPatch(source, target);
 			if (result.status === "unsupported") {
-
 				console.warn(`[extension-runner] #958 stale-session guard NOT applied (unrecognized SDK source): ${url}`);
 				return loaded;
 			}

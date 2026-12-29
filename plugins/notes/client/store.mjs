@@ -174,7 +174,6 @@ export function extractTitle(text) {
 }
 
 export function emptyStore() {
-
 	const store = { v: STORE_VERSION, notes: [], todos: [], reminders: [], meta: { rev: 0, pending: [] } };
 	return store;
 }

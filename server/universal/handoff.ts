@@ -37,7 +37,6 @@ export async function handoffConversation(
 
 	let summary: string | undefined;
 	if (options.detailed) {
-
 		const canCompact = Boolean(host.conversationDriver(source).handlesNativeSlashCommand?.("compact"));
 		if (!canCompact) {
 			host.emitNotice(

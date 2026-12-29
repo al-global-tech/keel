@@ -1,7 +1,6 @@
 export type SlashThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | (string & {});
 
 export interface SlashCommandActions {
-
 	clientId: string;
 
 	newChat(): Promise<boolean | void>;
@@ -24,7 +23,6 @@ export interface SlashCommandActions {
 }
 
 export interface SlashCommandsPort {
-
 	push(): Promise<void> | void;
 
 	exec?(text: string, actions: SlashCommandActions): Promise<boolean>;

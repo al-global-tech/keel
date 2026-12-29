@@ -38,9 +38,7 @@ function parsePiSession(text: string): { sessionId: string; cwd?: string; record
 		try {
 			const record = JSON.parse(line) as PiRecord;
 			if (record && typeof record === "object") records.push(record);
-		} catch {
-
-		}
+		} catch {}
 	}
 	const header = records.find((record) => record.type === "session");
 	if (!header) throw new UnsupportedPiSessionError("missing session header");
@@ -133,7 +131,6 @@ export const piImportSource: ImportSource = {
 			try {
 				parsed = parsePiSession(text);
 			} catch {
-
 				continue;
 			}
 
@@ -176,7 +173,6 @@ export const piImportSource: ImportSource = {
 			const timestamp = toMillis(record.timestamp) || toMillis(message.timestamp);
 			const role = String(message.role ?? "");
 			if (role === "user") {
-
 				messages.userText(textBlocks(message.content), timestamp);
 				continue;
 			}

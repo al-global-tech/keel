@@ -141,7 +141,6 @@ function observePortalConnection() {
 }
 
 export function transformPortalHtml(html: string, base: string, browserPeer = false) {
-
 	const content = html
 		.replace(/<base\b[^>]*>/gi, "")
 		.replace(

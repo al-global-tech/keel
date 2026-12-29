@@ -54,7 +54,6 @@ export interface OpenSessionOutcome {
 export type ManageOpOutcome = void | { ok?: boolean; code?: SessionCommandErrorCode; error?: string };
 
 export interface ManagePorts {
-
 	resolveAlias?(key: SessionKey): SessionKey | undefined;
 	close?(key: SessionKey): Promise<ManageOpOutcome> | ManageOpOutcome;
 	delete?(key: SessionKey): Promise<ManageOpOutcome> | ManageOpOutcome;

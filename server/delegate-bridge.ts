@@ -1,7 +1,6 @@
 import { DELEGATION_SYSTEM_PROMPT, delegationDenial } from "./core/runtime/delegate-mode.js";
 
 export interface HostDelegatePolicy {
-
 	readonly denial: (toolName: string, args: Record<string, unknown>) => string | null;
 
 	readonly prompt: () => string;

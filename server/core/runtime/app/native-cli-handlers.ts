@@ -10,7 +10,6 @@ import {
 export type { NativeCliHandlers };
 
 export interface NativeCliRuntime {
-
 	readonly options: {
 		readonly transport: TransportPort;
 		readonly nativeCli?: () => NativeCliPort | undefined;

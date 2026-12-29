@@ -65,7 +65,6 @@ export function renderPromptTemplate(
 		const ov = overrideOf(overrides, name);
 		const base = Object.prototype.hasOwnProperty.call(texts, name) ? (texts[name] ?? "") : undefined;
 		if (name === "append") {
-
 			const parts = [base, ov].filter((part): part is string => typeof part === "string" && part.trim().length > 0);
 			return parts.length > 0 ? [...new Set(parts)].join("\n\n") : "";
 		}

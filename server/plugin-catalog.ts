@@ -155,7 +155,6 @@ export function readCatalog(builtinPath: string, customPath: string, communityPa
 		if (!e) continue;
 		const idx = out.findIndex((x) => x.id === e.id);
 		if (idx >= 0) {
-
 			if (out[idx]!.source === e.source) {
 				seen.add(e.id);
 				continue;

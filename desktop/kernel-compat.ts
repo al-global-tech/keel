@@ -1,17 +1,12 @@
 import { DESKTOP_EXPECTED_PROTOCOL, DESKTOP_KERNEL_MIN_SHELL } from "./protocol-expectation.js";
 
 export type KernelCompatVerdict =
-
 	| { kind: "ok" }
-
 	| { kind: "upgrade-kernel"; kernelProtocol: number; shellProtocol: number }
-
 	| { kind: "upgrade-shell"; kernelMinShell: number; shellCapability: number }
-
 	| { kind: "unknown-kernel"; detail: string };
 
 export interface KernelCompatInput {
-
 	kernelProtocol: number | undefined;
 
 	kernelMinShell: number | undefined;

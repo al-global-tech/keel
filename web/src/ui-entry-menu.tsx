@@ -174,7 +174,6 @@ export function UiEntryMenuAnchor({
 		<span
 			className="ui-entry-anchor"
 			onContextMenu={(event) => {
-
 				if (isEditableTarget(event.target)) return;
 				openEntryMenu(event, entry, bar);
 			}}

@@ -6,7 +6,6 @@ import {
 import { resolveActiveToolNames } from "./gating.js";
 
 export interface ToolLoadoutInput {
-
 	switches: Parameters<typeof effectiveDisabledAgentTools>[0];
 
 	loaded?: readonly string[];
@@ -19,7 +18,6 @@ export interface ToolLoadoutInput {
 }
 
 export interface ToolLoadout {
-
 	tools: string[];
 
 	disabled: string[];

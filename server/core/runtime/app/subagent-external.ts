@@ -91,7 +91,6 @@ export function createExternalSubagentSupport(input: {
 			return undefined;
 		}
 		if (!meta) {
-
 			let persistedSnap: SubagentSnapshot | undefined;
 			if (!snap) {
 				try {
@@ -254,7 +253,6 @@ export function createExternalSubagentSupport(input: {
 	};
 
 	const wrapRegistry = <T extends SubagentRegistry>(registry: T): T => {
-
 		const wrapped = Object.create(registry) as T;
 		wrapped.waitForSettle = (async (ids: string[], opts: { timeoutMs: number; signal?: AbortSignal }) => {
 			const localIds = ids.filter((id) => !externalRuns.has(id));

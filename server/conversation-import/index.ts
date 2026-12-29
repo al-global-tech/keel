@@ -45,7 +45,6 @@ export function importEngineInfos(): ImportEngineInfo[] {
 export type ImportStatus = "new" | "behind" | "same";
 
 export interface ImportCandidate extends ImportSessionMeta {
-
 	importedId?: string;
 
 	status: ImportStatus;

@@ -209,7 +209,6 @@ function quoteWinArg(arg) {
 }
 
 function shellSpawn(file, args, cwd) {
-
 	const executable = /[\\/]/.test(file) ? resolve(cwd, file).replace(/\//g, "\\") : file;
 	return { file: [quoteWinArg(executable), ...args.map(quoteWinArg)].join(" "), args: [], shell: true };
 }
@@ -266,7 +265,6 @@ async function killTree(pid) {
 		);
 		await cachedKillTree(pid);
 	} catch (error) {
-
 		console.error(`[safe-exec] 无法加载进程树杀手（${error?.message ?? error}），降级为单进程 SIGKILL`);
 		try {
 			process.kill(pid, "SIGKILL");
@@ -347,7 +345,6 @@ function readJsonTolerant(file) {
 		try {
 			return JSON.parse(raw);
 		} catch {
-
 			sleepSync(2);
 		}
 	}
@@ -379,13 +376,11 @@ function isAlive(pid) {
 		process.kill(pid, 0);
 		return true;
 	} catch (error) {
-
 		return error?.code === "EPERM";
 	}
 }
 
 function sleep(ms) {
-
 	return new Promise((done) => setTimeout(done, ms));
 }
 
@@ -526,7 +521,6 @@ function supervise(spec, hooks = {}) {
 
 		const armGrace = () => {
 			graceTimer ??= setTimeout(() => {
-
 				const orphanAlive = Boolean(child?.pid) && isAlive(child.pid);
 				settle({
 					status: orphanAlive ? "ABORTED" : (killed?.status ?? "TIMEOUT"),
@@ -693,7 +687,6 @@ function startDetached(opts) {
 	writeJsonAtomic(jobPath, { ...spec, supervisorPid: null });
 
 	const child = spawn(process.execPath, [SELF, "--supervise", jobPath], {
-
 		detached: true,
 		stdio: "ignore",
 		cwd: opts.cwd,
@@ -828,7 +821,6 @@ function buildSnapshot(jobPath, { consume }) {
 		snapshot.newOutput = fresh.text;
 		if (fresh.truncated) snapshot.newOutputTruncated = true;
 	} else {
-
 		const fresh = readNewOutput(jobPath, log, { advance: false });
 		snapshot.newOutput = fresh.text;
 		if (fresh.truncated) snapshot.newOutputTruncated = true;
@@ -932,7 +924,6 @@ async function killJob(opts) {
 
 	let childPid = Number(state?.childPid ?? 0) || 0;
 	if (!childPid && isAlive(supervisorPid)) {
-
 		const deadline = Date.now() + START_PUBLISH_WAIT_MS;
 		while (!childPid && Date.now() < deadline) {
 			await sleep(100);

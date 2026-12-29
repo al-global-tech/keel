@@ -8,7 +8,6 @@ import type { ClientMessage, ServerMessage, UiPendingQuestion } from "../../../t
 import type { Action, ChatState } from "../types";
 
 export interface FrameContext {
-
 	ws: WebSocket;
 	wsRef: MutableRefObject<WebSocket | null>;
 	bridgeRef: MutableRefObject<ReturnType<typeof makeTerminalBridge>>;

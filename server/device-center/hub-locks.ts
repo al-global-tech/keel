@@ -319,7 +319,6 @@ export class HubLockManager {
 			let renewedAny = false;
 			for (const [key, lock] of Array.from(roomState.activeLocks.entries())) {
 				if (lock.expiresAt <= now) {
-
 					if (alive?.(lock.taskId)) {
 						lock.expiresAt = now + this.defaultTtlMs;
 						renewedAny = true;
@@ -399,7 +398,6 @@ export class HubLockManager {
 	}
 
 	async clearRoom(roomId: string): Promise<void> {
-
 		await this.persist(new Map([[roomId, this.cloneRoomState()]]));
 		this.rooms.delete(roomId);
 	}

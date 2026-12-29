@@ -16,7 +16,6 @@ export interface BackgroundPanelOptions {
 }
 
 export interface BackgroundPanel {
-
 	push(): void;
 
 	killAll(): Promise<string[]>;

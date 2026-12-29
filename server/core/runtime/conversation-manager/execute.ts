@@ -14,7 +14,6 @@ import { createSessionManager } from "./manage.js";
 import { createSessionOpener, type ResolvedOpenTarget } from "./open.js";
 
 export interface ConversationBridgePorts {
-
 	engineId: string;
 	clientId: string;
 	cs: DispatchSession;
@@ -53,7 +52,6 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 		if (ports.engineId !== "pi") return { convId: canonical.id };
 		const running = ports.sessionDirectory?.findRunningConversation(canonical.id);
 		if (running) {
-
 			const sessionFile = running.conv.sessionFile ?? ports.findLocalSession(canonical)?.sessionFile;
 			if (sessionFile) {
 				aliasIndex.register(canonical, [running.conv.id, sessionFile].filter(Boolean) as string[]);
@@ -84,9 +82,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 					}
 				}
 				return { ok: true, key: target.key };
-			} catch {
-
-			}
+			} catch {}
 		}
 		if (ports.engineId !== "pi") {
 			const path = resolved.sessionFile || resolved.convId || target.key.id;
@@ -149,7 +145,6 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 			return buildTarget(key, local, ext ? { owner: ext.owner, convId: ext.convId } : undefined);
 		},
 		closeShared: () => {
-
 			ports.closeAllShared?.();
 			ports.service.closeSharedConversation?.(ports.clientId);
 		},

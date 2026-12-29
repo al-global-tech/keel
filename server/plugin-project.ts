@@ -48,7 +48,6 @@ export function samePath(a: string, b: string): boolean {
 }
 
 export function isInsideRoot(root: string, abs: string): boolean {
-
 	return isInsideRoots(abs, [root]);
 }
 

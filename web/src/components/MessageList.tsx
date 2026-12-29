@@ -674,7 +674,6 @@ export const MessageList = memo(function MessageList({
 					)}
 
 				{clusteredItems.map((item) => {
-
 					if (item.type === "quiet_fold") {
 						const open = quietExpanded.has(item.id);
 						const summary = summarizeQuietFold(item.messages);

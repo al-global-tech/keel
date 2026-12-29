@@ -383,7 +383,6 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 							tip={t("imageAnnotate")}
 							disabled={busy || actionsDisabled}
 							onClick={() => {
-
 								setFullscreen(true);
 								setAnnotating(true);
 							}}

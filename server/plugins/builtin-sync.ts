@@ -8,7 +8,6 @@ import { ID_RE } from "../plugin-ui.js";
 import { compareVersions, ensureBackup } from "../plugin-updater.js";
 
 export interface BuiltinSyncHost {
-
 	readonly builtinCatalogPath: string | undefined;
 	readonly dataDir: string;
 	readonly pluginsDir: string;

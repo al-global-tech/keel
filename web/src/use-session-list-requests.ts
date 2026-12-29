@@ -22,7 +22,6 @@ export function useSessionListRequests({
 	cwd: string;
 	sessionRows?: Record<string, SessionRowsFrame>;
 }) {
-
 	const requests = useRef(
 		new Map<
 			string,

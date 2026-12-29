@@ -8,7 +8,6 @@ export class SnapshotHost {
 	private readonly sets = new Map<string, SnapshotSinkSet>();
 
 	constructor(
-
 		private readonly socketsOf: (clientId: string) => Iterable<FrameSender>,
 
 		private readonly forwardShared: (

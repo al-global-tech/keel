@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		title: "运行轨迹",
 		live: "实时",
 		search: "搜索分段…",
@@ -77,7 +76,6 @@ export const DICT = {
 		callsWithErrorsRate: "{calls}（{errLabel} {errs}，{rateLabel} {rate}%）",
 	},
 	"zh-TW": {
-
 		title: "執行軌跡",
 		live: "即時",
 		search: "搜尋分段…",
@@ -152,7 +150,6 @@ export const DICT = {
 		callsWithErrorsRate: "{calls}（{errLabel} {errs}，{rateLabel} {rate}%）",
 	},
 	en: {
-
 		title: "Run Trace",
 		live: "live",
 		search: "Search segments…",

@@ -222,9 +222,7 @@ export function readGithubRepoFromAppUpdate(resourcesPath: string | undefined): 
 			const match = raw.url.trim().match(/^https?:\/\/github\.com\/([^/]+\/[^/]+)\/releases\//i);
 			if (match?.[1]) return match[1];
 		}
-	} catch {
-
-	}
+	} catch {}
 	return DEFAULT_MAC_UPDATE_REPO;
 }
 
@@ -241,9 +239,7 @@ export function readFeedUrlFromAppUpdate(resourcesPath: string | undefined): str
 		if (typeof raw.owner === "string" && typeof raw.repo === "string" && raw.owner.trim() && raw.repo.trim()) {
 			return `https://github.com/${raw.owner.trim()}/${raw.repo.trim()}/releases/latest/download`;
 		}
-	} catch {
-
-	}
+	} catch {}
 	return null;
 }
 
@@ -315,9 +311,7 @@ export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): Upd
 		if (stagingDir) {
 			try {
 				rmSync(stagingDir, { recursive: true, force: true });
-			} catch {
-
-			}
+			} catch {}
 		}
 		stagingDir = null;
 		stagedAppPath = null;

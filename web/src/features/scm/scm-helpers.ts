@@ -106,16 +106,14 @@ export interface ScmBlameLine {
 }
 
 export function stripAnsiForScm(s: string): string {
-	return (
-		s
-			.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "")
-			.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
-			.replace(/\x1b\(B/g, "")
+	return s
+		.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "")
+		.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
+		.replace(/\x1b\(B/g, "")
 
-			.replace(/\x1b[=>NO78c]/g, "")
-			.replace(/\x1b/g, "")
-			.replace(/\r/g, "")
-	);
+		.replace(/\x1b[=>NO78c]/g, "")
+		.replace(/\x1b/g, "")
+		.replace(/\r/g, "");
 }
 
 export function parseStashListText(text: string): ScmStashEntry[] {

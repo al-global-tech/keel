@@ -3,7 +3,6 @@ import type { Conversation } from "../kernel/conversation/index.js";
 import { markQueuedCompaction } from "./session-compaction.js";
 
 export interface ManualCompactionRequest {
-
 	instructions: string;
 	focus: string;
 	keepRecentTokens?: number;
@@ -33,9 +32,7 @@ function persist(conv: Conversation, request: ManualCompactionRequest, store?: P
 	if (!file || !store) return;
 	try {
 		void Promise.resolve(store.save(file, request)).catch(() => {});
-	} catch {
-
-	}
+	} catch {}
 }
 
 function forget(conv: Conversation, store?: PendingCheckpointStorePort): void {
@@ -43,9 +40,7 @@ function forget(conv: Conversation, store?: PendingCheckpointStorePort): void {
 	if (!file || !store) return;
 	try {
 		store.clear(file);
-	} catch {
-
-	}
+	} catch {}
 }
 
 export function requestManualCompaction(
@@ -127,9 +122,7 @@ export function estimateContextStats(messages: readonly unknown[]): { messageCou
 			else if (b?.arguments !== undefined) {
 				try {
 					chars += JSON.stringify(b.arguments)?.length ?? 0;
-				} catch {
-
-				}
+				} catch {}
 			}
 		}
 	}

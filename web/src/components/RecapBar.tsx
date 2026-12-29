@@ -83,7 +83,6 @@ export const RecapBar = memo(function RecapBar({
 				aria-controls={hasEntry ? CARD_ID : undefined}
 				title={hasEntry ? t("recapOpen") : t("recapEmpty")}
 				onClick={() => {
-
 					if (!hasEntry) {
 						if (!loading) refresh();
 						return;

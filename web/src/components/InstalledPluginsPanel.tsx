@@ -46,7 +46,6 @@ interface Row {
 }
 
 export interface InstalledPluginsPanelProps {
-
 	plugins: UiPluginInfo[];
 
 	extensions: UiExtensionInfo[];

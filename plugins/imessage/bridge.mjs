@@ -22,7 +22,6 @@ function parseCommand(text) {
 }
 
 export class IMessageBotBridge {
-
 	constructor({ host, getConfig, log, execFileImpl, platform = process.platform } = {}) {
 		Object.assign(this, { host, getConfig, execFileImpl, platform });
 		this.log = log || (() => {});

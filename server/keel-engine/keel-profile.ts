@@ -18,7 +18,6 @@ import {
 import { resolveToolShell } from "../bg-tasks/shell.js";
 
 export interface KeelProfileHooks {
-
 	readonly onPromoteTools: (sessionId: string, names: readonly string[]) => void;
 
 	readonly subagent: SubagentPluginOptions;
@@ -61,7 +60,6 @@ export function buildKeelProfile(input: KeelProfileInput): {
 		transport: { agentDir: input.agentDir },
 	});
 	if (input.remoteBackend && input.sandboxBackend) {
-
 		throw new Error("exec-backend replaced twice: remoteBackend and sandboxBackend are mutually exclusive");
 	}
 	const backendOverride = input.remoteBackend ?? input.sandboxBackend;

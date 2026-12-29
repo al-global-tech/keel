@@ -27,7 +27,6 @@ export interface BotMemoryUniversalHost {
 }
 
 export interface BotMemoryToolHost {
-
 	root: string;
 	botId: string;
 
@@ -262,7 +261,6 @@ export function makeBotMemoryTool(host: BotMemoryToolHost) {
 							source: source(),
 						});
 					} catch (error) {
-
 						if (permit?.ok) host.quota?.release();
 						throw error;
 					}

@@ -46,9 +46,7 @@ export function createPendingCheckpointStore(now: () => number = Date.now): Pend
 
 			try {
 				rmSync(path, { force: true });
-			} catch {
-
-			}
+			} catch {}
 			let parsed: unknown;
 			try {
 				parsed = JSON.parse(raw);
@@ -75,9 +73,7 @@ export function createPendingCheckpointStore(now: () => number = Date.now): Pend
 			if (!path) return;
 			try {
 				rmSync(path, { force: true });
-			} catch {
-
-			}
+			} catch {}
 		},
 	};
 }

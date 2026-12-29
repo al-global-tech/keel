@@ -4,7 +4,6 @@ import { sleep } from "../../async-utils.js";
 const HANDOFF_WAIT_MS = 20_000;
 
 export interface KernelBoot {
-
 	startedAt: number;
 	lockState: "held" | "disabled";
 	lockPath: string | null;
@@ -42,7 +41,6 @@ export async function bootKernel(opts: {
 		process.exit(1);
 	}
 	if (lock.state === "held") {
-
 		process.once("exit", () => releaseKernelLock(opts.dataDir));
 		console.log(`[kernel] data dir lock held: ${lock.path}`);
 	}

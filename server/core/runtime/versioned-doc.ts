@@ -7,7 +7,6 @@ export type DocState = "absent" | "ready" | "foreign" | "damaged";
 const REPORT_LIMIT = 32;
 
 export interface StorageIssue {
-
 	file: string;
 	label: string;
 	state: "foreign" | "damaged";
@@ -157,7 +156,6 @@ export function openVersionedDoc<T>(options: VersionedDocOptions<T>): VersionedD
 		try {
 			raw = readFileSyncRetry(options.file);
 		} catch (error) {
-
 			if ((error as NodeJS.ErrnoException).code === "ENOENT") {
 				state = "absent";
 				forgetStorageIssue(options.file);
@@ -213,7 +211,6 @@ export function openVersionedDoc<T>(options: VersionedDocOptions<T>): VersionedD
 			return value;
 		},
 		async write(value: T): Promise<void> {
-
 			inspect();
 			if (state === "foreign" || state === "damaged") {
 				rejectedWrites += 1;

@@ -92,7 +92,6 @@ export function queuePositionOf(
 	dispatched: ReadonlySet<string>,
 	task: Pick<HubTask, "id" | "botId">,
 ): number {
-
 	const queue = tasks
 		.filter(
 			(entry) =>

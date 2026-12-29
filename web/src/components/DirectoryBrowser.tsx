@@ -95,9 +95,7 @@ export function DirectoryBrowser({
 		setActiveTabState(tab);
 		try {
 			localStorage.setItem(PROJECT_PICKER_TAB_KEY, tab);
-		} catch {
-
-		}
+		} catch {}
 	};
 
 	useEffect(() => {

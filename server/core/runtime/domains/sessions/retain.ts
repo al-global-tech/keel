@@ -2,7 +2,6 @@ import { DEFAULT_CONV_TITLE } from "../../agent-formatters.js";
 import type { Conversation, ConversationRegistry } from "../../kernel/conversation/index.js";
 
 export interface DisplaceRetainFacts {
-
 	isSubagent?: boolean;
 
 	nativeCli?: boolean;
@@ -37,7 +36,6 @@ export interface DisplaceRetainFacts {
 }
 
 export function shouldRetainOnDisplace(facts: DisplaceRetainFacts): boolean {
-
 	if (facts.isSubagent === true || facts.nativeCli === true) return true;
 
 	if (facts.hasLiveChildConversation === true) return true;
@@ -58,7 +56,6 @@ export function shouldRetainOnDisplace(facts: DisplaceRetainFacts): boolean {
 }
 
 export interface RetainEnv {
-
 	nativeCli?(conversation: Conversation): boolean | undefined;
 
 	started?(conversation: Conversation): boolean | undefined;

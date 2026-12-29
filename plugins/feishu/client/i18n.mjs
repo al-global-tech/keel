@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		appName: "飞书",
 		workbench: "飞书工作台",
 		statusChecking: "检测中...",
@@ -167,7 +166,6 @@ export const DICT = {
 		hostTimeout: "宿主回包超时",
 	},
 	"zh-TW": {
-
 		appName: "飛書",
 		workbench: "飛書工作臺",
 		statusChecking: "檢測中...",
@@ -332,7 +330,6 @@ export const DICT = {
 		hostTimeout: "宿主回包超時",
 	},
 	en: {
-
 		appName: "Feishu",
 		workbench: "Feishu workbench",
 		statusChecking: "Checking…",

@@ -27,7 +27,6 @@ export interface SessionTreeNavigateInput {
 }
 
 export interface SessionTreeHandlers {
-
 	getSessionTree(conversationId?: string, filter?: SessionTreeFilter): void;
 
 	navigateSessionTree(input: SessionTreeNavigateInput): Promise<void>;

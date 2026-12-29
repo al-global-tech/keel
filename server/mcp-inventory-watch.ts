@@ -10,7 +10,6 @@ export type McpInventoryWatchFn = (
 ) => { on(event: "error", listener: () => void): unknown; close(): void };
 
 export interface McpInventoryWatchOptions {
-
 	paths: () => { globalPath: string; projectPath: string };
 	isDisposed: () => boolean;
 

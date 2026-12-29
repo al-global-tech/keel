@@ -10,7 +10,6 @@ export interface MemoryCaller {
 export type MemoryWriteMode = "overwrite" | "append" | "section";
 
 export interface MemoryWriteInput {
-
 	scope: string;
 
 	path: string;
@@ -56,7 +55,6 @@ export interface MemoryReadResult {
 export type MemorySearchMode = "hybrid" | "vector" | "fts";
 
 export interface MemorySearchInput {
-
 	scopes: string | readonly string[];
 	query: string;
 	topK?: number;

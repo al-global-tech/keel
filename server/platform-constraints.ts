@@ -9,7 +9,6 @@ export interface SandboxConstraint {
 }
 
 export interface PlatformConstraintInput {
-
 	sandbox?: SandboxConstraint;
 
 	remoteCwd?: string;

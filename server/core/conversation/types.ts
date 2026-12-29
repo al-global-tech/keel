@@ -14,12 +14,10 @@ export type Block =
 	| { type: "text"; text: string; truncated?: boolean }
 	| { type: "thinking"; thinking: string }
 	| { type: "toolCall"; id: string; name: string; argumentsText?: string }
-
 	| { type: "toolResult"; callId: string; isError?: boolean }
 	| { type: "image"; dataUrl?: string; mimeType?: string }
 	| { type: "notice"; text: string; level?: "info" | "warn" }
 	| { type: "custom"; customType: string; data: unknown }
-
 	| { type: string; raw?: unknown; [k: string]: unknown };
 
 export interface MessageRecord {
@@ -77,7 +75,6 @@ export interface MigrationReceipt {
 }
 
 export interface ConversationProvenance {
-
 	engine: EngineId;
 
 	driverSessionId?: string;
@@ -187,7 +184,6 @@ export interface Refusal {
 }
 
 export interface HostDump {
-
 	ports: Record<string, string>;
 	engines: { id: EngineId; source: boolean; sink: boolean }[];
 }

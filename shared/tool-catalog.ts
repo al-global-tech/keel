@@ -55,7 +55,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "browserScriptOffHint",
 	},
 	{
-
 		name: toolNames.BROWSER_DESIGN_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -63,7 +62,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "browserDesignOffHint",
 	},
 	{
-
 		name: toolNames.PHONE_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -85,7 +83,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "planUpdateOffHint",
 	},
 	{
-
 		name: toolNames.AGENT_BOT_TOOL_NAME,
 		group: "other",
 		defaultOn: true,
@@ -163,7 +160,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "compactContextOffHint",
 	},
 	{
-
 		name: toolNames.OBS_RECALL_TOOL_NAME,
 		group: "other",
 		defaultOn: true,
@@ -178,7 +174,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "mcpManageOffHint",
 	},
 	{
-
 		name: toolNames.ENGINE_PLUGIN_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -207,7 +202,6 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "canvasToolOffHint",
 	},
 	{
-
 		name: toolNames.MEMORY_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -499,7 +493,6 @@ export function lazyLoadingDisabledTools(
 }
 
 export interface LazyPartition {
-
 	resident: string[];
 
 	pending: string[];

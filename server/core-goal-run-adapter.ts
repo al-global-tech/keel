@@ -266,7 +266,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		if (parsed.steps.length > 0) {
 			if (sinks.setPlan) sinks.setPlan(run.parentId, parsed.steps);
 			else {
-
 				notice(
 					"warning",
 					"调研产出的计划步骤未写入计划面板（本引擎未接计划写口），只用于后续提示词。",
@@ -455,7 +454,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 				return parentId ? port.clearGoal(parentId) : Promise.resolve();
 			}
 			if (!goalModeOn()) {
-
 				notice(
 					"warning",
 					"目标模式已关闭：请先在设置「目标审查」中启用目标模式。",

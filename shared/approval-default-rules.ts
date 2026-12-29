@@ -207,7 +207,6 @@ export const DEFAULT_APPROVAL_RULES: ApprovalRule[] = [
 	},
 	...PHONE_CONTROL_RULES,
 	{
-
 		id: "builtin.engine-plugin.toggle",
 		enabled: true,
 		tools: [ENGINE_PLUGIN_TOOL_NAME],

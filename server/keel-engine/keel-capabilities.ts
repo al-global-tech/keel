@@ -12,7 +12,6 @@ const KEEL_TRAITS: Omit<EngineCapabilitySurface, "tools" | "services" | "backend
 };
 
 export interface KeelCapabilityInput {
-
 	readonly gates?: readonly EngineGate[];
 
 	readonly tools: readonly string[];

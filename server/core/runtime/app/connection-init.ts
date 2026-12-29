@@ -19,7 +19,6 @@ const QUIESCE_NOTICE: ServerMessage = {
 };
 
 export interface QuiesceGate {
-
 	isQuiesced(): boolean;
 
 	emit(msg: ServerMessage): void;
@@ -57,7 +56,6 @@ function applyQuiesceGate(session: DispatchSession, gate: QuiesceGate): void {
 }
 
 async function openLeadingConversation(runtime: ClientRuntime, sessions: SessionRegistry): Promise<void> {
-
 	if (runtime.registry.activeConv() || runtime.isDisposed()) return;
 
 	if (isUnattendedClientId(runtime.options.clientId)) return;
@@ -109,7 +107,6 @@ async function openLeadingConversation(runtime: ClientRuntime, sessions: Session
 			const code = (error as { code?: string })?.code;
 			const message = error instanceof Error ? error.message : String(error);
 			if (code === "session_held" || message.includes("already held by another client")) {
-
 				const owner = runtime.options.findSessionOwner?.(recent ?? "");
 				if (owner && runtime.options.attachSharedConversation) {
 					void Promise.resolve(runtime.options.attachSharedConversation(owner)).then((ok) => {

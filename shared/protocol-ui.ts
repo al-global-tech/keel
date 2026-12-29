@@ -129,7 +129,6 @@ export interface EngineStatus {
 }
 
 export interface UiState {
-
 	sessionKey?: SessionKey;
 	nativeCli?: NativeCliConversation;
 	sharedConversation?: {

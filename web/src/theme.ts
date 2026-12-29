@@ -150,7 +150,6 @@ export function applyTheme(id: string | null, options: { reload?: boolean } = {}
 		if (linkRetries >= MAX_LINK_RETRIES) return;
 		const delay = 400 * 2 ** linkRetries++;
 		window.setTimeout(() => {
-
 			const latest = linkStates.get(el);
 			if (!latest || latest.seq !== mySeq) return;
 			assetReload++;

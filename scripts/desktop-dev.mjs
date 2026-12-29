@@ -111,7 +111,6 @@ const dryRun = process.argv.includes("--dry-run");
 const stale = desktopBuildStale();
 if (stale) {
 	if (dryRun) {
-
 		log(`会重新编译壳（${stale}）· 源码摘要 ${sourceDigest().slice(0, 12)}`);
 		process.exit(0);
 	}

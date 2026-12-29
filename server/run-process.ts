@@ -34,7 +34,6 @@ export interface RunProcessOptions {
 }
 
 export interface RunProcessResult {
-
 	code: number | null;
 
 	signal?: NodeJS.Signals | null;
@@ -153,7 +152,6 @@ export async function runProcess(opts: RunProcessOptions): Promise<RunProcessRes
 				if (settled) return;
 				const now = Date.now();
 				if (!pidAlive(targetPid)) {
-
 					goneAt ||= now;
 					if (now - goneAt >= 150) {
 						finish(null);

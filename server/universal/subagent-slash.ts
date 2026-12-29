@@ -1,5 +1,4 @@
 export interface SubagentSlashInvocation {
-
 	type: string;
 	prompt: string;
 
@@ -57,7 +56,6 @@ export function parseSubagentSlash(
 			continue;
 		}
 		if (token === "--persist") {
-
 			persist = true;
 			continue;
 		}

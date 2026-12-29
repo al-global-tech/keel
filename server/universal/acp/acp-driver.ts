@@ -80,7 +80,6 @@ interface PendingApprovalEntry {
 }
 
 interface ActiveAcpRun {
-
 	slot: AcpSessionSlot;
 
 	gen?: AcpGeneration;
@@ -344,7 +343,6 @@ class AcpToolCallRouter {
 				targetSink.onToolUpdate(id, partial.output);
 			}
 		} else if (!trackLifecycle && typeof targetSink.onToolUpdate !== "function") {
-
 			targetSink.onToolStart(id, extractAcpToolName(update), extractAcpToolArgs(update));
 		}
 	}
@@ -361,7 +359,6 @@ class AcpToolCallRouter {
 }
 
 export abstract class AcpAgentDriver extends BaseAgentDriver {
-
 	readonly maxInlineImageBytes = 5 * 1024 * 1024;
 
 	protected sessionId = "";
@@ -517,7 +514,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	async createSession(): Promise<string> {
-
 		await this.releaseIfLive("superseded");
 		this.sessionId = "";
 		return "";
@@ -526,7 +522,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	private strictResume = false;
 
 	async resumeSession(sessionId: string, opts?: { strict?: boolean }): Promise<void> {
-
 		if (this.gen && !this.gen.released && this.gen.slot.sessionId && this.gen.slot.sessionId !== sessionId) {
 			await this.releaseIfLive("superseded");
 		}
@@ -535,7 +530,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	override async forkSession(sessionId: string): Promise<string> {
-
 		if (!sessionId || this.disposed || this.active || this.hasOpenGeneration()) return "";
 		const cwd = this.cwd;
 		let launch: AcpLaunchSpec;
@@ -678,7 +672,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	override async respondApproval(requestId: string, decision: "approve" | "edit" | "deny"): Promise<boolean> {
-
 		const pending = this.gen?.pendingApprovals;
 		const entry = pending?.get(requestId);
 		if (!pending || !entry) return false;
@@ -863,7 +856,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 			} else if (slot.state !== "idle") {
 				void this.releaseGeneration(generation_, "superseded");
 			} else {
-
 				this.armIdleReap();
 			}
 			try {
@@ -875,7 +867,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 				const model = this.getCurrentModel();
 				sink.onTurnComplete({ ...(usage ? { usage } : {}), ...(model !== undefined ? { model } : {}) });
 			} finally {
-
 				finish();
 			}
 		};
@@ -972,7 +963,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		binding = {
 			sink,
 			dispatch: (params) => {
-
 				if (run.cancelled) return;
 				const update = params.update ?? {};
 				const outerSessionId =
@@ -1007,7 +997,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 
 		try {
 			if (reuse) {
-
 				if (generation_.initResult && generation_.sessionResult) {
 					await this.configureSession(connection, slot.sessionId, generation_.initResult, generation_.sessionResult);
 				}
@@ -1069,7 +1058,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 					}
 				}
 				if (!sessionResult && this.strictResume && this.sessionId) {
-
 					const why =
 						openExistingError instanceof Error
 							? openExistingError.message
@@ -1149,7 +1137,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	protected async afterRunCleanup(): Promise<void> {}
 
 	private async prepareGeneration(sink: AgentEventSink): Promise<{ gen: AcpGeneration; reuse: boolean } | null> {
-
 		const reusable = this.reusableGeneration();
 		if (reusable) return this.stoppedBeforeStart(sink) ? null : { gen: reusable, reuse: true };
 
@@ -1207,7 +1194,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		);
 		this.slot.attachConnection(connection);
 		void connection.closedPromise.then(() => {
-
 			if (gen.released || gen.active) return;
 			void this.releaseGeneration(gen, "connection-lost");
 		});
@@ -1297,7 +1283,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	override get steerPreempts(): boolean {
-
 		return true;
 	}
 
@@ -1317,7 +1302,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 				driverLabel: this.name,
 			});
 		} catch {
-
 			return "idle";
 		}
 		try {
@@ -1333,7 +1317,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 			return result?.outcome === "injected" ? "injected" : "idle";
 		} catch (error) {
 			if (error instanceof AcpRpcError && error.code === -32601) {
-
 				this.steeringState = "unsupported";
 				return "unsupported";
 			}
@@ -1342,7 +1325,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	private noteSteeringSupport(initResult: AcpInitializeResult): void {
-
 		if (this.steeringState === "unsupported") return;
 		this.steeringState = initResult._meta?.steering?.supported === true ? "supported" : "unsupported";
 	}
@@ -1357,9 +1339,7 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		this.abortRequested = false;
 		try {
 			sink.onError(new Error(`${this.name} stopped before the turn started`));
-		} catch {
-
-		}
+		} catch {}
 		return true;
 	}
 
@@ -1441,20 +1421,15 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		};
 
 		if (replaying) {
-
 			if (kind === "available_commands_update" && Array.isArray(update.availableCommands)) {
 				this.updateNativeSlashCommands(update.availableCommands);
 			} else if (kind === "tool_call" || kind === "tool_call_update") {
-
 				const id = String(update.toolCallId ?? "");
 				if (id) routing.tools.observeName(outerSessionId, id, update);
 			} else if ((kind === "plan_update" || kind === "plan_removed") && handlePlanSessionUpdate(kind, update)) {
-
 			} else if (kind === "session_message") {
-
 				sink.onSubagentMessage?.(subagentMessageFromUpdate(update, true));
 			} else if (kind === "compaction_update" || kind === "compaction_summary_chunk") {
-
 			} else {
 				this.onCustomUpdate(update, { sessionId: outerSessionId, replaying, sink });
 			}
@@ -1462,7 +1437,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		}
 
 		if (kind === "agent_message_chunk" && typeof update.content?.text === "string") {
-
 			if (!routing.promptIssued()) {
 				this.onPreludeText(update.content.text);
 				return;
@@ -1477,7 +1451,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		} else if (kind === "tool_call" || kind === "tool_call_update") {
 			routing.tools.handle(outerSessionId, kind, update, sink, true);
 		} else if (kind === "usage_update") {
-
 			if (
 				this.contextWindowTrusted &&
 				typeof update.size === "number" &&
@@ -1499,7 +1472,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 				);
 			}
 		} else if (kind === "compaction_update") {
-
 			const compactionId = typeof update.compactionId === "string" ? update.compactionId : "";
 			if (compactionId) {
 				const summary = acpCompactionSummaryText(update.summary);
@@ -1518,7 +1490,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		} else if (kind === "available_commands_update" && Array.isArray(update.availableCommands)) {
 			this.updateNativeSlashCommands(update.availableCommands);
 		} else if (handlePlanSessionUpdate(kind, update)) {
-
 		} else if (kind === "session_message") {
 			sink.onSubagentMessage?.(subagentMessageFromUpdate(update, false));
 		} else {
@@ -1558,7 +1529,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 		if (run.stopped) return run.stopped;
 		const gen = run.gen;
 		if (!gen) {
-
 			run.stopped = run.slot.release(run.cancelled ? "abort" : "replay-end", async () => {
 				await run.slot.connection?.stop();
 				await run.done;
@@ -1588,7 +1558,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 	}
 
 	override async replaySession(sessionId: string, sink: AgentEventSink): Promise<AgentSessionReplayOutcome> {
-
 		if (this.disposed || this.active || this.hasOpenGeneration() || !sessionId) return "skipped";
 		const closeBarrier = this.slot.closeBarrier();
 		if (closeBarrier) await closeBarrier;
@@ -1645,7 +1614,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 				});
 			},
 			async (request) => {
-
 				if (request.method === "session/request_permission") {
 					return formatAcpPermissionResponse(request.params as AcpPermissionRequestParams, "cancel");
 				}
@@ -1677,7 +1645,6 @@ export abstract class AcpAgentDriver extends BaseAgentDriver {
 			);
 			return "replayed";
 		} catch {
-
 			return "failed";
 		} finally {
 			settled = true;

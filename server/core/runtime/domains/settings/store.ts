@@ -10,7 +10,6 @@ export function settingsStateKey(clientId: ClientId): string {
 }
 
 export interface SettingsLoadResult {
-
 	settings: ClientSettings;
 	view: SettingsView;
 }

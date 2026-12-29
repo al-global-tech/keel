@@ -94,7 +94,6 @@ export class InternalMcpRegistry {
 		const method = typeof req.method === "string" ? req.method : "";
 
 		if (!hasId) {
-
 			return { status: 202 };
 		}
 

@@ -38,7 +38,6 @@ export async function deleteUniversalSession(host: ConversationRemovalHost, path
 		(host.conversations().has(targetId) ? host.cwd() : host.store().findConversationById(targetId)?.cwd) ??
 		host.cwd();
 	if (host.conversations().has(targetId)) {
-
 		await dismissUniversalConversation(host, targetId, true, true, true);
 	}
 	await host.store().deleteConversation(knownCwd, targetId);

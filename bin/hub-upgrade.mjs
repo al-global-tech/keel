@@ -27,7 +27,6 @@ export function readUpgradeJob(path) {
 	try {
 		text = readFileSyncRetry(path);
 	} catch (error) {
-
 		if (error?.code === "ENOENT") return undefined;
 		throw error;
 	}
@@ -42,7 +41,6 @@ export function readUpgradeJob(path) {
 	return job;
 }
 export function writeUpgradeJob(path, job) {
-
 	writeAtomicFileSync(path, `${JSON.stringify(job, null, 2)}\n`, {
 		nonce: `${process.pid}.${randomUUID()}`,
 		mode: 0o600,
@@ -194,7 +192,6 @@ export async function launchUpgradeJob(
 				if (launch.target) {
 					await run(launch.file, ["bootout", launch.target], { timeout: 30_000 });
 				} else if (launch.task) {
-
 					await run("schtasks.exe", ["/Delete", "/TN", launch.task, "/F"], { timeout: 10_000 });
 				}
 			} catch {}
@@ -484,7 +481,6 @@ export async function runUpgradeJob(
 		try {
 			update({ state: "succeeded", phase: "completed", version: health.version, bootId: health.bootId });
 		} catch (ledgerError) {
-
 			log(`Hub upgraded, but state write deferred (${ledgerError?.message ?? ledgerError})`);
 		}
 		log(`Hub upgraded to ${health.version}`);
@@ -500,7 +496,6 @@ export async function runUpgradeJob(
 			}
 		};
 		if (verifiedHealthy) {
-
 			record({ state: "succeeded", phase: "completed", error: undefined });
 			log(`Hub upgrade verified healthy; skipping rollback after late failure: ${reason}`);
 			throw new Error(reason);

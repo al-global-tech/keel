@@ -27,7 +27,6 @@ export interface HistoryEntry {
 }
 
 export interface ScanHistoryInput {
-
 	root: string;
 
 	state?: ReadonlyMap<string, SessionListScanState>;

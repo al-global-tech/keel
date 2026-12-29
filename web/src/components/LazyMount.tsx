@@ -1,7 +1,6 @@
 import { memo, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 interface LazyMountProps {
-
 	id: string;
 
 	messageId?: string;

@@ -88,7 +88,6 @@ function binOnPath(name: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
 }
 
 export interface ShellPathResult {
-
 	reason: "merged" | "skipped" | "failed";
 
 	added: number;

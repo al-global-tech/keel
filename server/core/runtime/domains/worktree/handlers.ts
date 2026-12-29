@@ -7,7 +7,6 @@ import type { ServerLang } from "../../i18n.js";
 import type { WorktreeInfo } from "../../../../../shared/protocol.js";
 
 export interface WorktreeHandlersOptions {
-
 	worktree?: () => WorktreePort | undefined;
 
 	workspace?: () => WorkspacePort | undefined;
@@ -56,7 +55,6 @@ export function createWorktreeHandlers(options: WorktreeHandlersOptions): Worktr
 	};
 
 	return {
-
 		refreshWorktreeInfo(): Promise<void> {
 			return refreshWith(port("refreshWorktreeInfo"));
 		},
@@ -73,13 +71,11 @@ export function createWorktreeHandlers(options: WorktreeHandlersOptions): Worktr
 			const fallback = info?.mainPath || at;
 			return (async () => {
 				try {
-
 					if (isCurrent && fallback !== target) await workspace("removeWorktree.setCwd").setCwd(fallback);
 					await worktree.removeWorktree(at, target, force, lang);
 					await refreshWith(worktree);
 					notice("info", `🗑️ 已移除 Git 工作树：${target}`, `🗑️ Removed Git worktree: ${target}`);
 				} catch (err) {
-
 					const reason = (err as Error).message;
 					notice("error", `移除工作树失败：${reason}`, `Failed to remove worktree: ${reason}`);
 					throw err;

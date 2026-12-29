@@ -147,7 +147,6 @@ export async function convertConversation(deps: ConvertDeps, id: string, target:
 
 	const record = await loadRecord(deps, id);
 	if (record.provenance.engine === target && !record.provenance.driverSessionId) {
-
 		return { id, target, outcome: "converted", reason: "already-target" };
 	}
 
@@ -175,7 +174,6 @@ export async function convertConversation(deps: ConvertDeps, id: string, target:
 			: await defaultVerify(sink, receipt, record, deps, root, tmp);
 
 		if (!outcome.ok) {
-
 			return commitHandoff(deps, record, target, "verify-failed");
 		}
 

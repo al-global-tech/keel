@@ -37,7 +37,6 @@ export function isSshWorkspaceUri(input: unknown): input is string {
 }
 
 export async function validateDeviceProject(input: string, dataDir: string): Promise<string> {
-
 	if (isSshWorkspaceUri(input)) {
 		const normalized = normalizeSshWorkspaceUri(input);
 		if (!normalized) invalid("Select a valid SSH workspace like ssh://user@host:22/path");

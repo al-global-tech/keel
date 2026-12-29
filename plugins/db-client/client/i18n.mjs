@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		loading: "加载中…",
 		save: "保存",
 		cancel: "取消",
@@ -128,7 +127,6 @@ export const DICT = {
 		testFailed: "✗ 连接失败：{error}",
 	},
 	"zh-TW": {
-
 		loading: "載入中…",
 		save: "儲存",
 		cancel: "取消",
@@ -254,7 +252,6 @@ export const DICT = {
 		testFailed: "✗ 連線失敗：{error}",
 	},
 	en: {
-
 		loading: "Loading…",
 		save: "Save",
 		cancel: "Cancel",

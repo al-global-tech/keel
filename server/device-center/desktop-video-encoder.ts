@@ -20,7 +20,6 @@ export function encoderArguments(encoder: DesktopVideoEncoder): string[] {
 		case "h264_qsv":
 			return ["-preset", "veryfast", "-async_depth", "1", "-look_ahead", "0"];
 		case "h264_amf":
-
 			return ["-usage", "ultralowlatency", "-quality", "speed", "-rc", "cbr", "-filler_data", "0"];
 		case "h264_mf":
 			return ["-hw_encoding", "1", "-scenario", "display_remoting"];

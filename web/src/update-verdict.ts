@@ -58,7 +58,6 @@ export type UpdateAxisAction =
 	| "npm";
 
 export interface UpdateCenter {
-
 	tone: UpdateTone;
 	titleKey: MessageKey;
 	titleVars?: Record<string, string | number>;
@@ -82,7 +81,6 @@ export interface UpdateCenter {
 }
 
 export interface UpdateCenterInput {
-
 	inDesktopShell: boolean;
 
 	desktop: DesktopUpdaterState | null;
@@ -210,7 +208,6 @@ function runtimeAxis(runtime: DesktopRuntimeUpdaterState | undefined, input: Upd
 		packageName: null,
 	};
 	if (!runtime.enabled) {
-
 		const globalPkg = webuiAxis(input);
 		if (globalPkg) {
 			return {
@@ -289,7 +286,6 @@ function piCoreHints(item: UpdateAllItem | null, sdk: UpdateCenterInput["updates
 }
 
 function componentRows(input: UpdateCenterInput): UpdateComponent[] {
-
 	if (input.updatesAll === null) return [];
 	const rows: UpdateComponent[] = [];
 	let piCoreSeen = false;
@@ -363,7 +359,6 @@ export function resolveUpdateCenter(input: UpdateCenterInput): UpdateCenter {
 		subKey = "updatesVerdictErrorSub";
 		primary = { key: "updateDesktopRetry", action: "check" };
 	} else if (axes.some((axis) => axis.state === "downloading" || axis.state === "applying")) {
-
 		tone = "warn";
 		const busy = axes.find((axis) => axis.state === "downloading" || axis.state === "applying")!;
 		titleKey = "updatesVerdictWorking";

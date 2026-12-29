@@ -180,7 +180,6 @@ async function main() {
 			await run("/usr/bin/osascript", ["-e", 'tell application "keel" to quit']);
 			let quit = await waitUntilQuit(20_000);
 			if (!quit) {
-
 				log("osascript 没关掉它，改发 SIGTERM");
 				for (const pid of pids) {
 					try {

@@ -19,7 +19,6 @@ export function resolveFfmpeg(env: NodeJS.ProcessEnv = process.env): string | un
 	for (const root of [resolve(dir, "../../bin/ffmpeg"), resolve(dir, "../../../bin/ffmpeg")]) {
 		const path = join(root, key, name);
 		if (existsSync(path)) {
-
 			cached.path = toUnpackedPath(path);
 			return cached.path;
 		}

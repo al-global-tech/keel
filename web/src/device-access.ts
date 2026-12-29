@@ -190,7 +190,6 @@ export async function openDeviceAccess(
 	const tab = shell?.openHub ? null : window.open("about:blank", "_blank");
 	if (!shell?.openHub && !tab) throw new Error(t("deviceAccessPopupBlocked"));
 	if (tab) {
-
 		try {
 			tab.document.open();
 			tab.document.write(

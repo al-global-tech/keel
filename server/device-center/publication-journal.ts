@@ -268,7 +268,6 @@ async function writeAtomicJournal(path: string, content: string, exclusive: bool
 			await handle.close();
 		}
 		if (exclusive) {
-
 			await publishFileExclusive(temp, path);
 			await unlink(temp);
 		} else await rename(temp, path);

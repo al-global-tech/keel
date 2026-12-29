@@ -43,7 +43,6 @@ export interface UiOverlaySink {
 }
 
 export interface UiDialogSurface {
-
 	open(
 		kind: UiDialogKind,
 		title: string,
@@ -58,7 +57,6 @@ export interface UiDialogSurface {
 }
 
 export interface UiOverlaySurface {
-
 	register(sink: UiOverlaySink): number;
 
 	remove(id: number): boolean;

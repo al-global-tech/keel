@@ -24,14 +24,12 @@ export interface PhoneUiDump {
 }
 
 export interface PhoneControlStatus {
-
 	enabled: boolean;
 
 	canScreenshot: boolean;
 }
 
 export interface PhoneScreenshot {
-
 	data: string;
 	width: number;
 	height: number;

@@ -102,10 +102,8 @@ export function DesktopSplitResizer() {
 		const rawRatio = totalWidth > 0 ? newWidth / totalWidth : 0.5;
 
 		if (rawRatio > 0.92 || newWidth > totalWidth - 60) {
-
 			void desktop.setMode("agent");
 		} else if (rawRatio < 0.08 || newWidth < 60) {
-
 			void desktop.setMode("browser");
 		} else {
 			const clamped = Math.max(0.2, Math.min(0.8, rawRatio));

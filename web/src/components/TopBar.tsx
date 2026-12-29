@@ -682,7 +682,6 @@ export function TopBar({
 				<span className="chip-sub">v{appVersion ?? chat.update?.current ?? "…"}</span>
 			</span>
 		) : (
-
 			<div className="dropdown right fit">
 				<button
 					type="button"

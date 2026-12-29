@@ -67,12 +67,12 @@ export interface ClientRuntimeOptions extends GoalHostPorts {
 	chatModes?: ChatModeState;
 
 	presetTranscript?: () => PresetTranscriptPort | undefined;
-	 isAllowedPath?(path: string): boolean;
-	 agentDir?: string;
+	isAllowedPath?(path: string): boolean;
+	agentDir?: string;
 
 	persistSessionTitle?(sessionFile: string, title: string): Promise<SessionTitleResult> | SessionTitleResult;
-	 terminalManagerFor?(conversationId: string): unknown;
-	 getLang?(): string;
+	terminalManagerFor?(conversationId: string): unknown;
+	getLang?(): string;
 
 	resolveToolApproval?(
 		id: string,
@@ -104,7 +104,7 @@ export interface ClientRuntimeOptions extends GoalHostPorts {
 	modelAdmin?: ModelAdminPort;
 
 	settingsFrame?: () => SettingsFramePort | undefined;
-	 releasePendingApprovals?(reason: string): number;
+	releasePendingApprovals?(reason: string): number;
 
 	drafts?: ComposerDraftsStore;
 

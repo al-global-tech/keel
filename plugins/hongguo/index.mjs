@@ -187,7 +187,6 @@ export function createHongguo(host, overrides = {}) {
 				(error, stdout, stderr) => {
 					processes.delete(child);
 					if (error) {
-
 						log(`滤镜/转码失败 (${error.code ?? error.signal ?? "?"}) — ${redact(stderr || error.message)}`);
 						reject(
 							Object.assign(
@@ -340,7 +339,6 @@ export function createHongguo(host, overrides = {}) {
 			let input = legacy;
 			let key;
 			try {
-
 				const useLegacy = index === 0 && (await hasMedia(legacy));
 				if (!useLegacy) {
 					const resolveModel = async () => {
@@ -404,9 +402,7 @@ export function createHongguo(host, overrides = {}) {
 		const output = join(coversDir, `${hash}.jpg`);
 		try {
 			return { data: await readFile(output), type: "image/jpeg" };
-		} catch {
-
-		}
+		} catch {}
 		if (coverJobs.has(hash)) return coverJobs.get(hash);
 		if (coverJobs.size >= 8) throw new Error("封面加载繁忙");
 		const job = (async () => {

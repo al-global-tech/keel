@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		serviceUnavailable: "短剧服务暂时不可用",
 		playerAria: "hongguo 播放器",
 		brandName: "红果",
@@ -82,7 +81,6 @@ export const DICT = {
 		emptyDramas: "没有找到短剧，试试其他关键词",
 	},
 	"zh-TW": {
-
 		serviceUnavailable: "短劇服務暫時不可用",
 		playerAria: "hongguo 播放器",
 		brandName: "紅果",
@@ -150,7 +148,6 @@ export const DICT = {
 		emptyDramas: "沒有找到短劇，試試其他關鍵詞",
 	},
 	en: {
-
 		serviceUnavailable: "Drama service unavailable",
 		playerAria: "hongguo player",
 		brandName: "Drama",

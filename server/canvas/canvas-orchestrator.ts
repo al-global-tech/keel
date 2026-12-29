@@ -1602,7 +1602,6 @@ export class CanvasOrchestrator {
 			let diffSummary = "";
 			try {
 				if (!isRemoteWorkspaceUri(resolvedCwd)) {
-
 					const diffStat = await runGitText(["diff", "--stat"], { cwd: resolvedCwd, timeoutMs: 5_000 }).catch(() => "");
 					if (diffStat.trim()) {
 						diffSummary = `\n[Code change statistics]:\n${diffStat.trim()}`;

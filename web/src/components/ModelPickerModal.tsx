@@ -77,7 +77,6 @@ export const ModelPickerModal = memo(function ModelPickerModal({
 					display: "flex",
 					flexDirection: "column",
 					overflow: "hidden",
-
 				}}
 			>
 				<div

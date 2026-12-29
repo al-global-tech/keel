@@ -186,7 +186,6 @@ export async function createDeviceCenterRuntime(deps: DeviceCenterRuntimeDeps): 
 	void botMemoryMaintenance;
 
 	setBotChatHost({
-
 		resolve: async (botId) => (await deviceBots.list()).find((bot) => bot.id === botId),
 		dataDir,
 		isBusy: (botId) => deviceBots.busy(botId),

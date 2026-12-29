@@ -7,7 +7,6 @@ import {
 import { isNeverLazyTool } from "../../tool-names.js";
 
 export interface LazyLoadPlanInput {
-
 	names: readonly string[];
 
 	all: readonly string[];

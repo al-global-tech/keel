@@ -5,7 +5,6 @@ import type { CommandDef, ServerMessage } from "../../../../../shared/protocol.j
 import { loadCommands, saveCommandsFile, type CommandsPathResolver } from "../../commands-file.js";
 
 export interface CommandHandlersOptions {
-
 	slash?: () => SlashCommandsPort | undefined;
 
 	cwd: string | (() => string);
@@ -36,7 +35,6 @@ export function createCommandHandlers(options: CommandHandlersOptions): CommandH
 	};
 
 	return {
-
 		pushSlashCommands(): Promise<void> {
 			const slash = port("pushSlashCommands");
 			return Promise.resolve(slash.push());
@@ -52,7 +50,6 @@ export function createCommandHandlers(options: CommandHandlersOptions): CommandH
 		saveCommands: async (commands) => {
 			const { path, error, errorEn } = await saveCommandsFile(cwd(), commands, options.commandsPathOf);
 			if (error) {
-
 				notice("error", error, errorEn);
 				throw new Error(error);
 			}

@@ -32,7 +32,6 @@ function parseRecord(text: string): ConversationRecord | undefined {
 		if (typeof record.id !== "string" || !Array.isArray(record.messages)) return undefined;
 		return record;
 	} catch {
-
 		return undefined;
 	}
 }

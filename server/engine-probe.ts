@@ -203,7 +203,6 @@ export async function probeEngine(
 			packageName: ENGINE_PACKAGES.opencode.packageName,
 		};
 	} else if (id === "pi-acp") {
-
 		const probe = await probePiAcp({});
 		result = {
 			id: "pi-acp",

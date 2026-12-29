@@ -8,7 +8,6 @@ export interface LineageEdge {
 const MAX_DEPTH = 16;
 
 export class LineageIndex {
-
 	private readonly edges = new Map<string, LineageEdge & { child: SessionKey }>();
 
 	private readonly children = new Map<string, Map<string, SessionKey>>();

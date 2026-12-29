@@ -272,7 +272,6 @@ const BRIEFING_MAX_CLAIMS = 30;
 const BRIEFING_MAX_PEERS = 5;
 
 function briefingPath(cwd: string, path: string): string {
-
 	if (!isInsideRoots(path, [cwd], cwd)) return path;
 	const rel = relative(cwd, path);
 	return rel ? rel.split(sep).join("/") : path;

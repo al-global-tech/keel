@@ -121,7 +121,6 @@ export async function assertUpgradeDirectory(cwd) {
 }
 
 export function compareVersions(left, right) {
-
 	for (const value of [left, right]) {
 		if (!parseSemver(value)) throw new CliUpgradeError(`Invalid semantic version: ${value}`);
 	}

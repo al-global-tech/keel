@@ -87,7 +87,6 @@ function laneColor(seg) {
 
 export default {
 	mount(container, ctx) {
-
 		let lang = detectLang();
 		const t = makeT(() => lang);
 		let convs = [];

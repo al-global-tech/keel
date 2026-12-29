@@ -156,7 +156,6 @@ export function makeCompactContextTool(host: CompactContextHost, lang?: () => Se
 			);
 
 			return {
-
 				terminate: true,
 				content: [{ type: "text", text: successMsg }],
 				details: {

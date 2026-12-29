@@ -3,7 +3,6 @@ import type { ClientMessage, UiPendingQuestion, UiQueuedQuestion } from "./types
 export type QuestionQueueMode = "queue" | "all" | "manual";
 
 export function questionNavigation(question: QueueQuestion): ClientMessage | undefined {
-
 	if (question.owner) return { type: "navigate_question", id: question.id, owner: question.owner };
 	const id = question.conversationId ?? question.rootConversationId;
 	return id ? { type: "switch_conversation", id } : undefined;

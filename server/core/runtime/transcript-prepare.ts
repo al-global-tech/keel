@@ -61,7 +61,6 @@ export async function prepareTranscriptForOpen(
 				}
 			}
 			if (healed >= 0) {
-
 				const finalSig = await statSig(filePath, sig);
 				rememberHealthyDangling(filePath, finalSig);
 				rememberHealthyTranscriptSig(filePath, finalSig);
@@ -99,7 +98,6 @@ async function repairWholeFile(
 
 	const outcome = repairHealthy ? null : await repairSessionFileFromText(filePath, raw);
 	if (outcome && !outcome.ok) {
-
 		return { repair: null, repairError: outcome.error, healed: 0, read: true, path: "full" };
 	}
 	const repair = outcome && outcome.ok ? outcome.repair : healthyRepairResult(filePath);

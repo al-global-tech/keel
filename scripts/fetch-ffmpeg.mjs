@@ -84,6 +84,5 @@ try {
 	console.log(`[ffmpeg] Embedded encoder ready: ${target}`);
 	await ensureCompatibleFfmpeg(directory);
 } finally {
-
 	await rm(temporary, { recursive: true, force: true, maxRetries: 2 });
 }

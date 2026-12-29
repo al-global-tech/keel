@@ -14,7 +14,6 @@ export function parseJsonLine(line: string): Record<string, unknown> | undefined
 }
 
 export interface ReadJsonLinesOptions {
-
 	maxBytes?: number;
 }
 

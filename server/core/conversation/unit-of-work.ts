@@ -1,5 +1,4 @@
 export interface UnitOfWork {
-
 	onCleanup(cleanup: () => void | Promise<void>): void;
 
 	commit(): void;

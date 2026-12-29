@@ -10,7 +10,6 @@ export function runAudioProcess(
 ): Promise<Buffer> {
 	const abortSignal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]);
 	return new Promise((resolve, reject) => {
-
 		const { child, stop } = spawnChildPiped({ cmd: command, args });
 		const onAbort = () => {
 			void stop({ graceMs: 500, timeoutMs: 2000 });

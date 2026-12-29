@@ -319,7 +319,6 @@ function MermaidCanvas({
 		if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
 
 		if (pointers.size === 1) {
-
 			const [pointerId, point] = [...pointers.entries()][0];
 			const current = viewRef.current;
 			dragRef.current = {

@@ -12,7 +12,6 @@ const tsToSec = (label) =>
 		.reduce((acc, n) => acc * 60 + (Number(n) || 0), 0);
 
 export function renderMiniMd(src, opts = {}) {
-
 	const tr = typeof opts.t === "function" ? opts.t : fallbackT;
 	const videoUrl = String(opts.url || "").replace(/[?#].*$/, "");
 	const inline = (s) => {

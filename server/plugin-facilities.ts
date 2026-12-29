@@ -80,7 +80,6 @@ export class PluginStorage {
 	private async mutate(key: string, apply: (store: Record<string, unknown>) => boolean): Promise<void> {
 		const run = (async (): Promise<void> => {
 			await withFileRmwLock(this.file, async () => {
-
 				const store = readQueuedView<Record<string, unknown>>(this.file) ?? this.readFromDisk();
 				if (!apply(store)) return;
 				await this.commit(store);
@@ -190,7 +189,6 @@ function depRangeBounds(range: string): { low: string; high: string | null; exac
 		case "~":
 			return { low: base, high: `${major}.${minor + 1}.0`, exact: false };
 		case "^": {
-
 			const high = major > 0 ? `${major + 1}.0.0` : minor > 0 ? `0.${minor + 1}.0` : `0.0.${patch + 1}`;
 			return { low: base, high, exact: false };
 		}
@@ -365,7 +363,6 @@ export function ensurePluginDeps(
 		}
 		const stillMissing = specs.filter((s) => !isDepAvailable(pluginDir, s));
 		if (stillMissing.length) {
-
 			console.error(`[plugin-deps] 安装完成但仍不满足：${stillMissing.join(", ")}`);
 			return false;
 		}
@@ -512,7 +509,6 @@ export class WorkspaceFS {
 				const abs = join(dir, e.name);
 				const rel = relative(base, abs).replace(/\\/g, "/");
 				if (e.isDirectory()) {
-
 					if (e.isSymbolicLink() && !isInsideRoots(abs, [resolve(this.root())])) continue;
 					if (re.test(rel) || re.test(`${rel}/`)) out.push(rel);
 					stack.push(abs);

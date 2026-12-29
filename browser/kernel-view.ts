@@ -53,7 +53,6 @@ export function kernelActions(input: {
 		state && typeof state.minShell === "number" && state.minShell > shellCapability ? "min-shell-above" : undefined;
 	let install: KernelActions["install"] = { kind: "hidden" };
 	if (state) {
-
 		const supervised = state.mode === "external" && Boolean(state.supervisor);
 		if (supervised) install = { kind: "hidden" };
 		else if (platform === "linux") install = { kind: "terminal", command: KERNEL_LINUX_INSTALL_COMMAND };

@@ -75,7 +75,6 @@ export function mountWebStatic(app: Express, opts: { dataDir: string }): void {
 		express.static(webDist, {
 			setHeaders(res, filePath) {
 				if (filePath.includes(`${sep}assets${sep}`)) {
-
 					res.setHeader("Cache-Control", "no-cache");
 				}
 			},
@@ -96,7 +95,6 @@ export function mountWebStatic(app: Express, opts: { dataDir: string }): void {
 		next();
 	});
 	app.get(/^\/(?!api\/|ws).*/, (_req, res) => {
-
 		const build = resolveWebBuild(webDist);
 		if (!build.ok) {
 			sendWebBuildDiagnostic(res, build);

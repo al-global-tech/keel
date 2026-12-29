@@ -17,13 +17,11 @@ if (!panel) {
 	document.body.textContent = t("error");
 } else {
 	void (async () => {
-
 		const [state, settings] = await Promise.all([call<BrowserState>("state"), call<Settings>("settings.get")]);
 		applySettings(settings);
 		setPanelState(state);
 		await showPanel(panel, { tab });
 	})().catch((error: Error) => {
-
 		document.body.textContent = error.message;
 		reportError(error);
 	});

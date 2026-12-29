@@ -29,7 +29,6 @@ export interface CoreUiBridgeTables {
 }
 
 export interface CoreUiBridgeSinks {
-
 	webUi: CoreUiBridgeTables;
 
 	onDispose?: () => void;
@@ -75,9 +74,7 @@ function hasProviderCredentials(agentDir: string | undefined): boolean {
 			const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
 			const target = key ? (parsed?.[key] as Record<string, unknown> | undefined) : parsed;
 			if (target && typeof target === "object" && Object.keys(target).length > 0) return true;
-		} catch {
-
-		}
+		} catch {}
 	}
 	return false;
 }
@@ -129,7 +126,6 @@ export function createCoreUiBridge(sinks: CoreUiBridgeSinks): UiBridgePort {
 			try {
 				return await (sinks.runInstall?.() ?? defaultInstall(sinks.agentDir));
 			} finally {
-
 				installedCache = null;
 				configuredCache = null;
 				sinks.invalidateProbe?.();

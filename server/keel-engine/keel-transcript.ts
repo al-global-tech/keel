@@ -34,7 +34,6 @@ export async function resumeTranscript(opts: TranscriptOptions & { readonly sess
 }
 
 export async function forkTranscript(input: {
-
 	readonly source: TranscriptStore;
 	readonly borrowed: boolean;
 	readonly newSessionId: string;

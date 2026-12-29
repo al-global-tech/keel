@@ -36,9 +36,7 @@ afterEach(() => {
 		const d = dirs.pop()!;
 		try {
 			rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-		} catch {
-
-		}
+		} catch {}
 	}
 });
 

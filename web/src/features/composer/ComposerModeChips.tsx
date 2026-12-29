@@ -30,7 +30,6 @@ export function ComposerModeChips({ chips }: { chips: ReadonlyArray<ComposerMode
 			{chips.map((chip, index) =>
 				chip ? (
 					<button
-
 						key={`${chip.label}-${index}`}
 						type="button"
 						style={CHIP_STYLE}

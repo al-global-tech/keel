@@ -27,7 +27,6 @@ export async function generateScmCommitMessage(host: ScmCommitMessageHost, reqId
 			promptMode: settings?.scmCommitMsgPromptMode === "replace" ? "replace" : "append",
 			customPrompt: settings?.scmCommitMsgPrompt ?? "",
 			infer: async (input, systemPrompt, signal) => {
-
 				const driver = host.driverFactory?.(host.cwd()) ?? host.driver();
 				const ownsDriver = driver !== host.driver();
 				let text = "";

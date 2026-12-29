@@ -139,7 +139,6 @@ export function parseDesignKind(value: unknown): BrowserDesignKind {
 }
 
 export class BrowserCustomization {
-
 	readonly dir: string;
 
 	constructor(browserDataDir: string) {
@@ -147,7 +146,6 @@ export class BrowserCustomization {
 	}
 
 	path(kind: BrowserDesignKind): string {
-
 		return path.join(this.dir, DESIGN_FILES[objectKind(kind)]);
 	}
 

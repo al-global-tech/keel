@@ -11,7 +11,6 @@ export interface ShortcutInput {
 }
 
 export interface ShortcutContext {
-
 	agentView: boolean;
 
 	shellView: boolean;
@@ -19,13 +18,9 @@ export interface ShortcutContext {
 }
 
 export type WindowShortcut =
-
 	| { action: "reload" }
-
 	| { action: "zoom"; delta: number }
-
 	| { action: "ui-scale"; step: number }
-
 	| { action: "swallow" }
 	| { action: "focus-address" }
 	| { action: "new-tab" }

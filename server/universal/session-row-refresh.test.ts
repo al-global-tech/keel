@@ -17,9 +17,7 @@ afterEach(() => {
 	while (tempDirs.length > 0) {
 		try {
 			rmSync(tempDirs.pop()!, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-		} catch {
-
-		}
+		} catch {}
 	}
 });
 

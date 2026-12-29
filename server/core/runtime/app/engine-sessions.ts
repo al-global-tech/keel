@@ -251,7 +251,6 @@ export function createEngineSessionRegistry(deps: EngineSessionDeps): SessionReg
 	return createRegistry();
 
 	function createRegistry(): SessionRegistry {
-
 		let registry: SessionRegistry | undefined;
 		const sessionTools = (conv: Conversation): unknown[] =>
 			sessionHostToolsOf({

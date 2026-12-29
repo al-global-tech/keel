@@ -1,5 +1,4 @@
 export interface UsageSample {
-
 	t: number;
 	engine: string;
 	cost: number;
@@ -121,7 +120,6 @@ export function usagePoints(list: readonly UsageSample[], mode: UsageMode): Usag
 }
 
 export interface UsageChart {
-
 	count: number;
 	times: number[];
 

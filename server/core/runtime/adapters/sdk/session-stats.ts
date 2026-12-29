@@ -106,9 +106,7 @@ function baseWeights(session: SessionStatsSource): Weights {
 		if (typeof session.systemPrompt === "string") systemPrompt = session.systemPrompt;
 		const files = session.resourceLoader?.getAgentsFiles?.()?.agentsFiles;
 		if (Array.isArray(files)) agentsFiles = files;
-	} catch {
-
-	}
+	} catch {}
 	for (const file of agentsFiles) add(weights, "memoryFiles", textTokens(file?.content));
 	add(weights, "systemPrompt", Math.max(0, textTokens(systemPrompt) - weights.memoryFiles));
 	try {
@@ -122,9 +120,7 @@ function baseWeights(session: SessionStatsSource): Weights {
 				textTokens(JSON.stringify({ name: tool?.name, description: tool?.description, parameters: tool?.parameters })),
 			);
 		}
-	} catch {
-
-	}
+	} catch {}
 	return weights;
 }
 
@@ -148,9 +144,7 @@ function messageWeights(messages: readonly unknown[]): Weights {
 				continue;
 			}
 			add(weights, message.role === "user" ? "messages" : "other", estimateTokens(message as never));
-		} catch {
-
-		}
+		} catch {}
 	}
 	return weights;
 }
@@ -186,7 +180,6 @@ export function statsOfSession(
 	for (const category of CATEGORIES) weights[category] += inMessages[category];
 	let estimated = false;
 	if (contextTokens === null || contextTokens === 0) {
-
 		const estimate = CATEGORIES.reduce((sum, category) => sum + weights[category], 0);
 		if (estimate > 0) {
 			contextTokens = estimate;

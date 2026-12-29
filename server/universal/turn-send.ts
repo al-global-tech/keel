@@ -51,7 +51,6 @@ export async function sendTurnPrompt(host: UniversalTurnSendHost, input: TurnSen
 	let internalMcpToken: string | null = null;
 	let releaseInternalTools: (() => void) | null = null;
 	try {
-
 		const guardedSink = host.guardSink(sink, isCurrent, isReachable);
 		driver.setSystemPromptAppendix?.(host.buildGuidance().trim());
 		const mcpUrl = host.internalMcpUrl();

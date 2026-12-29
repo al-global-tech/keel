@@ -101,7 +101,6 @@ export function modelUsageStore(dataDir: string): ModelUsageStore {
 				const current = doc.assertWritable().counts;
 				const merged: Record<string, number> = { ...current };
 				for (const [id, count] of Object.entries(cleaned)) {
-
 					merged[id] = Math.max(merged[id] ?? 0, count);
 				}
 				const next = normalizeModelUsageCounts(merged);

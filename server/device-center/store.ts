@@ -322,7 +322,6 @@ function mergeRows<T extends { id: string }>(stored: readonly T[], inline: reado
 export function assertRoomWriteInvariants(before: readonly Room[], after: readonly Room[]): void {
 	const beforeById = new Map(before.map((room) => [room.id, room]));
 	for (const room of computeCollectionDiff(before, after).upsert) {
-
 		const previous = beforeById.get(room.id);
 		if (previous && isDirectRoom(previous) && !isDirectRoom(room))
 			throw new DirectRoomInvariantError({

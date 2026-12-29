@@ -36,7 +36,6 @@ export function resolveLaunchCwd(args: {
 		),
 	});
 	if (requested === undefined) {
-
 		return ctxBase !== undefined ? { cwd: ctxBase } : unavailable("<omitted>");
 	}
 	const trimmed = requested.trim();

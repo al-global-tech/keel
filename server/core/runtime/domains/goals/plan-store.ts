@@ -15,7 +15,6 @@ function readStepContent(step: unknown): string {
 }
 
 export interface PlanStoreOptions {
-
 	file?: string;
 	now?(): number;
 }
@@ -37,7 +36,6 @@ export class PlanStore {
 		try {
 			raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
 		} catch {
-
 			return;
 		}
 		for (const [key, value] of Object.entries(raw)) {

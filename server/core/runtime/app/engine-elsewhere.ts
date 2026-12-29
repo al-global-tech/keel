@@ -31,7 +31,6 @@ export function listExternalRunning(
 					localFiles.add(resolve(conv.meta.sessionFile));
 				} catch {}
 			} else {
-
 				localCwdTitles.add(`${conv.meta.cwd}\0${conv.meta.title}`);
 			}
 		}

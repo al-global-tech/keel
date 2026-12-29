@@ -51,7 +51,6 @@ export function normalizeToolSchemaDialect(schema: unknown): unknown {
 		const positional = prefixItems ?? tupleItems ?? [];
 		const options = positional.map((item) => normalizeToolSchemaDialect(item));
 		if (prefixItems) {
-
 			if (schema.items === false) {
 				if (next.maxItems === undefined || (typeof next.maxItems === "number" && next.maxItems > positional.length)) {
 					next.maxItems = positional.length;
@@ -60,7 +59,6 @@ export function normalizeToolSchemaDialect(schema: unknown): unknown {
 				options.push(normalizeToolSchemaDialect(schema.items));
 			}
 		} else if (schema.additionalItems === false) {
-
 			if (next.maxItems === undefined || (typeof next.maxItems === "number" && next.maxItems > positional.length)) {
 				next.maxItems = positional.length;
 			}

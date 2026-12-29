@@ -15,7 +15,6 @@ export interface ModelPusherOptions {
 }
 
 export interface ModelPusher {
-
 	push(): Promise<ModelInfo[]>;
 
 	invalidate(): void;
@@ -70,15 +69,12 @@ export function createModelPusher(options: ModelPusherOptions): ModelPusher {
 			runtime = undefined;
 		},
 		async getModel(provider: string, id: string): Promise<unknown | undefined> {
-
 			const session = options.sessionRuntime?.();
 			if (session?.getModel) {
 				try {
 					const found = session.getModel(provider, id);
 					if (found) return found;
-				} catch {
-
-				}
+				} catch {}
 			}
 			try {
 				return (await runtimeOf()).getModel?.(provider, id);

@@ -17,7 +17,6 @@ export function createCoreQuickAskAdapter(): QuickAskConversationReadPort {
 			signal.throwIfAborted();
 			const conv = input.conversation;
 			if (!conv) {
-
 				return input.source.sessionFile ? readQuickAskHistoryConversation(input.source, signal) : undefined;
 			}
 

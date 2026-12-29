@@ -104,7 +104,7 @@ async function withAuth(host, cred, run) {
 	try {
 		return await run(access);
 	} catch (error) {
-		const status = Number( (error)?.status);
+		const status = Number(error?.status);
 		if (status !== 401 && status !== 403) throw error;
 		access = await accessToken(host, cred, true);
 		return run(access);
@@ -165,13 +165,13 @@ function modelWindows(response) {
 	for (const [modelId, raw] of Object.entries(models)) {
 		if (!raw || typeof raw !== "object") continue;
 		if (isInternalModel(modelId, response)) continue;
-		const info =  (raw);
+		const info = raw;
 		const quota = info.quotaInfo;
 		if (!quota || typeof quota !== "object") continue;
 		const exhausted = quota.isExhausted === true;
 		const left = percent(quota.remainingFraction ?? quota.remaining_fraction, { fraction: true });
 		if (left === null && !exhausted) continue;
-		const remaining = exhausted ? 0 :  (left);
+		const remaining = exhausted ? 0 : left;
 		const resetAt = String(quota.resetTime ?? "");
 		const label = String(info.displayName ?? "").trim() || modelId;
 		const key = `${remaining}|${resetAt}`;
@@ -223,7 +223,6 @@ export async function collect({ host, home }) {
 			try {
 				models = await cloudCode(host, access, "fetchAvailableModels", project ? { project } : {});
 			} catch (error) {
-
 				if (!creditWindow(codeAssist)) throw error;
 			}
 			return { codeAssist, models };

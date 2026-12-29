@@ -202,7 +202,6 @@ export function createRemoteSdkOperations(localSessionDir: string) {
 					const { data, size } = await getSvc().sftpReadFile(remoteUri, toRemote(p), IMAGE_SNIFF_BYTES);
 					return size > 0 ? sniffImageMime(data, "") : null;
 				} catch {
-
 					return null;
 				}
 			},
@@ -429,7 +428,6 @@ export class RemoteSshService {
 		const value: StoredProfilesFile = { version: 1, profiles: data.profiles };
 		await primary.write(value);
 		if (legacy) {
-
 			try {
 				await legacy.write(value);
 			} catch {}
@@ -480,9 +478,7 @@ export class RemoteSshService {
 				} finally {
 					await fh.close();
 				}
-			} catch {
-
-			}
+			} catch {}
 		}
 
 		const priority = new Map<string, number>(DEFAULT_KEY_CANDIDATES.map((k, idx) => [k, idx]));
@@ -891,7 +887,6 @@ export class RemoteSshService {
 			try {
 				await this.saveProfile(pName, hydrated);
 			} catch (error) {
-
 				profileSaveError = (error as Error).message || String(error);
 				console.error(`[remote-ssh] 已连接，但 profile 未保存：${profileSaveError}`);
 			}

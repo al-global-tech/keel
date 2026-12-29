@@ -156,7 +156,6 @@ export function makeWorktreeTool(
 						);
 
 						if (params.switchTo) {
-
 							await assertRegisteredWorktree(cwd, res.path, () => lang);
 							await host.setCwd(res.path);
 						}

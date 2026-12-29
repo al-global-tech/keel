@@ -251,7 +251,6 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 
 		const send = (msg: ServerMessage): boolean | void => {
 			if (msg.type === "plugins") {
-
 				const sig = `${msg.epoch}:${JSON.stringify(msg.plugins)}`;
 				if (sig === lastSentPluginsSig) return true;
 				lastSentPluginsSig = sig;
@@ -306,7 +305,6 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 
 		const removePluginSender = pluginMgr.addSender(
 			(msg) => {
-
 				if (!clientId || clientId.startsWith("device-task-")) return;
 				send(msg);
 			},
@@ -364,7 +362,6 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 			if (!clientId) return;
 
 			if (broker) {
-
 				service.closeSharedConversation?.(clientId);
 				const prevEngine = broker.getActiveEngine();
 				if (prevEngine === targetEngine && !broker.isCliOverlayActive()) {

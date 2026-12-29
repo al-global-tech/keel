@@ -1,7 +1,6 @@
 import type { BgTaskStatus } from "./bg-task-list";
 
 export interface BgTaskEntry {
-
 	id: string;
 
 	taskId?: string;

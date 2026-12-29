@@ -12,7 +12,6 @@ const USAGE_URLS = ["https://chatgpt.com/backend-api/wham/usage", "https://chatg
 const tokenCache = new Map();
 
 function readCredentials(home) {
-
 	const dirs = [process.env.CODEX_HOME, join(home, ".codex")].filter((dir) => typeof dir === "string" && dir);
 	for (const dir of dirs) {
 		const file = join(dir, "auth.json");
@@ -99,7 +98,7 @@ function scavengeWindows(data) {
 		}
 		for (const [key, raw] of Object.entries(node)) {
 			if (!raw || typeof raw !== "object") continue;
-			const value =  (raw);
+			const value = raw;
 			const used = Number(value.used_percent ?? value.usedPercent);
 			if (/window/i.test(key) && Number.isFinite(used) && !seen.has(key)) {
 				seen.add(key);
@@ -207,7 +206,7 @@ export async function collect({ host, home }) {
 		try {
 			data = await fetchUsage(host, { ...cred, access });
 		} catch (error) {
-			const status = Number( (error)?.status);
+			const status = Number(error?.status);
 			if (status !== 401 && status !== 403) throw error;
 			access = await refreshAccessToken(host, cred);
 			if (!access) throw error;

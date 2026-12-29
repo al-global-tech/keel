@@ -11,7 +11,6 @@ import { selectBestSessionLeaf, type AnySessionEntry } from "./session-branch.js
 export type { ProjectedSessionEntry };
 
 export interface SessionTranscript {
-
 	leafId: string | null;
 
 	entries: ProjectedSessionEntry[];
@@ -56,7 +55,6 @@ export function projectSessionText(text: string): SessionTranscript {
 }
 
 export interface SessionBranch {
-
 	leafId: string | null;
 
 	branchIds: Set<string>;

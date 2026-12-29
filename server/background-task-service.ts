@@ -281,7 +281,6 @@ export class BackgroundTaskService implements BackgroundPanelTasks {
 	}
 
 	disposeAll(): void {
-
 		this.views.clear();
 	}
 

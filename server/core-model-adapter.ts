@@ -5,7 +5,6 @@ import type { ModelAdminPort } from "./core/runtime/contracts/model-admin.js";
 import type { ServerMessage } from "../shared/protocol.js";
 
 export interface CoreModelAdminSinks {
-
 	emit(msg: ServerMessage): void;
 	flushSnapshot(): void;
 	isDisposed(): boolean;

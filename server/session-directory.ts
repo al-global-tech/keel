@@ -199,7 +199,6 @@ export class SessionDirectory {
 				);
 				for (const conv of extras) {
 					if (hasUniversalHistoryRow(conv)) {
-
 						records.push(universalConversationRecord(engine, cwd, conv, true, undefined, "pi"));
 					}
 				}

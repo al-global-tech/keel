@@ -126,7 +126,6 @@ export async function revealLaunch(absPath: string, isDir: boolean, deps: Reveal
 }
 
 export interface LaunchOptions {
-
 	timeoutMs?: number;
 
 	spawnImpl?: (cmd: string, args: readonly string[], options: SpawnOptions) => ChildProcess;

@@ -17,7 +17,6 @@ export interface ApprovalAuditEntry {
 		| "rule_denied"
 		| "batch_approved_policy"
 		| "batch_approved_disabled"
-
 		| "unattended_timeout";
 	scope?: "once" | "category" | "all";
 	userEdited?: boolean;

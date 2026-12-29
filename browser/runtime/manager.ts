@@ -146,7 +146,6 @@ export class BrowserManager {
 		let selected: string | undefined;
 		for (const [index, url] of (saved?.urls ?? []).entries()) {
 			try {
-
 				const localFile = /^file:\/\//i.test(url) ? safeFilePath(url) : "";
 				const id = localFile ? this.createTab("", { localFile }) : this.createTab(url);
 				if (index === saved?.activeIndex) selected = id;
@@ -316,7 +315,6 @@ export class BrowserManager {
 				const isLocalFile = current.startsWith("file:");
 				if (!isLocalFile && !this.isInternalPage(current)) {
 					try {
-
 						if (isWebUrl(current) && AUTOFILL_SCRIPT) {
 							void wc.executeJavaScript(AUTOFILL_SCRIPT).catch(() => {});
 						}
@@ -805,7 +803,6 @@ export class BrowserManager {
 			await this.removeCdpScript(dbg, identifier);
 		}
 		if (!wanted.length) {
-
 			if (this.passkeyDebuggable.has(wc)) {
 				state.debuggerAttached = false;
 				return;
@@ -897,7 +894,6 @@ export class BrowserManager {
 				session.enabled = true;
 			}
 			if (!session.gateInjected && PASSKEY_GATE_SCRIPT) {
-
 				session.gateInjected = true;
 				try {
 					await dbg.sendCommand("Page.enable");
@@ -932,7 +928,6 @@ export class BrowserManager {
 		try {
 			entries = passkeysForHost(this.storage.listPasskeys(), new URL(url).hostname);
 		} catch {
-
 			entries = [];
 		}
 

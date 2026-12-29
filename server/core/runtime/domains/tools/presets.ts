@@ -14,7 +14,6 @@ export const DEFAULT_AGENT_PRESET = "standard";
 export const DEFAULT_PERMISSION_PRESET = "workspace-write-never";
 
 interface PresetRecord {
-
 	agentPreset?: string;
 
 	locked?: boolean;

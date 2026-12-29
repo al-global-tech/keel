@@ -56,7 +56,6 @@ import { getSharedMemoryService } from "./memory/index.js";
 import type { ConversationAgentProfile } from "./core/runtime/contracts/agent-profile.js";
 
 export interface CoreSettingsAdapterOptions extends CoreSettingsSinks {
-
 	stateStore: ClientStateStore;
 
 	markers?: MarkerService;
@@ -84,7 +83,6 @@ export function createCoreSettingsAdapter(
 		}
 	};
 	return {
-
 		push: () => {
 			if (options.isClosed()) return;
 			if (!sessionReady()) return;
@@ -160,7 +158,6 @@ export function computePromptSnapshot(
 	options: CoreSettingsAdapterOptions,
 	sessionArg?: unknown,
 	target?: {
-
 		cwd?: string;
 
 		tools?: LazyCatalogInput;
@@ -514,7 +511,6 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 	};
 
 	const applyToolGating = (): void => {
-
 		if (options.replayToolGating) {
 			options.replayToolGating();
 			applyToolPromptOverridesFor(options.getSession(), options.stateStore.getSettings(options.clientId));

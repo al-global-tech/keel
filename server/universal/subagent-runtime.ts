@@ -391,7 +391,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		conv.messages.push(assistantMsg);
 
 		const sink: AgentEventSink = {
-
 			supportsApproval: true,
 			onApprovalRequest: (requestId, toolName, params) => {
 				const title = conv.title || "子代理";
@@ -417,7 +416,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 					assistantMsg.content.push({ type: "thinking", thinking: delta });
 				}
 				if (host.activeConvId === convId) {
-
 					host.scheduleThrottledSnapshot(true);
 				}
 			},
@@ -455,7 +453,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 				};
 				conv.messages.push(toolMsg);
 				if (host.activeConvId === convId) {
-
 					host.scheduleThrottledSnapshot(true);
 				}
 			},
@@ -699,7 +696,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			}
 			let resumed = false;
 			if (conv.driverSessionId) {
-
 				if (typeof subDriver.resumeSession !== "function")
 					throw new Error(`this engine cannot resume the finished subagent's session ${conv.driverSessionId}`);
 				await subDriver.resumeSession(conv.driverSessionId, { strict: true });

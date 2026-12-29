@@ -5,7 +5,6 @@ export type SnapshotKind = "full" | "delta" | "skip";
 export type SnapshotReason = "forced" | "no-baseline" | "conversation-changed" | "unchanged" | "appended";
 
 export interface SnapshotPlanInput {
-
 	lastRev: number;
 
 	rev: number;

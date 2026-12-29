@@ -1,7 +1,6 @@
 import type { UniversalConversation } from "./universal-types.js";
 
 export interface DelegateDispatchHost {
-
 	readonly getConversation: (id: string) => UniversalConversation | undefined;
 
 	readonly createExecutor: (parent: UniversalConversation, title: string) => UniversalConversation;

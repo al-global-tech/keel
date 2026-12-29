@@ -27,7 +27,6 @@ export interface SubagentNoticeOptions {
 }
 
 export interface SubagentNotices {
-
 	announce(input: { parentId: string; isDisposed: () => boolean; item: SubagentNoticeItem }): void;
 
 	pending(): number;
@@ -95,7 +94,6 @@ export function createSubagentNotices(options: SubagentNoticeOptions): SubagentN
 	const flush = (parentId: string, box: Outbox): void => {
 		if (outboxes.get(parentId) !== box || box.owed.length === 0) return;
 		if (box.isDisposed()) {
-
 			box.owed.length = 0;
 			box.ids.clear();
 			outboxes.delete(parentId);
@@ -108,7 +106,6 @@ export function createSubagentNotices(options: SubagentNoticeOptions): SubagentN
 		}
 		const inWindow = box.dispatchedAt !== undefined && at - box.dispatchedAt < burstWindowMs;
 		if (inWindow && box.dispatched >= burstMax) {
-
 			box.holdUntil = box.dispatchedAt! + burstWindowMs;
 			schedule(parentId, box, box.holdUntil);
 			return;
@@ -132,10 +129,8 @@ export function createSubagentNotices(options: SubagentNoticeOptions): SubagentN
 					`Subagent completion notice could not be delivered (${batch.length}): ${reason}`,
 				);
 			} finally {
-
 				for (const item of batch) box.ids.delete(item.id);
 				if (box.owed.length > 0) schedule(parentId, box, options.now() + batchDelayMs);
-
 				else if (
 					box.ids.size === 0 &&
 					box.dispatchedAt !== undefined &&
@@ -144,9 +139,7 @@ export function createSubagentNotices(options: SubagentNoticeOptions): SubagentN
 				)
 					outboxes.delete(parentId);
 			}
-		})().catch(() => {
-
-		});
+		})().catch(() => {});
 	};
 
 	return {

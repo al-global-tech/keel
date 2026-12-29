@@ -195,7 +195,6 @@ describe("http-assets", () => {
 	});
 
 	it("/api/locales 返回包列表与默认语言", () => {
-
 		const prev = process.env.KEEL_LOCALE;
 		process.env.KEEL_LOCALE = "zh-CN";
 		cleanups.push(() => {

@@ -156,8 +156,7 @@ export class CoreEngine implements EngineService {
 		});
 	}
 
-	 private modelAdminPort():
-		ModelAdminPort | undefined {
+	private modelAdminPort(): ModelAdminPort | undefined {
 		if (!this.options.modelAdmin) return undefined;
 		this.modelAdmin ??= this.options.modelAdmin({
 			emit: (msg) => {
@@ -180,7 +179,6 @@ export class CoreEngine implements EngineService {
 		if (sendShared) this.sharedSenders.set(clientId, sendShared);
 		const existing = this.runtimes.get(clientId);
 		if (existing) {
-
 			this.bindSender(clientId, send);
 			this.connectFrames.get(clientId)?.();
 			existing.publisher.flush();
@@ -522,7 +520,6 @@ export class CoreEngine implements EngineService {
 		const send =
 			existing?.send ?? this.sharedSenders.get(viewerId) ?? ((msg: ServerMessage) => this.deliverTo(viewerId, msg));
 		return this.sharedViewers.open(viewerId, owner.clientId, owner.conversationId, send, this.runtimes, {
-
 			readOnly: options?.readOnly === true,
 		});
 	}

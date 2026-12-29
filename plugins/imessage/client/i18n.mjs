@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
@@ -67,7 +66,6 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
@@ -132,7 +130,6 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 

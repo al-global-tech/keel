@@ -47,7 +47,6 @@ export function readQueuedView<T>(file: string): T | undefined {
 }
 
 export async function flushQueuedJson(): Promise<void> {
-
 	for (let round = 0; round < 8; round++) {
 		const pending = [...pendingCommits];
 		await Promise.all(pending.map((p) => p.catch(() => {})));
@@ -174,7 +173,6 @@ export class PluginSecrets {
 		}
 	}
 	commitSettings(settings: Record<string, unknown>, updates: Record<string, string>): Promise<void> {
-
 		const run = trackCommit(
 			(async (): Promise<void> => {
 				const storage = this.storage();

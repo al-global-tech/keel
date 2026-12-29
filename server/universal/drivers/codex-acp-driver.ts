@@ -25,7 +25,6 @@ const CODEX_ACP_PACKAGES = [CODEX_ACP_INSTALL_PACKAGE, "@zed-industries/codex-ac
 const CODEX_ACP_INSTALL_HINT = `npm i -g ${CODEX_ACP_INSTALL_PACKAGE}`;
 
 export interface CodexAcpDriverOptions extends CodexCatalogOptions {
-
 	acpExecutablePath?: string;
 
 	autoInstall?: boolean;

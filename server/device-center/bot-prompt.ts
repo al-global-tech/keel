@@ -53,7 +53,6 @@ export interface BotPromptSectionPreview {
 }
 
 export interface ComposeBotSystemPromptInput {
-
 	sectionTexts: Record<string, string>;
 
 	promptOverrides?: Record<string, string>;
@@ -114,7 +113,6 @@ export function composeBotSystemPrompt(input: ComposeBotSystemPromptInput): Comp
 
 	let full: string;
 	if (!useSoul) {
-
 		const base = [botPrompt, withConstraints.trim()].filter(Boolean).join("\n\n");
 		full = appendBotExecutionSections(base, {
 			bot: {},

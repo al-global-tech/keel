@@ -32,7 +32,6 @@ export type {
 } from "./host-faces.js";
 
 export interface CoreEngineOptions extends HostFaceFactories {
-
 	retainEvidence?: (
 		clientId: string,
 		conversation: Conversation,

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 export interface StoredPasskey {
-
 	id: string;
 
 	rpId: string;

@@ -87,7 +87,6 @@ export function createGoalRunSinks(input: GoalRunSinksInput): GoalRunSinks {
 		activeConversationId: () => input.runtime.activeConversationId(),
 		cwd: () => input.runtime.cwd,
 		openChild: (child) => {
-
 			const conversation = new Conversation({
 				id: newConversationId(),
 				clientId,
@@ -125,7 +124,6 @@ export function createGoalRunSinks(input: GoalRunSinksInput): GoalRunSinks {
 		},
 		lastAssistantText: (conversationId) => sessions.get(conversationId)?.session.getLastAssistantText?.() ?? "",
 		setModel: async (conversationId, provider, modelId) => {
-
 			const model = await input.resolveModel(provider, modelId);
 			if (!model) return false;
 			const conversation = registry.get(conversationId);

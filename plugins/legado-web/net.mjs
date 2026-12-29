@@ -28,9 +28,7 @@ export function decodeBytes(buf, charset) {
 		try {
 			new TextDecoder("utf-8", { fatal: true }).decode(buf);
 			return s;
-		} catch {
-
-		}
+		} catch {}
 		try {
 			return new TextDecoder("gbk").decode(buf);
 		} catch {

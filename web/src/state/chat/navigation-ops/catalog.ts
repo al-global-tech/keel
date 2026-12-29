@@ -25,7 +25,6 @@ export interface NavSpec {
 }
 
 export interface NavCatalogEntry {
-
 	start: { progress: number; textKey: MessageKey };
 
 	deadlineMs: number;

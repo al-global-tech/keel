@@ -30,7 +30,6 @@
 	gap: 8px;
 }
 .present-item {
-
 	border: 1px solid transparent;
 	border-radius: 14px;
 	background: color-mix(in oklab, var(--bg-elev) 80%, transparent);

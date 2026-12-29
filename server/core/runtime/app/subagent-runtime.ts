@@ -103,13 +103,10 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			}));
 
 	const sendWarning = (text: string, textEn: string): void => {
-
 		try {
 			if (runtime.options.transport.isClosed()) return;
 			runtime.options.transport.send({ type: "notice", level: "warning", text, textEn });
-		} catch {
-
-		}
+		} catch {}
 	};
 
 	const ledgerFor = (owner: ClientRuntime) => {
@@ -150,13 +147,10 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			return record?.notifiedAt !== undefined || record?.notifyError !== undefined;
 		},
 		warn: (text, textEn) => {
-
 			try {
 				if (runtime.options.transport.isClosed()) return;
 				runtime.options.transport.send({ type: "notice", level: "warning", text, textEn });
-			} catch {
-
-			}
+			} catch {}
 		},
 	});
 
@@ -206,7 +200,6 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 		session: { getLastAssistantText?(): string | undefined },
 		prompt: string,
 	): void => {
-
 		void owner.turns.start(conv, session as never, prompt).catch((error: unknown) => {
 			settlement.settle(owner, childId, {
 				state: "failed",
@@ -290,7 +283,6 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			applyThinkingLevel(opened.session, parentId, spec);
 			runSubagentTurn(ownerRuntime, child.id, child, opened.session, spec.prompt);
 		} catch (error) {
-
 			settlement.settle(
 				ownerRuntime,
 				child.id,
@@ -353,7 +345,6 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			if (!conv || !conv.acceptsTurns || !opened) return { state: "missed" };
 			if (typeof owner.turns.deliver === "function") {
 				const receipt = await owner.turns.deliver(conv, opened.session, message, {
-
 					onBeforeStart: () => reopenRun(id, "resume"),
 
 					park: owner.parkTurn,
@@ -457,7 +448,6 @@ export function createSubagentRuntime(options: SubagentRuntimeOptions): Subagent
 			},
 		},
 		resume: async (selfId, runId, message) => {
-
 			const ledger = ledgerFor(runtime);
 			if (!ledger?.read(runId)) {
 				const selfConv = runtime.registry.get(selfId);

@@ -79,7 +79,6 @@ async function exclusive<T>(service: PersistenceService, id: string, action: () 
 }
 
 function validateKey(key: string): void {
-
 	if (!uuid.test(key)) throw new Error("Invalid remote CLI persistence key");
 }
 

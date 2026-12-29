@@ -60,7 +60,6 @@ export async function slackApi(token, method, payload = null, { timeoutMs = 1500
 }
 
 export class SlackBotBridge {
-
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;

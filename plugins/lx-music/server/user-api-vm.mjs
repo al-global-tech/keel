@@ -53,7 +53,6 @@ function createLxRequest(activeTimers, wrapAbort, revive, toError) {
 					body: parsedBody,
 				};
 				if (typeof callback === "function") {
-
 					callback(null, revive(resp), revive(parsedBody));
 				}
 			})
@@ -61,7 +60,6 @@ function createLxRequest(activeTimers, wrapAbort, revive, toError) {
 				clearTimeout(timer);
 				if (activeTimers) activeTimers.delete(timer);
 				if (typeof callback === "function") {
-
 					callback(toError(err), null, null);
 				}
 			});
@@ -298,7 +296,6 @@ export class UserApiEngine {
 			},
 			on: wrapHost((eventName, handler) => {
 				if (eventName === "request") {
-
 					requestHandler = wrapIn(handler);
 				}
 			}),

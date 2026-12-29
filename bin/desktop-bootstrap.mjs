@@ -24,7 +24,6 @@ export const desktopInstallInputs = [
 const ABSENT = (name) => `absent:${name}`;
 
 export async function desktopInstallFingerprint(directory = root) {
-
 	const hashes = await Promise.all(
 		desktopInstallInputs.map(async (name) => {
 			try {

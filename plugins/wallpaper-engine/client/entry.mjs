@@ -52,7 +52,6 @@ if (prev?.destroy) {
 	try {
 		prev.destroy();
 	} catch (err) {
-
 		console.warn("[wallpaper-engine] failed to dispose the previous instance:", err);
 	}
 }
@@ -132,7 +131,6 @@ async function loadWebWallGL() {
 			return webwallglModule;
 		}
 	} catch (err) {
-
 		console.warn("[wallpaper-engine] WebWallGL failed to load, falling back to static preview:", err);
 	}
 
@@ -604,7 +602,6 @@ function createBackgroundLayer() {
 				markReady(mountEl, sceneInstance, resizeHandler);
 				return;
 			} catch (err) {
-
 				console.warn("[wallpaper-engine] Scene wallpaper render failed, keeping poster preview:", err);
 				mountEl.remove();
 				return;
@@ -690,7 +687,6 @@ function createBackgroundLayer() {
 			try {
 				currentSceneInstance.setVolume(vol);
 			} catch (err) {
-
 				console.warn("[wallpaper-engine] failed to set Scene volume:", err);
 			}
 		}

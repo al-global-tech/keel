@@ -2,7 +2,6 @@ import { CoreEngineNotReadyError } from "../../contracts/core-engine-errors.js";
 import type { EnginePermissionModePort } from "../../contracts/engine-extras.js";
 
 export interface EngineExtrasOptions {
-
 	permissionMode?: () => EnginePermissionModePort | undefined;
 }
 
@@ -19,7 +18,6 @@ export function createEngineExtrasHandlers(options: EngineExtrasOptions): Engine
 	const permission = (): EnginePermissionModePort => required(options.permissionMode?.(), "setClaudePermissionMode");
 
 	return {
-
 		setClaudePermissionMode(mode: string): Promise<void> {
 			return permission().setMode(mode);
 		},

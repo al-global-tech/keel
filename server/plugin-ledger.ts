@@ -5,7 +5,6 @@ export type LedgerDirection = "in" | "out";
 export type LedgerState = "claimed" | "done" | "failed";
 
 export interface LedgerRecord {
-
 	id: string;
 	key: string;
 	direction: LedgerDirection;
@@ -205,7 +204,6 @@ export class PluginLedgerStore {
 			try {
 				await this.doc.write(snapshot);
 			} catch {
-
 				this.dirty = true;
 			}
 		});

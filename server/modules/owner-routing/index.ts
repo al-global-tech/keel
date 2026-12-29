@@ -15,7 +15,6 @@ export interface OwnerRouting {
 }
 
 export function createOwnerRouting(deps: { holders: () => Iterable<EngineHolder> }): OwnerRouting {
-
 	function engineLabel(engine: EngineId): string {
 		return ENGINE_CATALOG[engine]?.name ?? engine.toUpperCase();
 	}

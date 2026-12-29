@@ -1,7 +1,6 @@
 import type { ClientTerminalManager } from "../../contracts/terminal.js";
 
 export interface TerminalHandlers {
-
 	getUserTerminalManager(): ClientTerminalManager;
 }
 

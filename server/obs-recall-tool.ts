@@ -8,7 +8,6 @@ const DEFAULT_LIMIT = 8 * 1024;
 const MAX_LIMIT = 32 * 1024;
 
 export interface ObsRecallHost {
-
 	sessionsDir: string;
 
 	sessionFile?: () => string | undefined;
@@ -31,9 +30,7 @@ export function findObservationObject(host: ObsRecallHost, id: string): string |
 			const candidate = join(dir, `${id}.txt`);
 			try {
 				if (statSync(candidate).isFile()) return candidate;
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 	let projects: string[] = [];
@@ -61,9 +58,7 @@ export function findObservationObject(host: ObsRecallHost, id: string): string |
 				const st = statSync(candidate);
 				if (!st.isFile()) continue;
 				if (!best || st.mtimeMs > best.mtime) best = { path: candidate, mtime: st.mtimeMs };
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 	return best?.path;

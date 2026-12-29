@@ -67,7 +67,6 @@ export function attachmentKindOfAttachment(att: {
 	attachmentHash?: string;
 	terminalId?: string;
 }): AttachmentKind {
-
 	if (att.imageData || att.imageUrl || att.mimeType?.startsWith("image/")) return "image";
 	return attachmentKind({
 		mode: att.mode as AttachmentCardDetails["mode"],
@@ -134,7 +133,6 @@ export function attachmentCardView(details: AttachmentCardDetails, opts: { hasIm
 				badgeClass: "bridged",
 			});
 		case "inline":
-
 			return view({
 				icon: ICON[kind],
 				badge: { key: "inlineLines", params: { n: details.lines ?? 1 } },
@@ -165,7 +163,6 @@ export function attachmentCardView(details: AttachmentCardDetails, opts: { hasIm
 				badgeClass: "page",
 			});
 		case "conversation":
-
 			return view({
 				icon: ICON[kind],
 				badge: { key: "attachConversationShort" },
@@ -175,7 +172,6 @@ export function attachmentCardView(details: AttachmentCardDetails, opts: { hasIm
 				badgeClass: "conversation",
 			});
 		case "canvas":
-
 			return view({
 				icon: ICON[kind],
 				badge: { key: "canvasTab" },
@@ -185,7 +181,6 @@ export function attachmentCardView(details: AttachmentCardDetails, opts: { hasIm
 				badgeClass: "ref",
 			});
 		case "terminal":
-
 			return view({
 				icon: ICON[kind],
 				badge: { key: "terminal" },
@@ -204,7 +199,6 @@ export function attachmentCardView(details: AttachmentCardDetails, opts: { hasIm
 				badgeClass: "ref",
 			});
 		case "quote":
-
 			return view({
 				icon: ICON[kind],
 				badge: { key: "refOnlyShort" },

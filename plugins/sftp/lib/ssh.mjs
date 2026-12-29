@@ -62,7 +62,6 @@ function expandAgent(a) {
 }
 
 export function createSshManager({ host, log = () => {}, secrets }) {
-
 	let mod = null;
 	let loading = null;
 	const dep = { status: "idle", error: "" };

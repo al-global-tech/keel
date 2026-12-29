@@ -112,7 +112,6 @@ export type ServiceInstallDecision =
 	| { kind: "install" }
 	| { kind: "already"; supervisor: string; serviceName: string | null }
 	| { kind: "terminal"; command: string }
-
 	| { kind: "foreign" };
 
 export function decideServiceInstall(input: {

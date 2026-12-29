@@ -263,7 +263,6 @@ function createApp(container) {
 		if (!el || !root.contains(el)) return;
 		const kind = el.getAttribute("data-act");
 		if (kind === "toggle-start") {
-
 			ev.preventDefault?.();
 			showStart = !showStart;
 			if (showStart) notice = "";

@@ -78,7 +78,6 @@ export function Block({
 	parentId?: string;
 	blockIndex?: number;
 }) {
-
 	const turnStreaming = useTurnStreaming();
 	const t = useT();
 	const { copied, copy } = useCopyFeedback({ duration: 1200 });

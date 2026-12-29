@@ -290,7 +290,6 @@ export function useScmController({
 			if (!chat.ready || chat.status !== "open") return;
 			if (!chat.state?.cwd) return;
 			if (!gitTabEnabled) {
-
 				settleBusy();
 				setError(gitTabDisabledText);
 				return;

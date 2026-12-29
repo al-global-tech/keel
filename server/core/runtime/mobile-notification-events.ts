@@ -36,7 +36,5 @@ export function deliverMobileNotificationEvent(
 ): void {
 	try {
 		void Promise.resolve(callback?.(event)).catch(() => {});
-	} catch {
-
-	}
+	} catch {}
 }

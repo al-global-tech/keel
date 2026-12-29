@@ -29,7 +29,6 @@ export function isPersistedSession(session: unknown): boolean {
 }
 
 export interface PersistSessionFileInput {
-
 	session: unknown;
 
 	sessionBaseDir: string;

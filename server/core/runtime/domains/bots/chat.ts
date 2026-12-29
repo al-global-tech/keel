@@ -23,7 +23,6 @@ export interface BotChatDispatch {
 }
 
 export interface BotChatDeps {
-
 	registry: ConversationRegistry<Conversation>;
 	dispatch(): BotChatDispatch;
 
@@ -44,7 +43,6 @@ const UNAVAILABLE_TEXT = "这个智能体已不可用（被删除或停用），
 const UNAVAILABLE_TEXT_EN = "This agent is unavailable (deleted or disabled). Check the device center and retry.";
 
 export function createBotChatHandlers(deps: BotChatDeps): BotChatHandlers {
-
 	const bindings = new Map<string, string>();
 
 	const notice = (level: "info" | "warning" | "error", text: string, textEn: string): void => {
@@ -69,7 +67,6 @@ export function createBotChatHandlers(deps: BotChatDeps): BotChatHandlers {
 		try {
 			await deps.dispatch().setCwd(target.cwd);
 		} catch (error) {
-
 			notice(
 				"error",
 				`无法切换到智能体的工作目录：${target.cwd}（${(error as Error).message}）。请确认目录存在，或到设备中心修改 Bot 的工作目录。`,
@@ -95,7 +92,6 @@ export function createBotChatHandlers(deps: BotChatDeps): BotChatHandlers {
 		if (open) {
 			if (open.id !== activeId()) await deps.dispatch().switchConversation(open.id);
 			else {
-
 				deps.dispatch().pushSettings?.();
 				deps.dispatch().flushSnapshot();
 			}
@@ -133,7 +129,6 @@ export function createBotChatHandlers(deps: BotChatDeps): BotChatHandlers {
 			return false;
 		}
 		if (!target) {
-
 			notice("error", UNAVAILABLE_TEXT, UNAVAILABLE_TEXT_EN);
 			return false;
 		}
@@ -163,7 +158,6 @@ export function createBotChatHandlers(deps: BotChatDeps): BotChatHandlers {
 	};
 
 	return {
-
 		openBotChat(botId: string, opts?: { fresh?: boolean }): Promise<boolean> {
 			const port = deps.bots?.();
 			if (!port) throw new CoreEngineNotReadyError("openBotChat");

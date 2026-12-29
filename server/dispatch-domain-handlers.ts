@@ -64,7 +64,6 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			void cs.completePath(msg.path);
 			return true;
 		case "make_dir":
-
 			if (msg.setAsCwd === true) {
 				void runWorkspaceCommand(cs, async () => {
 					try {
@@ -82,7 +81,6 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			} else void cs.makeDir(msg.path, false);
 			return true;
 		case "set_cwd":
-
 			{
 				const seq = claimWorkspaceTarget(cs);
 				void runWorkspaceCommand(cs, async () => {
@@ -115,7 +113,6 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			})();
 			return true;
 		case "create_sandbox":
-
 			void runWorkspaceCommand(cs, async () => {
 				try {
 					await cs.createSandbox?.({
@@ -145,7 +142,6 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			void cs.diffSandbox?.(msg.path, msg.requestId);
 			return true;
 		case "apply_sandbox_to_source":
-
 			void cs.applySandboxToSource?.(msg.path, msg.expectedRevision);
 			return true;
 		case "destroy_sandbox":
@@ -197,7 +193,6 @@ export function handleScmMessage(msg: ClientMessage, cs: DispatchSession, send: 
 			void cs.refreshWorktreeInfo?.();
 			return true;
 		case "switch_worktree":
-
 			void runWorkspaceCommand(cs, async () => {
 				try {
 					await cs.switchWorktree?.(msg.path);
@@ -698,9 +693,7 @@ export function handleSessionLifecycleMessage(
 					if (target && normalizePathKey(target) !== normalizePathKey(cs.cwd)) {
 						try {
 							await cs.setCwd(target, { openRecent: false });
-						} catch {
-
-						}
+						} catch {}
 						if (normalizePathKey(target) !== normalizePathKey(cs.cwd)) {
 							send?.({
 								type: "notice",
@@ -748,7 +741,6 @@ export function handleSessionLifecycleMessage(
 			return true;
 		case "get_session_tree":
 			if (cs.getSessionTree) cs.getSessionTree(msg.conversationId, msg.filter);
-
 			else send?.({ type: "session_tree", view: unsupportedTreeView(msg.conversationId, msg.filter) });
 			return true;
 		case "navigate_session_tree":
@@ -928,7 +920,6 @@ export function handleScheduleMessage(
 	switch (msg.type) {
 		case "schedule_list":
 			try {
-
 				const failure = scheduler.loadFailure();
 				if (failure) send({ type: "notice", level: failure.level, text: failure.zh, textEn: failure.en });
 				send({ type: "scheduler_tasks", tasks: scheduler.list() });
@@ -942,7 +933,6 @@ export function handleScheduleMessage(
 			}
 			return true;
 		case "schedule_save":
-
 			void scheduler.upsert(msg.task).catch((err: unknown) => {
 				const isVal = err instanceof SchedulerValidationError;
 				send({
@@ -991,7 +981,6 @@ export function handleScheduleMessage(
 				.catch((err) => console.error("[scheduler] manual run failed:", err));
 			return true;
 		case "schedule_rebind": {
-
 			const id = String(msg.id ?? "").trim();
 			const sessionFile = String(msg.sessionFile ?? "").trim();
 			if (!id || !sessionFile) {
@@ -1053,12 +1042,10 @@ export function handleSettingsMessage(
 			cs.refreshSettings();
 			return true;
 		case "set_settings": {
-
 			const saving = (
 				cs as unknown as { setSettings: (p: Record<string, unknown>) => Promise<void> | void }
 			).setSettings(pickSetSettingsPayload(msg as unknown as Record<string, unknown>));
 			void Promise.resolve(saving).catch((error) => {
-
 				send?.({
 					type: "notice",
 					level: "error",
@@ -1330,7 +1317,6 @@ export function handleRemoteSshMessage(
 				try {
 					await remoteSshSvc.deleteProfile(msg.name);
 				} catch (error) {
-
 					console.error("[remote-ssh] 删除 profile 未落盘:", error);
 					send({
 						type: "remote_ssh_profiles_result",

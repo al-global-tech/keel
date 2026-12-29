@@ -11,7 +11,6 @@ const TUI_CHROME =
 const MAX_TITLE = 30;
 
 export interface NativeCliTitleHint {
-
 	title: string;
 	preset?: string;
 	executable?: string;
@@ -60,9 +59,7 @@ export function nativeCliTitleFromSessionFile(sessionFile: string, hint: NativeC
 			const text = extractUserText(entry.message.content);
 			const title = deriveNativeCliTitleFromInput(text, hint.preset, hint.executable);
 			if (title) return title;
-		} catch {
-
-		}
+		} catch {}
 	}
 	return undefined;
 }

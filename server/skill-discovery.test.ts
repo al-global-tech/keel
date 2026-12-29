@@ -60,7 +60,6 @@ describe("discoverDiskSkills", () => {
 		try {
 			symlinkSync(target, join(skillsRoot, "file-skill.md"), "file");
 		} catch {
-
 			context.skip();
 			return;
 		}

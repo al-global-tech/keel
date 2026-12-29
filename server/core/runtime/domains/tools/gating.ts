@@ -1,5 +1,4 @@
 export interface ToolGatingInput {
-
 	catalog: readonly string[];
 
 	disabled: readonly string[];

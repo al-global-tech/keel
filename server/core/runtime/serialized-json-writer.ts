@@ -1,7 +1,6 @@
 import { writeAtomic } from "./atomic-file.js";
 
 export interface SerializedJsonWriter {
-
 	write(data: unknown): void;
 
 	writeNow(data: unknown): Promise<void>;
@@ -20,7 +19,6 @@ export function createSerializedJsonWriter(
 	let lastError: unknown;
 
 	const enqueue = (snapshot: string): Promise<void> => {
-
 		const run = chain.then(async () => {
 			try {
 				await writeAtomic(file, snapshot, { mode: options.mode, fsync: options.fsync });
@@ -36,7 +34,6 @@ export function createSerializedJsonWriter(
 
 	return {
 		write(data: unknown): void {
-
 			const snapshot = JSON.stringify(data, null, options.indent ?? 2) + "\n";
 			void enqueue(snapshot).catch((error: unknown) => {
 				console.error(`[storage] ${label} 写入失败（已排队，后续写入继续尝试）：`, error);

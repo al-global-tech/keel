@@ -6,7 +6,6 @@ import { describeMaterials, normalizeMaterials, planMaterialDelivery, stageMater
 const DEFAULT_WAKE_ACCEPT_TIMEOUT_MS = 15 * 60_000;
 
 export interface SchedulerDeliveryOptions {
-
 	signal?: AbortSignal;
 
 	wakeAcceptTimeoutMs?: number;
@@ -22,7 +21,6 @@ export interface SchedulerWakeReceipt {
 }
 
 export interface SchedulerDeliveryHost {
-
 	wake(opts: {
 		conversationId: string;
 		sessionFile: string;
@@ -132,7 +130,6 @@ async function taskMaterialsManifest(task: SchedulerTask, host: SchedulerDeliver
 	const runCwd = String(host.runCwd?.(task) ?? "").trim() || baseCwd;
 	let pointers = plan.pointers;
 	if (baseCwd && runCwd && !sameCwd(runCwd, baseCwd)) {
-
 		const { staged, failed } = await stageMaterials(plan.pointers, runCwd);
 		pointers = staged;
 		if (failed.length > 0) {
@@ -162,7 +159,6 @@ export async function deliverScheduledRun(
 	try {
 		manifest = await taskMaterialsManifest(task, host, name);
 	} catch (err) {
-
 		console.warn(`[scheduler] ${task.id}: material preparation failed — ${String((err as Error)?.message ?? err)}`);
 	}
 
@@ -187,7 +183,6 @@ export async function deliverScheduledRun(
 
 	if (!hasConversationAddress(task)) {
 		if (task.ownConversation) {
-
 			const first = await headless();
 			if (first.ok) {
 				host.notice(
@@ -220,7 +215,6 @@ export async function deliverScheduledRun(
 		wakeOutcome = { stopped: false, receipt: { ok: false, error: String((err as Error)?.message ?? err) } };
 	}
 	if (wakeOutcome.stopped) {
-
 		return { ok: false, error: wakeOutcome.error };
 	}
 	const receipt = wakeOutcome.receipt;
@@ -253,7 +247,6 @@ export async function deliverScheduledRun(
 
 	const why = receipt.error ?? pick(lang(), "原对话不可用", "original conversation unavailable");
 	if (task.ownConversation) {
-
 		host.notice(
 			"warning",
 			`定时任务「${name}」的任务对话不在了（${why}），已新建一条继续；之后都会落在新的这条里。`,

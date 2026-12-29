@@ -49,7 +49,6 @@ export type SettingsViewKey =
 export type SettingsView = Required<Pick<ClientSettings, SettingsViewKey>>;
 
 export interface SettingsViewInput {
-
 	current: Partial<ClientSettings>;
 
 	patches?: readonly (Partial<ClientSettings> | null | undefined)[] | null;

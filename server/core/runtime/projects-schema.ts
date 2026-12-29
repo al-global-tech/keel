@@ -11,7 +11,6 @@ export interface DiscoveredProject {
 }
 
 export interface MarkerSettings {
-
 	disabledMarkers: string[];
 }
 

@@ -46,7 +46,6 @@ export async function fillCredential(contents: WebContents, entry: PasswordEntry
 			[user, username],
 			[field, secret],
 		] as const) {
-
 			if (!node || node.disabled || node.readOnly || !value) continue;
 			set.call(node, value);
 			node.dispatchEvent(new Event("input", { bubbles: true }));

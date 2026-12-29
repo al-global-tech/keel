@@ -45,7 +45,6 @@ export interface RunGitOptions {
 }
 
 export interface RunGitResult extends RunProcessResult {
-
 	ok: boolean;
 }
 

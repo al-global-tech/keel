@@ -102,7 +102,6 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 		const key = keyOf(id);
 		residency.open(key);
 		if (!diskIds.has(normId(id))) {
-
 			const parent = factParentOf(fact);
 			const badges = factBadgesOf(fact);
 			index.upsertDraft({

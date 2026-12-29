@@ -2,7 +2,6 @@ import type { ServerMessage } from "../../../../../shared/protocol.js";
 import type { UiDialogKind, UiDialogOpenOptions, UiDialogSurface, UiDialogValue } from "../../contracts/ui-bridge.js";
 
 export interface UiDialogTableOptions {
-
 	emit(msg: ServerMessage): void;
 
 	headless?: boolean;

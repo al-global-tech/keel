@@ -160,7 +160,6 @@ export type ClientMessage =
 	| { type: "abort_bash"; conversationId?: string }
 	| { type: "retry_last" }
 	| { type: "kill_background_server"; taskId?: string }
-
 	| { type: "forget_bg_job"; taskId: string }
 	| { type: "kill_background_servers" }
 	| { type: "list_bg_servers" }
@@ -205,13 +204,11 @@ export type ClientMessage =
 			title?: string;
 	  }
 	| {
-
 			type: "open_bot_chat";
 			botId: string;
 			fresh?: boolean;
 	  }
 	| { type: "open_shared_conversation"; owner: string; id: string; readOnly?: boolean }
-
 	| {
 			type: "open_scheduled_conversation";
 			taskId: string;
@@ -237,9 +234,7 @@ export type ClientMessage =
 			conversationId?: string;
 			restoreWorkspace?: boolean;
 	  }
-
 	| { type: "get_session_tree"; conversationId?: string; filter?: SessionTreeFilter }
-
 	| {
 			type: "navigate_session_tree";
 			entryId: string;
@@ -251,7 +246,6 @@ export type ClientMessage =
 
 			filter?: SessionTreeFilter;
 	  }
-
 	| { type: "get_state"; rev?: number }
 	| { type: "get_tool_info"; name: string }
 	| { type: "get_tool_prompt"; name: string }
@@ -294,7 +288,7 @@ export type ClientMessage =
 	| { type: "tui_overlay_cancel"; id: number }
 	| { type: "check_update" }
 	| { type: "check_updates_all"; force?: true }
-	| { type: "check_plugin_updates";  id?: string }
+	| { type: "check_plugin_updates"; id?: string }
 	| { type: "restart_service" }
 	| { type: "switch_engine"; engine: EngineId; handoff?: boolean }
 	| { type: "check_engines"; force?: boolean }
@@ -713,7 +707,6 @@ export type ClientMessage =
 	| { type: "schedule_delete"; id: string }
 	| { type: "schedule_run"; id: string }
 	| { type: "schedule_toggle"; id: string; enabled: boolean }
-
 	| { type: "schedule_rebind"; id: string; conversationId?: string; sessionFile: string }
 	| { type: "get_compacted_messages"; compactionMessageId: string; conversationId?: string }
 	| {

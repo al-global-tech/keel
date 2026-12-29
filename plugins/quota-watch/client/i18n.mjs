@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		title: "额度看板",
 		refresh: "刷新",
 		never: "尚未加载",
@@ -35,7 +34,6 @@ export const DICT = {
 		"countdown.minutes": "{mins} 分钟后重置",
 	},
 	"zh-TW": {
-
 		title: "額度看板",
 		refresh: "重新整理",
 		never: "尚未載入",
@@ -68,7 +66,6 @@ export const DICT = {
 		"countdown.minutes": "{mins} 分鐘後重置",
 	},
 	en: {
-
 		title: "Quota Watch",
 		refresh: "Refresh",
 		never: "not loaded yet",

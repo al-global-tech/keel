@@ -57,7 +57,6 @@ export interface ConversationSummary {
 }
 
 export interface ElsewhereRunning {
-
 	engine?: EngineId;
 
 	channel?: string;

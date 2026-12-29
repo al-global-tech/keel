@@ -165,7 +165,6 @@ export function formatHint(snapshot, activeId, zh) {
 	const status = String(active.status ?? "");
 	const windows = Array.isArray(active.windows) ? active.windows : [];
 	if (status !== "ok") {
-
 		lines.push(describeProvider(active, zh).detail);
 	} else if (windows.length) {
 		for (const win of windows) {

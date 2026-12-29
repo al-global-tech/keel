@@ -117,7 +117,6 @@ export function observerErrorStatus(
 }
 
 export interface NativeCliEventPlan {
-
 	status?: Partial<NativeCliStatus>;
 
 	persist: boolean;

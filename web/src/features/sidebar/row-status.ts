@@ -1,7 +1,6 @@
 export type RowStatusKind = "switching" | "question" | "streaming" | "error" | "running" | "unread";
 
 export interface RowActivityFacts {
-
 	switching?: boolean;
 
 	streaming?: boolean;

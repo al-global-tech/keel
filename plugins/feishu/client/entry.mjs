@@ -63,7 +63,6 @@ function formatDate(isoStr) {
 }
 
 function renderFeishuWorkbench(container, ctx) {
-
 	try {
 		globalThis.window?.__piWebUiHost?.locale?.current?.();
 	} catch {}

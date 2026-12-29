@@ -935,7 +935,6 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 .topbar [role="tab"],
 .topbar .chip,
 .topbar .tb-tab,
-
 .topbar button:not(.win-ctrl-close),
 .topbar a.chip,
 .topbar [role="button"],

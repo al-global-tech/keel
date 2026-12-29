@@ -92,7 +92,6 @@ async function runRepair(action: "kernel.upgrade" | "kernel.installNode" | "kern
 	try {
 		const result = await call<{ ok: boolean; message: string }>(action);
 		if (!result?.ok) bootError.textContent = String(result?.message ?? t("agentUnavailable"));
-
 	} catch (error) {
 		bootError.textContent = error instanceof Error ? error.message : String(error);
 	} finally {
@@ -173,7 +172,6 @@ async function refreshExtensionsCount(): Promise<void> {
 		extensionsCount.textContent = String(enabled);
 		extensionsCount.hidden = enabled === 0;
 	} catch {
-
 		extensionsCount.hidden = true;
 	}
 }
@@ -201,7 +199,6 @@ async function refreshTotpMatch(): Promise<void> {
 		const entries = await call<{ origin: string }[]>("totp.list");
 		totpDot.hidden = !entries.some((entry) => entry.origin && entry.origin === origin);
 	} catch {
-
 		totpDot.hidden = true;
 	}
 }
@@ -277,7 +274,6 @@ void desktopWindow
 
 desktopWindow?.onAlwaysOnTopChange?.(updatePinBtn);
 pinBtn.addEventListener("click", () => {
-
 	void desktopWindow?.toggleAlwaysOnTop?.().catch(() => {});
 });
 
@@ -355,7 +351,6 @@ async function runPageCommand(action: "page.translate" | "page.markdown"): Promi
 
 let translatePollTimer: ReturnType<typeof setInterval> | undefined;
 function watchPageTranslation(started: string): void {
-
 	if (!started || started.includes("原文") || started.includes("不支持") || started.includes("进行中")) return;
 	if (translatePollTimer !== undefined) clearInterval(translatePollTimer);
 	const startedAt = Date.now();
@@ -381,7 +376,6 @@ function watchPageTranslation(started: string): void {
 let downloadPollTimer: ReturnType<typeof setTimeout> | undefined;
 let downloadsCheckedAt = 0;
 async function refreshDownloadsCount(force = false): Promise<void> {
-
 	const now = Date.now();
 	if (!force && now - downloadsCheckedAt < 2000) return;
 	downloadsCheckedAt = now;
@@ -397,7 +391,6 @@ async function refreshDownloadsCount(force = false): Promise<void> {
 			}, 1500);
 		}
 	} catch {
-
 		downloadsCount.hidden = true;
 	}
 }
@@ -612,13 +605,11 @@ function render(next: BrowserState): void {
 		if (tab.loading) {
 			mark.append(spinnerIcon(12));
 		} else if (tab.favicon) {
-
 			const icon = element("img", "pb-tab-favicon");
 			icon.src = tab.favicon;
 			icon.alt = "";
 			icon.decoding = "async";
 			icon.addEventListener("error", () => {
-
 				icon.replaceWith(globeIcon(12));
 			});
 			mark.append(icon);
@@ -693,7 +684,6 @@ function updateChromePosition(next: BrowserState): void {
 		divider.style.display = "flex";
 		divider.style.left = `${left - 3}px`;
 	} else {
-
 		const agentBroken = Boolean(next.agentError || next.kernelRepair || next.kernelMissing);
 		chrome.style.display = next.mode === "browser" || agentBroken ? "" : "none";
 		chrome.style.left = "0px";

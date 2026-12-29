@@ -97,7 +97,6 @@ export function createSpawnRequestNormalizer(
 			}
 			templateName = requestedTemplate;
 		} else if (!hasBrief && deps.isTemplateUsable(type)) {
-
 			templateName = type;
 		}
 		if (hasBrief) {

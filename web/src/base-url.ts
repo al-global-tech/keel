@@ -13,7 +13,6 @@ export function relayBase(pathname: string): string | null {
 
 export function resolveBase(pathname?: string): string {
 	if (pathname === undefined) {
-
 		const location = (globalThis as unknown as { location?: { pathname?: string } }).location;
 		const capability = location?.pathname && relayBase(location.pathname);
 		if (capability) return capability;

@@ -1,10 +1,8 @@
 export interface SandboxCreated {
-
 	path: string;
 }
 
 export interface SandboxPromoted {
-
 	targetPath: string;
 }
 
@@ -18,7 +16,6 @@ export interface SandboxLocated {
 }
 
 export interface SandboxPort {
-
 	locate(path?: string): Promise<SandboxLocated | undefined>;
 
 	create(opts: { name?: string; sourcePath?: string; ephemeral?: boolean }): Promise<SandboxCreated>;

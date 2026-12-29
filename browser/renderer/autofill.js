@@ -139,7 +139,6 @@
 	function fillLater() {
 		clearTimeout(hideTimer);
 		hideTimer = setTimeout(function () {
-
 			if (isLoginField(document.activeElement)) return;
 			hide();
 		}, 180);

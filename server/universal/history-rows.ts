@@ -39,4 +39,3 @@ export function historyRowsPage(
 	}));
 	return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
 }
-

@@ -1361,7 +1361,6 @@ export default {
 				langComp.of(langFor(parseTk(g?.active ?? "local:").path) ?? []),
 				themeComp.of(isLightTheme() ? cmLight : oneDark),
 				EditorView.updateListener.of((u) => {
-
 					const g = groupOfView(u.view);
 					if (!g) return;
 					if (u.docChanged || u.selectionSet) {
@@ -2743,7 +2742,6 @@ export default {
 				renderQuick();
 				ev.preventDefault();
 			} else if (ev.key === "Enter" && ms[quickSel] && ms[quickSel].type !== "dir") {
-
 				ev.preventDefault();
 				ev.stopPropagation();
 				const t = ms[quickSel];
@@ -3028,7 +3026,6 @@ export default {
 			menuEl.classList.add("vsc-hidden");
 		}
 		const onDocClick = () => {
-
 			if (Date.now() - menuOpenedAt < 350) return;
 			hideMenu();
 		};

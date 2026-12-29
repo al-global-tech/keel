@@ -126,7 +126,6 @@ export async function runVerificationCommand(
 						stdio: ["pipe", "pipe", "pipe"],
 					}
 				: {
-
 						cmd: "/bin/sh",
 						args: ["-c", command],
 						cwd: options.cwd,

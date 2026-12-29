@@ -31,7 +31,6 @@ type Flight = {
 };
 
 export class NavigationOps {
-
 	readonly scope: Scope;
 	private readonly dispatch: Dispatch<Action>;
 	private readonly now: () => number;
@@ -123,7 +122,6 @@ export class NavigationOps {
 
 	private settle(op: Flight, outcome: NavOutcome, frame?: ServerMessage): void {
 		if (this.op !== op) {
-
 			op.scope.dispose(outcome);
 			return;
 		}
@@ -132,7 +130,6 @@ export class NavigationOps {
 		this.last = { kind: op.spec.kind, outcome, at: this.now(), ...(error ? { error } : {}) };
 		const doneFrame = frame && frame.type === "transition_progress" && terminalPhaseOf(frame) === "done" ? frame : null;
 		if (doneFrame) {
-
 			this.dispatch({ type: "transition_progress", msg: doneFrame });
 			const generation = this.generation;
 			this.graceTimers.setTimeout(() => {
@@ -150,7 +147,6 @@ export class NavigationOps {
 		scope.on("frame", (frame) => {
 			const msg = frame as ServerMessage;
 			if (spec.kind === "open_session") {
-
 				if (msg.type === "session_command_result" && msg.requestId === spec.requestId) {
 					if (!msg.ok) return "failed" satisfies NavOutcome;
 					flight.resultOk = true;

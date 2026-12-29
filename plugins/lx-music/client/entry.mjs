@@ -86,7 +86,6 @@ async function attemptRecoverPlayback(reason = "stall") {
 			showToast(t("toastPlaybackInterrupted"), 3500);
 		}
 	} catch (err) {
-
 		console.error("[LX-Music] 恢复失败:", err);
 	} finally {
 		setTimeout(() => {
@@ -2366,7 +2365,6 @@ function bindEvents(rootEl) {
 			} catch {}
 		}
 		if (!tags || !tags.length) {
-
 			tags = ["全部", "热门", "华语", "流行", "民谣", "轻音乐"];
 		}
 

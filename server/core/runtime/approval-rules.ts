@@ -427,7 +427,6 @@ export class ApprovalRulesStore {
 	}
 
 	private saveSeeded(names: Set<string>): void {
-
 		void this.writer()
 			.writeNow([...names].sort())
 			.catch(() => {
@@ -483,14 +482,12 @@ export class ApprovalRulesStore {
 
 	private async persist(): Promise<void> {
 		try {
-
 			this.mainWriter ??= createSerializedJsonWriter(this.filePath, { label: "approval-rules" });
 			await this.mainWriter.writeNow(this.rules ?? []);
 			try {
 				this.lastMtime = statSync(this.filePath).mtimeMs;
 			} catch {}
 		} catch {
-
 			this.mainWriter = null;
 		}
 	}

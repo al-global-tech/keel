@@ -195,7 +195,6 @@ export function resolveBotUniversalMemoryTarget(
 }
 
 export interface MemoryInjectionOptions {
-
 	cwd?: string;
 
 	searchable?: boolean;
@@ -241,7 +240,6 @@ function enqueueOnRoot<T>(root: string, operation: () => Promise<T>): Promise<T>
 	);
 	ROOT_SERIAL.set(root, tail);
 	void tail.then(() => {
-
 		if (ROOT_SERIAL.get(root) === tail) ROOT_SERIAL.delete(root);
 	});
 	return run;
@@ -275,9 +273,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 			} else {
 				await target.service.write({ scope: target.scope, path: relPath, content, mode: "overwrite" }, caller);
 			}
-		} catch {
-
-		}
+		} catch {}
 	}
 
 	function enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -297,9 +293,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 			if (!line.trim()) continue;
 			try {
 				entries.push(normalizeLoaded(JSON.parse(line) as MemoryEntry));
-			} catch {
-
-			}
+			} catch {}
 		}
 		return entries;
 	}

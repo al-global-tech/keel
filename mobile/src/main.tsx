@@ -44,9 +44,7 @@ function applySafeAreaInsets(): void {
 			.then((info) =>
 				document.documentElement.style.setProperty("--pi-safe-top", `${Math.max(0, Math.round(info.height || 0))}px`),
 			)
-			.catch(() => {
-
-			});
+			.catch(() => {});
 	};
 	write();
 	window.addEventListener("resize", write);
@@ -239,7 +237,6 @@ async function connect(input: ConnectionInput): Promise<void> {
 }
 
 async function enterConnection(connection: SavedConnection, options: { minted?: boolean } = {}): Promise<void> {
-
 	if (connection.mode === "local" && !options.minted) {
 		await connect({ mode: "local" });
 		return;
@@ -432,7 +429,6 @@ function installLifecycle(): void {
 	if (native) {
 		let refreshing: Promise<void> | null = null;
 		const resume = () => {
-
 			if (activeConnection?.mode === "hub" && Date.now() - capabilityCreatedAt > 7.5 * 60 * 60 * 1000) {
 				window.location.reload();
 				return;
@@ -452,7 +448,6 @@ function installLifecycle(): void {
 		});
 		if (Capacitor.getPlatform() === "android")
 			void NativeApp.addListener("backButton", () => {
-
 				if (settingsOpen) {
 					closeSettings();
 					return;
@@ -488,7 +483,6 @@ async function boot(): Promise<void> {
 			if (credentials) {
 				saved = restoreConnection(credentials);
 				if (saved.mode === "local") {
-
 					await connect({ mode: "local" });
 				} else {
 					await enterConnection(saved);

@@ -3,7 +3,6 @@ import { posix, win32 } from "node:path";
 export type PathPlatform = "win32" | "posix";
 
 export interface PathBoundaryEnv {
-
 	readonly cwd: string;
 	readonly platform: PathPlatform;
 

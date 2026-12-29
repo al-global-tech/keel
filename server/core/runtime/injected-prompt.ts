@@ -29,7 +29,6 @@ export function isInjectedPromptPreambleHead(text: string): boolean {
 }
 
 export function stripInjectedPromptPreamble(text: string): string {
-
 	const lines = text
 		.replace(/\r\n/g, "\n")
 		.replace(/^\s*\n+/, "")

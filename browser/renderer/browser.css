@@ -146,7 +146,6 @@ html[data-theme="light"] body.pb-internal {
 
 .pb-shell [hidden],
 .pb-internal [hidden],
-
 body.pb-panel-layer [hidden] {
 	display: none;
 }
@@ -294,7 +293,6 @@ body.pb-panel-layer [hidden] {
 }
 
 .pb-chrome-row {
-
 	--pb-ctl-size: 26px;
 	--pb-ctl-radius: 7px;
 	--pb-ctl-gap: 4px;
@@ -1946,7 +1944,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 }
 
 .unified-nav-grid {
-
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;

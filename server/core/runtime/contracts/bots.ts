@@ -24,14 +24,12 @@ export interface BotChatSessionBinding {
 }
 
 export interface BotToolFace {
-
 	allows(name: string): boolean;
 
 	tools(): readonly unknown[];
 }
 
 export interface BotChatPort {
-
 	resolve(botId: string): BotChatTarget | undefined | Promise<BotChatTarget | undefined>;
 
 	latestTranscript(botId: string, cwd: string): string | undefined;

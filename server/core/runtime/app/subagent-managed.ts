@@ -132,14 +132,10 @@ export function createManagedSubagentOps(deps: ManagedSubagentDeps) {
 					...(rec.error ? { error: rec.error } : {}),
 				});
 			}
-		} catch {
-
-		}
+		} catch {}
 		try {
 			await (runtime.options.sessions ?? sessions).ensure(conv);
-		} catch {
-
-		}
+		} catch {}
 		return conv;
 	};
 

@@ -10,7 +10,6 @@
 		var original = container[name];
 		if (typeof original !== "function") return;
 		var patched = function (options) {
-
 			if (!options || !options.publicKey) return original.call(container, options);
 			var api = window.__piPasskey;
 			if (!api || api.version !== 1 || typeof api.confirm !== "function") return original.call(container, options);
@@ -27,7 +26,6 @@
 					return original.call(container, options);
 				},
 				function () {
-
 					return original.call(container, options);
 				},
 			);

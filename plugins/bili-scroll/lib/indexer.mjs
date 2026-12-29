@@ -133,7 +133,6 @@ export class ContentIndex {
 			segments = chunkLines(parseTimestamped(sub.timestampedText)).map((s) => ({ ...s, kind: "subtitle" }));
 			source = "subtitle_track";
 		} else if (sub?.source === "ai_conclusion" || sub?.source === "description_fallback") {
-
 			limitations.push("no_subtitle_track");
 			const hint = String(sub.fullText || "").slice(0, 4000);
 			if (hint) {

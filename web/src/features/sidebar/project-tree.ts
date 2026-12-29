@@ -242,7 +242,6 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		else index.set(key, [idx]);
 	};
 	const keysOf = (row: SessionRow): string[] => {
-
 		const keys = [rowFamilyId(row), row.key.id, rowId(row)];
 		if (row.address) keys.push(row.address);
 		return keys;
@@ -276,7 +275,6 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		if (!pid) continue;
 		const candidates = index.get(pid);
 		if (!candidates) {
-
 			orphan.add(i);
 			continue;
 		}
@@ -385,7 +383,6 @@ function orderTargetOfRow(row: SessionRow): ConversationOrderTarget {
 }
 
 export function resolveProjectRows(source: ProjectRowSource): ProjectRowSets {
-
 	const orderedConvs = conversationOrder.sort(source.orderScope, source.pConvsAll, orderTargetOfRow, false);
 	const openRowConvs = orderedConvs;
 	const pRunningRows = buildConversationRows(openRowConvs, source.collapsedSubagents);
@@ -436,7 +433,6 @@ export function countProjectActivity(input: {
 	idleSessions: SessionRow[];
 	checkUnread: CheckUnread;
 }): { actuallyRunning: number; unread: number } {
-
 	const isConvRunning = (c: RowConv) =>
 		c.activity.streaming === true ||
 		c.activity.question !== undefined ||

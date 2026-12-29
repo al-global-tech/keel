@@ -33,7 +33,6 @@ export function normalizeClaudeModelId(modelId: string): string {
 }
 
 export interface ClaudeModelTarget {
-
 	model: string;
 
 	provider: string | null;
@@ -90,7 +89,6 @@ export async function listClaudeModels(agentDir: string): Promise<Array<{ id: st
 	if (!agentDir) return official;
 
 	const custom = listCustomModelsFromConfig(agentDir, (entry) => {
-
 		const nativeAnthropic = resolveModelProtocol(entry.api, entry.providerId, entry.modelId) === "anthropic-messages";
 		return isModelProtocolSupportedByEngine(nativeAnthropic ? "claude" : "claude-gateway", entry, entry.baseUrl);
 	});

@@ -4,7 +4,6 @@ import type { ServerLang } from "../../i18n.js";
 import type { UiModelConfigEntry, UiProviderConfig } from "../../../../../shared/protocol.js";
 
 export interface ProviderHandlersOptions {
-
 	modelAdmin?: ModelAdminPort;
 
 	projectKeys?: ProjectKeyPins;

@@ -494,7 +494,6 @@ export function ConversationRow({
 				aria-current={active ? "true" : undefined}
 				data-lp-nav=""
 				onClick={() => {
-
 					if (renaming === `conv:${v.id}`) return;
 					clearConversationUnread(v.id);
 					if (v.sessionId) clearConversationUnread(v.sessionId);

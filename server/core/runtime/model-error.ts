@@ -5,7 +5,6 @@ import type { ModelErrorKind, ModelErrorReport, ModelRetrySummary } from "../../
 export type { ModelErrorKind, ModelErrorReport, ModelRetrySummary };
 
 export interface ModelErrorInfo {
-
 	kind: ModelErrorKind;
 
 	status?: number;

@@ -56,7 +56,6 @@ export const BUILTIN_UI_ITEMS: BuiltinUiItem[] = [
 		order: 15,
 	},
 	{
-
 		id: "host:lp-agents",
 		slot: "leftpanel.sections",
 		labelKey: "agentBotsTitle",

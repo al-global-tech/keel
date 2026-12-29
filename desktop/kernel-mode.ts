@@ -54,7 +54,6 @@ export const KERNEL_PROBE_TIMEOUT_MS = 1500;
 function normalizeBaseUrl(url: string): string {
 	const trimmed = url.trim();
 	try {
-
 		return new URL(trimmed).origin;
 	} catch {
 		return trimmed.replace(/\/+$/, "");
@@ -130,7 +129,6 @@ export function resolveKernelServiceFirst(input: { packaged: boolean; env?: Node
 }
 
 export interface KernelBootFacts {
-
 	configuredUrl: string | null;
 	configuredProbe: KernelProbeResult | null;
 

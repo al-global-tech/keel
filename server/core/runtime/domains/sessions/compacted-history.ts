@@ -133,7 +133,6 @@ export function getCompactedMessages(
 		}
 
 		if (!targetCompaction || targetCompaction.type !== "compaction") {
-
 			const m = /^cs-(\d+)-\d+$/.exec(String(compactionMessageId ?? ""));
 			if (m) {
 				const ts = Number(m[1]);

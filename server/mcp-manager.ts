@@ -81,7 +81,6 @@ function isRecord(value: unknown): value is Record<string, any> {
 }
 
 async function atomicWrite(filePath: string, value: unknown): Promise<void> {
-
 	await writeAtomic(filePath, JSON.stringify(value, null, 2) + "\n", { mode: 0o600, fsync: true });
 }
 

@@ -126,7 +126,6 @@ export class ClientJobs implements BackgroundJobsPort {
 			return { completed: true, job: snapshot, output: res.tail };
 		}
 		if (signal?.aborted) {
-
 			await this.registry.stopAndWait(job.id, 2000).catch(() => undefined);
 			this.forget(job.id);
 			return { completed: false, aborted: true, job: snapshot, output: res.tail };

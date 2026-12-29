@@ -57,7 +57,6 @@ export const FileChangeCard = memo(function FileChangeCard({
 		if (!isFullscreen) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
-
 				e.preventDefault();
 				e.stopPropagation();
 				setIsFullscreen(false);

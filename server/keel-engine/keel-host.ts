@@ -7,7 +7,6 @@ import {
 } from "../../keel-engine/src/index.js";
 
 export interface KeelHostSlots {
-
 	readonly soul: () => string;
 	readonly planMode: () => string;
 	readonly delegateMode: () => string;

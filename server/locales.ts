@@ -141,7 +141,6 @@ export function removePack(dataDir: string, code: string): boolean {
 }
 
 export interface InstallOpts {
-
 	fetchFn?: typeof fetch;
 	baseUrl?: string;
 	version?: string;

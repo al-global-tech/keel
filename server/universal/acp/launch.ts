@@ -6,7 +6,6 @@ import { findNativeCliExecutable, type NativeCliDiscoveryOptions } from "../../.
 import { firstLine, runProcess } from "../../run-process.js";
 
 export interface AcpAdapterResolveOptions extends Omit<NativeCliDiscoveryOptions, "autoDetect"> {
-
 	label: string;
 
 	candidates: readonly string[];

@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		close: "关闭",
 		unknownError: "未知错误",
 
@@ -90,7 +89,6 @@ export const DICT = {
 		defaultContent: "⚡ SoL-Pi（当前会话）：当前会话暂未产生大输出打包或上下文规划数据。",
 	},
 	"zh-TW": {
-
 		close: "關閉",
 		unknownError: "未知錯誤",
 
@@ -178,7 +176,6 @@ export const DICT = {
 		defaultContent: "⚡ SoL-Pi（當前會話）：當前會話暫未產生大輸出打包或上下文規劃資料。",
 	},
 	en: {
-
 		close: "Close",
 		unknownError: "unknown error",
 

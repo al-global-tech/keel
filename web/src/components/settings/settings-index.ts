@@ -14,7 +14,6 @@ export interface SettingIndexEntry {
 }
 
 export const SETTINGS_INDEX: SettingIndexEntry[] = [
-
 	{
 		id: "modelsManage",
 		tab: "models",

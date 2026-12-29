@@ -522,7 +522,6 @@ function bashArgs(shell: string): string[] {
 
 function resolveShell(): { shell: string; args: string[] } {
 	if (isWindows) {
-
 		const explicit = process.env.KEEL_SHELL;
 		if (explicit) return { shell: explicit, args: bashArgs(explicit) };
 		const bash = resolveWindowsBash();
@@ -533,7 +532,6 @@ function resolveShell(): { shell: string; args: string[] } {
 }
 
 function resolveBashShell(): { shell: string; args: string[] } {
-
 	const bash = isWindows ? resolveWindowsBash() : (process.env.SHELL ?? null);
 	if (bash && existsSync(bash)) return { shell: bash, args: ["-i"] };
 	return { shell: "bash", args: ["-i"] };
@@ -1477,7 +1475,6 @@ export class TerminalManager {
 		);
 		this.scopeFor(entry, ptySubs);
 		if (conptyHandshake) {
-
 			const timer = setTimeout(() => {
 				if (entry.conptyHandshake !== false) return;
 				entry.conptyHandshake = true;
@@ -2240,7 +2237,6 @@ export function makeTerminalBashTool(
 		promptGuidelines: BASH_PROMPT_GUIDELINES,
 		parameters: BASH_PARAMETERS,
 		execute: async (_id, rawParams, signal) => {
-
 			const p = withDefaultBashTimeout(rawParams);
 			const lang: ServerLang = opts.lang?.() ?? "en";
 			if (signal?.aborted) throw new Error("Command aborted");

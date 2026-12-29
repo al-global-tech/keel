@@ -282,7 +282,6 @@ export function AgentBotsSection({
 						{!error && !bots && <p className="lp-bots-empty">{t("agentBotsLoading")}</p>}
 						{!error && bots && bots.length === 0 && <p className="lp-bots-empty">{t("agentBotsEmpty")}</p>}
 						{(bots ?? []).map((bot) => {
-
 							const isActive = activeBotId === bot.id;
 							return (
 								<div key={bot.id} className="lp-bot-item" onContextMenu={(event) => openBotMenu(event, bot)}>

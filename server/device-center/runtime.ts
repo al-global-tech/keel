@@ -145,12 +145,9 @@ export function createDeviceRuntime(options: {
 		try {
 			write = schedulerDoc.write(scheduler.snapshotState());
 		} catch {
-
 			return Promise.resolve();
 		}
-		return write.catch(() => {
-
-		});
+		return write.catch(() => {});
 	}
 	function scheduleSchedulerStateSave() {
 		if (!schedulerFile) return;
@@ -703,9 +700,7 @@ export function createDeviceRuntime(options: {
 						.digest("hex");
 					const stored = transcripts[task.conversationId];
 					if (task.resume) {
-
 						if (!stored) {
-
 							task.resume = false;
 							console.warn(
 								`[DeviceRuntime] conversation ${task.conversationId} has no session yet (previous turn never produced one); starting a fresh session for task ${task.id}`,

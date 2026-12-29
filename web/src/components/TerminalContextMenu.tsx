@@ -43,7 +43,6 @@ export function TerminalContextMenu({ x, y, entries, onSelect, onClose }: Termin
 	useEscapeKey(() => onClose());
 
 	useEffect(() => {
-
 		const close = () => onClose();
 		window.addEventListener("scroll", close, true);
 		window.addEventListener("resize", close);

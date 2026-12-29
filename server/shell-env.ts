@@ -27,7 +27,6 @@ export function captureCommands(marker: string, options: ShellEnvOptions = {}): 
 	const platform = options.platform ?? process.platform;
 	const env = options.env ?? process.env;
 	if (platform === "win32") {
-
 		const expression = `'${marker}' + $env:PATH + '${marker}'`;
 		const specs: CaptureSpec[] = [
 			{ command: "pwsh", args: ["-NoLogo", "-NonInteractive", "-Command", expression] },

@@ -127,7 +127,6 @@ export class SessionRegistry {
 				}
 			}
 			if (!nextLease) {
-
 				throw new SessionHeldError(
 					claims.ownerOf(opened.sessionFile) ?? { clientId: fromClient, conversationId: sourceId },
 				);
@@ -194,7 +193,6 @@ export class SessionRegistry {
 			this.options.botSessionDir ? { botSessionDir: this.options.botSessionDir } : {},
 		);
 		const opened = await openTurnSession({
-
 			cwd: sessionCwd,
 			agentDir: this.options.agentDir,
 			placement,
@@ -258,7 +256,6 @@ export class SessionRegistry {
 		try {
 			await this.options.onOpened?.(conv, opened);
 		} catch (error) {
-
 			console.error("[session-registry] onOpened failed:", error);
 		}
 		return opened;

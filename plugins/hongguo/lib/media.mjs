@@ -15,7 +15,6 @@ export function cdnUrl(raw, base) {
 		url.password ||
 		url.port
 	) {
-
 		throw Object.assign(new Error(`不支持的媒体来源（${url.hostname}）`), { status: 403 });
 	}
 	return url.href;
@@ -41,7 +40,6 @@ export function byteRange(header, size) {
 export function rewriteManifest(text, upstream) {
 	const proxy = (raw) => `./stream?u=${encodeURIComponent(cdnUrl(raw.replace(/&amp;/g, "&"), upstream))}`;
 	if (/<MPD[\s>]/.test(text)) {
-
 		if (/<SegmentTemplate[\s>]/.test(text)) throw new Error("此 DASH 分片格式暂不支持，请选择其他线路");
 		return text
 			.replace(

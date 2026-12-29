@@ -145,7 +145,6 @@ export function DeviceGroupEditDialog({
 				onSaved?.(nextId);
 				onClose();
 			} else {
-
 				const created = await api<{ room: RoomDetail }>(prefix, controller.signal, {
 					name,
 					botIds: selected,

@@ -22,7 +22,6 @@ function applyStaticTexts(root) {
 
 export default {
 	async mount(el, ctx) {
-
 		try {
 			globalThis.window?.__piWebUiHost?.locale?.current?.();
 		} catch {}

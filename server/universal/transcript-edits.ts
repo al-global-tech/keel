@@ -2,7 +2,6 @@ import type { UiMessage, UiToolCallBlock } from "../../shared/protocol.js";
 import type { UniversalConversation } from "./universal-types.js";
 
 export interface TranscriptEditHost {
-
 	activeConversation(): UniversalConversation;
 	findConversation(conversationId: string): UniversalConversation | undefined;
 	hasActiveTurn(conversationId: string): boolean;

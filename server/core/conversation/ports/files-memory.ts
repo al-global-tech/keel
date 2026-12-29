@@ -6,7 +6,6 @@ interface Entry {
 }
 
 export interface MemoryFiles extends FilePort {
-
 	text(path: string): string | undefined;
 
 	paths(): string[];
@@ -53,9 +52,7 @@ export function createMemoryFiles(): MemoryFiles {
 			rows.delete(path);
 		},
 
-		async mkdirp() {
-
-		},
+		async mkdirp() {},
 
 		async listDir(path) {
 			const prefix = `${path.replace(/\/+$/, "")}/`;

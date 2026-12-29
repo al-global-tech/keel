@@ -296,7 +296,6 @@ export function composeUniversalSession(
 	const subagentTemplates = new SubagentTemplatesStore(templatesPath);
 
 	const subagentHost: SubagentToolHost = {
-
 		spawnSubagent: async (...args) => (await host.spawnHostSubagent(subagentSpawnSpecOf(...args))).convId,
 		getSubagent: (convId: string) => {
 			const conv = host.conversations.get(convId);
@@ -453,7 +452,6 @@ export function composeUniversalSession(
 			const def = host.pluginCommandsProvider?.().find((c) => c.name === name);
 			if (!def) return false;
 			try {
-
 				const uiContext = uiBridge.uiContextOf(host.activeConversationId());
 				const result = await def.run(args, {
 					clientId: host.clientId,
@@ -521,7 +519,6 @@ export function composeUniversalSession(
 		opts.stateStore?.getProjectModel(opts.clientId, opts.cwd, host.engine) ??
 		opts.stateStore?.getDefaultModel(host.engine);
 	if (savedModel) {
-
 		host.currentModel = opts.driver.normalizeModelId?.(savedModel) ?? savedModel;
 	}
 
@@ -598,7 +595,6 @@ export function composeUniversalSession(
 export function bootstrapUniversalSession(opts: UniversalSessionOptions, host: UniversalSessionCompositionHost): void {
 	const existing = host.store.listConversations(host.cwd).filter(hasUniversalHistoryRow);
 	if (existing.length > 0) {
-
 		const loaded = existing.map((conv) => {
 			const owned = cloneUniversalConversation(conv);
 			host.conversations.set(owned.id, owned);

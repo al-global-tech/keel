@@ -11,11 +11,8 @@ export type OwnerCapability =
 
 export type OwnerRoute =
 	| { kind: "ok"; holder: EngineHolder }
-
 	| { kind: "no-owner" }
-
 	| { kind: "unsupported"; holder: EngineHolder }
-
 	| { kind: "target-detached"; holder: EngineHolder };
 
 export function findEngineHoldingClient(

@@ -4,7 +4,6 @@ import type { TransportPort } from "../../contracts/ports.js";
 import type { InteractionInbox } from "./inbox.js";
 
 export interface AskUserWaiter {
-
 	askUser(questions: UiQuestion[], signal: AbortSignal, conversationId?: string): Promise<QuestionResult>;
 
 	answer(id: string, answers: QuestionAnswer[], cancelled?: boolean, cancelReason?: string): boolean;
@@ -97,9 +96,7 @@ export function createAskUserWaiter(input: {
 		if (!transport.isClosed()) {
 			try {
 				transport.send({ type: "question_retracted", id });
-			} catch {
-
-			}
+			} catch {}
 		}
 		inbox.settle("question", id, result);
 		input.onChanged?.();
@@ -167,7 +164,6 @@ export function createAskUserWaiter(input: {
 		},
 
 		cancelConversation(conversationId: string, reason: string): number {
-
 			const targets: string[] = [];
 			for (const [id, entry] of pending) {
 				if (entry.conversationId === conversationId) targets.push(id);

@@ -36,14 +36,12 @@ export const STALE_REFUSALS: Record<string, () => unknown> = {
 };
 
 export interface PluginFacadeGuardOptions {
-
 	isCurrent: () => boolean;
 
 	onRefuse?: (path: string) => void;
 }
 
 export function guardPluginFacade<T extends object>(facade: T, options: PluginFacadeGuardOptions): T {
-
 	const cache = new Map<string, object>();
 	const fnCache = new Map<string, (...args: unknown[]) => unknown>();
 	const wrap = <O extends object>(target: O, prefix: string): O => {

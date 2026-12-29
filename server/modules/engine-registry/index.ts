@@ -163,7 +163,6 @@ export function createEngineRegistry(deps: EngineRegistryDeps): {
 				"keel",
 				() =>
 					new KeelAgentService({
-
 						approvalDecider: (() => {
 							const decide = createApprovalRuleDecider({
 								rules: () => sharedApprovalRules.list(),
@@ -229,7 +228,6 @@ export function createEngineRegistry(deps: EngineRegistryDeps): {
 
 		let piServiceInstance = getPiServiceInstance();
 		if (!piServiceInstance) {
-
 			console.log(`[engine] pi → keel (server/core/runtime)${resolvePiEngineAttach() ? "" : " · attach off"}`);
 			if (!piServiceInstance) {
 				piServiceInstance = createPiEngine({

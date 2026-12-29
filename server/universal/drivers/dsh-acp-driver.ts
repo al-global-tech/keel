@@ -286,7 +286,6 @@ export class DshAcpDriver extends AcpAgentDriver {
 		const noDeepSeekKey = !this.hasDeepSeekCredential();
 		const fallbackCustom = noDeepSeekKey ? this.getCustomModels()[0] : undefined;
 		if (fallbackCustom && (!this.model || this.model === "default" || this.model.startsWith("deepseek-official/"))) {
-
 			await this.trySetConfigOption(
 				connection,
 				sessionId,
@@ -384,7 +383,6 @@ export class DshAcpDriver extends AcpAgentDriver {
 					await connection.request("session/close", { sessionId: sessionResult.sessionId }, 2_000).catch(() => {});
 				}
 			} finally {
-
 				await connection.stop();
 			}
 		} catch (err) {

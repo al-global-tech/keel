@@ -78,7 +78,6 @@ function timeStr(at) {
 
 export default {
 	mount(container, ctx) {
-
 		try {
 			globalThis.window?.__piWebUiHost?.locale?.current?.();
 		} catch {}

@@ -49,13 +49,11 @@ export function assertSupportedTranscriptVersion(filePath: string): void {
 		try {
 			header = JSON.parse(firstLine);
 		} catch {
-
 			return;
 		}
 		assertSupportedTranscriptHeader(header, filePath);
 	} catch (error) {
 		if (error instanceof UnsupportedTranscriptVersionError) throw error;
-
 	} finally {
 		if (fd !== null) {
 			try {
@@ -123,7 +121,6 @@ export async function openSessionManagerAsync(path: string): Promise<SessionMana
 	}
 	try {
 		if (tail) {
-
 			let unchanged = false;
 			try {
 				const st = await fsPromises.stat(resolvedPath);

@@ -70,7 +70,6 @@ export function selectBgTasks(messages: readonly UiMessage[] | undefined, cleare
 }
 
 export interface BgTaskState {
-
 	tasks: BgTaskEntry[];
 	counts: BgTaskCounts;
 

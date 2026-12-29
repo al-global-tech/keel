@@ -70,10 +70,7 @@ export function WindowControls() {
 				<button
 					type="button"
 					className={`win-ctrl-btn win-ctrl-pin${alwaysOnTop ? " is-on" : ""}`}
-					onClick={() =>
-
-						void bridge.toggleAlwaysOnTop?.().catch(() => {})
-					}
+					onClick={() => void bridge.toggleAlwaysOnTop?.().catch(() => {})}
 					title={alwaysOnTop ? t("windowUnpin") : t("windowPin")}
 					aria-label={alwaysOnTop ? t("windowUnpin") : t("windowPin")}
 					aria-pressed={alwaysOnTop}

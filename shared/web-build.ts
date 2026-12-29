@@ -7,11 +7,7 @@ export const WEB_BUILD_REPAIR_COMMAND = "npm i -g keel-agent@latest";
 
 export const WEB_BUILD_RETRY_SECONDS = 3;
 
-export type WebBuildReason =
-
-	| "missing-dir"
-
-	| "missing-entry";
+export type WebBuildReason = "missing-dir" | "missing-entry";
 
 export type WebBuildState =
 	{ ok: true; dir: string; entry: string } | { ok: false; dir: string; entry: string; reason: WebBuildReason };

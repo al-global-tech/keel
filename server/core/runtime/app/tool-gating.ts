@@ -40,7 +40,6 @@ interface ToolDefinitionViewLike {
 }
 
 export interface ToolGating {
-
 	lazyOn(): boolean;
 
 	replay(conv: Conversation, session: unknown): void;

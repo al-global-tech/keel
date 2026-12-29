@@ -1189,7 +1189,6 @@ function stopKernelHoldingDataDir(dataDir) {
 	}
 	const pid = Number(holder?.pid);
 	if (!Number.isInteger(pid) || pid <= 0 || !pidAlive(pid)) {
-
 		try {
 			rmSync(lockPath, { force: true });
 		} catch {}
@@ -1793,7 +1792,6 @@ async function stopRunningInstance(opts) {
 	}
 	const pids = listeningPidsOnPort(port).filter((p) => p !== process.pid);
 	if (pids.length === 0) {
-
 		const health = await probeKeelHealth(port);
 		if (health) return { how: "unresolvable", port };
 		return { how: "none", port };
@@ -1845,7 +1843,6 @@ function reportStopResult(name, res, { quietNone = false } = {}) {
 			);
 			return false;
 		default:
-
 			if (!quietNone)
 				console.log(
 					ZH
@@ -4334,7 +4331,6 @@ async function main() {
 	checkNodeVersion();
 	const argv = process.argv.slice(2);
 	if (argv.length === 0) {
-
 		await startForeground({ cwd: process.cwd() });
 		return;
 	}

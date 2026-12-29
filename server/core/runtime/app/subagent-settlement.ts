@@ -31,7 +31,6 @@ export interface SubagentSettlementDeps {
 }
 
 export interface SubagentSettlement {
-
 	settle(owner: ClientRuntime, runId: string, outcome: SubagentSettlementOutcome, opts?: { notify?: boolean }): void;
 }
 

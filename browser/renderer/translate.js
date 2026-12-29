@@ -133,7 +133,6 @@
 	}
 
 	function restorePage() {
-
 		runToken += 1;
 		activeRun = null;
 		for (var i = 0; i < translatedNodes.length; i++) {

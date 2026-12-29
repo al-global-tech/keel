@@ -158,7 +158,6 @@ export function isRowUnread(
 	effectiveUnreadKeys: ReadonlySet<string> | undefined,
 	keys: { id?: string; sessionId?: string; sessionFile?: string; path?: string },
 ): boolean {
-
 	return matchesUnreadKeys(effectiveUnreadKeys, keys);
 }
 

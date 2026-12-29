@@ -233,7 +233,6 @@ const CSS = `
 export function ensureStyles() {
 	const existing = document.getElementById(STYLE_ID);
 	if (existing) {
-
 		existing.textContent = CSS;
 		return;
 	}

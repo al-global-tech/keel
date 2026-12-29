@@ -41,7 +41,6 @@ import {
 import type { NativeCliConfig, NativeCliStatus, ServerMessage, TerminalInfo } from "../shared/protocol.js";
 
 export interface NativeCliHostTerminals extends NativeCliTerminalsHandle {
-
 	createNativeCli(
 		id: string,
 		cwd: string,
@@ -60,7 +59,6 @@ export interface NativeCliHostTerminals extends NativeCliTerminalsHandle {
 }
 
 export interface NativeCliHostOptions {
-
 	dataDir: string;
 
 	terminalsOf(conversationId: string, cwd?: string): NativeCliHostTerminals | undefined;
@@ -171,7 +169,6 @@ export class NativeCliHost {
 		};
 		this.byConversation.set(entry.conversationId, entry);
 		try {
-
 			if (config.keepAlive) persistNativeCliConfig(manager, config, entry.title);
 			persistNativeCliBinding(manager, binding);
 			this.installHooks(entry, terminals);
@@ -246,14 +243,11 @@ export class NativeCliHost {
 		entry.title = target.title;
 		try {
 			entry.manager.appendSessionInfo(target.title);
-		} catch {
-
-		}
+		} catch {}
 		this.options.refreshSessions();
 	}
 
 	private resolveConfig(input: NativeCliConfig): NativeCliConfig {
-
 		const config: NativeCliConfig = { ...input };
 		delete config.model;
 		if (config.preset === "custom") return config;

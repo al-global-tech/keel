@@ -65,7 +65,6 @@ function collectTextNodes(block: Element, doc: Document): Text[] {
 }
 
 export interface ChatDecorationsMount {
-
 	flush(): void;
 	dispose(): void;
 }
@@ -126,7 +125,6 @@ export function mountChatDecorations(
 		const bodies = root.querySelectorAll(".md");
 		const targets = bodies.length > 0 ? [...bodies] : [];
 		for (const target of targets) {
-
 			const role = target.closest("[data-role]")?.getAttribute("data-role") ?? "";
 			const scoped = rules.filter((rule) => rule.scope === "all" || rule.scope === role);
 			if (scoped.length === 0) continue;
@@ -171,7 +169,6 @@ export function mountChatDecorations(
 		if (disposed) return;
 		const started = Date.now();
 		while (dirty.size > 0) {
-
 			if (Date.now() - started > FRAME_BUDGET_MS) {
 				schedule();
 				return;

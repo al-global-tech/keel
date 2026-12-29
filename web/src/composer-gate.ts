@@ -57,7 +57,6 @@ export interface GoalMaterialBlob {
 }
 
 export interface GoalMaterialsProjection {
-
 	materials: string[];
 
 	blobs: GoalMaterialBlob[];
@@ -77,7 +76,6 @@ export function goalMaterialsOf(attachments: readonly MaterialAttachment[]): Goa
 		}
 		const data = (a.imageData ?? a.fileData ?? "").trim();
 		if (data) {
-
 			blobs.push({
 				...(a.name ? { name: a.name } : {}),
 				...(a.mimeType ? { mimeType: a.mimeType } : {}),

@@ -270,7 +270,6 @@ export class TaskRecoveryManager {
 		}
 
 		this.bootstrap = this.loadStateAndMigrate(options.onHaltOrphaned).catch((error: unknown) => {
-
 			this.bootstrapError = error;
 			this.loadError = true;
 			console.error("[device-center] 任务恢复状态初始化落盘失败：", error);

@@ -131,7 +131,6 @@ async function getSettings() {
 		return r.json();
 	});
 	settingsCache = {
-
 		lang: d.lang || "zh-CN",
 		serverFallback: d.serverFallback !== false,
 		engine: d.engine || "auto",

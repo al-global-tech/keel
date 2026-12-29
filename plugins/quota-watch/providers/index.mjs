@@ -36,9 +36,7 @@ function resolveDeepSeekKey(host, settings, home) {
 	try {
 		const secret = host.secrets?.get?.("setting:deepseekKey");
 		if (typeof secret === "string" && secret.trim()) return secret.trim();
-	} catch {
-
-	}
+	} catch {}
 	const env = process.env.DEEPSEEK_API_KEY;
 	if (typeof env === "string" && env.trim()) return env.trim();
 	for (const file of ["auth.json", "provider-keys.json"]) {

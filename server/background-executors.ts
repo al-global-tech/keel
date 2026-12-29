@@ -12,7 +12,6 @@ export interface BackgroundExecutorHealth {
 }
 
 export interface BackgroundExecutor {
-
 	readonly id: string;
 	readonly kind: BackgroundExecutorKind;
 

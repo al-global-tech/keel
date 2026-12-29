@@ -85,7 +85,6 @@ export function detectDesktopShellChanges(input) {
 		}
 
 		if (file === "desktop/protocol-expectation.ts") {
-
 			const baseMin = extractProtocolMinShell(input.baseProtocolExpectation);
 			const headMin = extractProtocolMinShell(input.headProtocolExpectation);
 			if (baseMin === undefined || headMin === undefined || baseMin !== headMin) {

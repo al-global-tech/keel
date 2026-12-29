@@ -12,7 +12,6 @@ import type { TransportPort } from "../../contracts/ports.js";
 import type { UiApprovalRule, UiSubagentTemplate } from "../../../../../shared/protocol.js";
 
 export interface SettingsHandlersOptions {
-
 	settings?: () => SettingsFramePort | undefined;
 	transport: TransportPort;
 
@@ -62,7 +61,6 @@ export function createSettingsHandlers(options: SettingsHandlersOptions): Settin
 				settings.setDisabledMarkers(disabledMarkers);
 				markerChanged = true;
 			} else if (!warnedMarkers) {
-
 				warnedMarkers = true;
 				notice(
 					"warning",
@@ -83,7 +81,6 @@ export function createSettingsHandlers(options: SettingsHandlersOptions): Settin
 	};
 
 	return {
-
 		setSettings(partial: SettingsPatchInput): Promise<void> {
 			const settings = port("setSettings");
 			return applySettings(settings, partial ?? {});

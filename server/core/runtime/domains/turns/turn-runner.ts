@@ -27,7 +27,6 @@ export interface TurnDeliveryReceipt {
 }
 
 export interface TurnDeliverOptions {
-
 	onBeforeStart?: () => void;
 
 	park?(conversationId: string, input: string | TurnInput): boolean;
@@ -85,7 +84,6 @@ export class TurnRunner {
 			return;
 		}
 		if (ev.type === "agent_settled") {
-
 			if ((ev as { aborted?: unknown }).aborted === true) this.abortedRuns.add(conversationId);
 			this.activeTools.delete(conversationId);
 			return;
@@ -126,7 +124,6 @@ export class TurnRunner {
 			await feedTurn(session, attachTurnContext(session, input, pending), {
 				deliverAs: opts.deliverAs,
 				onDisposition: (next) => {
-
 					if (next !== "queued") conv.queues.noteDelivery(clientId);
 					opts.onDisposition?.(next);
 				},
@@ -171,7 +168,6 @@ export class TurnRunner {
 			failure = error;
 			throw error;
 		} finally {
-
 			if (ownsTurn) finalOutcome = this.settle(conv, session, outcome, failure);
 			else this.release(conv);
 		}
@@ -205,7 +201,6 @@ export class TurnRunner {
 		try {
 			text = port({ messages: session.messages ?? [] });
 		} catch {
-
 			return undefined;
 		}
 
@@ -262,7 +257,6 @@ export class TurnRunner {
 		}).then(
 			() => decide({ state: "started" }),
 			(error: unknown) => {
-
 				if (decided) {
 					console.error("[core] turn delivered by deliver() failed:", error);
 					return;
@@ -346,7 +340,6 @@ export class TurnRunner {
 
 	private setStreaming(conversationId: ConversationId, streaming: boolean, at: number): void {
 		if (streaming) {
-
 			this.abortedRuns.delete(conversationId);
 			this.streaming.add(conversationId);
 		} else {

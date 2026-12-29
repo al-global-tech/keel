@@ -95,7 +95,6 @@ function replaceDir(staging: string, targetDir: string): void {
 	try {
 		renameSync(staging, targetDir);
 	} catch (err) {
-
 		if (!existsSync(targetDir)) throw err;
 		rmSync(targetDir, { recursive: true, force: true });
 		renameSync(staging, targetDir);

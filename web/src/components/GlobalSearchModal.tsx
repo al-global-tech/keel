@@ -565,7 +565,6 @@ export function GlobalSearchModal({
 	useEffect(() => {
 		if (!open) return;
 		const onKey = (e: KeyboardEvent) => {
-
 			if (getContextMenu()) return;
 			if (e.key === "Escape") {
 				e.preventDefault();

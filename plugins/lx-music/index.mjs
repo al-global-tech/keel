@@ -41,7 +41,6 @@ async function getRequestBody(req) {
 }
 
 async function fetchRemoteScript(url) {
-
 	const urlsToTry = [url];
 
 	for (const targetUrl of urlsToTry) {

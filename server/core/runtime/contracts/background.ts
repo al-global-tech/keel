@@ -31,7 +31,6 @@ export interface BackgroundJobWaitResult {
 }
 
 export interface BackgroundToolPort {
-
 	listJobs?(): BackgroundJobInfo[];
 
 	getJobStatus?(
@@ -47,7 +46,6 @@ export interface BackgroundToolPort {
 }
 
 export interface BackgroundPort extends BackgroundToolPort {
-
 	refreshBgTasks(): void;
 
 	listBgServers(): Promise<void>;

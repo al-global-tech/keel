@@ -15,7 +15,6 @@ export interface ClientPush {
 export function createClientPush(deps: { clients: () => Iterable<PushClient>; maxBytes: number }): ClientPush {
 	function broadcast(payload: string): void {
 		for (const client of deps.clients()) {
-
 			if (client.readyState !== WebSocket.OPEN) continue;
 
 			if (client.bufferedAmount > deps.maxBytes) continue;

@@ -14,7 +14,6 @@ export interface UniversalUiBridge {
 }
 
 export function createUniversalUiBridge(opts: {
-
 	send: (msg: ServerMessage) => void;
 
 	activeConversationId: () => string;

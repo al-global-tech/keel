@@ -141,10 +141,8 @@ export async function deleteSession(deps: DeleteSessionDeps, path: string): Prom
 		...(deps.isAllowedPath ? { isAllowedPath: deps.isAllowedPath } : {}),
 	});
 	if (!result.deleted) {
-
 		const notAllowed = result.reason === "not-allowed";
 		if (!notAllowed) {
-
 			deps.clearPinnedSession?.(path);
 		}
 		await deps.refreshSessions(targetCwd);
@@ -219,7 +217,6 @@ export async function deleteProjectSessions(deps: DeleteProjectSessionsDeps, pro
 	let deletedCount = 0;
 	if (root) {
 		try {
-
 			const scanned = await scanHistory({ root, state: deps.historyState(), ...(matchCwd ? { matchCwd } : {}) });
 			for (const entry of scanned.entries) {
 				if (protectedFiles.has(normalizePathKey(entry.sessionFile))) continue;
@@ -234,9 +231,7 @@ export async function deleteProjectSessions(deps: DeleteProjectSessionsDeps, pro
 					deletedCount++;
 				}
 			}
-		} catch {
-
-		}
+		} catch {}
 	}
 
 	deps.pruneSessionCache?.(projectCwd);

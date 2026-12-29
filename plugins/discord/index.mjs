@@ -58,7 +58,6 @@ export async function discordApi(token, method, path, payload = null, { timeoutM
 }
 
 export class DiscordBotBridge {
-
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;

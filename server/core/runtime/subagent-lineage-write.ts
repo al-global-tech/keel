@@ -65,7 +65,5 @@ export function writeSpawnLineage(
 				createdAt: now,
 			}),
 		);
-	} catch {
-
-	}
+	} catch {}
 }

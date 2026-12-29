@@ -59,7 +59,6 @@ function parseJsonSafe(raw) {
 }
 
 function findLastDesktopReleaseTag(excludeTag) {
-
 	const metaRes = runCmd("gh", [
 		"release",
 		"download",

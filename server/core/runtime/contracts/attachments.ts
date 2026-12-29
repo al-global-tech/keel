@@ -10,7 +10,6 @@ import type { TurnImageContent } from "./session.js";
 import type { ClientSettings } from "../settings-schema.js";
 
 export interface AttachmentContext {
-
 	clientId: string;
 
 	cwd: string;
@@ -27,7 +26,6 @@ export interface AttachmentContext {
 }
 
 export interface PreparedAttachmentParts {
-
 	images: TurnImageContent[];
 
 	textAsides: string[];
@@ -42,7 +40,6 @@ export interface PreparedAttachmentParts {
 }
 
 export interface AttachmentsPort {
-
 	prepare(ctx: AttachmentContext, attachments: readonly PromptAttachment[]): Promise<PreparedAttachmentParts>;
 
 	hydrateImages(

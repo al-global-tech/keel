@@ -966,7 +966,6 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 			}
 			tickets.delete(key);
 			if (isDesktop && !path) {
-
 				const desktopTicket = randomBytes(32).toString("hex");
 				tickets.set(desktopTicket, ticket);
 				res

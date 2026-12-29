@@ -353,7 +353,6 @@ function startNativeDesktopOnce(
 		}
 		if (!child.stdin.destroyed) child.stdin.end('{"type":"close"}\n');
 		timer = setTimeout(() => {
-
 			void stopChild?.({ graceMs: 0 });
 		}, 1500);
 		timer.unref();

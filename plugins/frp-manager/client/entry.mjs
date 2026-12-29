@@ -135,7 +135,6 @@ function createApp(root) {
 			return;
 		}
 		try {
-
 			st.common = st.common || {};
 			st.frps = st.frps || {};
 			st.remote = st.remote || {};
@@ -245,7 +244,6 @@ function createApp(root) {
 			${msg ? `<div class="frp-dim">${msg}</div>` : ""}
 			${body}</div>`;
 		} catch (err) {
-
 			try {
 				root.innerHTML = `<div class="frp-wrap"><div class="frp-card">${esc(t("renderFailed", { error: err && err.message ? err.message : String(err) }))}<div class="frp-row" style="margin-top:8px"><button class="frp-btn" data-op="refresh">${esc(t("retry"))}</button></div></div></div>`;
 			} catch {}

@@ -215,12 +215,10 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 					emit: (m) => send(m),
 					done: async (ok, info) => {
 						if (ok) {
-
 							if (jobAction === "install") {
 								try {
 									await cs?.enableInstalledPlugin?.(pluginId);
 								} catch (err) {
-
 									console.warn(`[plugins] enable after install failed (${pluginId}):`, err);
 								}
 							}
@@ -366,7 +364,6 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 			return true;
 		}
 		case "extension_inventory": {
-
 			const reqId = typeof msg.reqId === "number" ? msg.reqId : 0;
 			void (async () => {
 				try {
@@ -404,7 +401,6 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 							})),
 						getDisabledPlugins: () => disabledPlugins,
 						getMcpServers: () => mcpServersToInput(mcpServers),
-
 					});
 					send({
 						type: "extension_inventory_data",

@@ -63,7 +63,6 @@ function startPolling() {
 }
 
 function onFocus() {
-
 	void store.refresh(false).catch(() => {});
 }
 

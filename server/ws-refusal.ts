@@ -47,7 +47,6 @@ function firstString(value: unknown): string {
 }
 
 export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply>> = {
-
 	search_files: {
 		correlation: "reqId",
 		idKind: "number",

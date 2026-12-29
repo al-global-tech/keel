@@ -6,7 +6,6 @@ import type { TransportPort } from "../../contracts/ports.js";
 import { scanHistory, type HistoryEntry } from "./list.js";
 
 export interface RefreshSessionsInput {
-
 	root: string;
 
 	matchCwd?: string;

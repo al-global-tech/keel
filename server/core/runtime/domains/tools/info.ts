@@ -9,7 +9,6 @@ import type {
 import type { ServerMessage, UiToolPromptOverride } from "../../../../../shared/protocol.js";
 
 export interface ToolInfoHandlersOptions {
-
 	inventory(): ToolInventory | undefined;
 
 	port?: () => ToolInfoPort | undefined;
@@ -30,7 +29,6 @@ export function createToolInfoHandlers(options: ToolInfoHandlersOptions): ToolIn
 
 	return {
 		getToolInfo(name: string): void {
-
 			const target = port("getToolInfo");
 			let base: ToolInfoRaw | undefined;
 			let override: UiToolPromptOverride | null = null;
@@ -55,7 +53,6 @@ export function createToolInfoHandlers(options: ToolInfoHandlersOptions): ToolIn
 			try {
 				const definition = options.inventory()?.getToolDefinition(name);
 				if (definition) {
-
 					found = {
 						...(typeof definition.description === "string" ? { description: definition.description } : {}),
 						...(typeof definition.promptSnippet === "string" ? { promptSnippet: definition.promptSnippet } : {}),

@@ -2,7 +2,6 @@ import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
 export const DICT = {
 	zh: {
-
 		sourceAll: "全部来源",
 		onlyKind: "仅 {kind}",
 		scan: "🔍 扫描",
@@ -37,7 +36,6 @@ export const DICT = {
 		serverReturned: "服务端返回 {status}",
 	},
 	"zh-TW": {
-
 		sourceAll: "全部來源",
 		onlyKind: "僅 {kind}",
 		scan: "🔍 掃描",
@@ -72,7 +70,6 @@ export const DICT = {
 		serverReturned: "服務端返回 {status}",
 	},
 	en: {
-
 		sourceAll: "All sources",
 		onlyKind: "{kind} only",
 		scan: "🔍 Scan",

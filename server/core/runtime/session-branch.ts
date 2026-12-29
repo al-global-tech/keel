@@ -163,7 +163,6 @@ export function selectBestSessionLeaf(
 	}
 
 	const sorted = [...candidates].sort((a, b) => {
-
 		if (b.lastMessageTimestamp !== a.lastMessageTimestamp) return b.lastMessageTimestamp - a.lastMessageTimestamp;
 		if (b.messageCount !== a.messageCount) return b.messageCount - a.messageCount;
 		if (b.totalEntries !== a.totalEntries) return b.totalEntries - a.totalEntries;
@@ -264,7 +263,6 @@ export function calibrateSessionLeaf(sessionManager: {
 	getLeafId?(): string | null;
 	branch(id: string): void;
 }): { changed: boolean; calibratedLeafId?: string; previousLeafId?: string | null; reason?: string } {
-
 	if (typeof sessionManager.getLeafId !== "function") return { changed: false, reason: "no-leaf-api" };
 	try {
 		const entries = sessionManager.getEntries();

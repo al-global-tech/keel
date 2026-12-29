@@ -61,9 +61,7 @@ export function migrateLegacyServiceScripts(
 				writeFileSync(filePath, after, "utf8");
 				updated.push(filePath);
 			}
-		} catch {
-
-		}
+		} catch {}
 	};
 
 	if (process.platform === "win32") {

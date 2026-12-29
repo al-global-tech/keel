@@ -82,7 +82,6 @@ function parseFastMessageSlotHeader(line: string): Record<string, unknown> | nul
 }
 
 export interface TranscriptLineMeta {
-
 	entity: boolean;
 	id: string | null;
 	parentId: string | null;
@@ -157,7 +156,6 @@ export function repairSessionTranscript(raw: string): TranscriptRepairResult {
 				};
 			}
 		} catch {
-
 			result.unparsableLines += 1;
 		}
 		return { raw: line, entry: null, removed: false, dirty: false, finalId: null };
@@ -418,7 +416,6 @@ export async function repairSessionFileFromText(filePath: string, raw: string): 
 	}
 	const bak = `${filePath}.bak`;
 	try {
-
 		let hasBackup = false;
 		try {
 			hasBackup = statSync(bak).isFile();
@@ -427,7 +424,6 @@ export async function repairSessionFileFromText(filePath: string, raw: string): 
 		}
 		if (!hasBackup) copyFileSync(filePath, bak);
 	} catch (error) {
-
 		return { ok: false, error: `无法备份原转录（${bak}）：${String((error as Error)?.message ?? error)}` };
 	}
 	try {

@@ -10,7 +10,6 @@ export async function importOnDemand(host, name, spec = name) {
 	try {
 		entry = createRequire(join(dir, "index.mjs")).resolve(name);
 	} catch {
-
 		entry = entryFromPackageJson(join(dir, "node_modules", ...String(name).split("/")));
 	}
 	if (!entry) throw new Error(`依赖 ${name} 已安装但找不到入口文件，请重新安装插件依赖`);

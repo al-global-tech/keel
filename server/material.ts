@@ -13,7 +13,6 @@ export interface MaterialRef {
 }
 
 export interface MaterialCtx {
-
 	cwd: string;
 }
 
@@ -62,7 +61,6 @@ export async function normalizeMaterials(
 			continue;
 		}
 		if (URI_REF.test(ref) && !ref.startsWith("file:")) {
-
 			if (seen.has(ref)) {
 				dropped.push({ value: ref, reason: "duplicate" });
 				continue;
@@ -114,14 +112,12 @@ export function describeMaterials(materials: readonly MaterialRef[], lang = "zh"
 }
 
 export interface DeliveryContext {
-
 	vision: boolean;
 
 	hasFs: boolean;
 }
 
 export interface DeliveryPlan {
-
 	inline: MaterialRef[];
 
 	pointers: MaterialRef[];
@@ -132,7 +128,6 @@ export interface DeliveryPlan {
 export function planMaterialDelivery(materials: readonly MaterialRef[], ctx: DeliveryContext): DeliveryPlan {
 	const plan: DeliveryPlan = { inline: [], pointers: [], degraded: [] };
 	for (const m of materials) {
-
 		if (ctx.hasFs) {
 			plan.pointers.push(m);
 			continue;

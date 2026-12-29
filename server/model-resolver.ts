@@ -319,7 +319,6 @@ export function isProtocolSupportedByEngine(
 	}
 
 	if (normEngine === "claude") {
-
 		return protocol === "anthropic-messages";
 	}
 

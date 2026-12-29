@@ -20,9 +20,7 @@ function clearStaleRunnerRef(session: object): void {
 	try {
 		const ref = (session as { _extensionRunnerRef?: { current?: unknown } })._extensionRunnerRef;
 		if (ref && typeof ref === "object") ref.current = undefined;
-	} catch {
-
-	}
+	} catch {}
 }
 
 export function retireSession(session: unknown): void {
@@ -53,7 +51,6 @@ function assertTurnable(session: AgentSession | undefined, action: string): asse
 }
 
 export interface PromptSessionOptions {
-
 	deliverAs?: "steer" | "followUp";
 
 	images?: TurnImageContent[];

@@ -41,7 +41,6 @@ function replyPrompt(recent, evidence) {
 }
 
 export class DmService {
-
 	constructor({ api, host, storageDir, loadConfig, readVideoContent = undefined, onFresh = null }) {
 		this.api = api;
 		this.host = host;

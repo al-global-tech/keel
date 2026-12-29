@@ -82,7 +82,6 @@ export function* installDirectories(options: NativeCliDiscoveryOptions): Generat
 	if (!windows)
 		for (const directory of ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/snap/bin"]) yield directory;
 	else {
-
 		const systemRoot = get("SystemRoot") || get("windir") || "C:\\Windows";
 		yield path.join(systemRoot, "System32");
 		yield systemRoot;

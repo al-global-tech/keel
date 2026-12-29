@@ -811,7 +811,6 @@ function register() {
 			const tip = btn?.getAttribute("title") || "";
 			let content = t("defaultContent");
 			if (tip) {
-
 				const lines = tip.split("\n").filter((l) => !l.includes("点击查看"));
 				if (lines.length > 0) content = lines.join("\n");
 			}

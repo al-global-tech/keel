@@ -133,7 +133,6 @@ export function urlFilterToRegExp(filter: string, caseSensitive = false): RegExp
 	let source = "";
 	let index = 0;
 	if (filter.startsWith("||")) {
-
 		source += "^[a-z][a-z0-9+.-]*:\\/\\/(?:[^/?#]*\\.)?";
 		index = 2;
 	} else if (filter.startsWith("|")) {

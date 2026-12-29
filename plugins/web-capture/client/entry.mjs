@@ -493,7 +493,6 @@ export default defineView({
 		}
 
 		function visit(url) {
-
 			visitProxy(url);
 		}
 

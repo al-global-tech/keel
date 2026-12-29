@@ -124,7 +124,6 @@ export interface SessionSurfaceOptions {
 }
 
 export interface SessionSurface {
-
 	workspace(): WorkspacePort;
 
 	entity(): SessionEntityHandlers;
@@ -145,7 +144,6 @@ export interface SessionSurface {
 }
 
 export interface SessionConversations {
-
 	push(): void;
 
 	markPrompted(id: string): void;
@@ -164,7 +162,6 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 		try {
 			return options.retainEvidence?.(conv) ?? {};
 		} catch {
-
 			return {};
 		}
 	};
@@ -281,7 +278,6 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			{
 				...baseCtx,
 				onActivated: (id) => {
-
 					options.setWorkspace(
 						request.cwd,
 						store ? store.getWorkspaceRoots(options.clientId, request.cwd) : options.roots(),

@@ -230,7 +230,6 @@ function evidenceCorrection(lang: ServerLang, problem: { error: EvidenceErrorCod
 }
 
 export interface SubagentToolOptions {
-
 	hostBridge?: boolean;
 }
 
@@ -916,7 +915,6 @@ export function makeSubagentTool(
 					let r = host.getSubagent(requestedRun);
 					const missingId = shortId(p.runId);
 					if (!r && host.getLedgerRun) {
-
 						const recorded = await host.getLedgerRun(requestedRun).catch(() => undefined);
 						if (recorded) {
 							const timeline = (await host.getLedgerEvents?.(requestedRun, 8).catch(() => [])) ?? [];
@@ -1204,9 +1202,7 @@ export function makeSubagentTool(
 								);
 								if (ledgerLines.length >= 20) break;
 							}
-						} catch {
-
-						}
+						} catch {}
 					}
 					if (list.length === 0 && ledgerLines.length === 0)
 						return text(
@@ -1975,7 +1971,6 @@ function subagentVerdict(r: SubagentSnapshot, lang: ServerLang = "en"): string {
 
 function verdictText(r: SubagentSnapshot, lang: ServerLang = "en"): string {
 	if (r.error) {
-
 		const brief = formatModelErrorBrief(classifyModelError(r.error), lang);
 		const head = pick(lang, `错误：${brief}`, `Error: ${brief}`, "subagents.verdict.error.detail", {
 			"r.error": brief,

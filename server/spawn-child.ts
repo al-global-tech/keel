@@ -29,7 +29,6 @@ export interface SpawnChildOptions {
 }
 
 export interface StopOptions {
-
 	graceMs?: number;
 
 	timeoutMs?: number;

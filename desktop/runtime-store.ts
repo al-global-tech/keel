@@ -27,18 +27,7 @@ export const RUNTIME_ENTRY_PARTS = ["dist", "server", "index.js"] as const;
 const SAFE_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
 
 export type RuntimeFallbackReason =
-
-	| "no-pointer"
-
-	| "bad-pointer"
-
-	| "missing-dir"
-
-	| "missing-entry"
-
-	| "protocol-mismatch"
-
-	| "quarantine-unusable";
+	"no-pointer" | "bad-pointer" | "missing-dir" | "missing-entry" | "protocol-mismatch" | "quarantine-unusable";
 
 export interface RuntimePointer {
 	schemaVersion: number;
@@ -52,7 +41,6 @@ export interface RuntimePointer {
 }
 
 export interface ResolvedRuntime {
-
 	source: "runtime" | "bundled";
 
 	root: string;
@@ -65,7 +53,6 @@ export interface ResolvedRuntime {
 }
 
 export interface ResolveRuntimeOptions {
-
 	runtimeRootDir: string;
 
 	bundledRoot: string;

@@ -6,7 +6,6 @@ import type { ClientRuntime } from "./client-runtime.js";
 import type { PluginToolsBinder } from "./plugin-tools-binder.js";
 
 export interface PluginRefreshHost {
-
 	runtimes: ReadonlyMap<string, ClientRuntime>;
 
 	pluginTools: PluginToolsBinder;

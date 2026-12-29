@@ -178,21 +178,17 @@ export async function syncLocales(options = {}) {
 
 			if (!origKeySet.has(k)) addedKeys.push(k);
 			if (moduleStrings?.has(k)) {
-
 				newStrings[k] = moduleStrings.get(k);
 			} else if (origKeySet.has(k)) {
-
 				let val = originalStrings[k];
 				const zhVal = zh.map.get(k) || "";
 				if (refreshTraditional && TRADITIONAL_CODES.has(pack.code) && val === zhVal) {
-
 					const converted = convertTraditional(pack.code, zhVal, k);
 					if (converted !== zhVal) val = converted;
 				}
 				const zhHolders = extractPlaceholders(zhVal);
 				const valHolders = typeof val === "string" ? extractPlaceholders(val) : null;
 				if (typeof val !== "string" || !val.length || JSON.stringify(zhHolders) !== JSON.stringify(valHolders)) {
-
 					const enFallback = en.map.get(k);
 					if (enFallback && JSON.stringify(extractPlaceholders(enFallback)) === JSON.stringify(zhHolders)) {
 						val = enFallback;
@@ -200,7 +196,6 @@ export async function syncLocales(options = {}) {
 				}
 				newStrings[k] = val;
 			} else {
-
 				const zhVal = zh.map.get(k) || "";
 				const enVal = en.map.get(k) || zhVal;
 

@@ -87,7 +87,6 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function savedLocale(): string | null {
-
 	const fromCookie = readLocaleCookie();
 	if (fromCookie && fromCookie.trim()) return fromCookie;
 	return readSavedLocale();

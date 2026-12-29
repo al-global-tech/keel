@@ -384,9 +384,7 @@ export async function dynamicImportGlobalPackage<T = any>(packageName: string, s
 	try {
 		const mod = await import(/* webpackIgnore: true */ specifier as string);
 		if (mod) return mod as T;
-	} catch {
-
-	}
+	} catch {}
 
 	const entryFile = resolvePackageEntryFile(packageName, subpath);
 	if (!entryFile) {

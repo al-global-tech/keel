@@ -171,7 +171,6 @@ export function pidAlive(pid: number): boolean {
 		process.kill(pid, 0);
 		return true;
 	} catch (err) {
-
 		return (err as NodeJS.ErrnoException | null)?.code === "EPERM";
 	}
 }
@@ -191,10 +190,8 @@ export async function killPidTree(pid: number): Promise<void> {
 			});
 		} else {
 			try {
-
 				process.kill(-pid, "SIGKILL");
 			} catch {
-
 				process.kill(pid, "SIGKILL");
 			}
 		}

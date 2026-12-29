@@ -58,7 +58,6 @@ export async function resolveNativeCliModelConnection(
 				`Inherited model protocol is not supported by codex: ${model.api} (Codex CLI requires openai-responses)`,
 			);
 		if (usingOAuth && model.provider !== "openai-codex") {
-
 			throw new Error(`Inherited OAuth login is not supported by codex: ${model.provider}`);
 		}
 	}
@@ -73,7 +72,6 @@ export async function resolveNativeCliModelConnection(
 		),
 	);
 	if (config.preset === "codex" && usingOAuth) {
-
 		const accountId = extractCodexAccountId(apiKey);
 		if (!accountId) throw new Error("Inherited ChatGPT login has no account id, please log in with the Codex CLI");
 		headers["chatgpt-account-id"] = accountId;
@@ -102,7 +100,6 @@ export function claudeSettingsEnv(connection: NativeCliModelConnection, modelId:
 	for (const key of CLAUDE_SETTINGS_VARIABLES) env[key] = "";
 	env.ANTHROPIC_BASE_URL = connection.baseUrl;
 	if (connection.isOAuth) {
-
 		env.CLAUDE_CODE_OAUTH_TOKEN = connection.apiKey;
 	} else {
 		const official = new URL(connection.baseUrl).hostname === "api.anthropic.com";
@@ -184,7 +181,6 @@ export function withClaudeSettingsEnv(
 		writeAtomicSync(file, overlay.document, { mode: 0o600 });
 		return pointClaudeSettingsAt(overlay, file);
 	} catch {
-
 		return pointClaudeSettingsAt(overlay, overlay.document);
 	}
 }

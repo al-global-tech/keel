@@ -268,7 +268,6 @@ function linkSymbol(link: Bookmark): string | Node {
 	image.decoding = "async";
 	image.loading = "lazy";
 	image.addEventListener("error", () => {
-
 		image.replaceWith(letter);
 	});
 	return image;
@@ -379,7 +378,6 @@ window.addEventListener("focus", () => {
 window.addEventListener("pageshow", focusQuery);
 
 window.addEventListener("keydown", (event) => {
-
 	if (event.key === "Escape" && !engineMenu.hidden) {
 		closeEngineMenu();
 		return;

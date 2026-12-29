@@ -1,7 +1,6 @@
 import { findMostRecentSessionFileFast } from "../session-parser.js";
 
 export interface LeadingSessionInput {
-
 	root: string | undefined;
 
 	cwd: string;
@@ -25,7 +24,6 @@ export async function resolveLeadingSessionFile(input: LeadingSessionInput): Pro
 		const owner = input.findSessionOwner?.(recent);
 		if (owner && (owner.connected === true || owner.isStreaming)) return undefined;
 	} catch {
-
 		return undefined;
 	}
 	return recent;

@@ -42,7 +42,6 @@ function evidenceOf(host: PiResidentEvictionHost, conv: Conversation): Partial<D
 	try {
 		return host.retainEvidence?.(conv) ?? {};
 	} catch {
-
 		return {};
 	}
 }
@@ -112,9 +111,7 @@ export async function sweepPiResidents(
 		try {
 			await host.dismiss(key.id);
 			evicted.push(conv.id);
-		} catch {
-
-		}
+		} catch {}
 	}
 	return evicted;
 }

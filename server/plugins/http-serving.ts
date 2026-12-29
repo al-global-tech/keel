@@ -9,7 +9,6 @@ import { saveSettingsValues } from "../plugin-settings-store.js";
 import { PluginSecrets } from "../plugin-facilities.js";
 
 export interface PluginHttpHost {
-
 	readonly httpWorkspace: AsyncLocalStorage<{ cwd: string; roots: string[] }>;
 
 	readonly globalCwd: string;
@@ -116,7 +115,6 @@ export function savePluginSettings(
 	if (error) return { error };
 	void (commit ?? Promise.resolve())
 		.then(() => {
-
 			for (const h of host.loaded.get(pluginId)?.settingsHandlers ?? []) {
 				try {
 					h(clean);

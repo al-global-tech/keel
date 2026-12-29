@@ -10,7 +10,6 @@ export function armDecision(
 	windowMs: number = ARM_WINDOW_MS,
 	minMs: number = ARM_MIN_MS,
 ): ArmDecision {
-
 	if (armedAt === null || now - armedAt > windowMs) return "arm";
 	if (now - armedAt < minMs) return "ignore";
 	return "fire";

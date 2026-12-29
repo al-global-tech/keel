@@ -1,7 +1,6 @@
 export type MemoryNodeKind = "doc" | "folder";
 
 export interface MemoryLabelSources {
-
 	aliases: Readonly<Record<string, string>>;
 
 	botNames: Readonly<Record<string, string>>;

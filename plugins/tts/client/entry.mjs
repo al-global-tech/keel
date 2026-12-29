@@ -18,7 +18,6 @@ function applyStaticTexts(root, t) {
 
 export default {
 	mount(el, ctx) {
-
 		const t = makeT();
 
 		const zh = detectLang() === "zh";

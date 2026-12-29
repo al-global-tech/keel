@@ -362,7 +362,6 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 				publish({ type: "done", version: target.version });
 				return true;
 			} catch (error) {
-
 				const message = error instanceof Error ? error.message : String(error);
 				const code: RuntimeUpdaterErrorCode = error instanceof RuntimeUpdateError ? error.code : "health";
 				fail(code, message);

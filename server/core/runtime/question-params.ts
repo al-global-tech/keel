@@ -30,7 +30,6 @@ function stripDecoration(node: unknown): void {
 	if (!node || typeof node !== "object") return;
 	const record = node as Record<string, unknown>;
 	for (const [key, value] of Object.entries(record)) {
-
 		if (key === "properties") {
 			if (value && typeof value === "object") for (const child of Object.values(value)) stripDecoration(child);
 			continue;

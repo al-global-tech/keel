@@ -70,7 +70,6 @@ export function attachmentCardDetails(source: AttachmentCardSource): AttachmentC
 		case "canvas":
 			return { mode: "canvas", path: source.graphId, name: source.title, title: source.title };
 		case "terminal":
-
 			return { mode: "terminal", path: "", name: source.title, terminalId: source.terminalId };
 		case "image":
 			return {

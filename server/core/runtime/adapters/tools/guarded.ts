@@ -72,7 +72,6 @@ function withClaimGuidance<T extends { promptGuidelines?: readonly string[] }>(d
 export function createGuardedBuiltinTools(
 	options: GuardedToolOptions & { remoteOpsOf?: RemoteSdkOperationsFactory },
 ): ToolDefinition[] {
-
 	const remoteOps = options.remoteOpsOf?.(options.cwd);
 
 	const baseBash = createBashToolDefinition(options.cwd, {
@@ -88,8 +87,7 @@ export function createGuardedBuiltinTools(
 
 	const terminalBash = options.terminalBash?.();
 	const bash: ToolDefinition = terminalBash
-		?
-			({ ...terminalBash, ...modelFace } as unknown as ToolDefinition)
+		? ({ ...terminalBash, ...modelFace } as unknown as ToolDefinition)
 		: {
 				...(baseBash as ToolDefinition),
 				...modelFace,
@@ -118,7 +116,6 @@ export function createGuardedBuiltinTools(
 						if (!command) throw new Error("background=true requires a non-empty command");
 
 						if (remoteOps) {
-
 							throw new Error(
 								"background=true is not supported on remote SSH workspaces: background jobs are supervised on the host machine only. " +
 									"Start long-lived remote processes detached yourself and keep a log (e.g. `nohup <command> > /tmp/<name>.log 2>&1 & echo $!`), then read that log; they do not appear under background tasks.",

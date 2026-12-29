@@ -249,9 +249,7 @@ export class SubagentLedger {
 				if (!record) continue;
 				this.records.set(record.runId, record);
 				this.eventBytes.set(record.runId, size);
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 
@@ -319,7 +317,6 @@ export class SubagentLedger {
 		if (record?.eventsTruncated) return;
 		const bytes = this.eventBytes.get(runId) ?? 0;
 		if (bytes >= this.eventBytesCap) {
-
 			if (!record) return;
 			this.records.set(runId, { ...record, eventsTruncated: true, runId });
 			this.enqueue(runId, async () => {
@@ -352,9 +349,7 @@ export class SubagentLedger {
 				try {
 					const parsed = JSON.parse(line) as LedgerEvent;
 					if (parsed && typeof parsed.event === "string") out.push(parsed);
-				} catch {
-
-				}
+				} catch {}
 			}
 			return out;
 		} catch {
@@ -450,9 +445,7 @@ export class SubagentLedger {
 			await (this.queues.get(record.runId) ?? Promise.resolve()).catch(() => {});
 			try {
 				await rm(this.runDir(record.runId), { recursive: true, force: true });
-			} catch {
-
-			}
+			} catch {}
 		}
 	}
 }

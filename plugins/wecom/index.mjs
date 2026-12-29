@@ -56,7 +56,6 @@ export function buildWecomMessage({ msgType = "markdown", title = "通知", text
 }
 
 export class WecomBotBridge {
-
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;

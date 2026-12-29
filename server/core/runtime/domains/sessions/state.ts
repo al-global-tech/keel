@@ -54,7 +54,6 @@ export function createConversationStateHandlers(options: ConversationStateOption
 			if (!conv) throw new Error("Queue conversation is no longer available");
 			const session = options.sessionOf?.(conv.id);
 			if (!session) {
-
 				conv.queues.remove(kind, { id, text, index });
 				options.flushSnapshot();
 				return;
@@ -90,7 +89,6 @@ export function createConversationStateHandlers(options: ConversationStateOption
 			try {
 				await options.drafts.save(sessionId, text, ts, attachments);
 			} catch {
-
 				notice(
 					"error",
 					"草稿保存失败，请保留输入内容并检查磁盘空间和文件权限。",

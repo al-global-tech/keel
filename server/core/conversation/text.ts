@@ -24,7 +24,6 @@ export function isInjectedText(text: string): boolean {
 const RULE_LINE = /^\s*[─-]{4,}\s*$/;
 
 export function stripPromptPreamble(text: string): string {
-
 	const lines = text
 		.replace(/\r\n/g, "\n")
 		.replace(/^\s*\n+/, "")

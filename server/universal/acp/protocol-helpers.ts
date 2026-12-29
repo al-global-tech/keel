@@ -16,7 +16,6 @@ import type {
 export { toAcpMcpServers };
 
 export interface BuildAcpPromptOptions {
-
 	systemPromptAppendix?: string;
 
 	hasExistingSession?: boolean;
@@ -425,7 +424,6 @@ export function extractAcpToolOutput(
 }
 
 export interface AcpUsageOptions {
-
 	contextWindow?: number;
 
 	contextUsed?: number;

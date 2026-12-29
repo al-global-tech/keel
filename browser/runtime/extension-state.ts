@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 
 export interface InstalledExtension {
-
 	path: string;
 
 	enabled: boolean;

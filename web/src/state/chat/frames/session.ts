@@ -45,9 +45,7 @@ export const sessionFrames: FrameHandlerMap = {
 					location.reload();
 					return;
 				}
-			} catch {
-
-			}
+			} catch {}
 		}
 		const prevEngine = chatApi.current.chat.engine;
 		if (prevEngine && msg.engine && prevEngine !== msg.engine) {
@@ -244,6 +242,5 @@ export const sessionFrames: FrameHandlerMap = {
 	},
 	new_chat_result: (ctx, msg) => {
 		resolveNewChatResult(msg);
-
 	},
 };

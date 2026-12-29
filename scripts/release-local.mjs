@@ -97,7 +97,6 @@ if (!skipDesktop) {
 	step("构建桌面外壳并打包");
 	await run("npm", ["run", "build:desktop"]);
 	if (IS_WIN) {
-
 		await run("npx", [
 			"electron-builder",
 			"-c",
@@ -122,7 +121,6 @@ if (!skipDesktop) {
 	const releaseDir = join(repoRoot, "release");
 	if (existsSync(releaseDir)) {
 		for (const name of readdirSync(releaseDir)) {
-
 			const mine =
 				name.includes(`-${version}-`) || name.includes(`-${version}.`) || /^latest(-mac|-linux)?\.yml$/.test(name);
 			if (!mine) continue;
@@ -135,11 +133,9 @@ if (!skipDesktop) {
 }
 
 if (!skipMobile) {
-
 	const reuseRuntime = flags.has("--reuse-runtime");
 	const runtimeManifest = reuseRuntime ? readRuntimeManifest() : undefined;
 	if (runtimeManifest && runtimeManifest.piWebUi !== version && !flags.has("--allow-stale-engine")) {
-
 		fail(
 			`复用的运行时装的是 pi-web-ui@${runtimeManifest.piWebUi}，本版是 ${version}——` +
 				`手机上会跑旧服务端代码。去掉 --reuse-runtime 重建运行时（15–25 分钟）；` +

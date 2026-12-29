@@ -17,7 +17,6 @@ export interface GoalMaterialNotice {
 }
 
 export interface GoalMaterialBlobsResult {
-
 	refs: string[] | undefined;
 
 	dropped: DroppedMaterial[];
@@ -41,7 +40,6 @@ export function goalMaterialOverflowText(dropped: readonly DroppedMaterial[]): G
 }
 
 export interface GoalRoundMaterials {
-
 	block: string;
 
 	notice: GoalMaterialNotice | null;
