@@ -14,6 +14,6 @@
 		"resolveJsonModule": true,
 		"types": ["node", "vitest/globals", "vite/client"]
 	},
-	"include": ["**/*.test.ts", "**/*.test.tsx", "vitest.setup.ts", "web/src/build-id.d.ts"],
+	"include": ["**/*.test.ts", "**/*.test.tsx", "vitest.setup.ts", "web/src/build-id.d.ts", "server/testing/**/*.ts"],
 	"exclude": ["node_modules", "tests-archive", "dist", "release", "artifacts"]
 }

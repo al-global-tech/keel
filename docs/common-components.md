@@ -67,3 +67,4 @@
 - 通用组件放 `components/` 并在本文登记；只服务一个功能的放对应 `features/`。
 - 组件不许自己直连 HTTP/WS：走 `api-client.ts` 或 `app-globals`。
 - 样式跟组件同域命名，颜色/间距用 CSS 变量，不写死。
+- 写「真机」测试（真服务 / 真浏览器 / 真引擎席位）**不要自己造夹具**：用 [`project-outline.md` §5.1](./project-outline.md#51-真机测试组件servertestingreal-env) 里的 `server/testing/real-env/`。

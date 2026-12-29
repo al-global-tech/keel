@@ -10,6 +10,18 @@
 
 ## [Unreleased]
 
+## [0.139.6] - 2026-12-29
+
+### Fixed
+
+- **通用引擎流式期再发消息不再出现「排队 + 插队」双气泡（#1268）**：没有轮中注入通道的引擎（agy / codex / dsh 等）在工具执行期发消息时落跟随队列，提示文案改成与真实时机一致的「已加入排队，将在当前回复生成完成后自动发送」；前端对账按 `clientId` 跨插队 / 跟随两个队列认领，Enter 与按钮栏口径统一；能力位改为读当前对话的驱动。
+
+### Changed
+
+- **真机测试组件收成单源 `server/testing/real-env/`**：A 档进程内真席位（真 `UniversalAgentService` / `UniversalSession` + 可控驱动，默认 `npm test` 就跑）、B 档真进程 + 真浏览器（`npm run build && KEEL_E2E=1`）；浏览器链路用例迁移到它上面，新增 `server/universal/turn-delivery.real.test.ts` 作为 #1268 回归；文档见 `docs/project-outline.md` §5.1。
+
+[0.139.6]: https://github.com/xing-shuyin/keel/compare/v0.139.5...v0.139.6
+
 ## [0.139.5] - 2026-12-29
 
 ### Fixed

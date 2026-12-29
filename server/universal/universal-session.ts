@@ -845,7 +845,8 @@ export class UniversalSession implements DispatchSession {
 	}
 
 	private engineCapabilities(): AgentEngineCapabilities {
-		return this.driver.getEngineCapabilities?.() ?? DEFAULT_UNIVERSAL_CAPABILITIES;
+		const driver = this.conversationDrivers.get(this.activeConvId) ?? this.driver;
+		return driver.getEngineCapabilities?.() ?? DEFAULT_UNIVERSAL_CAPABILITIES;
 	}
 
 	private scheduleThrottledSnapshot(forceFull = false): void {
@@ -1699,7 +1700,6 @@ export class UniversalSession implements DispatchSession {
 	}
 
 	async cleanBackgroundLeftovers(minutesOverride?: number): Promise<string[]> {
-
 		return this.bg.clean(minutesOverride);
 	}
 
@@ -2087,7 +2087,6 @@ export class UniversalSession implements DispatchSession {
 	}
 
 	async compactActiveConversation(instructions?: string): Promise<void> {
-
 		if (this.driver.handlesNativeSlashCommand?.("compact")) {
 			await this.prompt(`/compact ${instructions ?? ""}`.trim());
 			return;

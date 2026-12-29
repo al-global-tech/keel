@@ -24,33 +24,34 @@
 
 ## 2. 按功能找代码（单源）
 
-| 功能                            | 入口                                                                                                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CLI / 服务生命周期 / 自升级     | `bin/keel.mjs`                                                                                                                                                     |
-| 协议类型（HTTP/WS 消息）        | `shared/protocol.ts`（统一出口；按域拆在 `protocol-*.ts`，已从 server 上收）                                                                                       |
-| 快照/出帧/多对话并发            | `server/core/runtime/domains/snapshots/channel.ts`                                                                                                                 |
-| 会话退役 / 喂轮                 | `server/core/runtime/session-turns.ts`、`domains/turns/gate.ts`                                                                                                    |
-| 每轮事实                        | `server/core/runtime/turn-context.ts`                                                                                                                              |
-| 路径边界 / 投影 / 转录所有权    | `server/core/runtime/path-boundary.ts`                                                                                                                             |
-| 安全边界（口令/Cookie/Origin）  | `server/auth-throttle.ts`                                                                                                                                          |
-| 工作区命令队列                  | `server/workspace-queue.ts`                                                                                                                                        |
-| 终端 PTY / 原生 CLI / bash 接管 | `server/terminal-query.ts`、`server/terminals.ts`                                                                                                                  |
-| 子代理 / 工作树 / 过户          | `server/core/runtime/app/subagent-settlement.ts`                                                                                                                   |
-| 通用对话投递 / 渠道会话所有权   | `server/core/runtime/conversation-delivery.ts`（过程/交互/结果信封；`plugin:*` 禁止过户）                                                                          |
-| 多端共享会话 / 输入控制权租约   | `server/core/runtime/app/shared-conversation.ts`、`server/universal/shared-seat-view.ts`                                                                           |
-| 工具开关 / 工具提示词           | `server/tool-manager.ts`                                                                                                                                           |
-| 上下文预算                      | `server/soft-cap.ts`                                                                                                                                               |
-| 前端 HTTP                       | `web/src/api-client.ts`                                                                                                                                            |
-| 前端状态机                      | `web/src/state/chat/`（reducer、connection、navigation-ops）                                                                                                       |
-| 消息列表 / 虚拟窗口             | `web/src/components/MessageList.tsx`、`web/src/features/messages/list/use-lazy-window.ts`                                                                          |
-| 终端 UI                         | `web/src/components/TerminalPanel.tsx`、`TermXterm.tsx`                                                                                                            |
-| 侧栏排序                        | `web/src/conversation-order.ts`                                                                                                                                    |
-| 会话行（一条会话一行）          | `server/session-index.ts`（目录单源）、`server/session-frame.ts`（唯一出帧）、`shared/session.ts`                                                                  |
-| 跨引擎会话目录                  | `server/session-directory.ts`（无落盘索引；冷启动直读引擎存储 + `SessionFrameView` 帧聚合）                                                                        |
-| 会话驻留 / 租约 / 自动淘汰      | `server/residency.ts`、`server/universal/resident-eviction.ts`（通用席位巡检）、`server/core/runtime/app/resident-eviction.ts`（pi 席位巡检）                      |
-| 会话树导航（/tree）             | `server/core/runtime/domains/sessions/tree.ts`（域）、`session-tree-model.ts`（纯模型）、`leaf.ts`（叶指针复位）、`web/src/features/session-tree/`（面板 + store） |
-| 子代理血缘（父子边）            | `server/lineage.ts`                                                                                                                                                |
-| i18n                            | `web/src/i18n/catalog.ts`                                                                                                                                          |
+| 功能                              | 入口                                                                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CLI / 服务生命周期 / 自升级       | `bin/keel.mjs`                                                                                                                                                     |
+| 协议类型（HTTP/WS 消息）          | `shared/protocol.ts`（统一出口；按域拆在 `protocol-*.ts`，已从 server 上收）                                                                                       |
+| 快照/出帧/多对话并发              | `server/core/runtime/domains/snapshots/channel.ts`                                                                                                                 |
+| 会话退役 / 喂轮                   | `server/core/runtime/session-turns.ts`、`domains/turns/gate.ts`                                                                                                    |
+| 每轮事实                          | `server/core/runtime/turn-context.ts`                                                                                                                              |
+| 路径边界 / 投影 / 转录所有权      | `server/core/runtime/path-boundary.ts`                                                                                                                             |
+| 安全边界（口令/Cookie/Origin）    | `server/auth-throttle.ts`                                                                                                                                          |
+| 工作区命令队列                    | `server/workspace-queue.ts`                                                                                                                                        |
+| 终端 PTY / 原生 CLI / bash 接管   | `server/terminal-query.ts`、`server/terminals.ts`                                                                                                                  |
+| 子代理 / 工作树 / 过户            | `server/core/runtime/app/subagent-settlement.ts`                                                                                                                   |
+| 通用对话投递 / 渠道会话所有权     | `server/core/runtime/conversation-delivery.ts`（过程/交互/结果信封；`plugin:*` 禁止过户）                                                                          |
+| 多端共享会话 / 输入控制权租约     | `server/core/runtime/app/shared-conversation.ts`、`server/universal/shared-seat-view.ts`                                                                           |
+| 工具开关 / 工具提示词             | `server/tool-manager.ts`                                                                                                                                           |
+| 上下文预算                        | `server/soft-cap.ts`                                                                                                                                               |
+| 前端 HTTP                         | `web/src/api-client.ts`                                                                                                                                            |
+| 前端状态机                        | `web/src/state/chat/`（reducer、connection、navigation-ops）                                                                                                       |
+| 消息列表 / 虚拟窗口               | `web/src/components/MessageList.tsx`、`web/src/features/messages/list/use-lazy-window.ts`                                                                          |
+| 终端 UI                           | `web/src/components/TerminalPanel.tsx`、`TermXterm.tsx`                                                                                                            |
+| 侧栏排序                          | `web/src/conversation-order.ts`                                                                                                                                    |
+| 会话行（一条会话一行）            | `server/session-index.ts`（目录单源）、`server/session-frame.ts`（唯一出帧）、`shared/session.ts`                                                                  |
+| 跨引擎会话目录                    | `server/session-directory.ts`（无落盘索引；冷启动直读引擎存储 + `SessionFrameView` 帧聚合）                                                                        |
+| 会话驻留 / 租约 / 自动淘汰        | `server/residency.ts`、`server/universal/resident-eviction.ts`（通用席位巡检）、`server/core/runtime/app/resident-eviction.ts`（pi 席位巡检）                      |
+| 会话树导航（/tree）               | `server/core/runtime/domains/sessions/tree.ts`（域）、`session-tree-model.ts`（纯模型）、`leaf.ts`（叶指针复位）、`web/src/features/session-tree/`（面板 + store） |
+| 子代理血缘（父子边）              | `server/lineage.ts`                                                                                                                                                |
+| i18n                              | `web/src/i18n/catalog.ts`                                                                                                                                          |
+| 真机测试组件（真服务 / 真浏览器） | `server/testing/real-env/index.ts`（单源；详见 [§5.1](#51-真机测试组件servertestingreal-env)）                                                                     |
 
 ## 3. 目标结构与迁移阶段
 
@@ -86,3 +87,75 @@
 - 种子：根目录 `dependency-boundaries.test.ts`（依赖方向守卫，Phase 0）、`ci-workflow.test.ts`（`.github/workflows/*.yml` 守卫：不许再指向归档套件 + 命令里写死的仓库路径必须在场 + `npm run <script>` 必须真存在）、`server/universal/universal-session.test.ts`（行数棘轮：`universal-session.ts` 物理行数只降不升，当前基线 3000；每拆出一块就下调到实测值，禁止上调）。
 - 配置：`vitest.config.ts`（include `**/*.test.ts`，排除 `tests-archive/` 与嵌套 node_modules）· `vitest.setup.ts`（chrome.i18n 假实现）· `scripts/hide-windows.mjs`（Windows 子进程窗口预载）· `tsconfig.tests.json` 覆盖全仓测试，各应用 tsconfig 排除 `*.test.ts`。
 - `npm test` 只跑新套件；`npm run test:all` 才会连归档套件一起跑。
+
+### 5.1 真机测试组件（`server/testing/real-env/`）
+
+**单源入口**：`server/testing/real-env/index.ts`。新写真机用例**只 import 这里**，不许再各自复制起服务 / 拉浏览器 / 找 Chrome / 折快照的代码。
+
+两档，按「真到哪一层」选，别默认上浏览器：
+
+| 档                | 真在哪                                                     | 入口                                                                                              | 前置            | 默认 `npm test`      | 适合钉什么                                                |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------- | -------------------- | --------------------------------------------------------- |
+| **A 档** 进程内   | 真 `UniversalAgentService` / `UniversalSession` + 可控驱动 | `startRealSeat()`                                                                                 | 无              | **跑**（秒级）       | 队列落点、提示文案、能力位作用域、回合收口时机、出帧投影  |
+| **B 档** 真浏览器 | 真 `dist/server/index.js` 进程 + 真 Chrome + Mock LLM      | `startMockOpenAiLlm()` + `startIsolatedKeelServer()` + `launchRealBrowser()` / `openAuthedPage()` | `npm run build` | 跳过（`KEEL_E2E=1`） | 首屏渲染、按钮旅程、WS 断线重连、跨标签同步、真实审批弹窗 |
+
+两档共用 `foldServerState()` / `noticeTexts()` / `waitUntil()`；门控与前置检查在 `env.ts`（`realBrowserEnabled()` / `realBrowserGateHint()`）。
+
+#### 用法
+
+A 档（服务端行为，最快的真机回归）：
+
+```ts
+import { startRealSeat } from "../testing/real-env/index.js";
+
+const seat = await startRealSeat({ driverFactory: (cwd) => new HoldToolDriver(cwd) });
+await seat.session.prompt("HOLD_TOOL 先跑一个长工具");
+await seat.session.submitPrompt!({ text: "第二条消息", queue: false, clientId: "cli-2" });
+expect(seat.state()!.queue.followUp).toEqual(["第二条消息"]); // 落跟随队列，不是插队队列
+expect(seat.notices()).toContain("已加入排队，将在当前回复生成完成后自动发送");
+await seat.dispose();
+```
+
+模板见 `server/universal/turn-delivery.real.test.ts`：驱动只 `extends MockAgentDriver`（想吐工具就吐、想挂着就挂着），其余全是真对象。
+
+B 档（浏览器旅程）：
+
+```ts
+const mock = await startMockOpenAiLlm();
+const server = await startIsolatedKeelServer({ mockBaseUrl: mock.baseUrl });
+const { browser } = await launchRealBrowser();
+const ctx = await newRealContext(browser);
+const page = await openAuthedPage(ctx, server);
+// …操作与断言…
+await closeBrowserAndServer(browser, server);
+await mock.close();
+```
+
+模板见 `server/core/conversation/testing/browser-conversation-flows.test.ts`（6 条：多标签同步 / 跨标签停止流 / 断网重连补帧 / 插队与排队顺序 / 工具执行期插话 / 真实审批）。用例外层用 `describe.runIf(realBrowserEnabled())` 包住。
+
+#### 硬规矩（都是踩过的坑，违反就假绿或假红）
+
+1. **B 档先 `npm run build`**：服务读 `dist/server/index.js`、页面读 `web/dist/index.html`，缺一个 `startIsolatedKeelServer` 直接抛 `REAL_ENV_MISSING_BUILD`。`dist/` 过期会让用例按**旧前端**变红（实测：改过 UI 没重构建，6 条红 3 条；构建后 6/6 绿）。
+2. **用例里不许自己 `execSync("npm run build")`**：多 worker 并行时一个用例重写 `dist/`、另一个正在 `spawn dist/server/index.js`，出与被测逻辑无关的假红。
+3. **端口动态拿**（`freeLocalPort()` 的 `listen(0)`），不写死槽位：写死时残留旧进程会「就绪」在旧构建上，跑出假绿。
+4. **收尾杀进程树**：B 档按 浏览器 → 服务 → mock LLM 顺序（`closeBrowserAndServer`）；A 档 `seat.dispose()`。否则残留 server 占端口、临时目录删不掉。
+5. **读状态只用 `foldServerState()`**：服务端只在会话首帧发整份 `snapshot`，之后全是 `snapshot_delta`；直接取 `frames.filter(f => f.type === "snapshot").at(-1)` 会一直读开局那份空状态（「队列是空的」就是这么来的）。
+6. **缺 Chrome 直接抛**（`findChromeExecutable()`，可用 `KEEL_E2E_CHROME` 指定），不静默 `skip`——静默跳过会让真机门禁永远绿。
+7. **依赖方向**：A 档用例放在 `server/` 下就**不能** import `web/src/*`（`dependency-boundaries.test.ts` 守卫）。前端那半（如乐观队列对账）写前端就近测试（`web/src/optimistic-queue.test.ts`），两侧各钉各的。
+
+#### 命令
+
+```bash
+npx vitest run server/universal/turn-delivery.real.test.ts     # A 档：默认池，秒级
+npm test                                                       # 全套（A 档在内）
+npm run build && KEEL_E2E=1 npx vitest run server/core/conversation/testing/browser-conversation-flows.test.ts
+npm run test:browser:local                                     # 同上的 npm 脚本（仍认历史名 KEEL_UI_E2E=1）
+```
+
+#### 统一现状
+
+| 套件                                                                        | 档       | 状态                                                                              |
+| --------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `server/universal/turn-delivery.real.test.ts`                               | A        | 用组件（#1268 回归模板）                                                          |
+| `server/core/conversation/testing/browser-conversation-flows.test.ts`       | B        | 用组件；原 `browser-e2e-harness.ts` / `mock-openai-llm.ts` 已并入组件，旧路径删除 |
+| `tests-archive/e2e-pw/*`、`tests-archive/browser/*`、`tests-archive/unit/*` | B / 集成 | **不动**：归档区整体冻结，各自夹具留档。新用例一律用上面的组件，不要照抄归档写法  |

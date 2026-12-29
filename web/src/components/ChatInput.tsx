@@ -784,7 +784,9 @@ export const ChatInput = memo(function ChatInput({
 		});
 		if (enterAction === "send") {
 			e.preventDefault();
-			submit();
+			// 无轮中注入通道（`!canSteer`）时按钮栏只给「排队」，Enter 走同一条口径：
+			// 否则同一动作在键盘/鼠标两条路径上落进不同队列，出现幽灵排队（#1268）。
+			submit(streaming && !goalMode && capabilities.steer === false);
 			return;
 		}
 		if (enterAction === "newline") {

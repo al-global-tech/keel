@@ -103,7 +103,7 @@ export interface ActiveTurnInput {
 
 export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: ActiveTurnInput): Promise<boolean> {
 	const { turn, text, attachments } = input;
-	if (input.open.kind === "queue-follow-up") {
+	const enqueueFollowUp = (): true => {
 		const entry = createQueuedEntry(text, { clientId: input.clientId, controllerId: input.controllerId, attachments });
 		turn.followUpQueue.push(entry);
 		host.emitConversations();
@@ -114,7 +114,8 @@ export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: A
 			"Queued — will send after current response settles",
 		);
 		return true;
-	}
+	};
+	if (input.open.kind === "queue-follow-up") return enqueueFollowUp();
 
 	let effectivePlan = input.open.delivery;
 	let turnStillActive = true;
@@ -127,6 +128,7 @@ export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: A
 		}
 	}
 	if (!turnStillActive) return false;
+	if (effectivePlan === "enqueue-follow-up") return enqueueFollowUp();
 	if (effectivePlan === "enqueue-steer") {
 		const entry = createQueuedEntry(text, { clientId: input.clientId, controllerId: input.controllerId, attachments });
 		turn.steeringQueue.push(entry);
@@ -134,8 +136,8 @@ export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: A
 		host.flushSnapshot();
 		host.emitNotice(
 			"info",
-			"工具执行中：已插队，将在当前工具结束后立即处理",
-			"Tool running: steered — will run right after current tool finishes",
+			"已插队，将在当前回复生成完成后优先发送",
+			"Steered — will run first once the current response settles",
 		);
 		return true;
 	}

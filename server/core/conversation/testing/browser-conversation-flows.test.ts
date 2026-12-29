@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Browser, BrowserContext, Page } from "playwright";
-import { chromium } from "playwright";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 import {
-	findChromeExecutable,
+	launchRealBrowser,
+	newRealContext,
 	openAuthedPage,
+	realBrowserEnabled,
+	realBrowserGateHint,
 	startIsolatedKeelServer,
+	startMockOpenAiLlm,
 	type IsolatedKeelServer,
-} from "./browser-e2e-harness.js";
-import { startMockOpenAiLlm, type MockOpenAiServer } from "./mock-openai-llm.js";
+	type MockOpenAiServer,
+} from "../../../testing/real-env/index.js";
 
 /**
  * 真实浏览器 + 独立 Keel 进程 + 自包含 Mock LLM 的跨端/流式回归。
@@ -17,9 +20,9 @@ import { startMockOpenAiLlm, type MockOpenAiServer } from "./mock-openai-llm.js"
  *   npm run build
  *   KEEL_UI_E2E=1 npx vitest run server/core/conversation/testing/browser-conversation-flows.test.ts
  */
-const ENABLED = process.env.KEEL_UI_E2E === "1";
+const ENABLED = realBrowserEnabled();
 
-describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
+describe.runIf(ENABLED)(ENABLED ? "浏览器级会话链路（真机 B 档）" : realBrowserGateHint(), () => {
 	let mock: MockOpenAiServer;
 	let server: IsolatedKeelServer;
 	let browser: Browser;
@@ -29,11 +32,8 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 	beforeAll(async () => {
 		mock = await startMockOpenAiLlm();
 		server = await startIsolatedKeelServer({ mockBaseUrl: mock.baseUrl });
-		browser = await chromium.launch({
-			executablePath: findChromeExecutable(),
-			headless: true,
-		});
-		ctx = await browser.newContext({ viewport: { width: 1360, height: 860 } });
+		browser = (await launchRealBrowser()).browser;
+		ctx = await newRealContext(browser);
 		page = await openAuthedPage(ctx, server);
 	}, 90_000);
 
@@ -44,7 +44,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 	}, 60_000);
 
 	async function ensureModelSelected(target: Page): Promise<void> {
-
 		const chip = target
 			.locator("button.chip:visible")
 			.filter({ hasText: /Mock GPT|选择模型/ })
@@ -151,8 +150,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 	}, 90_000);
 
 	it("WS 断开并离线期间流式停止增长；恢复网络后重连快照自动补齐全部 token", async () => {
-
-		const wsCtx = await browser.newContext({ viewport: { width: 1360, height: 860 } });
+		const wsCtx = await newRealContext(browser);
 		await wsCtx.addInitScript(() => {
 			const list: WebSocket[] = [];
 			(window as unknown as { __e2eSockets: WebSocket[] }).__e2eSockets = list;
@@ -168,7 +166,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 		});
 		const wsPage = await openAuthedPage(wsCtx, server);
 		try {
-
 			const mChip = wsPage
 				.locator("button.chip:visible")
 				.filter({ hasText: /Mock GPT|选择模型/ })

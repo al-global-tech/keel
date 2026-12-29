@@ -134,7 +134,6 @@ export function formatOptimisticQueuedPrompt(text: string, attachments?: readonl
 			continue;
 		}
 		if (att.mode === "terminal") {
-
 			textAsides.push(`<terminal-ref title="${escapeXmlAttr(att.name || att.terminalId || "terminal")}" />`);
 			continue;
 		}
@@ -308,7 +307,6 @@ export function recordOptimisticQueueAdd(
 			goalReviewing: opts.goalReviewing,
 		}) ||
 		!state ||
-
 		!opts.clientId
 	) {
 		return { tracker, state };
@@ -497,24 +495,26 @@ export function reconcileOptimisticQueue(
 	};
 
 	const reconcileEntry = (add: PendingQueueAdd): void => {
-		const entries = entriesOf(add.kind);
-		if (entries.some((entry) => entry.clientId === add.clientId)) {
-
-			nextBridges.push(add.confirmedAt === undefined ? { ...add, confirmedAt: now } : add);
+		// 服务端可能把它放进任一队列（前端按能力位乐观写 steer，后端在无注入通道 / 工具在飞时落 followUp）：
+		// 按 clientId 跨两个队列认领，认领到哪个就以哪个为展示源，否则同一 clientId 会画两条（#1268）。
+		const landedKind = (["steer", "followUp"] as const).find((kind) =>
+			entriesOf(kind).some((entry) => entry.clientId === add.clientId),
+		);
+		if (landedKind) {
+			const landed = landedKind === add.kind ? add : { ...add, kind: landedKind };
+			nextBridges.push(landed.confirmedAt === undefined ? { ...landed, confirmedAt: now } : landed);
 			return;
 		}
 
 		if (isLandedInMessages(add)) return;
 		if (add.confirmedAt !== undefined) {
-
 			if (!incomingState.isStreaming) return;
 		} else if (!incomingState.isStreaming) {
-
 			return;
 		}
 		const list = listOf(add.kind);
 		list.push(add.formattedText);
-		entries.push(add.item);
+		entriesOf(add.kind).push(add.item);
 		queueMutated = true;
 		if (add.confirmedAt !== undefined) nextBridges.push(add);
 		else nextAdds.push(add);

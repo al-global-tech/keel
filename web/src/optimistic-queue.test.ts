@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_ENGINE_CAPABILITIES } from "./app-globals";
 import type { UiState } from "./types";
 import {
 	createOptimisticQueueTracker,
@@ -65,6 +66,32 @@ describe("issue #1229: optimistic queue reconciles by idempotency key", () => {
 		const reconciled = reconcileOptimisticQueue(second.tracker, snapshot, 1100);
 		expect(reconciled.tracker.adds.map((a) => a.clientId)).toEqual(["cli-1"]);
 		expect(reconciled.state.queue.entries?.steering.map((e) => e.clientId)).toEqual(["cli-2", "cli-1"]);
+	});
+
+	it("服务端把这条放进另一个队列时仍按 clientId 认领，不在两个队列各画一条（#1268）", () => {
+		const caps = { ...DEFAULT_ENGINE_CAPABILITIES, steer: false };
+		const added = recordOptimisticQueueAdd(createOptimisticQueueTracker(), makeState({ engineCapabilities: caps }), {
+			text: "补一句",
+			clientId: "cli-7",
+			now: 1000,
+		});
+		// 无注入通道：前端乐观写 followUp。
+		expect(added.state?.queue.followUp).toEqual(["补一句"]);
+
+		// 服务端把它落在 steering（插队路由 / 旧后端）：仍须认领，否则两边各画一条。
+		const snapshot = makeState({
+			engineCapabilities: caps,
+			rev: 2,
+			queue: {
+				steering: ["补一句"],
+				followUp: [],
+				entries: { steering: [{ id: "q-7", clientId: "cli-7", text: "补一句" }], followUp: [] },
+			},
+		});
+		const reconciled = reconcileOptimisticQueue(added.tracker, snapshot, 1100);
+		expect(reconciled.tracker.adds).toHaveLength(0);
+		expect(reconciled.state.queue.followUp).toEqual([]);
+		expect(reconciled.state.queue.steering).toEqual(["补一句"]);
 	});
 
 	it("没有幂等键就不画乐观排队气泡（不再靠文本猜）", () => {

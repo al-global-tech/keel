@@ -64,9 +64,19 @@ describe("planTurnOpen", () => {
 		).toEqual({ kind: "queue-follow-up" });
 	});
 
-	it("注入失败后的重判不再尝试注入", () => {
+	it("注入失败后的重判不再尝试注入；无注入通道排进跟随队列而不是插队队列（#1268）", () => {
 		expect(planAfterFailedInject(activeTurn(), false)).toBe("abort-resend");
-		expect(planAfterFailedInject(activeTurn({ pendingToolCalls: 1 }), false)).toBe("enqueue-steer");
+		expect(planAfterFailedInject(activeTurn({ pendingToolCalls: 1 }), false)).toBe("enqueue-follow-up");
+	});
+
+	it("引擎没有注入通道时：有积压/工具在飞就排进跟随队列，否则中断重发（#1268）", () => {
+		const noInject = () =>
+			activeTurn({ driver: { steerPreempts: false, getEngineCapabilities: () => ({ steer: false }) } });
+		expect(planAfterFailedInject(noInject(), false)).toBe("abort-resend");
+		expect(planAfterFailedInject(activeTurn({ ...noInject(), steeringQueue: [{ id: "q1" }] }), false)).toBe(
+			"enqueue-follow-up",
+		);
+		expect(planAfterFailedInject(activeTurn({ ...noInject(), pendingToolCalls: 2 }), false)).toBe("enqueue-follow-up");
 	});
 
 	it("在跑回合且未排队时给出投递结论（可注入 → inject）", () => {

@@ -67,10 +67,11 @@ pi 编码智能体（`@earendil-works/pi-coding-agent` SDK）的 Web 聊天界�
 | 本地化 / 模块字典 / 语言包同步 | `web/src/i18n/catalog.ts`★ | [`i18n.md`](docs/archive/i18n.md) |
 | UI 布局 / 主题 / 样式红线 | `web/src/ui-scale.ts`★ | [`agent-rules.md`](docs/archive/agent-rules.md#三ui-布局与样式规范) |
 | 文件落位 / 临时产物（根白名单、脚本落点） | `.gitignore` | [`agent-rules.md`](docs/archive/agent-rules.md#八文件落位与临时产物) |
+| **真机测试组件**（进程内真席位 / 真进程 + 真浏览器） | `server/testing/real-env/index.ts`★ | [`project-outline.md` §5.1](docs/project-outline.md#51-真机测试组件servertestingreal-env) |
 
 ## 2. 工程流
 
-开发 / CI / 测试规范：[`development.md`](docs/archive/development.md)（`npm run dev` · `typecheck` · `test` · `ci:local`） · 发布：[`release.md`](docs/archive/release.md) · 部署：[`deployment.md`](docs/archive/deployment.md) · 环境变量：[`env-vars.md`](docs/env-vars.md)。
+开发 / CI / 测试规范：[`development.md`](docs/archive/development.md)（`npm run dev` · `typecheck` · `test` · `ci:local`） · 真机测试：[`project-outline.md` §5.1](docs/project-outline.md#51-真机测试组件servertestingreal-env)（A 档 `startRealSeat()` 默认跑 · B 档 `npm run build && KEEL_E2E=1`） · 发布：[`release.md`](docs/archive/release.md) · 部署：[`deployment.md`](docs/archive/deployment.md) · 环境变量：[`env-vars.md`](docs/env-vars.md)。
 
 ## 3. 红线（一句话索引；每条禁令的细则与守卫测试见 [`agent-rules.md`](docs/archive/agent-rules.md#九红线与守卫对照表)）
 

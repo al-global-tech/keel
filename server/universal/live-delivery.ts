@@ -1,7 +1,6 @@
-export type LiveDeliveryPlan = "inject" | "enqueue-steer" | "abort-resend";
+export type LiveDeliveryPlan = "inject" | "enqueue-steer" | "enqueue-follow-up" | "abort-resend";
 
 export interface LiveDeliveryInput {
-
 	isSlash: boolean;
 
 	canInject: boolean;
@@ -30,5 +29,6 @@ export function planLiveDelivery(input: LiveDeliveryInput): LiveDeliveryPlan {
 		return "inject";
 	}
 
-	return backlogged || toolsInFlight ? "enqueue-steer" : "abort-resend";
+	// 无注入通道：排跟随队列（插队队列只在回合收口时被取出，对它没有消费者；#1268）。
+	return backlogged || toolsInFlight ? "enqueue-follow-up" : "abort-resend";
 }
