@@ -43,6 +43,8 @@ export interface ClientFrames {
 	refreshSessionsFor?(targetCwd: string, requestId?: string): Promise<void>;
 	/** 用缓存的最近一次扫盘结果 + 当前运行态重发 `session_rows`（不重扫磁盘；运行态/激活/elsewhere 变化走这里）。 */
 	resendSessionRows?(): void;
+	/** 删会话/删项目时立即从扫盘缓存摘除目标，并使进行中的旧扫盘不再被复用。 */
+	pruneSessionCache?(target: string): void;
 	pushProjects(): Promise<void>;
 	listModels(): void;
 	/** 全局默认模型帧（`default_model`）：换默认模型后必须显式推一次。 */

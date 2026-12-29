@@ -533,6 +533,14 @@ export class MultiEngineBroker {
 		if ((msg.type === "open_session_command" || msg.type === "session_command") && msg.key.engine) {
 			effectiveEngine = msg.key.engine;
 		}
+		if (msg.type === "session_command" && msg.op === "delete") {
+			const running = this.options.sessionDirectory?.findRunningConversation(msg.key.id, effectiveEngine);
+			if (!running?.conv.isStreaming) {
+				for (const projectKey of this.frames.pruneSessionRows(msg.key.id, effectiveEngine)) {
+					this.emitMergedSessionRows(projectKey);
+				}
+			}
+		}
 		// 打开别的引擎的会话 = 切到那个引擎：不切活动引擎，目标引擎的快照会被前台过滤掉（只发活动引擎的帧），
 		// 前端等「目标快照到位」一直等不到 → 30 秒后静默失败。
 		// 切引擎时不能跳快照：目标对话恰好就是该引擎当前活动对话时，open 是空操作、不会再推快照，

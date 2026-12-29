@@ -416,9 +416,12 @@ export function createDispatchHandlers(runtime: DispatchRuntime): DispatchAssemb
 		now: () => runtime.options.clock.now(),
 		...(runtime.options.sessions ? { closeSession: (id: string) => runtime.options.sessions?.close(id as never) } : {}),
 		...(runtime.options.isAllowedPath ? { isAllowedPath: runtime.options.isAllowedPath } : {}),
-		refreshSessions: async (requestId?: string) => {
+		refreshSessions: async (cwd?: string) => {
 			const f = runtime.optionalFrames();
-			await f?.refreshSessions(requestId);
+			await (cwd && f?.refreshSessionsFor ? f.refreshSessionsFor(cwd) : f?.refreshSessions());
+		},
+		pruneSessionCache: (target: string) => {
+			runtime.optionalFrames()?.pruneSessionCache?.(target);
 		},
 		isBackgroundActive: (conv: Conversation) => isConvBackgroundActive(runtime.options.retainEvidence, conv),
 		...(runtime.options.stateStore

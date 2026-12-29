@@ -123,7 +123,7 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 		}
 		dispatch({ type: "optimistic_delete_project_sessions", cwd: msg.path });
 	}
-	if (msg.type === "session_command" && (msg.op === "close" || msg.op === "delete")) {
+	if (msg.type === "session_command" && msg.op === "delete") {
 		if (msg.key.engine === "pi" || msg.key.id) {
 			// 乐观移除行：仅对有 address 的匹配行立刻摘除；未命中时等服务端 session_rows 权威帧。
 			dispatch({ type: "optimistic_delete_session", path: msg.key.id });

@@ -157,6 +157,21 @@ export function buildClientFrames(opts: {
 			}
 			for (const scan of cachedScans.values()) emitSessionRows(scan);
 		},
+		pruneSessionCache: (target: string) => {
+			const norm = normalizePathKey(target);
+			if (!norm) return;
+			if (cachedScans.has(norm)) {
+				cachedScans.delete(norm);
+				scanJobs.delete(norm);
+			}
+			for (const [key, scan] of cachedScans) {
+				const filtered = scan.entries.filter((entry) => normalizePathKey(entry.sessionFile) !== norm);
+				if (filtered.length !== scan.entries.length) {
+					cachedScans.set(key, { ...scan, entries: filtered });
+					scanJobs.delete(key);
+				}
+			}
+		},
 		listModels: () => {
 			void modelPusher.push();
 		},

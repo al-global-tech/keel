@@ -305,4 +305,20 @@ describe("buildClientFrames · list_sessions requestId 回执", () => {
 		const second = frameOf(sent, "session_rows");
 		expect(second.requestId).toBeUndefined();
 	});
+
+	it("pruneSessionCache 摘除已删会话后，resendSessionRows 不再把旧行推回前端", async () => {
+		const { project, sessions, sent, frames } = setup();
+		const fileA = join(sessions, "s1.jsonl");
+		const fileB = join(sessions, "s2.jsonl");
+		writePiTranscript(fileA, UUID_A, project, "会话 A", 1_700_000_000_000);
+		writePiTranscript(fileB, "22222222-2222-4222-8222-222222222222", project, "会话 B", 1_700_000_010_000);
+		await frames.refreshSessionsFor!(project);
+		expect(frameOf(sent, "session_rows").rows.map((r) => r.key.id)).toHaveLength(2);
+
+		sent.length = 0;
+		frames.pruneSessionCache!(fileA);
+		frames.resendSessionRows!();
+		const resent = frameOf(sent, "session_rows");
+		expect(resent.rows.map((r) => r.key.id)).toEqual(["22222222-2222-4222-8222-222222222222"]);
+	});
 });

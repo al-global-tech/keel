@@ -30,6 +30,8 @@ export interface DeleteSessionDeps {
 	now(): number;
 	/** 删成功后重扫历史列表（传 targetCwd 时刷新对应项目，否则刷新当前项目）。 */
 	refreshSessions(targetCwd?: string): void | Promise<void>;
+	/** 删前/删后摘除扫盘缓存，避免切换/新建空白触发 `resendSessionRows` 把已删行推回客户端。 */
+	pruneSessionCache?(target: string): void;
 	isBackgroundActive?(conv: Conversation): boolean;
 	clearPinnedSession?(path: string): void;
 }
@@ -110,6 +112,7 @@ export async function deleteSession(deps: DeleteSessionDeps, path: string): Prom
 			await deps.refreshSessions(targetCwd);
 			return;
 		}
+		deps.pruneSessionCache?.(path);
 		// 已结束但仍挂在运行列表中的非活动对话：先优雅移出再删盘，不再误报“正在后台运行”。
 		if (deps.registry.has(holder.id)) {
 			await dismissConversation({
@@ -130,6 +133,7 @@ export async function deleteSession(deps: DeleteSessionDeps, path: string): Prom
 			await deps.refreshSessions(targetCwd);
 			return;
 		}
+		deps.pruneSessionCache?.(path);
 		const next = await nextSessionAfterDeleting(deps, abs);
 		if (next) await deps.switchSessionTo(next);
 		else deps.createBlankConversation();
@@ -142,6 +146,8 @@ export async function deleteSession(deps: DeleteSessionDeps, path: string): Prom
 				...(deps.closeSession ? { closeSession: deps.closeSession } : {}),
 			});
 		}
+	} else {
+		deps.pruneSessionCache?.(path);
 	}
 
 	const result = await deleteSessionFile({
@@ -252,6 +258,7 @@ export async function deleteProjectSessions(deps: DeleteProjectSessionsDeps, pro
 		}
 	}
 
+	deps.pruneSessionCache?.(projectCwd);
 	await deps.refreshSessions(projectCwd);
 
 	if (protectedFiles.size > 0) {

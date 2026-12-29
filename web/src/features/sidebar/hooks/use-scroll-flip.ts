@@ -1,32 +1,50 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
+const USER_SCROLL_IDLE_MS = 160;
+
 /** 历史会话提升为运行中对话时，执行 FLIP 位移动画以保持视觉连续性。 */
 export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>, ready = true) {
 	const sessionPositionsRef = useRef<Map<string, { top: number; isRunning: boolean }>>(new Map());
 	const hydratedRef = useRef(false);
+	const prevContainerRef = useRef<HTMLDivElement | null>(null);
 	const scrollTopRef = useRef(0);
+	const userScrollingUntilRef = useRef(0);
 
+	// 仅在滚动容器挂载/更换时绑定监听（不在每次渲染拆装，避免漏掉间隙里的滚动事件）。
 	useLayoutEffect(() => {
 		const container = projectScrollRef.current;
 		if (!container) return;
+		const markUserScroll = () => {
+			scrollTopRef.current = container.scrollTop;
+			userScrollingUntilRef.current = performance.now() + USER_SCROLL_IDLE_MS;
+		};
 		const onScroll = () => {
 			scrollTopRef.current = container.scrollTop;
 		};
-		const rememberScrollBeforeAction = () => {
-			scrollTopRef.current = container.scrollTop;
-		};
 		container.addEventListener("scroll", onScroll, { passive: true });
-		container.addEventListener("click", rememberScrollBeforeAction, true);
+		container.addEventListener("wheel", markUserScroll, { passive: true });
+		container.addEventListener("touchstart", markUserScroll, { passive: true });
+		container.addEventListener("touchmove", markUserScroll, { passive: true });
 		return () => {
 			container.removeEventListener("scroll", onScroll);
-			container.removeEventListener("click", rememberScrollBeforeAction, true);
+			container.removeEventListener("wheel", markUserScroll);
+			container.removeEventListener("touchstart", markUserScroll);
+			container.removeEventListener("touchmove", markUserScroll);
 		};
-	});
+	}, [projectScrollRef.current]);
 
 	// 无依赖数组是故意的：这就是 FLIP 的「每帧量一次基线」。
 	useLayoutEffect(() => {
 		const container = projectScrollRef.current;
-		if (!container) return;
+		if (!container) {
+			prevContainerRef.current = null;
+			return;
+		}
+		if (prevContainerRef.current !== container) {
+			prevContainerRef.current = container;
+			hydratedRef.current = false;
+			sessionPositionsRef.current = new Map();
+		}
 		const preserveScroll = ready && hydratedRef.current;
 		const previousScrollTop = scrollTopRef.current;
 
@@ -146,7 +164,11 @@ export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>
 			}
 		}
 
-		if (preserveScroll) container.scrollTop = previousScrollTop;
+		// 仅在「会话提升重排 + 非用户主动滚动」时才兜底恢复 scrollTop，绝不在常规渲染/惯性滑动中覆盖。
+		const isUserScrolling = performance.now() < userScrollingUntilRef.current;
+		if (preserveScroll && promotedKey && !isUserScrolling && Math.abs(container.scrollTop - previousScrollTop) > 2) {
+			container.scrollTop = previousScrollTop;
+		}
 		scrollTopRef.current = container.scrollTop;
 
 		const nextMap = new Map<string, { top: number; isRunning: boolean }>();
