@@ -43,8 +43,9 @@ export function fmtMs(ms) {
 	const v = Number(ms);
 	if (!Number.isFinite(v) || v < 0) return "-";
 	if (v < 60_000) return `${(v / 1000).toFixed(1)}s`;
-	const m = Math.floor(v / 60_000);
-	const s = Math.round((v % 60_000) / 1000);
+	const totalSec = Math.round(v / 1000);
+	const m = Math.floor(totalSec / 60);
+	const s = totalSec % 60;
 	return `${m}m${String(s).padStart(2, "0")}s`;
 }
 
