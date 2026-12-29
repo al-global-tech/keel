@@ -3,6 +3,7 @@
  * 从 universal-session.ts 拆出；会话字段与副作用仍归 UniversalSession（端口 TurnFinalizeHost）。
  */
 import type { AgentTurnMeta } from "./driver-base.js";
+import { normalizePathKey } from "../client-state.js";
 import {
 	acpSubagentCardId,
 	noteAcpSubagentTurnEnd,
@@ -48,6 +49,8 @@ export interface TurnFinalizeHost {
 	handleAssistantText(conversationId: string, text: string): Promise<void> | void;
 	/** 某条会话收尾：活动会话走正常出帧，后台会话只刷新客户端缓存。 */
 	flushSnapshotForConversation(conversationId: string): void;
+	cwd?(): string;
+	pushSessionsForCwd?(cwd: string): Promise<void> | void;
 	refreshSessions(): Promise<void> | void;
 	prompt(
 		text: string,
@@ -146,6 +149,13 @@ export function finalizeUniversalTurn(host: TurnFinalizeHost, turn: ActiveUniver
 	}
 	host.flushSnapshotForConversation(conv.id);
 	void host.refreshSessions();
+	if (
+		turn.cwd &&
+		host.pushSessionsForCwd &&
+		(!host.cwd || normalizePathKey(turn.cwd) !== normalizePathKey(host.cwd()))
+	) {
+		void host.pushSessionsForCwd(turn.cwd);
+	}
 
 	const next =
 		turn.steeringQueue.length > 0

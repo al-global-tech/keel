@@ -189,17 +189,15 @@ export function shouldAdoptFirstIdentity(input: {
 
 export function shouldPreserveDraftOnSwitch(
 	pendingCarry: { text?: string; attachments?: DraftAttachmentRef[] } | string | null | undefined,
-	userEditedAfterSwitch: boolean,
-	targetMessageCount: number,
-	hasExistingDraftOnTarget: boolean,
+	_userEditedAfterSwitch: boolean,
+	_targetMessageCount: number,
+	_hasExistingDraftOnTarget: boolean,
 	preserveDraftAcrossConversations: boolean = false,
 ): boolean {
 	// 老调用点仍传纯文字：两种形状都认，判据是「草稿里有东西」（文字或附件）。
 	const carry = typeof pendingCarry === "string" ? { text: pendingCarry } : (pendingCarry ?? null);
 	if (!hasDraftContent(carry)) return false;
-	if (userEditedAfterSwitch) return true;
-	if (preserveDraftAcrossConversations) return true;
-	return false;
+	return Boolean(preserveDraftAcrossConversations);
 }
 
 export type TemplateFillChoice = "cancel" | "append" | "overwrite";

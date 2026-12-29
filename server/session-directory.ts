@@ -363,11 +363,20 @@ export class SessionDirectory {
 	 * 记一帧某引擎的 `session_rows`（运行态只放内存，不落盘）：旧 `sessions` / `conversations` 帧退场后，
 	 * broker 用它喂运行态账；会话行 id / 转录地址都能被 `findRunningConversation` 命中。
 	 */
-	noteSessionRows(engine: EngineId, rows: readonly SessionRow[]): void {
+	noteSessionRows(engine: EngineId, rows: readonly SessionRow[], project?: string): void {
 		let map = this.runningRowsByEngine.get(engine);
 		if (!map) {
 			map = new Map();
 			this.runningRowsByEngine.set(engine, map);
+		}
+		const nextIds = new Set(rows.map((row) => row.key.id));
+		const projectKey = project ? normalizePathKey(project) : undefined;
+		if (projectKey) {
+			for (const [id, existing] of map) {
+				if (existing.cwd && normalizePathKey(existing.cwd) === projectKey && !nextIds.has(id)) {
+					map.delete(id);
+				}
+			}
 		}
 		for (const row of rows) {
 			const conv: ConversationSummary = {

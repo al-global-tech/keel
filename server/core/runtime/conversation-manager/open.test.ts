@@ -118,12 +118,20 @@ describe("createSessionOpener", () => {
 		expect(ports.openLocal).toHaveBeenCalledTimes(1);
 	});
 
-	it("takeover：alreadyOpen 或本端已持有时不重复 takeover", async () => {
+	it("takeover：alreadyOpen 或本端已持有时不重复 takeover，且不在 takeover 之后关闭刚建好的共享视图", async () => {
+		const order: string[] = [];
 		const already = makePorts(baseTarget(), {
-			takeover: vi.fn(async () => ({ ok: true, alreadyOpen: true })),
+			closeShared: vi.fn(async () => {
+				order.push("closeShared");
+			}),
+			takeover: vi.fn(async () => {
+				order.push("takeover");
+				return { ok: true, alreadyOpen: true };
+			}),
 		});
 		expect((await createSessionOpener(already).open(cmd({ mode: "takeover" }))).result.mode).toBe("takeover");
 		expect(already.openLocal).not.toHaveBeenCalled();
+		expect(order).toEqual(["closeShared", "takeover"]);
 
 		const mine = makePorts(baseTarget({ ownedByCurrentClient: true }));
 		await createSessionOpener(mine).open(cmd({ mode: "takeover" }));

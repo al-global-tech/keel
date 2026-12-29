@@ -167,9 +167,15 @@ export function createForwarder(
 				return;
 
 			let conversationBridge: ReturnType<typeof createConversationBridge> | undefined;
+			const resolvedEngineId =
+				(targetService ? engineHolders().find((h) => h.service === targetService)?.engine : undefined) ??
+				((msg.type === "open_session_command" || msg.type === "session_command") && msg.key?.engine
+					? msg.key.engine
+					: undefined) ??
+				(targetService && targetService !== service ? "universal" : "pi");
 			const bridge = () =>
 				(conversationBridge ??= createConversationBridge({
-					engineId: targetService && targetService !== service ? "universal" : "pi",
+					engineId: resolvedEngineId,
 					clientId: cid,
 					cs,
 					service: effectiveService,

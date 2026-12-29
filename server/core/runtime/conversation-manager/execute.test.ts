@@ -188,4 +188,18 @@ describe("createConversationBridge（宿主执行桥）", () => {
 		expect(res.ok).toBe(false);
 		expect(ports.cs.switchConversation).not.toHaveBeenCalled();
 	});
+
+	it("非 pi 引擎 manage delete 走 deleteSession 而不是 dismissConversation", async () => {
+		const ports = makePorts({ engineId: "claude" });
+		const bridge = createConversationBridge(ports);
+		const res = await bridge.manage({
+			type: "session_command",
+			key: { engine: "claude", id: "uconv-1" },
+			op: "delete",
+			requestId: "d1",
+		});
+		expect(res).toMatchObject({ ok: true, requestId: "d1" });
+		expect(ports.cs.deleteSession).toHaveBeenCalledWith("uconv-1");
+		expect(ports.cs.dismissConversation).not.toHaveBeenCalled();
+	});
 });

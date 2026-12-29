@@ -42,15 +42,18 @@ export async function deleteUniversalSession(host: ConversationRemovalHost, path
 		(host.conversations().has(targetId) ? host.cwd() : host.store().findConversationById(targetId)?.cwd) ??
 		host.cwd();
 	if (host.conversations().has(targetId)) {
-		await dismissUniversalConversation(host, targetId, true, true);
+		// 先静默摘除内存状态，等持久化删除完成后再统一推刷新，避免把未删的旧记录推回客户端。
+		await dismissUniversalConversation(host, targetId, true, true, true);
 	}
 	await host.store().deleteConversation(knownCwd, targetId);
+	host.sessionCwdById().delete(targetId);
 	host.planStore().setPlan(targetId, [], null, targetId, null);
+	host.emitConversations();
 	host.flushSnapshot();
 	if (normalizePathKey(knownCwd) !== normalizePathKey(host.cwd())) {
-		void host.pushSessionsForCwd(knownCwd);
+		await host.pushSessionsForCwd(knownCwd);
 	} else {
-		void host.refreshSessions();
+		await host.refreshSessions();
 	}
 }
 
@@ -124,6 +127,7 @@ export async function dismissUniversalConversation(
 	id: string,
 	withFinishedSubagents = false,
 	force = false,
+	skipRefresh = false,
 ): Promise<void> {
 	const conv = host.conversations().get(id);
 	if (!conv) return;
@@ -133,7 +137,7 @@ export async function dismissUniversalConversation(
 			(c) => c.isSubagent && c.subagentParentId === id && !c.subagentStreaming,
 		);
 		for (const kid of kids) {
-			await dismissUniversalConversation(host, kid.id, false, force);
+			await dismissUniversalConversation(host, kid.id, false, force, skipRefresh);
 		}
 	}
 
@@ -169,9 +173,11 @@ export async function dismissUniversalConversation(
 			return;
 		}
 	}
-	host.emitConversations();
-	host.flushSnapshot();
-	void host.refreshSessions();
+	if (!skipRefresh) {
+		host.emitConversations();
+		host.flushSnapshot();
+		void host.refreshSessions();
+	}
 }
 
 export async function dismissUniversalFinishedSubagents(

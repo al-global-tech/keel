@@ -226,7 +226,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 				await ports.cs.deleteSession(file);
 				return;
 			}
-			await ports.cs.dismissConversation(resolveLocalKey(key).convId || key.id, true, true);
+			await ports.cs.deleteSession(resolveLocalKey(key).convId || key.id);
 		},
 		rename: async (key, name) => {
 			const trimmed = name.trim();

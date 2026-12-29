@@ -150,6 +150,38 @@ describe("MultiEngineBroker · session_rows 推导引擎归属路由", () => {
 		expect(broker.isCliOverlayActive()).toBe(true);
 		expect(sent.some((m) => m.type === "session_rows")).toBe(true);
 	});
+
+	it("draft_update 按 sessionId 归属路由，且丢弃无归属的 uconv- 延迟草稿", async () => {
+		const { broker, sinks } = setup();
+		await broker.ensureAttached("pi");
+		const claudeCs = await broker.ensureAttached("claude");
+		sinks.get("claude")!({
+			type: "session_rows",
+			project: "/repo/app",
+			rows: [row("claude", "uconv-1")],
+		});
+		// 切到 new_cli_chat（cliOverlayActive = true, effectiveEngine = "pi"）
+		await broker.routeMessage({ type: "new_cli_chat", config: { preset: "claude" } as never });
+		// 仍归属 claude 的 uconv-1 应路由到 claude，而不是 pi
+		const routed = await broker.routeMessage({
+			type: "draft_update",
+			sessionId: "uconv-1",
+			text: "hello",
+			ts: 1,
+		});
+		expect(routed.handled).toBe(false);
+		expect(routed.targetCs).toBe(claudeCs);
+
+		// 已销毁/无归属的 uconv-orphan 应被直接丢弃，不落入 pi
+		const dropped = await broker.routeMessage({
+			type: "draft_update",
+			sessionId: "uconv-orphan",
+			text: "stale",
+			ts: 2,
+		});
+		expect(dropped.handled).toBe(true);
+		expect(dropped.targetCs).toBeUndefined();
+	});
 });
 
 describe("MultiEngineBroker · session_rows requestId 透传（显示更多回执）", () => {

@@ -83,13 +83,14 @@ export function createSessionOpener(ports: OpenPorts) {
 		if (target.supportsTakeover === false) {
 			return failure(cmd, target.key, "engine_unsupported", "takeover_not_supported", "takeover");
 		}
+		await ports.closeShared(target.key);
+		if (ports.isClosed()) return failure(cmd, target.key, "busy", "client_closed", "takeover");
 		const taken = await ports.takeover(target);
 		if (ports.isClosed()) return failure(cmd, target.key, "busy", "client_closed", "takeover");
 		if (!taken.ok) {
 			return failure(cmd, target.key, taken.code ?? "error", taken.error ?? "takeover_failed", "takeover");
 		}
 		if (taken.alreadyOpen) {
-			await ports.closeShared();
 			return {
 				result: {
 					type: "session_command_result" as const,

@@ -201,7 +201,7 @@ export class MultiEngineBroker {
 		if (msg.type === "session_rows") {
 			this.frames.recordSessionRows(engine, msg.project, msg.rows, msg.hasMore);
 			this.recordSessionRowsRouting(engine, msg.project, msg.rows);
-			this.options.sessionDirectory?.noteSessionRows(engine, msg.rows);
+			this.options.sessionDirectory?.noteSessionRows(engine, msg.rows, msg.project);
 			this.emitMergedSessionRows(msg.project, msg.requestId);
 			return;
 		}
@@ -225,6 +225,12 @@ export class MultiEngineBroker {
 		}
 		if (engine === this.activeEngine) {
 			this.sendForegroundFrame(engine, msg);
+		} else if (
+			(msg.type === "snapshot" || msg.type === "snapshot_delta") &&
+			"cacheOnly" in msg &&
+			msg.cacheOnly === true
+		) {
+			this.options.send(msg);
 		} else if (msg.type === "session_command_result") {
 			// 统一会话命令的回执按 requestId 配对，与哪个引擎在前台无关：
 			// 命令路由给非活动引擎时若丢掉回执，前端只能等满超时（改/删/关别的引擎的会话会静默失败）。
@@ -758,6 +764,22 @@ export class MultiEngineBroker {
 				});
 			}
 			return { handled: true };
+		}
+		if (msg.type === "draft_update") {
+			const owner =
+				this.convEngineMap.get(msg.sessionId) ??
+				(this.nativeCliSessionKeys.has(msg.sessionId) || this.nativeCliConvIds.has(msg.sessionId)
+					? "pi"
+					: this.resolveSessionEngine("", msg.sessionId));
+			if (owner) {
+				const entry = this.attached.get(owner);
+				if (!entry?.cs) return { handled: true };
+				return withService(owner, entry.cs);
+			}
+			// uconv- 是通用引擎会话 id：若找不到归属引擎（已销毁或未挂载），绝不落入 pi 的 composer-drafts.db。
+			if (msg.sessionId.startsWith("uconv-")) {
+				return { handled: true };
+			}
 		}
 		if (msg.type === "set_cwd") {
 			const activeCs = await this.ensureAttached(effectiveEngine);

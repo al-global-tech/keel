@@ -194,6 +194,10 @@ describe("SessionDirectory（跨引擎冷启动目录，无落盘 index.json）"
 		);
 		expect(directory.findRunningConversation("sess-uuid", "pi")?.conv.title).toBe("历史行");
 		expect(directory.findRunningConversation("sess-uuid", "claude")).toBeUndefined();
+
+		// 传入 project 时，后续同一项目的 session_rows 会清理已删除的行
+		directory.noteSessionRows("pi", [], "/repo/app");
+		expect(directory.findRunningConversation("sess-uuid", "pi")).toBeUndefined();
 	});
 });
 

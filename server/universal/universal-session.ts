@@ -1196,6 +1196,8 @@ export class UniversalSession implements DispatchSession {
 			rememberMarkerOrigin: (id, origin) => this.markerOrigins.set(id, origin),
 			handleAssistantText: (id, text) => this.markerSvc.handleAssistantText(id, text),
 			flushSnapshotForConversation: (id) => this.snapshotEmitter.flushConversationSnapshot(id),
+			cwd: () => this.cwd,
+			pushSessionsForCwd: (cwd) => this.pushSessionsForCwd(cwd),
 			refreshSessions: () => this.refreshSessions(),
 			prompt: (text, attachments, queued, conv, mode, cid, ctrl) =>
 				this.prompt(text, attachments as any, queued as any, conv, mode, cid, ctrl, true),
@@ -1560,15 +1562,12 @@ export class UniversalSession implements DispatchSession {
 	async deleteSession(path: string): Promise<void> {
 		await deleteUniversalSession(this.conversationRemovalHost(), path);
 	}
-
 	async deleteProjectSessions(projectCwd: string): Promise<void> {
 		await deleteUniversalProjectSessions(this.conversationRemovalHost(), projectCwd);
 	}
-
 	async dismissConversation(id: string, withFinishedSubagents = false, force = false): Promise<void> {
 		await dismissUniversalConversation(this.conversationRemovalHost(), id, withFinishedSubagents, force);
 	}
-
 	async dismissFinishedSubagents(parentId?: string): Promise<void> {
 		await dismissUniversalFinishedSubagents(this.conversationRemovalHost(), parentId);
 	}

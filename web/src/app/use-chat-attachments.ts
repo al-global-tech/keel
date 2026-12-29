@@ -51,6 +51,7 @@ export interface PendingAttachment {
 	attachmentUrl?: string;
 	size?: number;
 	key?: string;
+	uploadState?: "uploading" | "ready" | "failed";
 }
 
 function restoreQueuedDraftItems(
@@ -180,6 +181,7 @@ export function useChatAttachments({
 	/** 附件一进输入框就换内容地址引用：草稿只存 hash（与文字同一条记录），发送链路也用它。 */
 	const persistAttachmentBlob = useCallback(
 		async (key: string, payload: { data: string; name: string; mimeType?: string }) => {
+			setAttachmentProgress((prev) => ({ ...prev, [key]: { name: payload.name } }));
 			try {
 				const stored = await uploadAttachment({
 					data: payload.data,
@@ -198,16 +200,24 @@ export function useChatAttachments({
 									size: stored.size,
 									imageData: undefined,
 									fileData: undefined,
+									uploadState: "ready",
 								}
 							: item,
 					),
 				);
 			} catch (error) {
+				setAttachments((prev) => prev.map((item) => (item.key === key ? { ...item, uploadState: "failed" } : item)));
 				// 不静默：附件仍能发出去（内联字节还在），但这份草稿存不住它。
 				pushNotice(
 					"warning",
 					t("attachmentDraftNotSaved", { name: payload.name, error: (error as Error)?.message ?? "" }),
 				);
+			} finally {
+				setAttachmentProgress((prev) => {
+					const next = { ...prev };
+					delete next[key];
+					return next;
+				});
 			}
 		},
 		[chat.state?.clientId, pushNotice, setAttachments, t],
@@ -230,6 +240,7 @@ export function useChatAttachments({
 				imageData: img.data,
 				mimeType: img.mimeType,
 				size: img.size,
+				uploadState: "uploading",
 			};
 			setAttachments((prev) => [...prev, item]);
 			insertAttachmentToken(item, { dedupe: false });
@@ -310,6 +321,7 @@ export function useChatAttachments({
 				fileData: base64,
 				size: f.size,
 				mimeType: f.type || undefined,
+				uploadState: "uploading",
 			};
 			setAttachments((prev) => [...prev, item]);
 			insertAttachmentToken(item, { dedupe: false });

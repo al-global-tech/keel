@@ -193,6 +193,11 @@ export function useComposerDraft({
 	}, [attachments, draftSessionKey, draftLocalKey, sessionId, connected, hasGroupDevices]);
 
 	const clearDraftAfterConsume = () => {
+		const hadDraft =
+			touchedRef.current ||
+			Boolean(textMirrorRef.current.trim()) ||
+			attachmentsRef.current.length > 0 ||
+			Boolean(sessionDraft?.text?.trim() || sessionDraft?.attachments?.length);
 		if (draftLocalKey) {
 			try {
 				localStorage.removeItem(draftLocalKey);
@@ -202,11 +207,15 @@ export function useComposerDraft({
 			clearTimeout(draftTimerRef.current);
 			draftTimerRef.current = null;
 		}
+		const clearTs = Date.now();
 		touchedRef.current = false;
-		appliedDraftTsRef.current = Date.now();
+		appliedDraftTsRef.current = clearTs;
 		textMirrorRef.current = "";
 		lastEditTsRef.current = 0;
 		persistedAttachmentsRef.current = "[]";
+		if (hadDraft && sessionId && connected && !hasGroupDevices) {
+			appSend({ type: "draft_update", sessionId, text: "", ts: clearTs, attachments: [] });
+		}
 	};
 
 	useEffect(() => {
@@ -284,7 +293,12 @@ export function useComposerDraft({
 			if (draftLocalKey && sessionId) {
 				persistComposerDraft(sessionId, draftLocalKey, textMirrorRef.current, lastEditTsRef.current);
 			}
-		} else if (sessionUpgradeInSameConversation && draftLocalKey && sessionId) {
+		} else if (
+			sessionUpgradeInSameConversation &&
+			draftLocalKey &&
+			sessionId &&
+			(textMirrorRef.current.trim() || attachmentsRef.current.length > 0)
+		) {
 			touchedRef.current = true;
 			appliedDraftTsRef.current = Date.now();
 			lastEditTsRef.current = appliedDraftTsRef.current;
