@@ -20,6 +20,13 @@ export interface LeftPanelProps {
 	projects: ProjectSummary[];
 	activeConversationId: string;
 	sharedConversationOwner?: string;
+	sharedConversation?: {
+		owner: string;
+		conversationId: string;
+		readOnly?: boolean;
+		controller?: string;
+	} | null;
+	clientId?: string;
 	activeGroupId?: string | null;
 	/** 当前对话绑定的 Bot（私聊）；用来高亮左栏「智能体」区的那一行。 */
 	activeBotId?: string | null;

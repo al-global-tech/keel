@@ -673,6 +673,8 @@ export function WorkspaceShell({
 									pathCompletions={chat.pathCompletions}
 									activeConversationId={activeGroupId ? "" : chat.activeConversationId}
 									sharedConversationOwner={chat.state?.sharedConversation?.owner}
+									sharedConversation={chat.state?.sharedConversation}
+									clientId={chat.state?.clientId}
 									activeGroupId={activeGroupId}
 									activeBotId={activeGroupId ? null : (chat.state?.bot?.id ?? null)}
 									uiContextSession={uiSlots["contextmenu.session"]}

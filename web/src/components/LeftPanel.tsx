@@ -41,6 +41,8 @@ export const LeftPanel = memo(function LeftPanel({
 	projects,
 	activeConversationId,
 	sharedConversationOwner,
+	sharedConversation,
+	clientId,
 	activeGroupId,
 	activeBotId,
 	sessionRows,
@@ -225,6 +227,8 @@ export const LeftPanel = memo(function LeftPanel({
 			onUiAction,
 			onHandoff: handoff.open,
 			sessionEngine: engine,
+			sharedConversation,
+			clientId,
 		},
 	);
 

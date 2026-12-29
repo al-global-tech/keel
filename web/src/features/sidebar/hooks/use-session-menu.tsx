@@ -28,6 +28,8 @@ export function useSessionMenu({
 	onUiAction,
 	onHandoff,
 	sessionEngine,
+	sharedConversation,
+	clientId,
 }: {
 	uiContextSession?: UiSlotEntry[];
 	quickAskReferenceMenus: boolean;
@@ -56,6 +58,13 @@ export function useSessionMenu({
 	onHandoff?: (conversationId: string, anchor: { x: number; y: number }) => void;
 	/** 当前会话的引擎：universal 的摘要不带 `engine`，导出处需要回落。 */
 	sessionEngine?: string;
+	sharedConversation?: {
+		owner: string;
+		conversationId: string;
+		readOnly?: boolean;
+		controller?: string;
+	} | null;
+	clientId?: string;
 }) {
 	const t = useT();
 	const sessionMenuRef = useRef<{ x: number; y: number; target: SessionMenuTarget } | null>(null);
@@ -100,10 +109,22 @@ export function useSessionMenu({
 					return target.kind === "running" || target.kind === "history" ? entry : { ...entry, hidden: true };
 				if (entry.id === "host:conv-takeover") {
 					const isScheduler = Boolean(target.owner?.startsWith("scheduler:"));
-					// 过户已退化为轻量控制权交接：任何别处托管的对话都可交接（不迁移会话）。
-					return isElsewhere && takeId && target.owner && !isScheduler ? entry : { ...entry, hidden: true };
+					const alreadyControlled = Boolean(
+						isElsewhere &&
+						takeId &&
+						target.owner &&
+						sharedConversation &&
+						sharedConversation.owner === target.owner &&
+						sharedConversation.conversationId === takeId &&
+						!sharedConversation.readOnly &&
+						(!sharedConversation.controller || !clientId || sharedConversation.controller === clientId),
+					);
+					// 过户已退化为轻量控制权交接：任何别处托管的对话都可交接（不迁移会话）；当前端已持控时隐藏。
+					return isElsewhere && takeId && target.owner && !isScheduler && !alreadyControlled
+						? entry
+						: { ...entry, hidden: true };
 				}
-				if (isElsewhere && entry.id === "host:conv-dismiss-subagents") return { ...entry, hidden: true };
+				if (target.kind !== "running" && entry.id === "host:conv-dismiss-subagents") return { ...entry, hidden: true };
 				if (entry.id === "host:conv-dismiss-subagents")
 					return { ...entry, label, ...(nFinished === 0 ? { when: [...(entry.when ?? []), "disabled"] } : {}) };
 				if (entry.id === "host:conv-force-dismiss")
@@ -203,6 +224,8 @@ export function useSessionMenu({
 			finishedSubagentCount,
 			t,
 			conversationRefCapability,
+			sharedConversation,
+			clientId,
 		],
 	);
 
