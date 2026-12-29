@@ -13,7 +13,9 @@ import type { RowConv } from "../project-tree";
 import { rowParentId, rowView } from "../session-row-view";
 import { rowErrorTitle, rowIsActive, rowStatusOf, type RowActivityFacts, type RowStatusKind } from "../row-status";
 import {
+	CategoryTagBadge,
 	EngineGlyph,
+	EphemeralBadge,
 	RowMain,
 	RowStatusIndicator,
 	SubagentTreeBadge,
@@ -308,44 +310,51 @@ export function ConversationRow({
 							</span>
 						)}
 						{v.isEphemeral && (
-							<span
-								className="ephemeral-badge"
+							<EphemeralBadge
 								title={t(v.isSubagent ? "subagentEphemeralTip" : "newChatEphemeralTip")}
-							>
-								{t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
-							</span>
+								ariaLabel={t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
+							/>
 						)}
-						{categoryTag && (
-							<span className={`category-badge-pill ${categoryTag.key}`}>
-								{categoryTag.key === "fork" && (
-									<>
-										<HostIcon name="fork" />{" "}
-									</>
-								)}
-								{categoryTag.label}
-							</span>
-						)}
-						{v.engine && v.engine !== "pi" && (
+						{categoryTag && <CategoryTagBadge tag={categoryTag} />}
+						{!engineGlyph && v.engine && v.engine !== "pi" && (
 							<span className="category-badge-pill engine">{v.engine.toUpperCase()}</span>
 						)}
 
 						{isScheduler ? (
-							<span className="category-badge-pill scheduler">{t("scheduledTaskBadge")}</span>
+							<span
+								className="category-badge-pill icon-only scheduler"
+								title={t("scheduledTaskBadge")}
+								aria-label={t("scheduledTaskBadge")}
+							>
+								<HostIcon name="clock" />
+							</span>
 						) : !isShared && !isPlugin ? (
-							<span className="category-badge-pill elsewhere">
-								{isPseudo ? t("elsewherePseudoBadge") : t("elsewhereBadge")}
+							<span
+								className="category-badge-pill icon-only elsewhere"
+								title={isPseudo ? t("elsewherePseudoBadge") : t("elsewhereBadge")}
+								aria-label={isPseudo ? t("elsewherePseudoBadge") : t("elsewhereBadge")}
+							>
+								<HostIcon name="monitor" />
 							</span>
 						) : null}
 
 						{isOffline && (
-							<span className="category-badge-pill elsewhere offline" title={t("elsewhereOfflineTip")}>
-								{t("elsewhereOfflineBadge")}
+							<span
+								className="category-badge-pill icon-only elsewhere offline"
+								title={t("elsewhereOfflineTip")}
+								aria-label={t("elsewhereOfflineBadge")}
+							>
+								<HostIcon name="alert" />
 							</span>
 						)}
 
 						{isSubagentRow && (
-							<span className="category-badge-pill subagent" title={c.title}>
-								{t("subagentBadge")}
+							<span
+								className="category-badge-pill icon-only subagent"
+								title={`${t("subagentBadge")} · ${c.title}`}
+								aria-label={t("subagentBadge")}
+							>
+								<HostIcon name="layers" />
 							</span>
 						)}
 
@@ -557,7 +566,11 @@ export function ConversationRow({
 								{cleanTitle}
 							</span>
 						)}
-						{v.nativeCli && <span className="lp-cli-badge">CLI</span>}
+						{v.nativeCli && (
+							<span className="lp-cli-badge icon-only" title="CLI" aria-label="CLI">
+								<HostIcon name="terminal" />
+							</span>
+						)}
 						{!v.nativeCli && v.channel && (
 							<span className="lp-cli-badge" title={t("channelConversationViewTip")}>
 								{channelBadgeLabel(v.channel, t)}
@@ -596,23 +609,12 @@ export function ConversationRow({
 									</span>
 								)}
 								{v.isEphemeral && (
-									<span
-										className="ephemeral-badge"
+									<EphemeralBadge
 										title={t(v.isSubagent ? "subagentEphemeralTip" : "newChatEphemeralTip")}
-									>
-										{t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
-									</span>
+										ariaLabel={t(v.isSubagent ? "subagentEphemeral" : "newChatEphemeral")}
+									/>
 								)}
-								{categoryTag && (
-									<span className={`category-badge-pill ${categoryTag.key}`}>
-										{categoryTag.key === "fork" && (
-											<>
-												<HostIcon name="fork" />{" "}
-											</>
-										)}
-										{categoryTag.label}
-									</span>
-								)}
+								{categoryTag && <CategoryTagBadge tag={categoryTag} />}
 								{v.botId && (
 									<span className="category-badge-pill bot" title={t("botChatWith", { name: v.botName ?? v.botId })}>
 										<HostIcon name="bot" />

@@ -238,7 +238,7 @@ function toInfo(filePath: string, fileMtime: number, f: Fields): SessionListInfo
 		modified: new Date(modified),
 		...(f.lastUserMessageTime ? { editedAt: f.lastUserMessageTime } : {}),
 		messageCount: f.messageCount,
-		firstMessage: firstMessage || (f.nativeCli ? "" : "(no messages)"),
+		firstMessage: firstMessage || (f.nativeCli ? "" : f.messageCount > 0 ? "后台工作流通知" : "(no messages)"),
 		allMessagesText: "",
 	};
 }

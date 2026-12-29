@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import type { JSX } from "react";
 import { FiCheck } from "react-icons/fi";
+import { HostIcon } from "../../../host-icon";
 import { useT, type Translate } from "../../../i18n";
 import type { SessionRowView } from "../session-row-view";
 import { formatModified } from "../model";
@@ -300,6 +301,34 @@ export function RowStatusIndicator({
 		}
 	})();
 	return <ConversationRowIndicator time={time ? formatModified(time) : undefined}>{content}</ConversationRowIndicator>;
+}
+
+const CATEGORY_TAG_ICON: Record<string, string> = {
+	fork: "fork",
+	subagent: "layers",
+	scheduler: "clock",
+	wechat: "wechat",
+	tui: "terminal",
+};
+
+export function CategoryTagBadge({ tag }: { tag: { key: string; label: string } }): JSX.Element {
+	const icon = CATEGORY_TAG_ICON[tag.key];
+	if (icon) {
+		return (
+			<span className={`category-badge-pill icon-only ${tag.key}`} title={tag.label} aria-label={tag.label}>
+				<HostIcon name={icon} />
+			</span>
+		);
+	}
+	return <span className={`category-badge-pill ${tag.key}`}>{tag.label}</span>;
+}
+
+export function EphemeralBadge({ title, ariaLabel }: { title: string; ariaLabel: string }): JSX.Element {
+	return (
+		<span className="ephemeral-badge icon-only" title={title} aria-label={ariaLabel}>
+			<HostIcon name="hourglass" />
+		</span>
+	);
 }
 
 /**

@@ -110,10 +110,12 @@ function applyQuiesceGate(session: DispatchSession, gate: QuiesceGate): void {
 async function openLeadingConversation(runtime: ClientRuntime, sessions: SessionRegistry): Promise<void> {
 	// 幂等：已经建过（重连 / 二次调用）就认它，不另开一条。
 	if (runtime.registry.activeConv() || runtime.isDisposed()) return;
+	// 无头持有者（scheduler: / canvas: / plugin: / device-task-）由调用方显式 openBackgroundConversation / newChat，
+	// 不建空白领先会话、不挂空 AgentSession，避免后续项目级扩展通知在空白会话里隐式触发轮次并落盘。
+	if (isUnattendedClientId(runtime.options.clientId)) return;
 	// 老 `ClientSession.create` 用 `SessionManager.continueRecent`：续工作区里最近那份转录，
 	// 而不是永远从空白开始（否则重连后历史全丢、左栏也没有「当前对话」）。
-	// 无头持有者除外：续最近一份 = 把输出写进别人的对话（定时任务/画布/插件串台的根）。
-	const recent = isUnattendedClientId(runtime.options.clientId) ? undefined : await runtime.leadingSessionFile();
+	const recent = await runtime.leadingSessionFile();
 	// 这份转录可能已经在本页开着（钉住的会话 / 恢复的运行列表 / 重连后的第二条连接）：
 	// 直接复用并激活，不能再建一条顶着它的新对话（`registry.add` 也会 fail-closed，#1040）。
 	const opened = recent ? runtime.registry.bySessionFile(recent) : undefined;

@@ -11,7 +11,14 @@ import { categorizeTitle, channelBadgeLabel, type SessionMenuTarget } from "../m
 import { rowId, rowView } from "../session-row-view";
 import type { HistoryRunningInfo } from "../project-tree";
 import { rowErrorTitle, rowIsActive, rowStatusOf, type RowActivityFacts, type RowStatusKind } from "../row-status";
-import { EngineGlyph, RowMain, RowStatusIndicator, SubagentTreeBadge } from "./RowWidgets";
+import {
+	CategoryTagBadge,
+	EngineGlyph,
+	EphemeralBadge,
+	RowMain,
+	RowStatusIndicator,
+	SubagentTreeBadge,
+} from "./RowWidgets";
 
 export interface HistorySessionRowProps {
 	session: SessionRow;
@@ -249,21 +256,8 @@ export function HistorySessionRow({
 									<HostIcon name="pin" />
 								</span>
 							)}
-							{rv?.isEphemeral && (
-								<span className="ephemeral-badge" title={t("newChatEphemeralTip")}>
-									{t("newChatEphemeral")}
-								</span>
-							)}
-							{categoryTag && (
-								<span className={`category-badge-pill ${categoryTag.key}`}>
-									{categoryTag.key === "fork" && (
-										<>
-											<HostIcon name="fork" />{" "}
-										</>
-									)}
-									{categoryTag.label}
-								</span>
-							)}
+							{rv?.isEphemeral && <EphemeralBadge title={t("newChatEphemeralTip")} ariaLabel={t("newChatEphemeral")} />}
+							{categoryTag && <CategoryTagBadge tag={categoryTag} />}
 							{botId && (
 								<span className="category-badge-pill bot" title={t("botChatWith", { name: botName ?? botId })}>
 									<HostIcon name="bot" />

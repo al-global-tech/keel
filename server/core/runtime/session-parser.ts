@@ -272,7 +272,7 @@ export async function parseSessionInfoFast(
 			created: new Date(headerTime || fileMtime),
 			modified: new Date(modified),
 			messageCount,
-			firstMessage: firstMessage || "(no messages)",
+			firstMessage: firstMessage || (messageCount > 0 ? "后台工作流通知" : "(no messages)"),
 			allMessagesText,
 		};
 	} catch {
