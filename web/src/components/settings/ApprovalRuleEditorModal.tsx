@@ -182,7 +182,7 @@ export function ApprovalRuleEditorModal({
 				</div>
 
 				<div className="ar-modal-body">
-					{/* 01 · 命中动作 */}
+					{}
 					<div className="ar-section">
 						<div className="ar-section-kicker">{t("approvalRuleSectionAction")}</div>
 						<div className="ar-action-seg" role="radiogroup" aria-label={t("approvalRuleActionLabel")}>
@@ -210,7 +210,7 @@ export function ApprovalRuleEditorModal({
 
 					<div className="ar-divider" />
 
-					{/* 02 · 触发条件 */}
+					{}
 					<div className="ar-section">
 						<div className="ar-section-kicker">{t("approvalRuleSectionCondition")}</div>
 
@@ -343,7 +343,7 @@ export function ApprovalRuleEditorModal({
 
 					<div className="ar-divider" />
 
-					{/* 03 · 名称与拦截说明 */}
+					{}
 					<div className="ar-section">
 						<div className="ar-section-kicker-row">
 							<span className="ar-section-kicker">{t("approvalRuleSectionDetails")}</span>

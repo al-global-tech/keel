@@ -237,7 +237,7 @@ export function ProjectsSection({
 }: ProjectsSectionProps) {
 	const t = useT();
 	const openEntryMenu = useUiEntryMenu();
-	// 「项目」标题行 = `host:lp-projects` 插槽条目：右键即隐藏整个项目分区。
+
 	const projectsEntry = uiSections?.find((entry) => entry.id === "host:lp-projects");
 	const [importOpen, setImportOpen] = useState(false);
 	const { customClis, removeCustomCli } = useCustomClis(newChatEngineOpen);
@@ -658,14 +658,13 @@ export function ProjectsSection({
 									: parseProjectEnv(p.path, dispName);
 								const hasRunning = actuallyRunningCount > 0;
 								const hasHistory = idleSessions.length > 0;
-								// 一级历史会话数（子代理历史行跟着父块显示，不占分页名额、也不计进「显示更多」的剩余数）。
+
 								const rootHistoryCount = idleSessions.filter((s) => !s.lineage?.parent).length;
 								const hasUnread = unreadCount > 0;
 
 								if (!isCollapsed && !q) {
 									everExpandedRef.current.add(pNorm);
-									// 「曾经展开」只服务收起动画，不能无限累积（每个项目会永久挂一整套子行）。
-									// 超过上限就淘汰最老的、当前确实收起的那些。
+
 									if (everExpandedRef.current.size > LP_KEEP_MOUNTED_PROJECTS) {
 										for (const key of [...everExpandedRef.current]) {
 											if (everExpandedRef.current.size <= LP_KEEP_MOUNTED_PROJECTS) break;
@@ -1045,7 +1044,7 @@ export function ProjectsSection({
 					preferredEngine={engine}
 					onClose={() => setImportOpen(false)}
 					onImported={(target) => {
-						// 导入是「服务端写盘」：列表刷新仍走既有的 list_sessions 单一路径（各引擎自己重读历史）。
+
 						requestSessions({ type: "list_sessions", path: target });
 					}}
 				/>

@@ -1,9 +1,3 @@
-/**
- * Hongguo host for pi-web-ui. Ported from frostming/dsh-hongguo (v1.2.1).
- * https://github.com/frostming/dsh-hongguo — original author: frostming.
- * Anonymous API access is provided by beilunyang/openhongguo.
- * Anonymous device profiles and content keys stay on the server.
- */
 import { execFile } from "node:child_process";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -13,15 +7,8 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { byteRange, cdnUrl, dramaRow, rewriteManifest, safeId } from "./lib/media.mjs";
 
-// Plugin reload cache-busts this entry, while relative imports stay cached.
 export const PLAYBACK_FORMAT = "h264-aac-v1";
 
-/**
- * 匿名 SDK 的版本范围，必须与 package.json 的 dependencies 一致（tests/unit/hongguo-sdk-version.test.ts 守卫）。
- * 写 `~` 而不是 `^`：0.x 上两者等价（`>=0.4.0 <0.5.0`），而宿主把 spec 原样交给 `cmd.exe`，
- * 夹具里的 `^` 会被当转义符吃掉（变成精确 `0.4.0`）。0.3.1 起才有 V5 播放取址协议，
- * 旧接口对匿名设备返回空流（issue #995）；宿主 `ensureDeps` 现在会按版本判在位，已装老版也会被升级。
- */
 export const SDK_SPEC = "openhongguo@~0.4.0";
 
 function playbackArgs(input, output, key) {
@@ -66,7 +53,6 @@ function playbackArgs(input, output, key) {
 	];
 }
 
-/** 只读文件头若干字节（不把整部片子读进内存）。 */
 async function headBytes(path, max = 1024 * 1024) {
 	try {
 		const handle = await open(path, "r");
@@ -82,21 +68,12 @@ async function headBytes(path, max = 1024 * 1024) {
 	}
 }
 
-/** 只读文件头若干字节，用于判断「下回来的到底是什么」（清单 / mp4 / 错误页）。 */
 async function headOf(path, bytes = 24) {
 	const head = await headBytes(path, bytes);
 	if (!head) return "?";
 	return `${head.toString("utf8").replace(/[^\x20-\x7e]/g, ".")}|${head.toString("hex")}`;
 }
 
-/**
- * 这条线路 ffmpeg 到底能不能解？
- *
- * 上游按匿名设备下发不同线路：有的是明文 `hvc1`（ffmpeg 直接吃），有的把 HEVC 包进
- * `encv`（CENC）并保留字节的私有 fourcc `bvc2` —— 这种文件里**连 hvcC extradata 都没有**，
- * ffmpeg 只会报「Decoding requested, but no decoder found for: none」，`-decryption_key` 也救不了
- * （没有 codec 参数就无从解码）。遇到它就别硬转，换一台匿名设备重新取流。
- */
 async function undecodableSampleEntry(path) {
 	const head = await headBytes(path);
 	if (!head) return false;
@@ -105,7 +82,6 @@ async function undecodableSampleEntry(path) {
 	return !/(hvcC|avcC|av1C|vpcC)/.test(text);
 }
 
-/** 上游 CDN 主机名（只记主机，不记带签名的完整地址）。 */
 function hostOf(raw) {
 	try {
 		return new URL(String(raw ?? "")).hostname;
@@ -114,7 +90,6 @@ function hostOf(raw) {
 	}
 }
 
-/** 日志脱敏：抹掉 URL 与超长内容（ffmpeg stderr 可能带签名地址）。 */
 function redact(text) {
 	return String(text ?? "")
 		.replace(/https?:\/\/\S+/g, "<url>")
@@ -123,12 +98,6 @@ function redact(text) {
 		.slice(0, 600);
 }
 
-/**
- * 一行错误摘要（只进服务端日志，绝不进客户端响应）。
- *
- * SDK 的异常里可能带签名后的请求地址，所以日志里把 URL 抹成 `<url>`；长度也截断，
- * 免得一条 ffmpeg stderr 把日志冲掉。
- */
 function describeError(error) {
 	const name = error?.name ?? "Error";
 	const status = error?.status ? ` ${error.status}` : "";
@@ -174,7 +143,6 @@ function profileStore(path) {
 	};
 }
 
-/** Dependency injection is used by the media/route integration tests. */
 export function createHongguo(host, overrides = {}) {
 	const dir = join(host.dataDir, "hongguo");
 	const mediaDir = join(dir, "media");
@@ -219,8 +187,7 @@ export function createHongguo(host, overrides = {}) {
 				(error, stdout, stderr) => {
 					processes.delete(child);
 					if (error) {
-						// FFmpeg stderr can include a signed URL or a content key：只进服务端日志（URL 已抹掉），
-						// 不进客户端。没有这一行，「视频处理失败」永远定位不到是解码、密钥还是下载截断。
+
 						log(`滤镜/转码失败 (${error.code ?? error.signal ?? "?"}) — ${redact(stderr || error.message)}`);
 						reject(
 							Object.assign(
@@ -251,7 +218,6 @@ export function createHongguo(host, overrides = {}) {
 		return sdkPromise;
 	}
 
-	/** Every redirect is revalidated. Cancellation lives through body consumption. */
 	async function upstream(raw, { signal, headers = {}, limit = 512 * 1024 * 1024 } = {}) {
 		let target = cdnUrl(raw);
 		const combined = AbortSignal.any([lifetime.signal, AbortSignal.timeout(60_000), ...(signal ? [signal] : [])]);
@@ -311,7 +277,7 @@ export function createHongguo(host, overrides = {}) {
 
 	async function resolvePlayback(id) {
 		id = safeId(id);
-		// The SDK owns one anonymous profile. Serialize device resets with resolution.
+
 		const task = resolveQueue
 			.catch(() => {})
 			.then(async () => {
@@ -321,8 +287,7 @@ export function createHongguo(host, overrides = {}) {
 					result = await sdk.resolvePlayback(id);
 				} catch (error) {
 					if (error.code !== "ANONYMOUS_LIMITED") throw error;
-					// SDK 0.3+ 自己会换设备重试（deviceResets 默认 2）；这次换号是最后的兜底，
-					// 只在 SDK 把召回的机会用完、仍报空流时再试一次。
+
 					await sdk.resetDevice();
 					result = await sdk.resolvePlayback(id);
 				}
@@ -375,7 +340,7 @@ export function createHongguo(host, overrides = {}) {
 			let input = legacy;
 			let key;
 			try {
-				// Old caches contain decrypted HEVC. Convert them without another download or key.
+
 				const useLegacy = index === 0 && (await hasMedia(legacy));
 				if (!useLegacy) {
 					const resolveModel = async () => {
@@ -403,14 +368,13 @@ export function createHongguo(host, overrides = {}) {
 						await pipeline(limited(response.body, limit), createWriteStream(downloaded, { mode: 0o600 }), {
 							signal: lifetime.signal,
 						});
-						// 只记主机/类型/大小/文件头：上游有时把 HLS 清单或 HTML 错误页当成「file 线路」返回，
-						// 到时候 ffmpeg 只会说「no decoder found」，看不出下回来的根本不是视频。
+
 						log(
 							`下载完成 host=${hostOf(model.source.url)} type=${response.headers.get("content-type") ?? "?"} key=${key ? "yes" : "no"} bytes=${(await stat(downloaded)).size} head=${await headOf(downloaded)}`,
 						);
 						if (!(await undecodableSampleEntry(downloaded))) break;
 						if (attempt >= 1) throw Object.assign(new Error(ERROR_TEXT.ENCRYPTED_STREAM), { code: "ENCRYPTED_STREAM" });
-						// 加密 bvc2 线路（见 undecodableSampleEntry）：换一台匿名设备重新取流，这台设备多半能拿到明文。
+
 						log(`线路是加密 bvc2（ffmpeg 解不了），换匿名设备重取：${id}`);
 						playModels.delete(`${id}:${index}`);
 						playbackInfo.delete(id);
@@ -422,7 +386,7 @@ export function createHongguo(host, overrides = {}) {
 				await run(ffmpegPath(), playbackArgs(input, partial, key), 300_000);
 				await rename(partial, output);
 				playModels.delete(`${id}:${index}`);
-				// A client may still hold the old cache open on Windows.
+
 				if (index === 0) void rm(legacy, { force: true }).catch(() => {});
 				void trimCache(mediaDir, ".mp4", 12).catch(() => {});
 				return output;
@@ -441,7 +405,7 @@ export function createHongguo(host, overrides = {}) {
 		try {
 			return { data: await readFile(output), type: "image/jpeg" };
 		} catch {
-			/* not cached */
+
 		}
 		if (coverJobs.has(hash)) return coverJobs.get(hash);
 		if (coverJobs.size >= 8) throw new Error("封面加载繁忙");
@@ -681,7 +645,7 @@ export function createHongguo(host, overrides = {}) {
 			}
 			if (path.startsWith("/media/")) return await serveMedia(req, res, safeId(path.slice(7)));
 			if (path === "/stream") return await stream(req, res, query.get("u"));
-			// SDK requests get a deadline as the Go transport may retry on its own.
+
 			let timer;
 			const deadline = new Promise((_, reject) => {
 				timer = setTimeout(() => reject(Object.assign(new Error("短剧服务响应超时，请重试"), { status: 504 })), 45_000);
@@ -754,8 +718,7 @@ export function createHongguo(host, overrides = {}) {
 			if (res.headersSent) return res.end();
 			res.statusCode = error.status ?? 502;
 			const code = ERROR_TEXT[error.code] ? error.code : "UPSTREAM";
-			// 客户端只拿得到脱敏后的口径，但**服务端必须留下真因**：上游/CDN/ffmpeg 的失败在
-			// 客户端全塌缩成同一句「短剧服务暂时不可用」，没有这一行根本没法定位（issue 现场）。
+
 			log(`request ${path} failed (${code}) — ${describeError(error)}`);
 			json({
 				ok: false,

@@ -29,7 +29,6 @@ import {
 } from "../model";
 import { LS_COLLAPSE_PROJECTS, useCollapsed, usePluginSectionCollapse } from "./use-collapsed-state";
 
-/** 管理左栏区块折叠、分割条拖拽权重、插件运行组渲染、引擎新建菜单与内联重命名状态。 */
 export function useSidebarLayout({
 	panelRef,
 	uiSections,
@@ -45,7 +44,7 @@ export function useSidebarLayout({
 	uiPluginRunning?: PluginPanelGroup[];
 	onPluginRunningAction?: (group: PluginPanelGroup, item: PluginPanelItem) => void;
 	renderPluginSectionBody?: (entry: UiSlotEntry) => ReactNode;
-	/** 会话行帧（按项目）：会话/历史行改名的确认判据只认它（旧 `sessions` / `conversations` 帧不再参与侧栏）。 */
+
 	sessionRows?: Record<string, SessionRowsFrame>;
 	projects: ProjectSummary[];
 	panelSend: (
@@ -63,7 +62,7 @@ export function useSidebarLayout({
 	const [renameOverrides, setRenameOverrides] = useState<Record<string, string>>({});
 	const renameActiveRef = useRef<string | null>(null);
 	renameActiveRef.current = renaming;
-	/** 乐观标题的回滚定时器：必须可取消（响应已到 / 重复改名 / 卸载）。 */
+
 	const renameTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 	const clearRenameTimer = (key: string) => {
 		const timer = renameTimersRef.current.get(key);
@@ -145,7 +144,7 @@ export function useSidebarLayout({
 				) {
 					delete next[k];
 					changed = true;
-					// 服务端已经确认了：回滚定时器不必再留着（否则它会到点再来一次 setState）。
+
 					clearTimeout(renameTimersRef.current.get(k));
 					renameTimersRef.current.delete(k);
 				}
@@ -159,7 +158,7 @@ export function useSidebarLayout({
 	const [collapseGroups, setCollapseGroups] = useState(false);
 
 	const [weights, setWeights] = useState<LpWeights>(() => loadLpWeights());
-	/** 正在跑的 sash 拖拽的收尾函数：`pointerup` / `pointercancel` / 卸载三条路都要能拆除。 */
+
 	const sashCleanupRef = useRef<(() => void) | null>(null);
 	useEffect(() => () => sashCleanupRef.current?.(), []);
 	useEffect(() => {
@@ -223,8 +222,7 @@ export function useSidebarLayout({
 				window.removeEventListener("pointerup", onUp);
 				window.removeEventListener("pointercancel", onUp);
 				target.classList.remove("dragging");
-				// `body` 上的全局态必须拆：删在窗口层，面板卸载/触摸被系统打断也走同一条路，
-				// 否则光标与选择行为永久卡在拖拽态（且 window 监听器泄漏）。
+
 				document.body.classList.remove("lp-resizing");
 				sashCleanupRef.current = null;
 			};

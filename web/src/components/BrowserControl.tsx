@@ -49,13 +49,6 @@ function useDesktopBrowserState(desktop?: DesktopBrowserBridge): DesktopBrowserS
 	return state;
 }
 
-/**
- * 顶栏入口。面板本身由 TopBar 持有并渲染（{@link BrowserControlModal}），
- * 这样从折叠菜单点开时菜单可以先关闭，面板不会随之卸载。
- *
- * - `onActivate`：入口被点击时就调（折叠菜单据此收起）
- * - `onOpenPanel`：需要弹出控制面板时就调（由宿主渲染）
- */
 export function BrowserControl({ onActivate, onOpenPanel }: { onActivate?: () => void; onOpenPanel?: () => void }) {
 	const t = useT();
 	const { status } = useBrowserControl();
@@ -122,7 +115,6 @@ export function BrowserControl({ onActivate, onOpenPanel }: { onActivate?: () =>
 	);
 }
 
-/** 浏览器控制面板（模态）。由 TopBar 渲染，独立于顶栏/折叠菜单的挂载状态。 */
 export function BrowserControlModal({ onClose }: { onClose: () => void }) {
 	const t = useT();
 	const { status, refresh } = useBrowserControl();

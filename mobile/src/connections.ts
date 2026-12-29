@@ -22,7 +22,7 @@ export function restoreConnection(saved: MobileConnection & { mode?: unknown }):
 		throw new Error("保存的连接方式无法识别，请重新连接。");
 	}
 	if (saved.mode === "local") {
-		// Local engine credentials are minted per boot; the screen re-runs ensureLocalEngineRunning.
+
 		return { mode: "local", serverUrl: "", token: "" };
 	}
 	const token = saved.token.trim();
@@ -55,7 +55,6 @@ export function savePendingTarget(connection: SavedConnection, target: Notificat
 	return JSON.stringify({ mode: connection.mode, serverUrl: connection.serverUrl, target });
 }
 
-/** Reload routing data must match both the saved connection and its current server instance. */
 export function restorePendingTarget(
 	value: string | null,
 	connection: SavedConnection,

@@ -2,20 +2,9 @@ import type { GroupTaskContext } from "./group-context.js";
 import { activeTaskForBot, estimateQueueWaitMs, queuePositionOf, queuedReasonText, rankBotQueue } from "./bot-queue.js";
 import type { DeviceHubStore, HubState, HubTask, Room } from "./store.js";
 
-/**
- * Hub 侧的「派发顺序」仲裁，单独成模块以便与设备侧的「执行并发」区分清楚。
- *
- * 两层职责（见 docs/archive/device-collaboration.md「调度分层」）：
- * - 这里决定哪个 queued 任务先下发到设备：每 Bot 一个执行位、优先级 + FIFO、ETA；
- * - 设备侧 `DeviceTaskScheduler` 决定本地哪些任务真的并发跑：槽位、工作区锁、群公平。
- *
- * 只唤醒被本闸门停放过的任务（`blockReason: "bot_busy"`），依赖未满足 / 资源锁 /
- * 人工重试的任务各有自己的唤醒路径，不能被这里顺手派掉。
- */
-
 export interface BotQueueDispatcherOptions {
 	store: DeviceHubStore;
-	/** 已下发但尚未终态的任务 id，避免重复投递。 */
+
 	deliveredTasks: ReadonlySet<string>;
 	deliverTask(task: HubTask, context?: GroupTaskContext): Promise<void>;
 	taskContext(room: Room, state: HubState): GroupTaskContext | undefined;

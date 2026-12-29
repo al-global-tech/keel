@@ -78,7 +78,7 @@ export function Block({
 	parentId?: string;
 	blockIndex?: number;
 }) {
-	// 回合级 streaming：判「已中断」必须看整轮，不看消息级（#1113）。
+
 	const turnStreaming = useTurnStreaming();
 	const t = useT();
 	const { copied, copy } = useCopyFeedback({ duration: 1200 });

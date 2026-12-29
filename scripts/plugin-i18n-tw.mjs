@@ -1,15 +1,5 @@
 #!/usr/bin/env node
-/**
- * 为插件自有词典补齐 zh-TW（繁體台灣）。
- *
- * 插件词典（`plugins/<id>/client/i18n.mjs`）只维护 zh / en 两份源文案；
- * 繁中由 zh 经 OpenCC `cn → twp`（台灣詞彙）機械轉換而成，和 web app 的
- * `locales/zh-TW.json` 用同一套規則。轉換只動字串值，key / 佔位符 / 註釋全部原樣。
- *
- * 用法：
- *   node scripts/plugin-i18n-tw.mjs            # 寫入
- *   node scripts/plugin-i18n-tw.mjs --check    # 只檢查是否缺失或過期（CI 用，非 0 退出）
- */
+
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -32,7 +22,6 @@ function pluginDirs() {
 	return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** zh 区块 → zh-TW 区块：仅转换字串字面量，结构与 key 保持不变。 */
 function convertBlock(zhBlock) {
 	return zhBlock.replace(/(["'])((?:\\.|(?!\1)[^\\])*)\1/g, (_m, quote, body) => `${quote}${toTw(body)}${quote}`);
 }

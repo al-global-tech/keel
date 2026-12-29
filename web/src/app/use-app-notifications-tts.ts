@@ -20,7 +20,6 @@ import { rowId, rowIsSubagent } from "../features/sidebar/session-row-view";
 import { allSessionRows, findSessionRow } from "../features/sidebar/session-rows-split";
 import type { ChatState, Notice } from "../use-chat";
 
-/** 管理流式完成/提问/审批/错误的声音与桌面通知、TTS 朗读流以及 live_preview 自动打开。 */
 export function useAppNotificationsAndTts({
 	chat,
 	activeSessionId,
@@ -77,9 +76,9 @@ export function useAppNotificationsAndTts({
 
 	useEffect(() => {
 		const activeId = chat.state?.conversationId ?? null;
-		// 切会话瞬间 `chat.state` 可能是缓存里的旧快照：那一拍不当运行态证据，交给会话摘要代言。
+
 		const stateConfirmed = !chat.stateFromCache;
-		// 运行态边沿只认会话行（`session_rows`）：一条会话一行，带 activity（streaming/pending）与错误徽标。
+
 		const cueConversations = allSessionRows(chat.sessionRows).map((row) => ({
 			id: rowId(row),
 			title: row.displayName || row.title,
@@ -349,7 +348,7 @@ export function useAppNotificationsAndTts({
 			let url = "";
 			for (const b of m.content ?? []) {
 				if ((b as { type?: string }).type !== "text") continue;
-				// 只认「本地绝对路径的 markdown 链接」，不绑死文案（插件换措辞/加图标不该让自动预览失效）。
+
 				const hit = /\]\((\/(?!\/)[^)\s]+)\)/.exec((b as { text?: string }).text ?? "");
 				if (hit?.[1]) {
 					url = hit[1];

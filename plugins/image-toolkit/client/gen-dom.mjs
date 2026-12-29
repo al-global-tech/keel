@@ -1,6 +1,5 @@
 import { makeT } from "./gen-i18n.mjs";
 
-/** 高级 JSON 字段的解析报错走生图词典 t()，语言跟随宿主全局设置。 */
 const gt = makeT();
 
 export function el(tag, props = {}, ...children) {

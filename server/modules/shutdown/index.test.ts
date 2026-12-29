@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Windows 上会起一个延迟 taskkill 的子进程：测试里必须桩掉，绝不能真杀测试进程。
 const h = vi.hoisted(() => ({
 	spawnChild: vi.fn(() => ({ child: { unref: vi.fn(), kill: vi.fn() } })),
 }));
@@ -101,7 +100,7 @@ describe("shutdown", () => {
 		await expect(shutdown("SIGINT")).rejects.toThrow("exit:1");
 
 		expect(exit).toHaveBeenCalledWith(1);
-		// 错误之后不再继续释放（当前契约：整体中止，靠强制退出兜底）。
+
 		expect(order).not.toContain("mcpProjects");
 	});
 });

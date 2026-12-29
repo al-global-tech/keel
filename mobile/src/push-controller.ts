@@ -26,7 +26,6 @@ export interface PushDetails extends MobilePushState {
 	testQueued: boolean;
 }
 
-/** Background delivery belongs to the server and OS, never a running web view. */
 export class PushController implements MobilePushAdapter {
 	private state: PushDetails = {
 		supported: Capacitor.isNativePlatform(),
@@ -55,7 +54,7 @@ export class PushController implements MobilePushAdapter {
 		readonly deviceId: string,
 		private onOpen: (target: NotificationTarget) => void,
 		readonly openSettings: () => void,
-		/** 前台收到推送时回调：JPush 只负责后台系统通知，前台得自己给应用内提示。 */
+
 		private onForeground?: (extras: Record<string, string>) => void,
 	) {
 		this.pendingKey = `pi-mobile:unsubscribe:${connection.serverUrl}:${deviceId}`;

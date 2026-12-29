@@ -1,18 +1,3 @@
-// scripts/check-release-assets.mjs
-// 发版自检：某个 tag 的 GitHub Release 资产是否齐全（桌面包 3 平台 + 浏览器扩展 + 手机 APK + 校验和），
-// 以及这个版本到底发了 npm 没有（issue #949）。
-//
-// 存在的原因：打 tag 只会自动出桌面 / 扩展 / Release 说明，手机 APK 必须本地跑一次
-// `npm run release:local -- vX.Y.Z --skip-desktop` 才会上传（mobile-release 是手动 workflow）。
-// 这一步最容易在发完 tag 后忘掉，忘了就是「Release 里没手机包」，肉眼很难立刻发现。
-// 所以把它做成一条命令：任何会话 / 任何人跑一下就知道缺什么。
-//
-// npm 那一节同理（issue #949）：npm 发布是唯一必须本地带 OTP 手动跑的步骤，漏了没人看得见，
-// 而用户 `npm i -g` 就只能拿到旧包。现在这条命令一并把 registry 版本核一遍。
-//
-// 用法：
-//   npm run release:check                 # 检查最新 tag
-//   npm run release:check -- v0.120.0     # 检查指定 tag
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -25,18 +10,15 @@ const tagArg = argv.find((a) => !a.startsWith("--"));
 const tag = tagArg ?? `v${version}`;
 const skipNpm = argv.includes("--skip-npm");
 
-/** 桌面三平台安装包分组（桌面壳有变动时要求挂在本 Release；未变动时校验复用来源 Release）。 */
 const DESKTOP_REQUIRED = [
 	{ key: "Windows 安装包", test: (n) => n.endsWith("setup.exe") },
 	{ key: "macOS 安装包", test: (n) => n.endsWith(".dmg") || n.endsWith("-mac.zip") },
 	{ key: "Linux 安装包", test: (n) => n.endsWith(".AppImage") },
 ];
 
-/** 桌面壳未变更时，本 Release 仍必须挂三份兼容更新清单，避免旧客户端查 /releases/latest 404。 */
 const DESKTOP_COMPAT_FEEDS = ["latest.yml", "latest-mac.yml", "latest-linux.yml"];
 const DESKTOP_REUSED_META = "desktop-reused.json";
 
-/** 无论桌面壳是否变化，每次发版都必须齐全的资产分组。 */
 const COMMON_REQUIRED = [
 	{ key: "浏览器扩展", test: (n) => /^page-picker-extension.*\.zip$/.test(n) },
 	{ key: "手机 APK", test: (n) => n.endsWith(".apk") },
@@ -54,7 +36,6 @@ function gh(args) {
 
 console.log(`==> 检查 ${tag} 的 Release 资产`);
 
-// npm 先查：它不需要 gh 登录，且漏发时比缺一个安装包严重得多（用户拿到的是旧包）
 if (!skipNpm) {
 	const npmCheck = spawnSync(process.execPath, [join(repoRoot, "scripts", "check-npm-version.mjs"), "--tag", tag], {
 		cwd: repoRoot,
@@ -122,7 +103,6 @@ for (const group of COMMON_REQUIRED) {
 	console.log(`✓ ${group.key.padEnd(12)} ${hits.join(", ")}`);
 }
 
-// 手机包点名要本版那个：旧 revision 的 APK 混在里面同样算错。
 const apks = assets.filter((name) => name.endsWith(".apk"));
 const apkForTag = apks.filter((name) => name.includes(`-${tagVersion}-`));
 if (apks.length > 0 && apkForTag.length === 0) {

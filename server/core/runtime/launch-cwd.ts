@@ -1,29 +1,9 @@
-/**
- * Responsibility: `conversation` 工具边的启动目录归一化与存在性校验（#1200）。
- * Invariants: 只在工具边拒绝坏 cwd、不启动子代理；省略 cwd 时原样回落父对话的
- *   ctx.cwd（既有设计），不做 stat —— 会话自身的 cwd 由会话创建路径负责。
- *   相对路径按 ctx.cwd 解析；ctx 缺失（运行时 ctx 为 undefined）时，凡需要父
- *   cwd 的情形（相对路径、省略 cwd 回落）一律以含 "cwd" 的回执拒绝、不启动，
- *   绝不抛错、绝不退回进程 cwd；绝对路径不依赖 ctx，照常 stat 校验。
- * Note: 本 helper 是工具边策略；若维护者希望原生 spawn 也走同一校验，应在此处扩展，
- *   而不是把 stat 塞进会话核心。
- */
 import { statSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { pick, type ServerLang } from "./i18n.js";
 
 export type LaunchCwdVerdict = { cwd: string } | { error: string };
 
-/**
- * 解析一次启动的生效 cwd。
- * @param requested 显式给的 cwd（单项或顶层回落合成后传入）；`undefined` 表示省略。
- * @param ctxCwd 父对话（调用方会话）的 cwd，相对路径的解析基准。
- * @param label 与其它 spawn 校验同一形状的任务标签，如 `[key]` / `[task 2]`。
- */
-/**
- * `conversation` 工具边的一步调用封装：解析成功则把生效路径回写 `spec.cwd` 并返回
- * `undefined`；失败返回可直接拼进整批驳回正文的错误文本（不修改 spec）。
- */
 export function applyLaunchCwd(
 	spec: { cwd?: string },
 	fallbackCwd: string | undefined,
@@ -44,8 +24,7 @@ export function resolveLaunchCwd(args: {
 	label: string;
 }): LaunchCwdVerdict {
 	const { requested, ctxCwd, lang, label } = args;
-	// ctx 运行时可能整体缺失（工具面契约说 string，旧桥接写法会传 undefined ctx）：
-	// 缺失/空白一律视为无父 cwd，由下面需要父 cwd 的分支以回执拒绝，而不是在此抛错。
+
 	const ctxBase = typeof ctxCwd === "string" && ctxCwd.trim() ? ctxCwd : undefined;
 	const unavailable = (requestedDisplay: string): LaunchCwdVerdict => ({
 		error: pick(
@@ -57,8 +36,7 @@ export function resolveLaunchCwd(args: {
 		),
 	});
 	if (requested === undefined) {
-		// 省略 cwd：回落设计不变，生效值就是父对话 cwd（不 stat，见文件头说明）；
-		// 父 cwd 缺失时无可回落，以 cwd 回执拒绝（旧 #1111 回归标记靠这句 cwd 断言）。
+
 		return ctxBase !== undefined ? { cwd: ctxBase } : unavailable("<omitted>");
 	}
 	const trimmed = requested.trim();
@@ -73,7 +51,7 @@ export function resolveLaunchCwd(args: {
 			),
 		};
 	}
-	// 相对路径没有解析基准就拒绝（不猜进程 cwd）；绝对路径不依赖 ctx。
+
 	if (!isAbsolute(trimmed) && ctxBase === undefined) return unavailable(requested);
 	const effective = isAbsolute(trimmed) ? trimmed : resolve(ctxBase as string, trimmed);
 	let isDirectory = false;

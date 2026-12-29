@@ -10,7 +10,6 @@ import { DecisionModelSection } from "./DecisionModelSection";
 import { MemoryEmbeddingSection } from "./MemoryEmbeddingSection";
 import { ToggleRow } from "./ToggleRow";
 
-/** 设置页「模型与引擎」Tab：管理引擎切换/安装/更新/卸载、模型管理入口与原生 CLI 模型继承。 */
 export function ModelsTab({
 	engine,
 	engines,

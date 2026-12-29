@@ -1,9 +1,5 @@
 import { createPluginI18n } from "./sdk/client.mjs";
 
-/**
- * 页签文案：中英双语，语言跟随宿主全局设置。
- * 查词与回退走 SDK 的 createPluginI18n（zh / en 两份字典，非中即英）。
- */
 const dicts = {
 	zh: {
 		go: "打开",

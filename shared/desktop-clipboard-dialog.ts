@@ -1,4 +1,3 @@
-/** Shared by trusted portal documents and the standalone desktop viewer. */
 export function clipboardDialog(zh: boolean, onClose?: () => void) {
 	const document = Reflect.get(globalThis, "document") as { createElement(tag: string): any; body: any };
 	const dialog = document.createElement("dialog");

@@ -1,9 +1,3 @@
-/**
- * 回合检查点：把在飞的流式段与待定工具结果以 2s 防抖落盘，
- * 崩溃/断连后转录不至于丢一整轮。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）。
- */
 import type { UiMessage } from "../../shared/protocol.js";
 import { stripMarkers } from "../markers/index.js";
 import type { UniversalSessionStore } from "./session-store.js";

@@ -34,7 +34,7 @@ export interface AcpClientCapabilities {
 		url?: Record<string, unknown> | boolean;
 	};
 	_meta?: Record<string, unknown>;
-	/** Session-scoped capabilities; declaring `compaction` opts into the engine's compression lifecycle. */
+
 	session?: {
 		compaction?: Record<string, unknown>;
 	};
@@ -81,7 +81,7 @@ export interface AcpInitializeResult {
 	agentCapabilities?: AcpAgentCapabilities;
 	agentInfo?: { name?: string; title?: string; version?: string } | null;
 	authMethods?: unknown[];
-	/** Extension metadata; `steering.supported` advertises `_session/steering`. */
+
 	_meta?: {
 		steering?: { supported?: boolean };
 		[key: string]: unknown;

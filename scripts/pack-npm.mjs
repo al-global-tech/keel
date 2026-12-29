@@ -1,13 +1,3 @@
-// scripts/pack-npm.mjs
-// 打包 CLI：npm pack → 归一化 bin 可执行位（tarball 头里的 mode）→ 复查。
-// 为什么需要它：Windows 打包机上 fs 没有 x 位，npm pack 只能写 0644；而 npm 的 bin 链接
-// 只在新建符号链接时补权限，链接已存在、目标被重新解压时跳过 —— 用户拿到 644 直接
-// `Permission denied`。把可执行位写进产物本身，任何安装路径都能自愈（详见 lib/npm-tarball.mjs）。
-//
-// 用法：
-//   node scripts/pack-npm.mjs                          # 在仓库根目录打出 tarball
-//   node scripts/pack-npm.mjs --pack-destination out/  # 指定输出目录（不存在会创建）
-//   node scripts/pack-npm.mjs --verify-only <tarball>  # 只复查已有产物（含线上包）
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

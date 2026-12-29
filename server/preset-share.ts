@@ -594,7 +594,7 @@ export async function fetchText(
 				lookup: opts.lookup,
 				maxRedirects: opts.maxRedirects,
 				timeoutMs: opts.timeoutMs ?? FETCH_TIMEOUT_MS,
-				// Only explicit injection selects a mock transport; global fetch does not affect policy.
+
 				fetcher: opts.fetcher
 					? (u, init) => opts.fetcher!(u, init as Parameters<TextFetcher>[1]) as Promise<Response>
 					: undefined,

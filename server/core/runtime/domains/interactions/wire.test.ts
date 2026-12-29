@@ -63,7 +63,7 @@ describe("interactions/wire · 双语与命中详情透传", () => {
 		});
 		expect(frame?.hits).toHaveLength(1);
 		expect(frame?.hits?.[0]?.text).toBe("rm -rf /tmp/");
-		// 快照同源：面板/队列投影也拿得到双语与命中。
+
 		expect(waiter.pendingForSnapshot("c1")[0]?.reasonEn).toBe("Detected high-risk deletion");
 	});
 

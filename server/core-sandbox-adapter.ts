@@ -4,26 +4,18 @@ import type { ServerLang } from "./core/runtime/i18n.js";
 import { SandboxManager } from "./sandbox-data.js";
 
 export interface CoreSandboxOptions {
-	/** 沙盒注册表 / 隔离目录的根（`dataDir/sandboxes`）。 */
+
 	dataDir: string;
-	/** 复用调用方持有的 manager（与 AI 的 `sandbox` 工具共用同一实例）；缺省 = 新建一个。 */
+
 	manager?: SandboxManager;
-	/** 一帧发给本客户端。 */
+
 	emit(msg: ServerMessage): void;
 	isDisposed?(): boolean;
 	getLang?(): ServerLang;
-	/** 当前工作目录：`path` 缺省时按它找沙盒（老口径 `path?.trim() || this.cwd`）。 */
+
 	getCwd(): string;
 }
 
-/**
- * 宿主侧沙盒适配器：`SandboxManager`（注册表、baseline、copy/tree、diff、applyToSource）就是唯一实现，
- * 这里只补老方法里那圈「内核不认识」的周边动作——`sandbox_diff` 帧、notice、projects 缓存失效。
- *
- * 不重复实现内核那边已经做好的两件事：**切工作区**（`create` / `promote` 由内核调
- * `WorkspacePort.setCwd`）与 **owner 对话迁出**（`planSandboxLifecycle` 规划、内核执行）。
- * 失败口径与老树逐字一致：本文件自己发 error notice（端口不 reject，除非连帧都发不出去）。
- */
 export function createCoreSandbox(options: CoreSandboxOptions): SandboxPort {
 	const sandboxes = options.manager ?? new SandboxManager(options.dataDir);
 	const send = (msg: ServerMessage): void => {
@@ -124,7 +116,7 @@ export function createCoreSandbox(options: CoreSandboxOptions): SandboxPort {
 					`导出沙盒失败：${(error as Error).message}`,
 					`Failed to export sandbox: ${(error as Error).message}`,
 				);
-				// 导出失败就不能切工作区：把目标留空，内核据此不起新会话。
+
 				return { targetPath: "" };
 			}
 		},
@@ -148,7 +140,7 @@ export function createCoreSandbox(options: CoreSandboxOptions): SandboxPort {
 					},
 				});
 			} catch (error) {
-				// 对比失败也要出帧（客户端据此收起加载态并显示错误）。
+
 				send({
 					type: "sandbox_diff",
 					diff: {
@@ -189,7 +181,7 @@ export function createCoreSandbox(options: CoreSandboxOptions): SandboxPort {
 
 		async destroy(path: string): Promise<void> {
 			const sbx = locatedOf(path);
-			if (!sbx) return; // 目标不是沙盒：老口径只清项目缓存 + 推 projects 帧（内核那边照常走）。
+			if (!sbx) return;
 			try {
 				await sandboxes.destroy(sbx.id);
 				notice(

@@ -97,7 +97,6 @@ describe("NavigationOps open_session", () => {
 		ops.noteFrame(snapshotWith({ engine: "claude", id: "sess-10" }));
 		expect(ops.active !== null).toBe(true);
 
-		// 收到本 op 的 ok:true 后，子串前缀 snapshot 依然不能误收口
 		ops.noteFrame({
 			type: "session_command_result",
 			requestId: "req-10",

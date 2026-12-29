@@ -1,25 +1,3 @@
-/**
- * 最小 ZIP 写入器（store 模式，不压缩）—— 纯 JS + JSDoc 类型，无依赖，可在单测里钉住。
- *
- * 为什么自己写：分发扩展要产出一个「解压后 manifest.json 就在根目录」的 zip，而 Node
- * 没有内置 zip；靠 `zip` / `Compress-Archive` 会变成两套平台分支（CI 在 ubuntu、用户可能
- * 在 Windows）。扩展产物只有几十 KB，store 模式（不压缩）完全够用，于是自己拼字节最省事、
- * 也最容易测。
- *
- * 格式要点（错了 Windows 就拒绝解压，所以逐项按规范来）：
- * - 文件名用 `/` 分隔 + 置 UTF-8 标志位（bit 11）；
- * - CRC32 必须对**未压缩**数据算（多项式 0xEDB88320）；
- * - 时间戳固定成常量，让产物可复现（同样的输入 → 同样的字节）。
- *
- * @typedef {{ name: string, data: Uint8Array }} ZipEntry
- * @typedef {{ entries: { name: string, size: number, crc: number }[] }} ZipInfo
- */
-
-/**
- * CRC32（IEEE 802.3，ZIP 用的是它的反射写法）。
- * @param {Uint8Array} bytes
- * @returns {number}
- */
 export function crc32(bytes) {
 	let crc = 0xffffffff;
 	for (let i = 0; i < bytes.length; i++) {
@@ -34,16 +12,11 @@ export function crc32(bytes) {
 const DOS_TIME = 0;
 const DOS_DATE = ((2024 - 1980) << 9) | (1 << 5) | 1;
 
-/**
- * 把若干条目拼成一个 zip 字节流（store 模式）。
- * @param {ZipEntry[]} entries
- * @returns {Uint8Array}
- */
 export function buildZip(entries) {
 	const encoder = new TextEncoder();
-	/** @type {Uint8Array[]} */
+
 	const locals = [];
-	/** @type {Uint8Array[]} */
+
 	const centrals = [];
 	let offset = 0;
 
@@ -117,12 +90,6 @@ export function buildZip(entries) {
 	return out;
 }
 
-/**
- * 读回自己写的 zip（**只认 store 模式**）—— 打包脚本用它做自校验，
- * 免得「写出来的 zip 打不开」这种事只到用户手里才发现。
- * @param {Uint8Array} bytes
- * @returns {ZipInfo}
- */
 export function readZip(bytes) {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	let eocd = -1;
@@ -136,7 +103,7 @@ export function readZip(bytes) {
 	const count = view.getUint16(eocd + 10, true);
 	let cdOffset = view.getUint32(eocd + 16, true);
 	const decoder = new TextDecoder();
-	/** @type {ZipInfo["entries"]} */
+
 	const entries = [];
 	for (let i = 0; i < count; i++) {
 		if (view.getUint32(cdOffset, true) !== 0x02014b50) throw new Error("中央目录损坏");

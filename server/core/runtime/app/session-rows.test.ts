@@ -71,10 +71,10 @@ describe("pi 影子会话行（P0/P1a）", () => {
 		expect(a.badges).toEqual({ channel: "qq" });
 		expect(a.persisted).toBe(true);
 		expect(a.resident).toBe(false);
-		// 地址是转录文件（不是身份）：给「在文件夹中显示 / 复制路径」这类 UI 用
+
 		expect(a.address).toBe(`/sessions/2026-12-20_${UUID_A}.jsonl`);
 		expect(b.pinned).toBe(false);
-		// 排序：editedAt 优先（a=900 > b=1000? b 无 editedAt 回落 modified=500）→ a 在前
+
 		expect(frame.rows.map((r) => r.key.id)).toEqual([UUID_A, UUID_B]);
 	});
 
@@ -96,7 +96,7 @@ describe("pi 影子会话行（P0/P1a）", () => {
 		expect(frame.rows[0].key.id).toBe(UUID_A);
 		expect(frame.rows[0].resident).toBe(true);
 		expect(frame.rows[0].persisted).toBe(true);
-		// 行身份只有 key（句柄旁路已删）：盘上那一行就是会话 id 那一行。
+
 		expect(frame.rows[0].key.id).toBe(UUID_A);
 	});
 
@@ -283,7 +283,7 @@ describe("pi 草稿行 key 稳定性", () => {
 		const rows = rowsOf(sent).rows;
 		const byTitle = (t: string) => rows.find((r) => r.title === t);
 		expect(byTitle("草稿")?.key.id).toBe(draftId);
-		// 既无 sessionId 也无 sessionFile 时退回 fact.id 并在此钉住。
+
 		expect(byTitle("无 uuid 草稿")?.key.id).toBe("c-11");
 	});
 });

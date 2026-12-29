@@ -32,10 +32,10 @@ export type DeviceDirectConnection = {
 	connection: DeviceLanConnection;
 	expiresAt: number;
 	transport: "lan" | "p2p";
-	/** True when ICE selected a TURN allocation instead of a direct path. */
+
 	relayed?: boolean;
 };
-/** Why a P2P attempt fell back to the Hub; surfaced as one log line so the path is not silently "hub". */
+
 export type DeviceP2PFailure =
 	| DeviceP2PRemoteFailure
 	| "helper-missing"
@@ -51,10 +51,7 @@ export type DeviceP2PFailure =
 	| "ice-failed"
 	| "tunnel-failed"
 	| "unexpected";
-// A single STUN server is a single point of failure: when it is blocked or blackholed (observed with
-// stun.cloudflare.com:3478 on a mainland network) the helper gathers no srflx candidate, and a host-only
-// SDP can never punch a hole. Gathering probes every entry in parallel, so extra servers cost nothing
-// when one of them is down.
+
 export const DEVICE_P2P_DEFAULT_STUN =
 	"stun:stun.l.google.com:19302,stun:stun.miwifi.com:3478,stun:stun.cloudflare.com:3478";
 const running = new Set<() => void>();
@@ -78,7 +75,7 @@ async function binaryPath(): Promise<string | undefined> {
 						const bytes = await readFile(path);
 						if (createHash("sha256").update(bytes).digest("hex") === manifest[name]) {
 							if (process.platform === "win32") return toUnpackedPath(path);
-							// npm archives made on Windows may not preserve executable mode. Use a private verified copy.
+
 							const temporary = await mkdtemp(join(tmpdir(), "pi-device-p2p-"));
 							const executable = join(temporary, "helper");
 							await writeFile(executable, bytes, { mode: 0o700, flag: "wx" });
@@ -104,7 +101,6 @@ export async function deviceP2PAvailable() {
 	return !!(await binaryPath()) && running.size < 16;
 }
 
-/** Browser peers use DTLS plus an expiring gateway key; native PSK sessions are unchanged. */
 export function createDeviceBrowserP2PTarget(lan: ReturnType<typeof createDeviceLanServer>) {
 	const sessions = new Map<string, () => void>();
 	let generation = 0,
@@ -248,7 +244,7 @@ async function startHelper() {
 		for (const listener of listeners) listener();
 		listeners.clear();
 		child.stdin.end();
-		// 先给 2s 让它自己退（stdin 已关），没退就由 stop() 杀整棵树。
+
 		void stop({ graceMs: 2000, timeoutMs: 5000 });
 	};
 	running.add(close);
@@ -325,11 +321,6 @@ async function startHelper() {
 	};
 }
 
-/**
- * TURN relay for symmetric NAT / CGNAT. Both devices must point at the same server and credentials.
- * Off unless `PI_DEVICE_TURN` is set; a malformed or half-configured entry fails loudly instead of
- * silently degrading to "no relay".
- */
 export function parseTurn(
 	env: NodeJS.ProcessEnv = process.env,
 ): { urls: string[]; username: string; credential: string } | undefined {

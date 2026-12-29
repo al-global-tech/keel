@@ -39,7 +39,7 @@ const IMAGE_MIME_BY_EXT = {
 	".ico": "image/x-icon",
 	".avif": "image/avif",
 };
-/** Image MIME for a workspace path, or null when it is not a previewable image. */
+
 export function imageMimeFor(filePath) {
 	if (typeof filePath !== "string") return null;
 	const ext = path.extname(filePath.trim()).toLowerCase();
@@ -62,7 +62,6 @@ const MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 const UPLOAD_STALE_MS = 30 * 60 * 1000;
 
-// ---- 服务端报错双语（随每条消息的 lang 切换；AsyncLocalStorage 透传，热路径无签名改动） ----
 const vscAls = new AsyncLocalStorage();
 const LS = {
 	zh: {
@@ -663,7 +662,6 @@ export default {
 
 		const shQuote = (s) => `'${String(s ?? "").replace(/'/g, "'\\''")}'`;
 
-		// 本地文件夹打包下载：与远端 tar.gz 对称，优先用系统 tar，不引入新 npm 依赖。
 		function tarGzLocal(abs) {
 			const fxLang = vscAls.getStore() ?? "zh";
 			return new Promise((resolve, reject) => {
@@ -722,8 +720,6 @@ export default {
 			});
 		}
 
-		// ---- ZIP（零新依赖）：优先系统 zip/unzip，不可用则纯 Node 最小实现 ----
-		// 写入仅 stored（不压缩，各解压工具均可读）；读取支持 stored/deflate，附 ZipSlip 防护。
 		const ZIP_CRC_TABLE = (() => {
 			const t = new Uint32Array(256);
 			for (let n = 0; n < 256; n++) {
@@ -1200,7 +1196,7 @@ export default {
 
 		async function ensureSshCfgs() {
 			if (sshCfgs) {
-				// 早返回也要保证形状：一个半初始化/被外部改坏的 store 不该让 sshconfig_list 整体 500。
+
 				if (!Array.isArray(sshCfgs.hosts)) sshCfgs.hosts = [];
 				return sshCfgs;
 			}
@@ -2088,7 +2084,7 @@ export default {
 			if (Number(msg.i) !== u.next) throw new Error(SL("chunkOrder"));
 			u.last = Date.now();
 			sweepUploads();
-			// 空文件（文件夹上传里的 .gitkeep 等）：首包即终包，直接落盘，无需分片。
+
 			if (u.total === 0) {
 				if (Number(msg.i) !== 0) throw new Error(SL("chunkOrder"));
 				if (u.scope === "local") {

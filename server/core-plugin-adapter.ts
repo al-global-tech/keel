@@ -19,37 +19,21 @@ import { createUpdateChecker } from "./update-service.js";
 import { getAppVersion } from "./pkg-info.js";
 import { publishCorePluginsHandle, releaseCorePluginsHandle } from "./core-plugins-handle.js";
 
-/** 适配器只用 MCP 运行时的两个方法：结构面比整个注册表窄，单测不必造一个注册表。 */
 export interface CoreMcpProjectRuntime {
 	peekBridge(cwd: string): McpBridge | undefined;
 	reload(cwd: string, scope: "project" | "global"): Promise<void>;
 }
 
 export interface CorePluginsAdapterOptions extends CorePluginsSinks {
-	/** 全局配置根（`<agentDir>/skills`、`<agentDir>/npm/.npmrc` 都在它下面）。 */
+
 	agentDir: string;
 	dataDir: string;
-	/**
-	 * **本进程正在跑的 pi SDK 版本**（`piSdk.running` / 捆绑判定 / 版本拆分 / `pi-core` 组件行）。
-	 * 由组合根交（`VERSION` 是 SDK 边界的东西，适配器不自己 import）；
-	 * **keel 自身版本不在这里**：webui 行的 `current` 一律由 `getAppVersion()` 现取（issue #1095）。
-	 */
+
 	piSdkVersion: string;
-	/** MCP 项目运行时（`server/index.ts` 的 `mcpProjects`）；缺省 = 没有连接域，只读配置文件。 */
+
 	mcpProjects?: () => CoreMcpProjectRuntime | undefined;
 }
 
-/**
- * 宿主侧适配器：把 MCP / 技能 / 市场 / 插件更新 / 更新中心按 `PluginsPort` 的窄面交给内核。
- *
- * 不重写任何一件：`mcp-manager`（mcp.json 读写）、`mcp-project-runtime`（连接域）、`mcp-oauth-ui`
- * （授权流程）、`market-service`（市场拉取）、`skill-discovery`（磁盘技能）、`plugin-updater`、
- * `update-check` + `engine-probe` + `sdk-origin`（更新中心）各管一段，这里只按老实现的顺序串起来：
- * 写配置 → 重载连接域 → 广播 `mcp_servers` + `extension_inventory_changed` → （内核侧补设置帧）。
- *
- * 老实现里这些 handler 长在 `ClientSession` 上（每客户端一份），所以适配器也是每客户端一份：
- * 授权流程实例、插件更新通知去重集、整体更新缓存都跟着会话走，与老实现同一粒度。
- */
 export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPort {
 	const emit = (msg: ServerMessage): void => {
 		if (options.isDisposed()) return;
@@ -66,7 +50,7 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 			dataDir: options.dataDir,
 			bridge: projects()?.peekBridge(cwd),
 		});
-	/** 端口与宿主句柄共用的那一份投影：`cwd` 缺省取本客户端活动对话的目录。 */
+
 	const listMcpServers = (cwd?: string): McpServerInventory => listServers(cwd ?? options.getCwd());
 	const broadcastMcpServers = (cwd: string): void => {
 		const data = listServers(cwd);
@@ -76,15 +60,15 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 			globalConfigPath: data.globalPath,
 			projectConfigPath: data.projectPath,
 		});
-		// issue #885：MCP 配置增删改后让前端重拉统一清单（不触发重载）。
+
 		emit({ type: "extension_inventory_changed" });
 	};
-	/** 技能目录：全局在 `<agentDir>/skills`，项目在当前工作目录的 `.pi/skills`。 */
+
 	const skillBaseDir = (scope: "global" | "project"): string =>
 		scope === "global" ? join(options.agentDir, "skills") : join(options.getCwd(), ".pi", "skills");
 
 	const oauth = new McpOAuthUi();
-	// 设置帧与扩展清单没有端口句柄，靠这一次登记拿到同一份 listMcpServers / reloadSession。
+
 	const handle = publishCorePluginsHandle({
 		listMcpServers,
 		reloadSession: () => options.reloadSession(),
@@ -92,7 +76,7 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 	const updater = createUpdateChecker({
 		agentDir: options.agentDir,
 		dataDir: options.dataDir,
-		// 两级版本分开取：webui 行比 keel 自身版本，`piSdk` 只需 SDK 版本。
+
 		getAppVersion: () => getAppVersion(),
 		getCwd: () => options.getCwd(),
 		getLang: () => options.getLang(),
@@ -105,7 +89,6 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 		listMcpServers,
 		broadcastMcpServers: (cwd) => broadcastMcpServers(cwd ?? options.getCwd()),
 
-		/** 客户端断开：关掉本端口的授权流程，并收回宿主句柄（别把 attempt 与闭包留在进程里）。 */
 		dispose(): void {
 			oauth.dispose();
 			releaseCorePluginsHandle(handle);
@@ -261,7 +244,7 @@ export function createCorePlugins(options: CorePluginsAdapterOptions): PluginsPo
 		},
 
 		async fetchSkillContent(repo: string, skillId: string): Promise<void> {
-			// `local` 走磁盘扫描（面板要看已安装技能的正文），其余走 GitHub。
+
 			if (repo === "local" || !repo) {
 				const diskSkills = discoverDiskSkills({ cwd: options.getCwd(), agentDir: options.agentDir });
 				const matched = diskSkills.find((s) => s.name.toLowerCase() === skillId.toLowerCase());

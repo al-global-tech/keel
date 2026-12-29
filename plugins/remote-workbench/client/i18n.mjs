@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 远程工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 头部与导航
+
 		title: "🖥️ 远程工作台",
 		subtitle: "全局主机 · Web SSH 终端 · 画布分屏 · SFTP 联动 · 端口转发",
 		navHosts: "主机资产",
@@ -16,7 +11,6 @@ export const DICT = {
 		addHost: "＋ 添加主机",
 		tasksCenter: "多机任务中心",
 
-		// 终端工具条
 		layoutTabs: "📑 标签",
 		layoutTabsHint: "单标签页视图",
 		layoutGrid: "◫ 双列",
@@ -51,7 +45,6 @@ export const DICT = {
 		reconnectNow: "立即重连",
 		credentialTarget: "凭据目标: {title} ({port})",
 
-		// 通用
 		cancel: "取消",
 		save: "保存",
 		saving: "保存中…",
@@ -64,7 +57,6 @@ export const DICT = {
 		requestFailedWithStatus: "请求失败 ({status})",
 		workbenchDisposed: "工作台已卸载",
 
-		// 主机资产
 		searchHosts: "🔍 搜索主机 IP / 名称 / 用户名...",
 		importSshConfig: "⚙ 导入 ~/.ssh/config",
 		importSshConfigHint: "扫描并导入本机 ~/.ssh/config 主机",
@@ -107,7 +99,6 @@ export const DICT = {
 		editHint: "编辑主机配置",
 		deleteFromGlobalHint: "从全局删除",
 
-		// tmux 与终端内提示
 		tmuxSessionPrompt: "tmux 会话名（字母、数字、_、-；留空自动生成）",
 		tmuxSessionInvalid: "会话名格式无效",
 		hostGroupPrompt: "主机分组",
@@ -119,7 +110,6 @@ export const DICT = {
 		bytesDropped: "[丢失 {n} 字节]",
 		remoteDisconnected: "[远程连接已断开]",
 
-		// ~/.ssh/config 导入
 		sshConfigTitle: "⚙ 发现并导入本机 ~/.ssh/config 主机",
 		sshConfigReading: "正在读取本机 ~/.ssh/config…",
 		sshConfigImportSelected: "一键导入已选主机",
@@ -131,7 +121,6 @@ export const DICT = {
 		importFailed: "导入失败: {error}",
 		scanFailed: "扫描失败: {error}",
 
-		// 远程文件浏览
 		fileBrowser: "📂 远程文件浏览",
 		goUp: "⬆ 上级",
 		goUpHint: "返回上级目录",
@@ -154,7 +143,6 @@ export const DICT = {
 		uploadFailed: "上传失败: {error}",
 		uploadFailedShort: "上传失败",
 
-		// 端口转发
 		tunnelsHeading: "已启用的 SSH 端口转发隧道 (-L Local Tunnel)",
 		newTunnel: "＋ 新建端口转发",
 		noTunnels: "当前暂无运行中的端口转发隧道",
@@ -185,7 +173,6 @@ export const DICT = {
 		starting: "启动中…",
 		startForward: "开启转发",
 
-		// 主机编辑弹窗
 		hostModalAddTitle: "＋ 添加远程主机（存入 global-hosts.json）",
 		hostModalEditTitle: "✎ 编辑远程主机（存入 global-hosts.json）",
 		hostAddressLabel: "主机地址 (IP / 域名) *",
@@ -210,7 +197,6 @@ export const DICT = {
 		probeSuccess: "✓ 连接可用（可能复用已建立 SSH，不能验证新输入凭据）！\n系统: {os} ({arch})\nCPU: {cores}{memory}",
 		probeMemory: " | 内存: {size}",
 
-		// SFTP 联动与远程工作区
 		sftpLinkConfirm:
 			"是否将「{name}」绑定至当前项目的 SFTP 同步？\n绑定后可在顶部「SFTP 同步」面板直接比较文件差异与上传下载。",
 		sftpLinked: "✓ 已将「{name}」配置为当前项目的 SFTP 远端！",
@@ -223,7 +209,6 @@ export const DICT = {
 		deleteHostConfirm: "确定要从全局主机库（global-hosts.json）中删除「{name}」吗？",
 		deleteFailed: "删除失败: {error}",
 
-		// 终端标签 / 弹层 / 搜索
 		openTerminalFailed: "打开终端失败: {error}",
 		maximizeOrRestore: "最大化/恢复此窗口",
 		chooseHost: "选择要连接的主机：",
@@ -247,7 +232,6 @@ export const DICT = {
 		byteCount: "{n} 字节",
 		detachedPendingInput: "工作台已脱离，以下输入仍未发送或未获接受确认，恢复后请核对终端再决定是否重输：\n{list}",
 
-		// 多机任务中心
 		healthTitle: "健康 · {name} · {env}",
 		refreshHealth: "刷新健康检查",
 		checking: "检查中…",
@@ -268,12 +252,11 @@ export const DICT = {
 		readMoreLog: "读取日志下一页",
 		coresLine: "{n} 核",
 
-		// 输入队列
 		inputQueueOverflow: "输入队列超过 {limit} 字节，请等待后再发送；此次输入未发送",
 		inputNotAccepted: "输入尚未接受，已保留等待恢复",
 	},
 	"zh-TW": {
-		// 头部与导航
+
 		title: "🖥️ 遠端工作臺",
 		subtitle: "全域性主機 · Web SSH 終端 · 畫布分屏 · SFTP 聯動 · 埠轉發",
 		navHosts: "主機資產",
@@ -282,7 +265,6 @@ export const DICT = {
 		addHost: "＋ 新增主機",
 		tasksCenter: "多機任務中心",
 
-		// 终端工具条
 		layoutTabs: "📑 標籤",
 		layoutTabsHint: "單標籤頁檢視",
 		layoutGrid: "◫ 雙列",
@@ -317,7 +299,6 @@ export const DICT = {
 		reconnectNow: "立即重連",
 		credentialTarget: "憑據目標: {title} ({port})",
 
-		// 通用
 		cancel: "取消",
 		save: "儲存",
 		saving: "儲存中…",
@@ -330,7 +311,6 @@ export const DICT = {
 		requestFailedWithStatus: "請求失敗 ({status})",
 		workbenchDisposed: "工作台已卸載",
 
-		// 主机资产
 		searchHosts: "🔍 搜尋主機 IP / 名稱 / 使用者名稱...",
 		importSshConfig: "⚙ 匯入 ~/.ssh/config",
 		importSshConfigHint: "掃描並匯入本機 ~/.ssh/config 主機",
@@ -373,7 +353,6 @@ export const DICT = {
 		editHint: "編輯主機配置",
 		deleteFromGlobalHint: "從全域性刪除",
 
-		// tmux 与终端内提示
 		tmuxSessionPrompt: "tmux 會話名（字母、數字、_、-；留空自動生成）",
 		tmuxSessionInvalid: "會話名格式無效",
 		hostGroupPrompt: "主機分組",
@@ -385,7 +364,6 @@ export const DICT = {
 		bytesDropped: "[丟失 {n} 位元組]",
 		remoteDisconnected: "[遠端連線已斷開]",
 
-		// ~/.ssh/config 导入
 		sshConfigTitle: "⚙ 發現並匯入本機 ~/.ssh/config 主機",
 		sshConfigReading: "正在讀取本機 ~/.ssh/config…",
 		sshConfigImportSelected: "一鍵匯入已選主機",
@@ -397,7 +375,6 @@ export const DICT = {
 		importFailed: "匯入失敗: {error}",
 		scanFailed: "掃描失敗: {error}",
 
-		// 远程文件浏览
 		fileBrowser: "📂 遠端檔案瀏覽",
 		goUp: "⬆ 上級",
 		goUpHint: "返回上級目錄",
@@ -420,7 +397,6 @@ export const DICT = {
 		uploadFailed: "上傳失敗: {error}",
 		uploadFailedShort: "上傳失敗",
 
-		// 端口转发
 		tunnelsHeading: "已啟用的 SSH 埠轉發隧道 (-L Local Tunnel)",
 		newTunnel: "＋ 新建埠轉發",
 		noTunnels: "當前暫無執行中的埠轉發隧道",
@@ -451,7 +427,6 @@ export const DICT = {
 		starting: "啟動中…",
 		startForward: "開啟轉發",
 
-		// 主机编辑弹窗
 		hostModalAddTitle: "＋ 新增遠端主機（存入 global-hosts.json）",
 		hostModalEditTitle: "✎ 編輯遠端主機（存入 global-hosts.json）",
 		hostAddressLabel: "主機地址 (IP / 域名) *",
@@ -476,7 +451,6 @@ export const DICT = {
 		probeSuccess: "✓ 連線可用（可能複用已建立 SSH，不能驗證新輸入憑據）！\n系統: {os} ({arch})\nCPU: {cores}{memory}",
 		probeMemory: " | 記憶體: {size}",
 
-		// SFTP 联动与远程工作区
 		sftpLinkConfirm:
 			"是否將「{name}」繫結至當前專案的 SFTP 同步？\n繫結後可在頂部「SFTP 同步」面板直接比較檔案差異與上傳下載。",
 		sftpLinked: "✓ 已將「{name}」配置為當前專案的 SFTP 遠端！",
@@ -489,7 +463,6 @@ export const DICT = {
 		deleteHostConfirm: "確定要從全域性主機庫（global-hosts.json）中刪除「{name}」嗎？",
 		deleteFailed: "刪除失敗: {error}",
 
-		// 终端标签 / 弹层 / 搜索
 		openTerminalFailed: "開啟終端失敗: {error}",
 		maximizeOrRestore: "最大化/恢復此視窗",
 		chooseHost: "選擇要連線的主機：",
@@ -513,7 +486,6 @@ export const DICT = {
 		byteCount: "{n} 位元組",
 		detachedPendingInput: "工作臺已脫離，以下輸入仍未傳送或未獲接受確認，恢復後請核對終端再決定是否重輸：\n{list}",
 
-		// 多机任务中心
 		healthTitle: "健康 · {name} · {env}",
 		refreshHealth: "重新整理健康檢查",
 		checking: "檢查中…",
@@ -534,12 +506,11 @@ export const DICT = {
 		readMoreLog: "讀取日誌下一頁",
 		coresLine: "{n} 核",
 
-		// 输入队列
 		inputQueueOverflow: "輸入佇列超過 {limit} 位元組，請等待後再發送；此次輸入未傳送",
 		inputNotAccepted: "輸入尚未接受，已保留等待恢復",
 	},
 	en: {
-		// Header and navigation
+
 		title: "🖥️ Remote Workbench",
 		subtitle: "Global hosts · Web SSH terminal · Canvas split view · SFTP integration · Port forwarding",
 		navHosts: "Hosts",
@@ -548,7 +519,6 @@ export const DICT = {
 		addHost: "＋ Add host",
 		tasksCenter: "Multi-host tasks",
 
-		// Terminal toolbar
 		layoutTabs: "📑 Tabs",
 		layoutTabsHint: "Single-tab view",
 		layoutGrid: "◫ Two columns",
@@ -584,7 +554,6 @@ export const DICT = {
 		reconnectNow: "Reconnect now",
 		credentialTarget: "Credential target: {title} ({port})",
 
-		// Common
 		cancel: "Cancel",
 		save: "Save",
 		saving: "Saving…",
@@ -597,7 +566,6 @@ export const DICT = {
 		requestFailedWithStatus: "Request failed ({status})",
 		workbenchDisposed: "Workbench disposed",
 
-		// Host inventory
 		searchHosts: "🔍 Search host IP / name / user...",
 		importSshConfig: "⚙ Import ~/.ssh/config",
 		importSshConfigHint: "Scan and import hosts from the local ~/.ssh/config",
@@ -640,7 +608,6 @@ export const DICT = {
 		editHint: "Edit host configuration",
 		deleteFromGlobalHint: "Delete from the global inventory",
 
-		// tmux and in-terminal notices
 		tmuxSessionPrompt: "tmux session name (letters, digits, _, -; blank = auto-generate)",
 		tmuxSessionInvalid: "Invalid session name format",
 		hostGroupPrompt: "Host group",
@@ -652,7 +619,6 @@ export const DICT = {
 		bytesDropped: "[{n} bytes lost]",
 		remoteDisconnected: "[remote connection closed]",
 
-		// ~/.ssh/config import
 		sshConfigTitle: "⚙ Discover and import hosts from the local ~/.ssh/config",
 		sshConfigReading: "Reading the local ~/.ssh/config…",
 		sshConfigImportSelected: "Import selected hosts",
@@ -664,7 +630,6 @@ export const DICT = {
 		importFailed: "Import failed: {error}",
 		scanFailed: "Scan failed: {error}",
 
-		// Remote file browser
 		fileBrowser: "📂 Remote files",
 		goUp: "⬆ Up",
 		goUpHint: "Go to the parent directory",
@@ -687,7 +652,6 @@ export const DICT = {
 		uploadFailed: "Upload failed: {error}",
 		uploadFailedShort: "Upload failed",
 
-		// Port forwarding
 		tunnelsHeading: "Enabled SSH port-forward tunnels (-L local tunnel)",
 		newTunnel: "＋ New port forward",
 		noTunnels: "No port-forward tunnels are running",
@@ -718,7 +682,6 @@ export const DICT = {
 		starting: "Starting…",
 		startForward: "Start forwarding",
 
-		// Host edit dialog
 		hostModalAddTitle: "＋ Add remote host (stored in global-hosts.json)",
 		hostModalEditTitle: "✎ Edit remote host (stored in global-hosts.json)",
 		hostAddressLabel: "Host address (IP / domain) *",
@@ -745,7 +708,6 @@ export const DICT = {
 			"✓ Connection works (an existing SSH session may be reused, so new credentials cannot be verified)!\nSystem: {os} ({arch})\nCPU: {cores}{memory}",
 		probeMemory: " | memory: {size}",
 
-		// SFTP integration and remote workspace
 		sftpLinkConfirm:
 			"Bind “{name}” to this project's SFTP sync?\nAfter binding you can diff, upload and download straight from the “SFTP Sync” panel at the top.",
 		sftpLinked: "✓ “{name}” is now the SFTP remote for this project!",
@@ -758,7 +720,6 @@ export const DICT = {
 		deleteHostConfirm: "Delete “{name}” from the global host inventory (global-hosts.json)?",
 		deleteFailed: "Delete failed: {error}",
 
-		// Terminal tabs, popovers and search
 		openTerminalFailed: "Failed to open the terminal: {error}",
 		maximizeOrRestore: "Maximize/restore this window",
 		chooseHost: "Choose a host to connect:",
@@ -783,7 +744,6 @@ export const DICT = {
 		detachedPendingInput:
 			"The workbench detached while this input was still unsent or unacknowledged. After resuming, check the terminal before retyping:\n{list}",
 
-		// Multi-host task center
 		healthTitle: "Health · {name} · {env}",
 		refreshHealth: "Refresh health check",
 		checking: "Checking…",
@@ -804,18 +764,15 @@ export const DICT = {
 		readMoreLog: "Read the next log page",
 		coresLine: "{n} cores",
 
-		// Input queue
 		inputQueueOverflow: "The input queue exceeded {limit} bytes. Wait, then send again; this input was not sent.",
 		inputNotAccepted: "Input was not accepted yet; it is kept until the connection recovers.",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

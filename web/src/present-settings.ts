@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 import { shouldAutoOpenPresent } from "./present-items";
 
@@ -71,7 +69,7 @@ function markAutoOpened(toolCallId: string): boolean {
 }
 
 export function takeAutoOpen(toolCallId: string, resultTimestamp: number | undefined, now = Date.now()): boolean {
-	// 放宽：服务端偶发缺时间戳时按“刚收到”处理；有时间戳仍走 30s 防翻旧账。
+
 	const effectiveTimestamp =
 		typeof resultTimestamp === "number" && Number.isFinite(resultTimestamp) ? resultTimestamp : now;
 	if (

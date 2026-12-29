@@ -7,7 +7,6 @@ import { ComposerDraftsStore } from "../../composer-drafts.js";
 import type { QueuedPromptAttachment } from "../../../../../shared/protocol-attachments.js";
 import { resolveConversationByRowId } from "./lookup.js";
 
-/** 撤回排队消息要用的会话窄面（实现在 `adapters/sdk/queue-requeue.ts`）。 */
 interface QueueSession {
 	clearQueue(): { steering: string[]; followUp: string[] };
 	steer(text: string): Promise<void>;
@@ -18,18 +17,18 @@ export interface ConversationStateOptions {
 	clientId: ClientId;
 	registry: ConversationRegistry<Conversation>;
 	transport: TransportPort;
-	/** 草稿落盘（`composer-drafts` 叶子在 keel 里）：缺省按 dataDir 建一份，构造不读盘。 */
+
 	drafts: ComposerDraftsStore;
-	/** 出快照 / 推会话帧。 */
+
 	flushSnapshot(): void;
-	/** 队列删除由 runtime 统一清空并重投 SDK 队列；缺省沿用本域回退。 */
+
 	removeQueued?(kind: "steer" | "followUp", text: string, index?: number, id?: string): Promise<void>;
-	/** 只改了内存事实（磁盘没动）时重发会话行帧：用缓存条目 + 当前事实，覆盖**每个**已缓存项目。 */
+
 	resendSessionRows?(): void;
 	closeSession?(conversationId: string): void;
-	/** 对话当前的 SDK 会话（撤回排队消息要动 SDK 里的真队列，#1055）。 */
+
 	sessionOf?(conversationId: string): QueueSession | undefined;
-	/** 对话当前的 SDK session id：会话行 id 与对话 id 是两个空间，解析父对话要用。 */
+
 	sessionIdOf?(conversationId: string): string | undefined;
 }
 
@@ -39,12 +38,6 @@ export interface ConversationStateHandlers {
 	dismissFinishedSubagents(parentId?: string): Promise<void>;
 }
 
-/**
- * 会话状态面的 4 个 handler。
- *
- * 老实现里这些方法都带「目标对话已换代就作废」的守卫：切走的对话不能拿旧引用改队列/草稿。
- * 内核把这条收敛成「按 id 现查注册表」，只要对话还在就改，不在了就发 warning（不静默成功）。
- */
 export function createConversationStateHandlers(options: ConversationStateOptions): ConversationStateHandlers {
 	const notice = (level: "info" | "warning" | "error", text: string, textEn: string): void => {
 		if (options.transport.isClosed()) return;
@@ -61,12 +54,12 @@ export function createConversationStateHandlers(options: ConversationStateOption
 			if (!conv) throw new Error("Queue conversation is no longer available");
 			const session = options.sessionOf?.(conv.id);
 			if (!session) {
-				// 没有 SDK 会话就没有真队列：只能摘镜像（并明说，不假装撤成功）。
+
 				conv.queues.remove(kind, { id, text, index });
 				options.flushSnapshot();
 				return;
 			}
-			// 与 0.122 同序：清空 SDK 真队列 → 去掉目标项 → 剩下的按原序重新入队。
+
 			const cleared = session.clearQueue();
 			const steering = [...cleared.steering];
 			const followUp = [...cleared.followUp];
@@ -97,7 +90,7 @@ export function createConversationStateHandlers(options: ConversationStateOption
 			try {
 				await options.drafts.save(sessionId, text, ts, attachments);
 			} catch {
-				// 老实现同口径：草稿存不下不打断输入，但要明说（否则用户以为存住了）。
+
 				notice(
 					"error",
 					"草稿保存失败，请保留输入内容并检查磁盘空间和文件权限。",
@@ -108,7 +101,7 @@ export function createConversationStateHandlers(options: ConversationStateOption
 
 		async dismissFinishedSubagents(parentId?: string): Promise<void> {
 			const raw = parentId?.trim();
-			// 客户端发来的是会话行 id（pi 就是 session id），注册表按对话 id 存：先解析成对话。
+
 			const parent = raw ? resolveConversationByRowId(options.registry, raw, options.sessionIdOf) : undefined;
 			if (raw && !parent) {
 				notice("warning", "该对话不存在或已关闭", "This conversation does not exist or is already closed");
@@ -118,7 +111,7 @@ export function createConversationStateHandlers(options: ConversationStateOption
 			for (const conv of [...options.registry.list()]) {
 				if (conv.meta.kind !== "subagent") continue;
 				if (root && conv.meta.parentId !== root) continue;
-				// 已结束 = 不在 running：跑完的（含退役中的）都算，还在跑的不连带关。
+
 				if (conv.phase === "running") continue;
 				conv.retire();
 				conv.finishRetire();

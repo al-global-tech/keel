@@ -2,10 +2,6 @@ import type { AgentSession, SessionEntry } from "@earendil-works/pi-coding-agent
 import type { MessageEditSession, TurnAgentMessage, TurnCustomMessage, TurnEntry } from "../../contracts/turns.js";
 import { uiMessageId, type AgentMessage } from "../../serialize.js";
 
-/**
- * 包装所需的 SDK 面：条目树（`SessionManager`）+ 会话上那几个动作。宿主直接交出 `AgentSession`，
- * 单测只需给出这几项（不需要真的起一个 agent）。
- */
 export type EditSessionHost = Pick<
 	AgentSession,
 	| "isStreaming"
@@ -50,10 +46,6 @@ function toTurnEntry(entry: SessionEntry): TurnEntry {
 	};
 }
 
-/**
- * 把 SDK 会话包成消息编辑窄面。条目树的能力（截断 / 隐藏 / 分叉 / 重算上下文）逐项对应
- * `SessionManager` 的公开方法；这里不写编排——删哪些条目、往哪儿分叉都在 `domains/turns/`。
- */
 export function createSessionEditor(host: EditSessionHost): MessageEditSession {
 	const manager = host.sessionManager;
 	return {
@@ -77,7 +69,7 @@ export function createSessionEditor(host: EditSessionHost): MessageEditSession {
 		setThinkingLevel: (level) => host.setThinkingLevel?.(level as Parameters<AgentSession["setThinkingLevel"]>[0]),
 		agentMessages: (): readonly TurnAgentMessage[] => host.messages ?? [],
 		contextEntries: () => manager.buildContextEntries().map(toTurnEntry),
-		// 会话树要原始条目（含压缩前历史与被放弃的分支），不能拿压缩感知的 `buildContextEntries()`。
+
 		allEntries: () => manager.getEntries().map(toTurnEntry),
 		navigateTree: async (targetId, options) => {
 			const navigate = host.navigateTree;
@@ -99,10 +91,7 @@ export function createSessionEditor(host: EditSessionHost): MessageEditSession {
 			return entry ? toTurnEntry(entry) : undefined;
 		},
 		leafId: () => manager.getLeafId(),
-		/**
-		 * 与出帧投影同源：`view.ts` 的 `projectSessionMessages()` 按 `session.messages` 的扁平下标出 id，
-		 * 这里按同一条投影（`buildSessionProjection()`）的下标重算，两处编号不会漂。
-		 */
+
 		uiIds: () => {
 			const ids = new Map<string, string>();
 			let index = 0;
@@ -120,7 +109,7 @@ export function createSessionEditor(host: EditSessionHost): MessageEditSession {
 		appendCustomEntry: (customType, data) => void manager.appendCustomEntry(customType, data),
 		rebuildMessages: () => host.refreshContext(),
 		reload: () => host.reload(),
-		// 只有真的有文件才谈得上「回滚」：没有文件时按老口径不动（不能把内存树当文件重读）。
+
 		restoreSessionFile: (sessionFile) => {
 			if (sessionFile) manager.setSessionFile(sessionFile);
 		},
@@ -132,7 +121,7 @@ export function createSessionEditor(host: EditSessionHost): MessageEditSession {
 					display: message.display,
 					details: message.details,
 				},
-				// nextTurn 投递选项（附件 asides）必须原样透过去：落成旁注而不是独立回合。
+
 				options,
 			),
 	};

@@ -1,14 +1,3 @@
-/**
- * QQ 群聊事件回归：群 @ 没反应的两类根因。
- *
- * 1. QQ 开放平台把群消息拆成两个事件（API v2）：
- *    - `GROUP_AT_MESSAGE_CREATE`：只在 @ 机器人时推送，且 `content` 已被平台剥掉 @ 前缀；
- *      旧代码拿 `content` 里有没有 `<@!botId>` 做 requireMention 过滤，等于把所有群 @ 全丢。
- *    - `GROUP_MESSAGE_CREATE`：开启「接收全部消息」后的全量事件；插件以前完全没订阅，
- *      全量模式下的群 @ 也走这个事件，于是「私聊能回、群里 @ 没反应」。
- * 2. 群消息发送者只有 `author.member_openid`（单聊是 `user_openid`）；白名单 / 会话身份要认它，
- *    且 `allowAllSenders=true` 必须是「允许所有人」而不是被非空白名单反压。
- */
 import { describe, expect, it, vi } from "vitest";
 import { eventMentionsBot, QqBotBridge } from "./index.mjs";
 

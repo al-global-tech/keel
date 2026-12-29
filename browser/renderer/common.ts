@@ -19,14 +19,14 @@ export interface HistoryEntry {
 export interface Settings {
 	searchEngine?: string;
 	newTabOpenMode?: string;
-	/** 启动模式：agent（默认）/ browser / split */
+
 	defaultMode?: string;
 	agentUrl?: string;
 	theme?: string;
-	/** 网页翻译引擎（tencent / google）与目标语言（zh-CN 等），见 browser/runtime/translate-engines.ts */
+
 	translateEngine?: string;
 	translateTarget?: string;
-	/** 页面语言与目标语言不同时是否自动询问是否翻译（Edge 式提示） */
+
 	translateAutoPrompt?: boolean;
 	[key: string]: unknown;
 }
@@ -40,11 +40,11 @@ export interface FileResult {
 export interface ShellBridge {
 	call<T = unknown>(action: BrowserShellAction, args?: Record<string, unknown>): Promise<T>;
 	onState(callback: (state: BrowserState) => void): (() => void) | void;
-	/** 面板视图里的改动（书签 / 设置 / 扩展）：面板是独立视图，window 事件跨不过去，由宿主转发 */
+
 	onPanelEvent?(callback: (name: BrowserPanelEvent) => void): (() => void) | void;
 	onOpenOptions?(callback: () => void): (() => void) | void;
 	onFocusAddress?(callback: () => void): (() => void) | void;
-	/** 拖入文件的真实路径（preload 用 webUtils 取，渲染层拿不到） */
+
 	filePath?(file: File): string;
 }
 declare global {
@@ -58,10 +58,10 @@ declare global {
 				close(): void;
 				isMaximized(): Promise<boolean>;
 				onMaximizedChange(callback: (maximized: boolean) => void): (() => void) | void;
-				/** 置顶 IPC：壳比前端旧时可能没有，调用方必须先探测（与 web/src/desktop.ts 同一约定）。 */
+
 				toggleAlwaysOnTop?(): Promise<boolean>;
 				isAlwaysOnTop?(): Promise<boolean>;
-				/** 置顶状态广播：窗口是唯一真相，两份窗框都订阅同一份（非可选则老壳无方法时报错，故可选）。 */
+
 				onAlwaysOnTopChange?(callback: (onTop: boolean) => void): (() => void) | void;
 				onFullScreenChange?(callback: (isFullScreen: boolean) => void): (() => void) | void;
 			};
@@ -315,7 +315,6 @@ export function folderIcon(size = 13): SVGSVGElement {
 	]);
 }
 
-/** 三个点：行尾「更多动作」（右键菜单的可见入口）。 */
 export function moreIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 13 13", [
 		svgCircle(3, 6.5, 1, "0", "currentColor"),
@@ -324,13 +323,12 @@ export function moreIcon(size = 13): SVGSVGElement {
 	]);
 }
 
-/** 拼图块：工具栏的扩展入口（等同 Chrome 的扩展图标）。 */
 export function extensionIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 12 12", [
 		svgPath("M1.5 1.5h2.7a1.2 1.2 0 0 1 2.4 0H9v2.7a1.2 1.2 0 0 1 0 2.4V9H1.5z", "1.1", "round", "round"),
 	]);
 }
-/** 钥匙：TOTP 验证器入口（工具栏）。 */
+
 export function keyIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [
 		svgCircle(5.5, 5.5, 3, "1.3"),
@@ -345,22 +343,18 @@ export function reloadIcon(size = 12): SVGSVGElement {
 	]);
 }
 
-/** 后退：工具栏导航组左箭头。 */
 export function backIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [svgPath("M10 3L5 8l5 5", "1.5", "round", "round")]);
 }
 
-/** 前进：工具栏导航组右箭头。 */
 export function forwardIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [svgPath("M6 3l5 5-5 5", "1.5", "round", "round")]);
 }
 
-/** 书签列表：工具栏的书签面板入口（比星形多一条「一排」的意思，与「收藏此页」区分开）。 */
 export function bookmarksIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [svgPath("M4 2h8v12l-4-3-4 3z", "1.25", "round", "round")]);
 }
 
-/** 复制 Markdown：工具栏的「整页正文复制」入口。 */
 export function markdownIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [
 		svgPath("M2.5 12.5v-9", "1.3", "round"),
@@ -370,7 +364,6 @@ export function markdownIcon(size = 13): SVGSVGElement {
 	]);
 }
 
-/** 翻译：工具栏的整页翻译开关。 */
 export function translateIcon(size = 13): SVGSVGElement {
 	return createSvg(size, size, "0 0 16 16", [
 		svgPath("M2 4h6", "1.3", "round"),
@@ -489,10 +482,7 @@ function showDropHint(visible: boolean): void {
 	dropHint = element("div", "pb-drop-hint", t("crxDropHint"));
 	document.body.append(dropHint);
 }
-/**
- * 把 .crx 拖到浏览器任意内部页就装：路径只能由 preload 的 webUtils 取（渲染层拿不到），
- * 拿不到时明确报错，不要静默吞掉。
- */
+
 export function enableCrxDropTarget(): void {
 	const pathOf = (file: File | undefined): string => {
 		if (!file) return "";
@@ -507,7 +497,7 @@ export function enableCrxDropTarget(): void {
 		if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
 		showDropHint(true);
 	});
-	// relatedTarget 为空 = 真的离开窗口（逐元素 dragleave 抖动很常见，不能据此收起提示）
+
 	document.addEventListener("dragleave", (event) => {
 		if (!event.relatedTarget) showDropHint(false);
 	});
@@ -539,10 +529,7 @@ export function listenState(callback: (state: BrowserState) => void): void {
 		})
 		.catch(reportError);
 }
-/**
- * 面板视图里的改动（书签 / 设置 / 扩展）由宿主转发过来。
- * 面板现在开在自己的视图里，`window` 事件跨不过去，所以外壳与内部标签页都得用这条路刷新。
- */
+
 export function listenPanelEvents(callback: (name: BrowserPanelEvent) => void): void {
 	void bridgeReady()
 		.then((bridge) => {

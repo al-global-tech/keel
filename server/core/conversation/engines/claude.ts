@@ -1,10 +1,3 @@
-/**
- * Claude Code 适配器：`~/.claude/projects/<sanitized-cwd>/<sessionId>.jsonl`。
- *
- * 一条 JSONL 一行一个 entry，`message.content` 是 Anthropic 的块数组；
- * 工具结果不是独立的 `tool` 角色，而是**一条 user entry 里的 `tool_result` 块**——
- * 写成 `role: "tool"` 会被引擎当成用户发言，读回来就对不上了。
- */
 import type {
 	BundledTranscript,
 	ConversationSink,
@@ -135,7 +128,7 @@ const source: ConversationSource = {
 				}
 				if (item.type === "thinking" && typeof item.thinking === "string") {
 					const thinking = item.thinking.trim();
-					// 签名缺失的 thinking 不能回写（Anthropic 会拒载），但读的时候保留——它确实是模型说过的。
+
 					if (thinking) blocks.push({ type: "thinking", thinking });
 					continue;
 				}
@@ -237,7 +230,7 @@ function entryFor(
 			...base,
 		};
 	}
-	// system 在 Claude 转录里没有对应角色：不写（也不假装有一条）。
+
 	return undefined;
 }
 
@@ -284,12 +277,6 @@ const sink: ConversationSink = {
 	},
 };
 
-/**
- * R 级还原：把归档里带过来的原样字节落到该引擎的项目目录。
- *
- * 只做「搬」不做「改」——转录里的 `sessionId` 必须与文件名本来就一致（它是原件）。
- * 发现不一致就返回 `null`：宁可不还原，也不许留一份引擎读不出来的文件。
- */
 async function restore(
 	transcript: BundledTranscript,
 	record: ConversationRecord,

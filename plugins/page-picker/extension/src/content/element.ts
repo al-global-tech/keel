@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import type { DetailLevel, ElementRect, ElementSnapshot, PageContext, PickSection } from "../shared/contract.js";
 import { htmlSkeleton } from "../shared/html-skeleton.js";
 import { buildDomPath, buildSelector, buildXPath, tagSummary } from "../shared/selector.js";

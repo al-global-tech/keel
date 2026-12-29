@@ -28,12 +28,12 @@ export interface LeftPanelProps {
 	} | null;
 	clientId?: string;
 	activeGroupId?: string | null;
-	/** 当前对话绑定的 Bot（私聊）；用来高亮左栏「智能体」区的那一行。 */
+
 	activeBotId?: string | null;
-	/** 会话行（`session_rows` 帧，按项目归一化键）：侧栏唯一行数据源（行 + 分页下界）。 */
+
 	sessionRows?: Record<string, SessionRowsFrame>;
 	engine?: string;
-	/** 每次成功握手 +1：重连后侧栏重新拉历史（#1041）。 */
+
 	connectionEpoch?: number;
 	panelSend: (
 		msg:
@@ -105,10 +105,7 @@ export interface SessionMenuTarget {
 	label: string;
 	owner?: string;
 	pseudo?: boolean;
-	/**
-	 * 该行自己的钉住状态。跨项目的历史行不在「当前项目的 sessions」里，
-	 * 菜单只能靠它判断该显示「钉住」还是「取消钉住」（否则永远显示「钉住」）。
-	 */
+
 	pinned?: boolean;
 }
 
@@ -116,7 +113,6 @@ export type LpWeights = Record<string, number>;
 
 const CHANNEL_PREFIX_RE = /^\[(微信|feishu|飞书|dingtalk|钉钉|wechat|qq|telegram)[^\]]*\]\s*(.*)$/i;
 
-/** 渠道标签（QQ / 微信 / 飞书 / 钉钉…）：标题前缀与同侧栏渠道会话行共用同一份展示名。 */
 export function channelBadgeLabel(raw: string, t: Translate): string {
 	const key = String(raw ?? "").toLowerCase();
 	if (key.includes("wechat") || key.includes("微信")) return t("lpChannelWechat");
@@ -135,7 +131,7 @@ export function categorizeTitle(
 		return { cleanTitle: m[2]?.trim() || rawTitle, categoryTag: { key: "wechat", label: channelBadgeLabel(m[1]!, t) } };
 	}
 	if (flags.fork) return { cleanTitle: rawTitle, categoryTag: { key: "fork", label: t("lpBadgeFork") } };
-	// 定时任务徽标由行尾 scheduledTaskBadge 单处展示，不再叠加一个「调度」分类标签造成双标签拥挤。
+
 	if (flags.scheduler) return { cleanTitle: rawTitle, categoryTag: null };
 	if (flags.tui) return { cleanTitle: rawTitle, categoryTag: { key: "tui", label: "TUI" } };
 	return { cleanTitle: rawTitle, categoryTag: null };
@@ -151,10 +147,6 @@ export function formatModified(ts: number): string {
 	return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
-/**
- * 项目收起时，钉住的历史行仍然保持展开：钉住就是让它常驻，
- * 否则一收起项目它就从左栏消失，和没钉一样。
- */
 export function isPinnedRowVisible(
 	isCollapsed: boolean,
 	block: { kind: "conversation" | "session"; target: { pinned?: boolean } },
@@ -166,35 +158,22 @@ export function isRowUnread(
 	effectiveUnreadKeys: ReadonlySet<string> | undefined,
 	keys: { id?: string; sessionId?: string; sessionFile?: string; path?: string },
 ): boolean {
-	// 判据单源：`unread-conversations.ts` 的 `matchesUnreadKeys`（store 内部用的也是它）。
-	// 别在这里再写一份 trim/lower 的规则，两份一旦漂移就是「行上有蓝点、项目计数不动」。
+
 	return matchesUnreadKeys(effectiveUnreadKeys, keys);
 }
 
 export { isEditableTarget } from "../../editable-target";
 
-/**
- * 行内插槽的并集：`leftpanel.sessions`（不分行族）+ 本行族的展示区 + 本行族的动作区。
- * 顺序就是渲染顺序；`undefined` 一律当空数组（没有条目的行不多画占位）。
- */
 export function rowInlineEntries(...groups: (UiSlotEntry[] | undefined)[]): UiSlotEntry[] {
 	return groups.flatMap((group) => group ?? []);
 }
 
-/** 每个项目默认先渲染这么多条历史会话，其余靠「显示更多」逐页展开。 */
 export const SESSION_ROWS_DEFAULT = 5;
-/**
- * 折叠后仍保留子行挂载的项目数（只为让收起动画跑完）。
- * 「曾经展开过就永久挂载」会让每个项目长期挂一整套子行，随面板存活时间线性增长。
- */
+
 export const LP_KEEP_MOUNTED_PROJECTS = 8;
-/** 「显示更多」每点一次多渲染的条数。 */
+
 export const SESSION_ROWS_STEP = 10;
-/**
- * 首屏向服务端要的条数（服务端下限 `SESSION_LIST_MIN` 同值）。
- * 比首屏渲染的 5 条多要一些，多出来的当本地余量：下一次「显示更多」不用再跑一轮网络 + 磁盘扫描。
- * 服务端也只按这个数向前解析（约 80 个文件），不再无脑扫最新的 260 个。
- */
+
 export const SESSION_LIST_FIRST_PAGE = 20;
 
 export const LS_LP_SIZES = "pi-web-ui:lp-sizes";

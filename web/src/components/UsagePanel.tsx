@@ -25,7 +25,6 @@ const METRIC_LABEL = {
 	contextTokens: "usageMetricContext",
 } as const satisfies Record<UsageMetric, string>;
 
-/** 默认展开的曲线：用户最常看的四条（缓存读写可点开）。 */
 const DEFAULT_METRICS: UsageMetric[] = ["cost", "input", "output", "contextTokens"];
 
 function formatMetric(metric: UsageMetric, value: number): string {
@@ -36,12 +35,6 @@ function formatMetric(metric: UsageMetric, value: number): string {
 	return formatTokens(value);
 }
 
-/**
- * 底栏费用格的跟随面板：本会话按引擎的用量汇总 + 上下文/用量曲线，增量与总量可切。
- *
- * 外壳（定位 / 关闭 / 层级）走 `useFloatingPanel` + 叠栈，与上下文面板同一套语义；
- * 曲线数据来自 `usage-history.ts` 的客户端采样账本（只统计当前会话，不落服务端）。
- */
 export function UsagePanel({
 	samples,
 	anchor,
@@ -157,10 +150,6 @@ const CHART_HEIGHT = 96;
 const CHART_PAD_TOP = 6;
 const CHART_PAD_BOTTOM = 12;
 
-/**
- * 曲线：每个指标一条折线，**各自按自身峰值归一**（费用与 token 量级差几个数量级，
- * 共用一根 y 轴只会把 token 压成一条直线）。真实值在悬停提示里给。
- */
 function UsageCurve({ chart }: { chart: UsageChart }) {
 	const t = useT();
 	const [hover, setHover] = useState<number | null>(null);
@@ -195,7 +184,7 @@ function UsageCurve({ chart }: { chart: UsageChart }) {
 				/>
 				{chart.series.map((line) => {
 					const max = maxByMetric.get(line.metric) ?? 0;
-					// 只有一个采样点时 polyline 什么也画不出来，退化成圆点，别让“有一条数据”看着像空白
+
 					if (count === 1)
 						return (
 							<circle key={line.metric} data-metric={line.metric} cx={x(0)} cy={y(line.values[0] ?? 0, max)} r={2} />

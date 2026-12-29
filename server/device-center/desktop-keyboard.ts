@@ -1,4 +1,3 @@
-/** Track the key code actually sent, including keyups omitted by macOS while Command is held. */
 export function desktopKeyboard(sendKey: (action: "down" | "up", code: string) => void) {
 	const held = new Map<string, string>();
 	const commandKeys = new Set<string>();

@@ -1,9 +1,3 @@
-/**
- * 跨引擎交接：把当前对话的**任务状态**（不是逐条历史）交给另一个引擎，新建一条目标对话。
- * 源对话保持不动；目标对话带 `handoffFrom`，首轮上下文由 `pendingContextRebuild` 注入简报。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）。
- */
 import { buildHandoffBrief, messageText, renderHandoffPrompt } from "../../shared/handoff.js";
 import type { PlanStore } from "../core/runtime/domains/goals/plan-store.js";
 import type { BaseAgentDriver } from "./driver-base.js";
@@ -18,7 +12,7 @@ export interface HandoffHost {
 	conversations: Map<string, UniversalConversation>;
 	store: UniversalSessionStore;
 	conversationDriver: (conv: UniversalConversation) => BaseAgentDriver;
-	/** 让源引擎压缩当前对话（一次真实的模型调用）。 */
+
 	compactConversation: (conv: UniversalConversation) => Promise<void>;
 	planStore: PlanStore;
 	createEmptyConversation: (title: string, ephemeral: boolean) => UniversalConversation;
@@ -28,9 +22,6 @@ export interface HandoffHost {
 	emitNotice: (level: "info" | "warning" | "error", text: string, textEn: string) => void;
 }
 
-/**
- * `detailed = true` 时先让模型生成摘要（一次额外调用）；没有摘要器就**失败**，不静默降级。
- */
 export async function handoffConversation(
 	host: HandoffHost,
 	conversationId: string,
@@ -46,8 +37,7 @@ export async function handoffConversation(
 
 	let summary: string | undefined;
 	if (options.detailed) {
-		// 「先生成简报」= 先让源引擎压缩当前对话（一次真实的模型调用），再把压缩摘要带进简报。
-		// 不支持手动压缩的引擎明确失败，不假装生成了摘要。
+
 		const canCompact = Boolean(host.conversationDriver(source).handlesNativeSlashCommand?.("compact"));
 		if (!canCompact) {
 			host.emitNotice(
@@ -84,7 +74,7 @@ export async function handoffConversation(
 	target.cwd = source.cwd ?? host.cwd();
 	target.engine = targetEngine;
 	target.handoffFrom = { conversationId: source.id, engine: source.engine ?? host.engine(), at };
-	// 简报作为一条卡片消息落库：用户看得见带了什么，首轮上下文由重建机制注入同一条文本。
+
 	target.messages = [
 		{
 			id: `handoff-${at}`,

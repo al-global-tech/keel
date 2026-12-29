@@ -12,7 +12,7 @@ export interface BrowserControlPage {
 	origin: string;
 	title: string;
 	open: boolean;
-	/** 用户当前正在看的页面（同一时刻最多一个）。 */
+
 	active?: boolean;
 	tabId?: string;
 	url?: string;

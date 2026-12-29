@@ -8,7 +8,7 @@ export interface ClipboardSocket {
 	send(data: string): void;
 	close(): void;
 }
-/** Self-contained so the trusted standalone portal and React use exactly the same bridge. */
+
 export function clipboardBrowserBridge(options: {
 	open: () => ClipboardSocket;
 	id: () => string;

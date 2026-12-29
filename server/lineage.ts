@@ -1,12 +1,3 @@
-/**
- * 子代理血缘：`child → parent` 的一张边表（单源）。
- *
- * 设计稿 §2.5：血缘目前有三份记录（转录里的 `keel/subagent-child` 登记、会话文件的
- * `parentId`、运行行的 `parentId`），客户端再求并集算数。这里收成一张表：
- * 会话文件的 `parentId` 是唯一写入源，其余两份降级为兼容旧数据的导入源。
- *
- * 纯内存、无 IO、无依赖：谁写边、谁读边都由调用方决定（`SessionIndex` 灌，`session-frame` 读）。
- */
 import { type SessionKey, sessionKeyId } from "../shared/session.js";
 
 export interface LineageEdge {
@@ -17,12 +8,11 @@ export interface LineageEdge {
 const MAX_DEPTH = 16;
 
 export class LineageIndex {
-	/** childId → 边（含子会话原样的 key，避免从字符串键反推时丢大小写） */
+
 	private readonly edges = new Map<string, LineageEdge & { child: SessionKey }>();
-	/** parentId → 直接子会话（childId → 原样 key） */
+
 	private readonly children = new Map<string, Map<string, SessionKey>>();
 
-	/** 写一条边；`parent` 缺省 = 摘掉这条边。幂等（重复写 = 覆盖）。 */
 	setEdge(child: SessionKey, parent: SessionKey | undefined, depth = 1): void {
 		const childId = sessionKeyId(child);
 		this.detach(childId);
@@ -40,7 +30,6 @@ export class LineageIndex {
 		set.set(childId, child);
 	}
 
-	/** 摘掉一条边（被接管的子会话改挂别人 / 脱离父子关系时用）。 */
 	detach(child: SessionKey | string): void {
 		const childId = typeof child === "string" ? child : sessionKeyId(child);
 		const edge = this.edges.get(childId);
@@ -58,7 +47,6 @@ export class LineageIndex {
 		return this.edges.get(sessionKeyId(key))?.parent;
 	}
 
-	/** 根会话 = 0；子会话 = 1 + 父的深度（父不在表里时用写入时给的 depth）。 */
 	depthOf(key: SessionKey): number {
 		const id = sessionKeyId(key);
 		const edge = this.edges.get(id);
@@ -77,7 +65,6 @@ export class LineageIndex {
 		return d || edge.depth;
 	}
 
-	/** 直接子会话数（`SessionRow.lineage.childCount` 的唯一来源）。 */
 	childCount(key: SessionKey): number {
 		return this.children.get(sessionKeyId(key))?.size ?? 0;
 	}
@@ -95,7 +82,6 @@ export class LineageIndex {
 		return this.edges.size;
 	}
 
-	/** 接上 `childId` 会让 `parentId` 变成自己的后代（环）→ 拒收。 */
 	private wouldCycle(parentId: string, childId: string): boolean {
 		let cursor: string | undefined = parentId;
 		const seen = new Set<string>();

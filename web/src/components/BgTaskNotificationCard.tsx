@@ -14,12 +14,6 @@ function formatDurationMs(startedAt?: number, endedAt?: number): string | null {
 	return sec < 60 ? `${sec.toFixed(1)}s` : `${Math.floor(sec / 60)}m${Math.round(sec % 60)}s`;
 }
 
-/**
- * `background-task-notification` 的聊天卡片（终端回执样式）：
- * 顶部微缩元数据栏（状态胶囊 + 任务名/ID + 耗时/退出码 + 快捷操作），
- * 主体展示命令与可点击预览的输出路径；展开才显示 summary/guidance 原文。
- * 数据由 `bg-task-notification` 归一，这里只负责长什么样。
- */
 export function BgTaskNotificationCard({ task }: { task: BgTaskEntry }) {
 	const t = useT();
 	const [open, setOpen] = useState(false);

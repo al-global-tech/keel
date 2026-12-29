@@ -5,15 +5,6 @@ import { useEscapeKey } from "../shortcut-stack";
 import { useOverlayZIndex } from "../overlay-stack";
 import "./agent-bots.css";
 
-/**
- * 一个 Bot 的记忆查看/整理面板（人侧）。
- *
- * 与 Bot 自己的 `memory` 工具共用同一套存储和校验：这里能看到每条记忆的来源、置信度、命中次数、创建日期，
- * 也能遗忘、晋升、手动整理、导出 Markdown。导出是"用户拥有自己的数据"的落地。
- * 晋升分两步：`confidence !== "confirmed"` 的条目要人显式确认（`confirm: true`）才够格进常驻；
- * Bot 自写且命中不足两次的条目连按钮都点不动（服务端同样拒绝），文案直接说明原因。
- */
-
 type MemoryEntry = {
 	id: string;
 	scope: string;
@@ -55,20 +46,17 @@ async function call<T>(path: string, body?: object): Promise<T> {
 	});
 }
 
-/** 搜索只看界面已有的三段文本，不发请求。 */
 function matchesQuery(entry: MemoryEntry, needle: string): boolean {
 	if (!needle) return true;
 	return [entry.scope, entry.summary, entry.text].some((field) => field.toLowerCase().includes(needle));
 }
 
-/** 创建日期：坏数据（0 / NaN）就不显示，不编一个"1970"。 */
 function shortDate(ms: number): string {
 	if (!Number.isFinite(ms) || ms <= 0) return "";
 	const date = new Date(ms);
 	return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
 }
 
-/** Bot 自写条目要命中 ≥2 次才能晋升；判定与服务端 `bot-memory.ts` 的 trusted 规则一致。 */
 function promoteBlocked(entry: MemoryEntry): boolean {
 	return entry.source === "bot" && entry.hits < 2;
 }
@@ -131,7 +119,6 @@ export function BotMemoryDialog({ botId, botName, onClose }: { botId: string; bo
 		[load],
 	);
 
-	// 人侧的晋升：未确认的条目先由这里显式确认（`confirm: true`），已确认的直接晋升。
 	const promote = useCallback(
 		(entry: MemoryEntry) =>
 			act(t("botMemory.promoted"), () =>

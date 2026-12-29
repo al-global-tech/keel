@@ -13,7 +13,6 @@ import { isAbsoluteWirePath, wireToAbs } from "./files-service.js";
 
 import { NATIVE_CLI_ENTRY, parseNativeCliMetadata, validateNativeCliConfig } from "./core/runtime/native-cli-meta.js";
 
-/** 原生 CLI 元数据的校验与解析单源在 keel（`native-cli-meta.ts`）：这里只再导出一遍。 */
 export { NATIVE_CLI_ENTRY, parseNativeCliMetadata, validateNativeCliConfig };
 
 const CONTROL_CHARACTERS = /[\x00-\x1f\x7f-\x9f]/;
@@ -77,9 +76,7 @@ export function resolveNativeCliLaunch(
 	const config = validateNativeCliConfig(value);
 	if (config.preset === "custom") return resolveCliExecutableLaunch(config.executable!, config.args, options);
 	const inherited = nativeCliModelLaunch(config, options.modelConnection, options.env ?? process.env);
-	// Without a resolved connection the CLI falls back to its own login: drop the inherited `--model`/
-	// `--provider` too, otherwise a foreign model id (e.g. a DeepSeek id passed to Claude Code) breaks the
-	// fallback launch. Pi only passes model arguments and needs no connection, so it is unaffected.
+
 	const modelArgs =
 		options.modelConnection || (config.preset !== "claude" && config.preset !== "codex")
 			? nativeCliLaunchArgs(config)

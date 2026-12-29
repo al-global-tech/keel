@@ -42,15 +42,15 @@ export class BiliDutyEngine {
 		this.outDir = join(storageDir, "out");
 		this.reportsDir = join(storageDir, "reports");
 		this.digestDir = join(storageDir, "digest");
-		// AI 内容总结单篇（详情页右栏只展示这一份文档，与报告里的模板字段无关）
+
 		this.summaryDir = join(storageDir, "summaries");
-		// 正在写的总结（详情页据此显示「AI 正在写…」而不是「还没总结」）
+
 		this.summaryInFlight = new Set();
 		this.stateFile = join(storageDir, "state.json");
 		this.seenFile = join(storageDir, "seen.md");
 		this.logFile = join(storageDir, "duty.log");
 		this.charterFile = join(storageDir, "duty.md");
-		// v2.9 每次跑一轮的状态记录（顶栏「运行状态」弹窗的数据源，最多保留 100 条）
+
 		this.runsFile = join(storageDir, "runs.json");
 		this.api = apiClient;
 		this.host = host;
@@ -59,7 +59,7 @@ export class BiliDutyEngine {
 		this.running = false;
 		this.abortController = new AbortController();
 		this.actionListeners = new Set();
-		// v2.9 正在跑的那一轮 id + 动作流水（finish 时落盘到 runs.json）
+
 		this._currentRunId = null;
 		this._currentRunActions = [];
 		this._currentRunStartMs = 0;
@@ -93,7 +93,7 @@ export class BiliDutyEngine {
 			} catch {}
 		}
 		this.appendLog(`[${payload.step || "ACTION"}] ${payload.message || ""}`);
-		// v2.9 正在跑的那一轮：把每一步 AI 动作攒进轮次记录（看过哪条视频/转写/点赞/评论/私信都在里面）
+
 		if (this._currentRunId) {
 			try {
 				this._currentRunActions.push({
@@ -107,7 +107,7 @@ export class BiliDutyEngine {
 				if (this._currentRunActions.length > 200) {
 					this._currentRunActions = this._currentRunActions.slice(-200);
 				}
-				// 每攒 5 步同步一次 runs.json，顶栏弹窗点开 running 那轮也能看到实时动作
+
 				const _shouldSync =
 					this._currentRunActions.length % 5 === 0 || payload.step === "done" || payload.step === "error";
 				if (_shouldSync) {
@@ -283,7 +283,6 @@ export class BiliDutyEngine {
 		}
 	}
 
-	// ═══ v2.9 轮次状态记录：每次跑一轮都记一条（顶栏「运行状态」弹窗展示） ═══
 	_readRuns() {
 		if (!existsSync(this.runsFile)) return [];
 		try {
@@ -296,7 +295,7 @@ export class BiliDutyEngine {
 
 	_writeRuns(runs) {
 		try {
-			// 只保留最近 100 条，文件很小（每条约几百字节）
+
 			const kept = (Array.isArray(runs) ? runs : []).slice(-100);
 			writeFileSync(this.runsFile, JSON.stringify(kept, null, 2), "utf8");
 		} catch (err) {
@@ -306,7 +305,7 @@ export class BiliDutyEngine {
 
 	listRuns(limit = 30) {
 		const n = Math.max(1, Math.min(100, Number(limit) || 30));
-		// 列表只给摘要（动作流水走 getRun 按需取，避免状态接口变大）
+
 		return this._readRuns()
 			.slice(-n)
 			.reverse()
@@ -487,12 +486,6 @@ export class BiliDutyEngine {
 		}
 	}
 
-	/**
-	 * 生成/复用一份 AI 内容总结文档（Markdown）。
-	 * 详情右栏只展示这一份文档：它是一次性写完的整篇总结，不是报告模板字段的拼接。
-	 * `timeoutMs`：详情页单条可以等（150s），巡检批量要省时间（90s）。
-	 * 失败只返回 { ok:false, error }，从不抛。
-	 */
 	async generateSummary(p, { settings = {}, force = false, day = todayStr(), timeoutMs = 150000 } = {}) {
 		const bvid = String(p?.bvid || "");
 		if (!/^BV[0-9A-Za-z]{10}$/.test(bvid)) return { ok: false, error: "bvid 非法" };
@@ -513,10 +506,8 @@ export class BiliDutyEngine {
 		}
 	}
 
-	/** 真正调模型并落盘的那一半（进口从这里出，方便 finally 统一清理在飞标记） */
 	async #writeSummary(p, { settings, day, bvid, sub, timeoutMs }) {
-		// 保留 [mm:ss] 时间戳（总结要靠它做回看锚点）。
-		// 宿主 plugin-llm 的 prompt 上限是 8000 字（含下方抬头），超了直接报「prompt 超长」，所以这里留足余量。
+
 		const EVIDENCE_MAX = 6200;
 		const evidence =
 			sub.length <= EVIDENCE_MAX
@@ -553,7 +544,7 @@ export class BiliDutyEngine {
 			prompt: userPrompt,
 			system,
 			maxChars: 3200,
-			// 写一篇完整文档比判档位慢得多；宿主上限 300s，这里留一档给网络抖动
+
 			timeoutMs,
 		};
 		const model = String(settings.model || "").trim();
@@ -588,10 +579,6 @@ export class BiliDutyEngine {
 		}
 	}
 
-	/**
-	 * 彻底清空刷过的东西：日报、单篇笔记、月度清单、AI 总结、判重表 + 状态库里的视频/字幕/挑中记录。
-	 * 已发评论/私信记录默认保留（防止对同一视频重复打扰），需要连它们一起删就传 keepDeliveries:false。
-	 */
 	clearHistory({ keepDeliveries = true } = {}) {
 		const removed = { reports: 0, notes: 0, digest: 0, summaries: 0, seen: 0, db: {} };
 		const wipe = (dir, key) => {
@@ -626,7 +613,6 @@ export class BiliDutyEngine {
 		return removed;
 	}
 
-	/** 巡检收尾批量生成；任一条失败只跳过，不影响主流程 */
 	async generateSummaries(items, settings = {}, { limit = 4 } = {}) {
 		let done = 0;
 		const list = (items || []).slice(0, limit);
@@ -639,7 +625,7 @@ export class BiliDutyEngine {
 		for (const p of list) {
 			if (this.abortController.signal.aborted) break;
 			this.emitAction({ step: "summary", bvid: p.bvid, message: `  └─ 📝 正在写 [${p.bvid}] 的 AI 内容总结…` });
-			// 巡检是批量串行，单条等太久会把整轮拖长，所以卡到 90s
+
 			const r = await this.generateSummary(p, { settings, timeoutMs: 90000 });
 			if (r.ok) {
 				done++;
@@ -681,7 +667,6 @@ export class BiliDutyEngine {
 								? "【思考强度：关闭】直接提取核心观点，无需冗长推演。"
 								: "【思考强度：中等】认真通读字幕，梳理逻辑框架与工程实操点。";
 
-				// 提示词单源在 lib/prompts.mjs：默认文本与固定追加都能改，固定追加保存时过格式校验。
 				const sysPrompt = composeAnalyzeSystem({
 					override: promptOverride,
 					effortGuide,
@@ -926,7 +911,6 @@ export class BiliDutyEngine {
 				})()
 			: null;
 
-		// 新管线：多源召回（搜索 + 热门 + 关联漫游 + 可信 UP 新作）
 		if (intel?.ask) {
 			try {
 				const r = await intel.ask.retrieve(
@@ -1002,7 +986,6 @@ export class BiliDutyEngine {
 			}
 		}
 
-		// 品味排序 + 多样性：同一主题最多 2 条，标题高度重合的直接丢
 		let ordered = candidates;
 		if (intel?.taste && profile) {
 			try {
@@ -1166,7 +1149,7 @@ export class BiliDutyEngine {
 					topic: item.topic || "",
 					reasons: item.reasons || [],
 					quotes,
-					// 只在内存里留着，给总结文档当证据（不写入报告/笔记）
+
 					subText: rawSubtitleText,
 				});
 
@@ -1206,7 +1189,6 @@ export class BiliDutyEngine {
 
 		this.abortController.signal.throwIfAborted();
 
-		// 内容级去重：同一套东西被两条都挑中时，标出哪条是转述
 		if (intel?.index && pickedThisRound.length > 1) {
 			try {
 				const groups = intel.index.cluster(pickedThisRound, { threshold: 0.55 });
@@ -1304,7 +1286,6 @@ export class BiliDutyEngine {
 			});
 		}
 
-		// AI 内容总结（详情右栏的数据源）：巡检流程不等它，后台慢慢补，失败也不影响投递
 		void this.generateSummaries(pickedThisRound, settings);
 
 		const digestFile = join(this.digestDir, `${monthStr()}.md`);

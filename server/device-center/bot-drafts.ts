@@ -5,15 +5,6 @@ import { writeAtomic } from "../atomic-file.js";
 import { isBotToolHighPrivilege } from "./bot-execution.js";
 import { isBotPromptSection } from "./bot-prompt.js";
 
-/**
- * 「一句话创建」的草案层：AI 只写草案，人按一次确认才落成 Bot。
- *
- * 约束（服务端强制，不靠提示词）：
- *   - 草案里出现高权限工具时，必须由人在确认时逐项授权（`approvedTools`），AI 无法自授权；
- *   - 草案只是数据，不触发任何执行；过期自动作废（默认 7 天）；
- *   - 待确认数量有上限，避免模型刷屏式建 Bot。
- */
-
 export const BOT_DRAFT_MAX_PENDING = 12;
 export const BOT_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const BOT_DRAFT_NAME_MAX = 60;
@@ -35,9 +26,9 @@ export interface BotDraftInput {
 	skills?: string[];
 	mcpServers?: string[];
 	trigger?: BotTrigger;
-	/** AI 自述"为什么这样配"，给确认卡展示。 */
+
 	rationale?: string;
-	/** 创建后是否立刻跑首轮自举（自我介绍 + 记忆骨架自检）。 */
+
 	bootstrap?: boolean;
 }
 
@@ -60,7 +51,7 @@ export interface BotDraft {
 	trigger: BotTrigger;
 	rationale?: string;
 	bootstrap: boolean;
-	/** 高权限工具清单：确认时必须逐项出现在 approvedTools 里。 */
+
 	highPrivilegeTools: string[];
 	approvedTools?: string[];
 	botId?: string;
@@ -137,8 +128,7 @@ export function normalizeBotDraft(
 						throw new BotDraftError(400, "DRAFT_INVALID", "Invalid model");
 					return { provider: value.provider, modelId: value.modelId };
 				})();
-	// trigger 只作身份留痕（兼容存量草稿 / 人工 API），不是自动调度开关：
-	// 常驻/定时由宿主 alwaysOn 插件与 schedule 工具承接，Bot registry 不按它起任务。
+
 	const trigger = raw.trigger === undefined ? "on_demand" : raw.trigger;
 	if (trigger !== "on_demand" && trigger !== "always_on" && trigger !== "scheduled")
 		throw new BotDraftError(400, "DRAFT_INVALID", "Invalid trigger");
@@ -188,7 +178,7 @@ export function createBotDraftStore(dataDir: string, now: () => number = () => D
 
 	async function save(drafts: BotDraft[]): Promise<void> {
 		await mkdir(dataDir, { recursive: true });
-		// 只保留最近 50 条，避免草案文件无限增长（pending 另有上限）。
+
 		const kept = drafts.slice(-50);
 		await writeAtomic(file, JSON.stringify(kept));
 	}
@@ -249,7 +239,7 @@ export function createBotDraftStore(dataDir: string, now: () => number = () => D
 				await save(drafts);
 			});
 		},
-		/** 人工在确认前修改草案参数（名称、简介、系统提示词、工作目录、模型、工具集、技能、MCP 服务）。 */
+
 		async update(
 			id: string,
 			patch: {
@@ -321,14 +311,7 @@ export function createBotDraftStore(dataDir: string, now: () => number = () => D
 				return { ...draft };
 			});
 		},
-		/**
-		 * 人的确认（第一阶段）：只校验、不落状态。
-		 *
-		 * 必须先校验后创建：旧实现先把状态写成 `approved` 再 upsert，一旦 upsert 失败
-		 * （工作目录不存在 / Bot 正忙），`live()` 只认 `pending`，草案就从列表里消失了——
-		 * 既不能重试也不能取消，用户只能重新写一句话起草。
-		 * 现在由调用方在 Bot 真正创建成功后调 `markCreated` 收尾。
-		 */
+
 		async assertApprovable(id: string, approvedTools: string[]): Promise<BotDraft> {
 			return enqueue(async () => {
 				const drafts = await load();
@@ -342,15 +325,14 @@ export function createBotDraftStore(dataDir: string, now: () => number = () => D
 						"DRAFT_NEEDS_APPROVAL",
 						`High-privilege tools require explicit approval: ${missing.join(", ")}`,
 					);
-				// 只记录“人批准了哪些工具”，**不改 status**：upsert 失败时草案仍在 pending，
-				// 重试能直接带上同一份授权，不用重新勾。
+
 				draft.approvedTools = [...approved];
 				draft.updatedAt = now();
 				await save(drafts);
 				return { ...draft };
 			});
 		},
-		/** 第二阶段：Bot 已经落库，草案才算完成（带上一并授权的高权限工具，便于审计）。 */
+
 		async markCreated(id: string, botId: string, approvedTools?: string[]): Promise<void> {
 			await enqueue(async () => {
 				const drafts = await load();

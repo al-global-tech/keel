@@ -1,14 +1,3 @@
-/**
- * 品味账本（Taste Graph）
- *
- * 把"兴趣 = 一串关键词"换成"事件 + 衰减 + 可解释打分"：
- * - 存事件（喜欢/收藏/深读/忽略/静音），权重按半衰期衰减后聚合到 topic 和 UP。
- * - 排序不是黑盒 tier，而是可拆的四项：相关性 / 新鲜度 / 质量先验 / 新颖度。
- * - 每条推荐必须给出可核对的理由（引用具体信号、播放量、时长、重合度），不许写"符合你的兴趣"。
- *
- * 边界：只用插件真实能观测到的动作，不推测"看完了"。没有信号的候选照样能靠质量先验排，
- * 冷启动不会把候选全部判死。
- */
 import { DAY_MS } from "./store.mjs?v=2.4.0";
 
 export const SIGNAL_WEIGHTS = {
@@ -31,7 +20,6 @@ export function normalizeText(s) {
 		.trim();
 }
 
-/** 拉丁词 + 中文 bigram；用于相似度与新颖度，不追求分词精度。 */
 export function tokens(s) {
 	const text = normalizeText(s);
 	const set = new Set();
@@ -51,7 +39,6 @@ export function jaccard(a, b) {
 	return inter / (a.size + b.size - inter);
 }
 
-/** 播放量可能是数字，也可能是 "12.3万" / "1.2亿"。 */
 export function parseCount(v) {
 	if (typeof v === "number" && Number.isFinite(v)) return Math.max(0, v);
 	const s = String(v ?? "").trim();
@@ -64,7 +51,6 @@ export function parseCount(v) {
 	return Math.round(n);
 }
 
-/** "12:34" / "1:02:03" / 754 → 秒。 */
 export function parseDurationSec(v) {
 	if (typeof v === "number" && Number.isFinite(v)) return Math.max(0, Math.round(v));
 	const s = String(v ?? "").trim();
@@ -93,7 +79,6 @@ export class TasteEngine {
 		this.log = log;
 	}
 
-	/** 记一条信号。weight 不给就按 kind 的默认强度。 */
 	signal(kind, { topic = "", bvid = "", mid = 0, reason = "", origin = "chat", weight = null } = {}) {
 		const w = Number.isFinite(weight) ? weight : (SIGNAL_WEIGHTS[kind] ?? 0);
 		if (!w && kind !== "ask") return null;
@@ -109,7 +94,6 @@ export class TasteEngine {
 		return { kind, weight: w, topic, bvid, mid };
 	}
 
-	/** 从候选里抽出最匹配的兴趣 topic；用户显式 pin 的排前面。 */
 	matchTopics(text, profile) {
 		const hay = normalizeText(text);
 		const hits = [];
@@ -119,10 +103,6 @@ export class TasteEngine {
 		return hits;
 	}
 
-	/**
-	 * 聚合兴趣画像。
-	 * @returns {{positives:Array, negatives:Array, mids:Map<string,{weight:number,count:number}>, examples:Array, signalCount:number}}
-	 */
 	profile({ halfLifeDays = 45, sinceDays = 240 } = {}) {
 		const now = this.now();
 		const rows = this.store.recentSignals({ sinceMs: sinceDays * DAY_MS, limit: 5000 });
@@ -163,7 +143,6 @@ export class TasteEngine {
 		};
 	}
 
-	/** 把新出现的候选词并进兴趣图（弱信号，只在用户显式问过时记）。 */
 	learnTopics(topics, { origin = "ask", weight = 0.25 } = {}) {
 		for (const topic of topics || []) {
 			const t = String(topic || "").trim();
@@ -171,10 +150,6 @@ export class TasteEngine {
 		}
 	}
 
-	/**
-	 * 单条候选打分。所有分项都在 0..1（相关性可负），最终 score 可负。
-	 * @returns {{score:number, parts:Object, reasons:string[], topic:string, novelty:number, duration:number, play:number}}
-	 */
 	score(cand, profile, { known = [], plan = null } = {}) {
 		const title = String(cand.title || "");
 		const desc = String(cand.description ?? cand.desc ?? "");
@@ -190,7 +165,6 @@ export class TasteEngine {
 			else relRaw += h.weight * 1.6;
 		}
 
-		// 与正反馈过的视频标题相似（没有 topic 命中时的兜底，避免冷启动全 0）
 		const myTokens = tokens(text);
 		let bestEx = null;
 		let bestExSim = 0;
@@ -241,7 +215,6 @@ export class TasteEngine {
 
 		const score = 0.38 * rel + 0.16 * fresh + 0.24 * qual + 0.22 * novelty;
 
-		// 解释：只留最强的几条，每条都能被核对
 		for (const h of hits.slice(0, 2)) {
 			const when = new Date(h.lastTs).toISOString().slice(0, 10);
 			if (h.sign > 0) {
@@ -276,10 +249,6 @@ export class TasteEngine {
 		};
 	}
 
-	/**
-	 * 排序 + 多样性选择：同一 topic 最多 maxPerTopic 条，标题几乎重复的直接丢掉。
-	 * @returns {Array} 原候选 + score/parts/reasons/topic
-	 */
 	rank(candidates, profile, { limit = 10, maxPerTopic = 2, minScore = -Infinity, known = [], plan = null } = {}) {
 		const scored = [];
 		for (const c of candidates || []) {
@@ -307,7 +276,6 @@ export class TasteEngine {
 		return out;
 	}
 
-	/** 状态面板用：兴趣图摘要。 */
 	summary({ top = 6 } = {}) {
 		const p = this.profile();
 		return {

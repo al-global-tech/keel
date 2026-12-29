@@ -2,56 +2,6 @@ import { isSupportedEvery, MIN_EVERY_MINUTES, nextScheduleFire, scheduleText } f
 
 export const STORE_VERSION = 1;
 
-/**
- * 数据形状（JSDoc 只为了给单测/工具里的 TS 提供类型，运行时不参与）。
- *
- * @typedef {object} Note
- * @property {string} id
- * @property {string} title
- * @property {string} body
- * @property {string[]} tags
- * @property {boolean} pinned
- * @property {string} createdAt
- * @property {string} updatedAt
- *
- * @typedef {object} Todo
- * @property {string} id
- * @property {string} text
- * @property {boolean} done
- * @property {string|null} doneAt
- * @property {number} priority
- * @property {string|null} due
- * @property {string} repeat
- * @property {string[]} tags
- * @property {string|null} noteId
- * @property {string} createdAt
- * @property {string} updatedAt
- *
- * @typedef {object} PendingItem
- * @property {string} id
- * @property {string} reminderId
- * @property {string} text
- * @property {string} firedAt
- * @property {string|null} [noteId]
- * @property {string|null} [todoId]
- *
- * @typedef {object} Reminder
- * @property {string} id
- * @property {string} text
- * @property {boolean} enabled
- * @property {object} schedule
- * @property {string|null} nextDue
- * @property {string|null} noteId
- * @property {string|null} todoId
- * @property {string|null} lastFired
- * @property {number} fireCount
- * @property {object|null} snoozedFrom
- * @property {string} createdAt
- * @property {string} updatedAt
- *
- * @typedef {{ v: number, notes: Note[], todos: Todo[], reminders: Reminder[], meta: { rev: number, pending: PendingItem[] } }} Store
- */
-
 export const CAPS = {
 	notes: 2000,
 	todos: 5000,
@@ -224,7 +174,7 @@ export function extractTitle(text) {
 }
 
 export function emptyStore() {
-	/** @type {Store} */
+
 	const store = { v: STORE_VERSION, notes: [], todos: [], reminders: [], meta: { rev: 0, pending: [] } };
 	return store;
 }
@@ -251,7 +201,7 @@ function normNote(raw) {
 	}
 	return {
 		id,
-		// 未命名笔记 = 持久化的默认标题（随笔记存进 store），不随界面语言变：data，不是 UI 文案。
+
 		title: title || extractTitle(body) || "未命名笔记",
 		body,
 		tags: tags(raw.tags),
@@ -308,13 +258,6 @@ function normReminder(raw) {
 	};
 }
 
-/**
- * 任意输入 → 合法库（脏元素**逐个丢弃**而不是整库回落：一次导入里坏一条不该毁掉全部）。
- * 同一集合内 id 去重（后来的丢），超过上限按 updatedAt 新的保留。
- *
- * @param {unknown} raw
- * @returns {Store}
- */
 export function normalizeStore(raw) {
 	const src = raw && typeof raw === "object" ? raw : {};
 	const out = emptyStore();

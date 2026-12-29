@@ -13,7 +13,6 @@ import {
 } from "./scheduler-tasks.js";
 import { parseCronSpec } from "./plugin-schedule.js";
 
-/** 报告落到哪里：`conversation` = 投回创建它的对话（默认）；`panel` = 只进后台任务面板历史。 */
 export type ScheduleDelivery = "conversation" | "panel";
 
 export interface ScheduleToolHost {
@@ -22,21 +21,12 @@ export interface ScheduleToolHost {
 	cwd: () => string;
 	activeConversationId: () => string;
 	botId?: () => string | undefined;
-	/**
-	 * 当前引擎 id（`pi` / `claude-code` / `dsh`…）：任务要记住「谁建的」。
-	 * 不记的后果：在 claude 里建的任务，对话一关就落到 pi 去跑（不同模型/工具/计费）。
-	 */
+
 	engine?: () => string | undefined;
 	conversationInfo?: (id?: string) => { cwd: string; sessionFile: string } | undefined;
-	/**
-	 * 谁能收到报告。只有「本引擎真能唤醒自己的对话」才能用 `conversation`；否则必须显式声明 `panel`，
-	 * 让描述与回执说实话（不再谎报「触发时投回本对话」）。默认 `conversation`。
-	 */
+
 	delivery?: ScheduleDelivery;
-	/**
-	 * 能不能按转录把对话恢复出来再投（pi 能；通用引擎只能投给「当时还开着」的对话）。
-	 * 默认 `true`：会改变创建回执里「汇报到哪」的措辞，不让模型按不存在的恢复路径做计划（#1112）。
-	 */
+
 	resumable?: boolean;
 }
 
@@ -106,10 +96,7 @@ export function taskLine(t: SchedulerTaskView, lang: ServerLang): string {
 				: "on";
 	const once = t.oneShot ? (lang === "zh" ? " · 单次" : " · one-shot") : "";
 	const hasAddress = Boolean(String(t.sessionFile ?? "").trim() || t.conversationId);
-	// 标签必须跟投递策略说实话：
-	// - 「每次新建」不投旧地址，说「汇报→原对话」是假话；
-	// - 任务自有对话 vs 用户的对话是两件事（前者失效会重建，后者绝不改绑）；
-	// - 没地址但有自有对话 = 第一次运行会建一条，不是「无头」。
+
 	const target =
 		t.target === "canvas"
 			? lang === "zh"
@@ -165,7 +152,7 @@ export function makeScheduleTool(
 				"sched.not.wired",
 			),
 		);
-	/** 报告落到哪：决定模型看到的说明（描述里绝不能承诺实现做不到的事，#1112）。 */
+
 	const panelDelivery = (host.delivery ?? "conversation") === "panel";
 	const resumable = host.resumable !== false;
 
@@ -187,7 +174,7 @@ export function makeScheduleTool(
 					: "Reports are delivered back only while that conversation is open; otherwise the fire runs headless",
 			"Use action=update to change an existing task by id (schedule, prompt, label, timezone, materials, recurring, enabled) instead of creating a duplicate",
 			"Use action=list to inspect existing tasks and action=cancel to stop one by id",
-			// 默认规则写在提示里（schema 只留字段名/类型）：模型不需要猜 recurring 的缺省。
+
 			'A cron spec repeats by default and a delay like "in 30m" fires once; pass recurring to override either way',
 		],
 		parameters: Type.Object({
@@ -204,12 +191,12 @@ export function makeScheduleTool(
 			),
 			graphId: Type.Optional(Type.String()),
 			prompt: Type.Optional(Type.String()),
-			/** 只收路径字符串（R3）：文件怎么读、以什么形式投递都不是 AI 决定的事。 */
+
 			materials: Type.Optional(Type.Array(Type.String())),
 			label: Type.Optional(Type.String()),
 			recurring: Type.Optional(Type.Boolean()),
 			timezone: Type.Optional(Type.String()),
-			/** update: 暂停 / 恢复（不删任务、不清历史）。 */
+
 			enabled: Type.Optional(Type.Boolean()),
 			id: Type.Optional(Type.String()),
 		}),
@@ -282,7 +269,7 @@ export function makeScheduleTool(
 					}
 					const labelRaw = typeof p.label === "string" ? p.label.trim().slice(0, 80) : "";
 					const name = labelRaw || prompt.split("\n")[0]!.slice(0, 40) || (isCanvas ? `Canvas ${graphId}` : "定时任务");
-					// 空字符串不算地址：`executionSource` 交了 cwd 但没拿到对话时，不能把 `activeConversationId` 的兜底短路掉。
+
 					const convId = panelDelivery
 						? ""
 						: ([source?.conversationId, ownerConversationId, host.activeConversationId()]
@@ -302,10 +289,7 @@ export function makeScheduleTool(
 								.slice(0, 1024);
 						}
 					} catch {}
-					// 一次性还是周期：**由排期形状定默认**，不是一律一次性。
-					// 旧实现 `!recurring` 让「0 9 * * *」这种天然周期的表达式默认成一次性，跑完就自删——
-					// 用户只会看到「每天 9 点的报告只来过一次」。延迟（"in 30m" / "30m"）反过来默认一次性。
-					// 显式 `recurring` 仍然覆盖两边。
+
 					const recurring = p.recurring === undefined ? parsed.kind === "cron" : p.recurring === true;
 					const botId = host.botId?.()?.trim();
 					let task;
@@ -326,7 +310,7 @@ export function makeScheduleTool(
 								sessionFile: bindSessionFile,
 								...(!isCanvas && botId ? { botId } : {}),
 								oneShot: !recurring,
-								// 创建引擎落到任务上：没地址可投时的无头执行就在这个引擎里跑，不偷偷换成 pi。
+
 								...(String(host.engine?.() ?? "").trim() ? { engine: String(host.engine?.()).trim() } : {}),
 							},
 							source?.sessionFile ? { sessionFile: source.sessionFile, toolCallId: _id } : undefined,
@@ -399,7 +383,7 @@ export function makeScheduleTool(
 							),
 						);
 					}
-					// 只改调用方真的给了的字段（服务端是 patch：省略 = 不改，`""` / `[]` = 清空）。
+
 					const patch: SchedulerTaskInput = { id };
 					if (p.schedule !== undefined) {
 						let parsed: ParsedSchedule;

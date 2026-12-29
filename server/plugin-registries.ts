@@ -1,7 +1,3 @@
-/**
- * 插件的三类注册表：AI 工具 / 行内标记 / 斜杠命令。
- * 从 server/plugins.ts 拆出；表本身仍归 PluginManager（端口 PluginRegistriesHost）。
- */
 import { isBuiltinMarker, registerMarker, unregisterMarker, type MarkerTool } from "./markers/index.js";
 import type { UiPluginAgentTool } from "../shared/protocol.js";
 import type { PluginAgentTool, PluginCommandDef, PluginMarkerDef } from "./plugins.js";

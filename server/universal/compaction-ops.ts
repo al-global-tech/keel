@@ -1,9 +1,3 @@
-/**
- * 通用引擎会话的压缩生命周期：开始 / 摘要流入 / 收尾（成功、失败、取消）。
- *
- * 为什么单列一个邻居文件：这些规则只围绕「进行中的压缩卡片」打转；
- * 回合表、统计、快照与落盘仍归 `UniversalSession`（端口 `CompactionOpsHost`）。
- */
 import { randomUUID } from "node:crypto";
 import type { UiMessage } from "../../shared/protocol.js";
 import type { AgentCompactionSummaryChunk, AgentCompactionUpdate } from "./driver-base.js";
@@ -42,8 +36,7 @@ export function handleUniversalCompactionSummaryChunk(
 	chunk: AgentCompactionSummaryChunk,
 ): void {
 	if (!chunk.compactionId || !chunk.text) return;
-	// ACP: the first frame seen for an id creates the compaction, so a chunk may
-	// arrive before the in_progress update. Treat it as the start.
+
 	if (turn.compaction?.id !== chunk.compactionId) startUniversalCompaction(host, turn, chunk.compactionId);
 	const state = turn.compaction;
 	if (state?.id === chunk.compactionId) state.summary += chunk.text;
@@ -107,8 +100,7 @@ export function finishUniversalCompaction(
 
 	const cardId = `c-${compactionId}`;
 	if (turn.conv.messages.some((m) => m.id === cardId)) {
-		// The SDK can duplicate terminal compact_result frames; the first one
-		// already inserted the card (and split the stretch).
+
 		host.flushSnapshot();
 		return;
 	}
@@ -118,12 +110,10 @@ export function finishUniversalCompaction(
 		content: [{ type: "text", text }],
 		timestamp: Date.now(),
 		...(tokensBefore !== undefined ? { tokensBefore } : {}),
-		// Claude's folded history lives in the CLI/transcript, not in a card-local
-		// `compactedMessages` list: the "view compacted history" action would 404.
+
 		historyAvailable: false,
 	};
-	// Put the card where the compaction finished: flush what came before, insert
-	// the card, then open a fresh assistant stretch for what follows.
+
 	if (live) host.flushAssistantStretch(turn);
 	turn.conv.messages.push(card);
 	if (live) {

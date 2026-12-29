@@ -1,10 +1,3 @@
-/**
- * 会话树（`/tree`）面板：右侧抽屉（窄屏退化为底部 sheet）。
- *
- * 职责：渲染 `session_tree` 帧给的视图（过滤 / 树行 / 底部动作），把用户选择翻译成 store 调用。
- * 边界：不自己算语义（活动路径、能否回填、能弃多少条都读服务端字段）；不进 `ChatState`；
- *       切换对话 / 引擎时清空 store（陈旧的树不该被操作）。
- */
 import {
 	useEffect,
 	useLayoutEffect,
@@ -74,14 +67,12 @@ function countNodes(nodes: readonly SessionTreeEntry[]): number {
 	return total;
 }
 
-/** 行内的「+N 条被折叠」：切到「全部」看它们（稳定的模块级回调，不让行 props 每渲染都换）。 */
 function showAllNodes(): void {
 	setSessionTreeFilter("all");
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** 轨道圆点半径：用户消息最大，工具调用 / 状态条目最小（快照与时间轴一致）。 */
 function railDotRadius(node: SessionTreeEntry): number {
 	if (node.kind === "message") {
 		if (node.role === "user") return 4.4;
@@ -98,7 +89,7 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 	const state = useSessionTreeState();
 	const zIndex = useOverlayZIndex(state.open);
 	useEscapeKey(closeSessionTree, state.open);
-	// 切对话 / 切引擎：陈旧的树不该被操作（面板开着也直接收起）。
+
 	useEffect(() => {
 		resetSessionTree();
 		setFocusBranch(null);
@@ -109,14 +100,13 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 	const layout = useMemo(() => buildSessionTreeLayout(view?.roots ?? [], state.collapsed), [view, state.collapsed]);
 	const branchMap = useMemo(() => new Map(layout.branches.map((branch) => [branch.id, branch])), [layout]);
 	const [focusBranch, setFocusBranch] = useState<string | null>(null);
-	// 过滤后分支可能没了：陈旧的 focus 不生效（不额外 setState，渲染里直接回落）。
+
 	const activeFocus = focusBranch && branchMap.has(focusBranch) ? focusBranch : null;
 	const bodyRef = useRef<HTMLDivElement>(null);
 	const rowsRef = useRef<HTMLDivElement>(null);
 	const railRef = useRef<SVGSVGElement>(null);
 	const [width, setWidth] = useState(readTreeWidth);
 
-	// 长对话：打开面板 / 换选中时把当前节点滚进视野（只挪到看得见，不居中也跳顶）。
 	useEffect(() => {
 		if (!state.open) return;
 		const body = bodyRef.current;
@@ -129,7 +119,6 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 		else if (target.bottom > box.bottom) body.scrollTop += target.bottom - box.bottom + 8;
 	}, [state.open, view, state.selected]);
 
-	// 轨道（泳道连线 + 节点圆点）：行高固定，但折叠 / 过滤 / 换宽会改变行数与位置，量完 DOM 再画 SVG。
 	useLayoutEffect(() => {
 		if (!state.open || !view) return;
 		const rowsEl = rowsRef.current;
@@ -222,7 +211,6 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 		saveTreeWidth(clamped);
 	};
 
-	/** 左缘拖拽调宽：抽屉在右边，往左拖是变宽（与终端抽屉同一套 pointer capture 口径）。 */
 	const onResizeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		event.preventDefault();
 		const handle = event.currentTarget;
@@ -288,7 +276,7 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 		if (node.kind === "custom") return t("sessionTree.kind.custom");
 		return t("sessionTree.kind.other");
 	};
-	/** 分支显示名：活动根树叫「主线」，其它根树 / 侧支取 label > 预览 > 工具名 > 类型名。 */
+
 	const branchLabelOf = (branch: SessionTreeBranch): string => {
 		const root = branch.root;
 		if (branch.isRootTree) {
@@ -310,7 +298,7 @@ export function SessionTreePanel({ conversationId, engine }: { conversationId?: 
 				style={{ "--st-width": `${width}px` } as CSSProperties}
 				onMouseDown={(event) => event.stopPropagation()}
 			>
-				{/* 左缘拖拽调宽（窄屏底部 sheet 下隐藏）；双击还原默认宽，键盘 ←/→ 也能调。 */}
+				{}
 				<div
 					className="session-tree-resizer"
 					role="separator"

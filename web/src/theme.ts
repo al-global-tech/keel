@@ -51,8 +51,7 @@ const THEME_ASSET_REV = Date.now().toString(36);
 let assetReload = 0;
 const MAX_LINK_RETRIES = 3;
 let linkRetries = 0;
-// link 元素内簿记（与 themeHref 原始串同域，避免 URL 反射属性规范化差异）：
-// href=最近写入的原始 href，loaded=已确认加载完成的 href，seq=代号（防旧回调/旧重试器误劫持）。
+
 interface LinkState {
 	href: string | null;
 	loaded: string | null;
@@ -62,11 +61,6 @@ const linkStates = new WeakMap<HTMLLinkElement, LinkState>();
 let seq = 0;
 export const THEME_CHANGE_EVENT = "pi-web-ui:theme-change";
 
-/**
- * 当前主题的亮/暗归属（单源：写在 `<html data-theme-scheme>`，其余地方只读）。
- * 只在 useTheme 里由主题清单的 `scheme` 推出来写一次；设置弹窗等等一律读这里，
- * 于是「换主题 → 跟随亮暗」是同一个结论，不需要各页各猜一份（也没有任何浏览器存储）。
- */
 export function applyThemeScheme(scheme: "dark" | "light"): void {
 	if (typeof document === "undefined") return;
 	const html = document.documentElement;
@@ -94,8 +88,7 @@ function saveTheme(id: string | null): void {
 		else localStorage.setItem(STORAGE_KEY, "none");
 	} catch {}
 }
-// 应用幂等：目标 URL 不变就不动样式表 —— 断联/重连/StrictMode 重跑均不会触发重新拉取；
-// 只有换主题、显式 reload（断活重连后补拉/重试）才换 href。
+
 function themeHref(id: string): string {
 	return appResourceUrl(`/themes/${encodeURIComponent(id)}.css?v=${THEME_ASSET_REV}.${assetReload}`);
 }
@@ -135,7 +128,7 @@ export function applyTheme(id: string | null, options: { reload?: boolean } = {}
 	}
 	const href = themeHref(id);
 	const prevState = linkStates.get(link);
-	if (prevState && prevState.href === href) return; // 已指向同一 URL：什么都不做（断联/重连/StrictMode 重跑零扰动）
+	if (prevState && prevState.href === href) return;
 	const el = link;
 	const mySeq = ++seq;
 	const state: LinkState = { href, loaded: null, seq: mySeq };
@@ -157,10 +150,10 @@ export function applyTheme(id: string | null, options: { reload?: boolean } = {}
 		if (linkRetries >= MAX_LINK_RETRIES) return;
 		const delay = 400 * 2 ** linkRetries++;
 		window.setTimeout(() => {
-			// 状态已被更新的 repoint（换主题/重试/reload）接管则作废，避免过期重试劫持 link
+
 			const latest = linkStates.get(el);
 			if (!latest || latest.seq !== mySeq) return;
-			assetReload++; // 新 URL：绕开失败中可能被毒化的缓存条目
+			assetReload++;
 			applyTheme(id);
 		}, delay);
 	};
@@ -221,15 +214,12 @@ export function useTheme() {
 		fetchThemes().then(setThemes);
 	}, []);
 
-	// 主题应用与连接状态解耦：断联时 applyTheme 幂等扫尾不动样式表（防漂移）；
-	// 连接可用后仅当样式表此前未成功加载（首连失败/重试耗尽）才换新 URL 补拉。
 	useEffect(() => {
 		if (connected && !isThemeLoaded()) applyTheme(theme, { reload: true });
 		else applyTheme(theme);
 		saveTheme(theme);
 	}, [theme, connected]);
 
-	// 主题 → 亮/暗归属：清单里带 scheme，缺省按暗色（内置默认主题是暗底）。
 	const scheme = theme ? (themes.find((info) => info.id === theme)?.scheme ?? "dark") : "dark";
 	useEffect(() => {
 		applyThemeScheme(scheme);

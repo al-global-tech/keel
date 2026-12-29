@@ -26,7 +26,6 @@ function highlightMatch(text: string, query: string): ReactNode {
 	);
 }
 
-/** 细粒度设置搜索浮层：展示所属分组路径、高亮命中关键词、支持键盘上下选择与点击定位。 */
 export function SettingsSearchPalette({
 	open,
 	query,

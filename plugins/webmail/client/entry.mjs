@@ -489,7 +489,7 @@ export default {
 
 		function setStateChips(state) {
 			const chip = $(".st");
-			// 状态文案由服务端下发（服务端自有文案，保持原样），仅兜底文案本地化
+
 			chip.textContent = state.status || t("unknownStatus");
 			chip.className = `chip st ${state.configured ? (state.status.startsWith("连接失败") ? "err" : "ok") : ""}`;
 			const badge = $(".unseen");

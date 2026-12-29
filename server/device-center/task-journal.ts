@@ -100,7 +100,7 @@ export function decodeJournalCursor(cursorStr: string): DecodedCursor | null {
 }
 
 async function writeAtomicAsync(filePath: string, content: string): Promise<void> {
-	// 原子写只有 `server/atomic-file.ts` 一份（带瞬时占用退避）；这里不再自带一套裸 rename。
+
 	await writeAtomic(filePath, content);
 }
 
@@ -149,14 +149,6 @@ export function createTaskJournalManager(baseDir: string) {
 		return match ? Number(match[1]) : -1;
 	}
 
-	/**
-	 * 启动对账（issues #976 / #982）：`meta.json` 是**投影**，segments 才是已落盘的事实。
-	 *
-	 * 崩溃窗口是真实存在的：append 成功、meta 没来得及写回（或被另一个分隔符计数的写替掉），
-	 * 下次启动就会从旧的 `nextSequence` 继续分配，直接撞出重复 sequence —— 翻页按
-	 * `sequence > cursor` 过滤，重复序号意味着有的条目再也翻不出来。
-	 * 所以每次冷加载都按实际 segments 把计数拉回来，并把纠正后的 meta 写回。
-	 */
 	async function recalibrateMeta(dir: string, meta: TaskJournalMeta): Promise<TaskJournalMeta> {
 		const files = await listSegmentFiles(dir);
 		if (files.length === 0) return meta;
@@ -179,7 +171,7 @@ export function createTaskJournalManager(baseDir: string) {
 				try {
 					sequence = Number((JSON.parse(line) as { sequence?: unknown }).sequence);
 				} catch {
-					// 半写的尾行 / 读不懂的旧行：不参与计数，也不因此丢进过的数据。
+
 					continue;
 				}
 				if (!Number.isSafeInteger(sequence) || sequence <= 0) continue;
@@ -244,7 +236,7 @@ export function createTaskJournalManager(baseDir: string) {
 			await mkdir(dir, { recursive: true });
 			await writeAtomicAsync(join(dir, "meta.json"), JSON.stringify(meta, null, 2));
 		} else {
-			// 已有 meta：按实际 segments 对账，绝不沿用可能落后的计数（重复 sequence = 翻页丢条目）。
+
 			meta = await recalibrateMeta(dir, meta);
 		}
 

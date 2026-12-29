@@ -1,28 +1,13 @@
-/**
- * 旧对话一次性迁移（升级后自动跑，幂等）。
- *
- * 覆盖两类「升级后默认读不到」的老数据：
- * 1. **老布局的通用引擎会话**：`<stateDir>/universal-sessions/<hash>/*.json`（没有引擎层）。
- *    新布局是 `universal-sessions/<engine>/<hash>/*.json`，原来只在用户点开那个项目时懒迁移
- *    （`UniversalSessionStore.importLegacy`）。这里一次性全量搬完，用户升级后不必逐个打开项目。
- * 2. **`client-state.json` 里的 `__global__.sessionTitles`**：老版本把会话标题存在这里
- *    （`{ [normCwd]: { [sessionKey]: title } }`），现在标题已改存会话自身（通用引擎 `conv.title`、
- *    pi 转录里的 `session_info`）。不恢复的话升级后标题全丢。
- *
- * 安全约束：先做原子备份再写、绝不删原数据（`sessionTitles` 保留在 client-state 里）、
- * 只补空/默认/与首条消息一致的标题（除非 `overwriteExisting`）、逐条隔离失败、marker 幂等。
- */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDefaultConversationTitle } from "../../shared/session.js";
 import { normalizePathKey } from "../core/runtime/projects-schema.js";
 import type { UniversalConversation } from "../universal/universal-types.js";
 
-/** `UniversalSessionStore` 中迁移需要的最小面（测试可注入假实现）。 */
 export interface UniversalSessionStoreLike {
 	listAllConversations(): UniversalConversation[];
 	saveConversation(cwd: string, conv: UniversalConversation): Promise<void>;
-	/** 全量搬迁老布局会话（不等用户打开项目）；返回搬进与未能定位 cwd 的条数。 */
+
 	importAllLegacyConversations(): { imported: number; pending: number };
 }
 
@@ -34,11 +19,11 @@ export interface PiSessionTitlesLike {
 
 export interface ConversationMigrationDeps {
 	stateDir: string;
-	/** 默认 `<stateDir>/client-state.json`。 */
+
 	clientStateFile?: string;
-	/** 各通用引擎的会话库（每个引擎一个 store）。 */
+
 	sessionStores?: UniversalSessionStoreLike[];
-	/** pi 转录标题读写（缺省则不恢复 pi 标题）。 */
+
 	piSessions?: PiSessionTitlesLike;
 	logger?: (msg: string) => void;
 }
@@ -82,7 +67,7 @@ function log(deps: ConversationMigrationDeps, msg: string): void {
 	try {
 		deps.logger?.(`[conversation-migration] ${msg}`);
 	} catch {
-		// 日志回调异常不影响迁移
+
 	}
 }
 
@@ -111,7 +96,6 @@ function firstUserText(conv: UniversalConversation): string {
 	return "";
 }
 
-/** 标题是否「可以补」：空 / 默认标题 / 与首条用户消息截断一致（说明是自动生成的）。 */
 function isOverridableTitle(current: string | undefined, conv?: UniversalConversation): boolean {
 	const t = (current ?? "").trim();
 	if (isDefaultConversationTitle(t)) return true;
@@ -136,13 +120,12 @@ function resolvePiFile(key: string, pi: PiSessionTitlesLike): string | undefined
 			const found = pi.findFileByPathOrId(candidate);
 			if (found) return found;
 		} catch {
-			// 单个候选失败不影响其他候选
+
 		}
 	}
 	return undefined;
 }
 
-/** 读老 `sessionTitles`：`{ [normCwd]: { [sessionKey]: title } }`。读不到一律当空，不抛。 */
 function readLegacyTitles(
 	clientStateFile: string,
 	deps: ConversationMigrationDeps,
@@ -226,7 +209,6 @@ export async function migrateLegacyConversations(
 	const stores = deps.sessionStores ?? [];
 	const { entries: legacyEntries, raw: rawTitles } = readLegacyTitles(clientStateFile, deps);
 
-	// 1. 全量搬迁老布局的通用引擎会话（不等用户点开项目）
 	let sessionsImported = 0;
 	let sessionsPending = 0;
 	for (const store of stores) {
@@ -243,7 +225,6 @@ export async function migrateLegacyConversations(
 		return emptyReport({ skipped: true, reason: "no_legacy_data", migratedAt: new Date().toISOString() });
 	}
 
-	// 2. 首次需要迁移时做原子备份（已存在不覆盖，保留最初快照）
 	try {
 		mkdirSync(stateDir, { recursive: true });
 		if (existsSync(clientStateFile) && !existsSync(backupFile)) {
@@ -264,7 +245,6 @@ export async function migrateLegacyConversations(
 	});
 	const overwrite = opts?.overwriteExisting === true;
 
-	// 3. 通用引擎标题：按 convKey 命中会话（同 id 多条时用 cwd 消歧）
 	const conversations = collectConversations(stores, deps);
 	const byId = new Map<string, Array<{ store: UniversalSessionStoreLike; conv: UniversalConversation }>>();
 	for (const item of conversations) {
@@ -295,7 +275,6 @@ export async function migrateLegacyConversations(
 		}
 	}
 
-	// 4. pi 标题：老键是转录路径（含正反斜杠两种写法）
 	if (deps.piSessions) {
 		for (const entry of legacyEntries) {
 			if (!looksLikePathKey(entry.convKey)) continue;

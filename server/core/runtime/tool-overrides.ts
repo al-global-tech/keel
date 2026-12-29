@@ -76,10 +76,6 @@ export function syncSubagentOverride(
 	if (changed) session._refreshToolRegistry();
 }
 
-/**
- * 只换模型看到的文案与参数 schema，行为仍走 base（SDK 内置实现）。
- * 用于那些「宿主不拥有实现、但拥有提示词」的工具（write/grep/find）。
- */
 export function withSlimPrompt<T extends AnyToolDefinition>(
 	base: T,
 	description: string,

@@ -251,7 +251,7 @@ const ToolCallCard = memo(function ToolCallCard({
 	}, [isDelegate, detailsConv, view.result?.content]);
 
 	const hints = toolArgHints(block.argumentsText);
-	// read/edit/patch 的路径 chip：点击在侧边预览面板打开文件（write 只开文件、不带行号）。
+
 	const fileTarget = toolFileTarget(block, hints, view.result?.details, output, fileChangeData);
 	const shellInvocation = isShellToolInvocation(block.name, block.argumentsText, hints);
 	const bashCommand = shellInvocation ? hints.command : undefined;

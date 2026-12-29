@@ -17,7 +17,6 @@ import {
 
 export type RowConv = SessionRow;
 
-/** 行属于哪个项目：直接比 `row.project`（行自带，不再靠旁表 / 首元素启发式）。 */
 function sameProject(a: string, b: string): boolean {
 	return normalizeSessionPathKey(a) === normalizeSessionPathKey(b);
 }
@@ -25,7 +24,7 @@ function sameProject(a: string, b: string): boolean {
 export interface HistoryRunningInfo {
 	conv: RowConv;
 	isStreaming: boolean;
-	/** 排队 / 收尾中：有人在干活，但没有可显示的输出（角标是「运行」，不是「输出」）。 */
+
 	completionPending: boolean;
 	hasQuestion: boolean;
 	hasError: boolean;
@@ -35,7 +34,6 @@ export interface HistoryRunningInfo {
 export type ProjectBlockDraft =
 	{ kind: "conversation"; target: SessionRow; rows: ConvRowItem[] } | { kind: "session"; target: SessionRow };
 
-/** 已排好序、带稳定 key 的块（`key` 来自排序单源，React 列表与动画都认它）。 */
 export type ProjectTreeBlock = ProjectBlockDraft & { key: number; hasResidentDescendant?: boolean };
 
 export interface ProjectTreeEntry {
@@ -148,7 +146,7 @@ export function buildRunningInfoBySession(runningAll: RowConv[]): SessionIdentit
 
 	for (const c of runningAll) {
 		const descendants = getDescendants(rowFamilyId(c));
-		// 输出与「排队/收尾」是两种事实，必须分开给（行状态判定单源见 `row-status.ts`）。
+
 		const hasStreaming = descendants.some((d) => d.activity.streaming === true);
 		const hasPending = descendants.some((d) => d.activity.pending === true);
 		const hasQuestion = descendants.some((d) => d.activity.question !== undefined);
@@ -176,9 +174,9 @@ export function buildRunningInfoBySession(runningAll: RowConv[]): SessionIdentit
 export interface ProjectRowSource {
 	p: ProjectSummary;
 	pNorm: string;
-	/** 本项目从 `conversations` 通道拿到的那一批（已按 cwd 分组）。 */
+
 	pConvsAll: RowConv[];
-	/** 本项目的历史会话：`projectSessions[pNorm]`，活动项目可回落到全局 `sessions`。 */
+
 	pRawSessions: SessionRow[];
 	orderScope: string;
 	collapsedSubagents: Set<string>;
@@ -190,7 +188,6 @@ export interface ProjectRowSets {
 	idleSessions: SessionRow[];
 }
 
-/** 顶层历史行的可见集合：只数一级会话（子代理行跟着父块走，不占分页名额）。 */
 export function visibleHistoryBlocks(
 	blocks: ProjectTreeBlock[],
 	topVisible: ReadonlySet<SessionRow>,
@@ -223,13 +220,12 @@ export function visibleHistoryBlocks(
 			current = parentFamilyId ? familyToBlock.get(parentFamilyId) : undefined;
 		}
 	};
-	// 驻留/运行块始终显示；如果它的父块被历史分页配额裁掉，连父块一起拉回来，
-	// 避免「子代理单独漏出来」以及父行没有折叠/计数徽标。
+
 	for (const block of blocks) {
 		if (block.kind === "conversation" || block.hasResidentDescendant) includeWithAncestors(block);
 		else if (!block.target.lineage?.parent && topVisible.has(block.target)) includeWithAncestors(block);
 	}
-	// 已显示父块的历史子块整族跟随，不占一级历史分页名额。
+
 	for (const block of blocks) {
 		if (block.kind !== "session" || !block.target.lineage?.parent) continue;
 		const parentBlock = familyToBlock.get(sessionKeyId(block.target.lineage.parent));
@@ -238,12 +234,6 @@ export function visibleHistoryBlocks(
 	return blocks.filter((block) => included.has(block));
 }
 
-/**
- * 家谱嵌套：历史子会话块 / 跨引擎子对话块 挂到父块后面（父块若在折叠集合里则整组隐藏）。
- * 侧栏是扁平块列表，嵌套关系靠顺序 + 行缩进深度表达；父块保留时整族一起出现。
- *
- * 身份直接从 `SessionRow` 的 `key` / `address` / `lineage` 取：不再有 `f:` / `id:` 字符串键归一化。
- */
 function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>): ProjectTreeBlock[] {
 	const index = new Map<string, number[]>();
 	const add = (key: string, idx: number) => {
@@ -252,7 +242,7 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		else index.set(key, [idx]);
 	};
 	const keysOf = (row: SessionRow): string[] => {
-		// 新写入统一用稳定家族键；其余别名只用于兼容旧分页帧和旧折叠状态。
+
 		const keys = [rowFamilyId(row), row.key.id, rowId(row)];
 		if (row.address) keys.push(row.address);
 		return keys;
@@ -286,8 +276,7 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		if (!pid) continue;
 		const candidates = index.get(pid);
 		if (!candidates) {
-			// 启动时子帧可能先于父帧到达；父行不在当前树里就暂时不画，
-			// 等父帧/“加载更多”把家族补齐后自然归并，避免子代理单独刷屏。
+
 			orphan.add(i);
 			continue;
 		}
@@ -298,7 +287,7 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 			b.rows[0].depth = 1 + (blocks[p].target.lineage?.depth ?? 0);
 		}
 	}
-	// 断开环：父链绕回自己就把这条的父边丢掉。
+
 	for (let i = 0; i < blocks.length; i++) {
 		let p = parent[i];
 		let steps = 0;
@@ -328,8 +317,7 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 			orphanQueue.push(child);
 		}
 	}
-	// 运行行最初只由驻留会话构成；历史子代理块是后面才挂上来的。
-	// 在完整家族树上重算一次父行徽标，避免“子会话可见但父行没有折叠按钮/只统计已打开子代理”。
+
 	for (let i = 0; i < blocks.length; i++) {
 		const block = blocks[i];
 		const kids = children.get(i);
@@ -357,7 +345,7 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 		row.hasQuestion =
 			row.hasQuestion || descendants.some((child) => blocks[child].target.activity.question !== undefined);
 	}
-	// 分页要在折叠前确定驻留行的祖先，否则收起后超出分页配额的历史父行也会消失。
+
 	for (let i = 0; i < blocks.length; i++) {
 		if (blocks[i].kind !== "conversation" || orphan.has(i)) continue;
 		for (let p = parent[i]; p >= 0 && !blocks[p].hasResidentDescendant; p = parent[p]) {
@@ -392,25 +380,16 @@ function nestSubagentBlocks(blocks: ProjectTreeBlock[], collapsed?: Set<string>)
 	return out;
 }
 
-/**
- * 一个项目的行集合：运行行与历史行各自按排序单源排。
- *
- * 行归属不在这里裁定：`session_rows` 桥接时已经决定过（`resident` → 打开行，其余 → 历史行），
- * 一条会话只落在一族里 —— 所以这里不再有 `ownsOpenRow` / `claimed`。
- */
-/** 新空白根对话在排序单源里恒居最前（family=-1），避免因缺 editedAt / pinned 掉到列表末尾。 */
 function orderTargetOfRow(row: SessionRow): ConversationOrderTarget {
 	return isBlankSessionRow(row) && !row.lineage?.parent ? { ...row, family: -1 } : row;
 }
 
 export function resolveProjectRows(source: ProjectRowSource): ProjectRowSets {
-	// 排序账本由调用方在「已知这是本项目的权威列表」时 observe（预热/缓存帧不算），这里只排。
+
 	const orderedConvs = conversationOrder.sort(source.orderScope, source.pConvsAll, orderTargetOfRow, false);
 	const openRowConvs = orderedConvs;
 	const pRunningRows = buildConversationRows(openRowConvs, source.collapsedSubagents);
 
-	// 一次建索引（O(m)）：行渲染只查表，不再逐行对 `sessions` 做 `find()`（那是 O(n·m)，
-	// 而且会另写一套身份比较）。口径与左栏去重同一份（`session-identity`）。
 	const sessionByIdentity = new SessionIdentityIndex<SessionRow>();
 	for (const session of source.pRawSessions) sessionByIdentity.add(rowProbe(session), session);
 	for (const row of pRunningRows) {
@@ -429,7 +408,6 @@ export function resolveProjectRows(source: ProjectRowSource): ProjectRowSets {
 	return { openRowConvs, pRunningRows, idleSessions };
 }
 
-/** 行 → 块：子代理行跟着父块（深度 > 0 且上一块是对话块），随后按时间单源排序并取稳定 key。 */
 export function buildProjectBlocks(
 	rows: ConvRowItem[],
 	idleSessions: SessionRow[],
@@ -451,7 +429,6 @@ export function buildProjectBlocks(
 	);
 }
 
-/** 项目头部的两个计数：真的在跑的有几条、未读有几条（未读与「在跑」互斥）。 */
 export function countProjectActivity(input: {
 	rows: ConvRowItem[];
 	pConvsAll: RowConv[];
@@ -459,7 +436,7 @@ export function countProjectActivity(input: {
 	idleSessions: SessionRow[];
 	checkUnread: CheckUnread;
 }): { actuallyRunning: number; unread: number } {
-	// 「在跑」= 运行态（streaming / 提问 / 排队 / CLI busy），直接读行的 `activity` 与徽标。
+
 	const isConvRunning = (c: RowConv) =>
 		c.activity.streaming === true ||
 		c.activity.question !== undefined ||
@@ -479,10 +456,6 @@ export function countProjectActivity(input: {
 	return { actuallyRunning, unread: unreadRunning + unreadHistory };
 }
 
-/**
- * 左栏项目树的组装：分组 → 每项目行集合 → 块 → 计数 → 分页。
- * 具体规则都在上面三个单源里；这里只负责把「一个项目的输入」串起来，不做任何判定。
- */
 export function buildProjectTreeModel({
 	effectiveProjects,
 	currentCwd,
@@ -525,10 +498,7 @@ export function buildProjectTreeModel({
 		const active = pNorm === curNorm;
 		const isCollapsed = !expandedProjects.has(pNorm);
 		const pStateSessions = projectSessions?.[pNorm];
-		// 归属只认「本项目的那一份」。以前这里还有一个 `isSessionMatchingProject(sessions[0], p.path)`
-		// 的启发式：拿全局 `sessions` 的**首元素**代表整份列表，而该判据对「cwd 缺失 / 裸 token 路径」
-		// 是 fail-open（无法判定就先留着）——它当成员判据用就是「每个项目都认领同一批会话」，
-		// 再叠上跨项目共享的 `claimed`（遍历顺序即胜者），行就串项目。
+
 		const pRawSessions = pStateSessions ?? (active ? sessions : []);
 		const source: ProjectRowSource = {
 			p,
@@ -538,7 +508,7 @@ export function buildProjectTreeModel({
 			orderScope: conversationOrderScope("all", p.path),
 			collapsedSubagents,
 		};
-		// 初始化时机：拿到「本项目的权威列表」之后（`projectSessions` 还没有这一项，说明这一帧是预热/缓存）。
+
 		conversationOrder.observe(
 			source.orderScope,
 			[...source.pConvsAll, ...pRawSessions],
@@ -587,7 +557,6 @@ export interface ProjectTreeFilterInput {
 	displayName: (s: SessionRow) => string;
 }
 
-/** 根据环境与关键字过滤项目树并应用一级历史分页配额（纯函数，与组件渲染解耦）。 */
 export function filterProjectTreeViews({
 	projectTreeModel,
 	envFilter,
@@ -609,7 +578,7 @@ export function filterProjectTreeViews({
 		]);
 		const visibleModel: ProjectTreeEntry = {
 			...m,
-			// 分页名额只数一级会话：父块保留时，挂它名下的子代理块整族一起显示。
+
 			orderedBlocks: visibleHistoryBlocks(m.orderedBlocks, visibleIdle),
 		};
 		if (!q) return visibleModel;

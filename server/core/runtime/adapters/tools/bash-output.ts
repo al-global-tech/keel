@@ -1,12 +1,3 @@
-/**
- * bash 输出的 `head` / `tail` 截断（模型只看首尾几行，别把整段日志灌进上下文）。
- *
- * 从 `server/terminals.ts` 上移到内核：**生产 bash 在 guarded 里**（`adapters/tools/guarded.ts`），
- * 宿主的实现不能被它 import。`head`/`tail` 这两个参数以前只出现在 schema 里、没有任何实现
- * —— 模型照着 description 传了就静默无效。
- *
- * 纯函数，不碰 IO、不抛错。
- */
 import { pick, type ServerLang } from "../../i18n.js";
 
 const MAX_HEAD_TAIL_LINES = 5000;

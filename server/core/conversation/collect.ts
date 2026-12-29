@@ -1,10 +1,3 @@
-/**
- * 消息收集器：适配器把引擎记录映射成规范消息时的唯一落点。
- *
- * 两个不变量在这里兜底：
- * - 时间单调（引擎按时间排序，同毫秒并列会打乱轮次）；
- * - 空内容不落（空壳消息会把 import 结果喂成「导入了一堆空白」）。
- */
 import { LIMITS, type Block, type MessageRecord } from "./types.js";
 
 export class MessageCollector {
@@ -31,7 +24,6 @@ export class MessageCollector {
 		this.push(role, [{ type: "text", text }], at, extra);
 	}
 
-	/** 工具结果：文本放第一个 text 块，关联与错误位放 toolResult 块。 */
 	toolResult(callId: string, output: string, isError: boolean, at: number): void {
 		if (!callId) return;
 		const blocks: Block[] = [{ type: "toolResult", callId, ...(isError ? { isError: true } : {}) }];
@@ -44,7 +36,6 @@ export class MessageCollector {
 	}
 }
 
-/** 取消息里的正文（工具结果消息的第一个 text 块）。 */
 export function messageText(message: MessageRecord): string {
 	for (const block of message.blocks) {
 		if (block.type === "text" && typeof (block as { text?: unknown }).text === "string") {

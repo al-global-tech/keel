@@ -1,15 +1,3 @@
-/**
- * 对话管理组件（`@pi-web-ui/conversation`）：零宿主依赖，对外只暴露门面与类型。
- *
- * 用法：
- * ```ts
- * const host = createConversationHost({
- *   ports: { store: createFsStore({ root, files: createNodeFiles() }), files: createNodeFiles() },
- *   engines: [createClaudeAdapter(), createCodexAdapter()],
- * });
- * await host.convert(id, "claude");
- * ```
- */
 export { createConversationHost } from "./host.js";
 export type { ConversationApi, ConversationEvent, ConversationHost, ConversationHostConfig } from "./host.js";
 

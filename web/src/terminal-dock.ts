@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 
 export type TerminalDockSide = "bottom" | "left" | "right";

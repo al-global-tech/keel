@@ -1,8 +1,5 @@
 import type { Request, Response } from "express";
-/**
- * 单个插件的宿主 API（PluginHost）装配：发送 / 通知 / 会话 / UI / 服务 / 文件 / 资产 / 设置等门面。
- * 从 server/plugins.ts 的 activate 中拆出；运行态与注册表仍归 PluginManager（端口 PluginHostDeps）。
- */
+
 import { execFile } from "node:child_process";
 import { watch as fsWatch } from "node:fs";
 import { resolve } from "node:path";
@@ -243,7 +240,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 				const sent = await deps.sendChat(req);
 				const cid = sent?.conversationId ?? "";
 				const runId = sent?.runId ?? "";
-				// 只按 `runId` 认本轮：`conversationId`（`c-N`）是每客户端句柄，跨客户端按它等会撞号。
+
 				if (!runId) return { ok: false, conversationId: cid, error: "无头调用未返回 runId，无法等待本轮结束" };
 				const timeoutMs = Math.max(1000, Math.min(Number(opts?.timeoutMs ?? 120_000) || 120_000, 600_000));
 				const ended = await deps.waitRunEnd(cid, timeoutMs, runId);
@@ -752,8 +749,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 			};
 
 			const removeEffect = deps.effects.add(`bgTask:${id}`, cleanup);
-			// 失效激活的迟到登记：cleanup 已被副作用栈当场执行；再往下走会武装一个没人能停的心跳
-			// interval（无主定时器），故直接返回。
+
 			if (!deps.isCurrent()) return { update: () => {}, unregister: () => {} };
 
 			if (typeof task?.check === "function") {
@@ -1040,7 +1036,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 			let timer: NodeJS.Timeout | undefined;
 			let grace: NodeJS.Timeout | undefined;
 			let cancelled = false;
-			/** 上一轮还没结束：定时到达的新一轮直接跳过（不叠并发）。 */
+
 			let running = false;
 			const nextText = (): string | null => {
 				if (parts) {
@@ -1092,8 +1088,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 			}
 			const fire = (): void => {
 				if (cancelled) return;
-				// 重入保护：fn 比间隔慢时不能叠着跑（内置调度器的 `running` 是同一口径）。
-				// 没这一道，一个“每分钟检查一次”的慢任务会跑到 N 层并发，日志/内存/downstream 全乱。
+
 				if (running) {
 					console.warn(`[plugin:${deps.info.id}] scheduled task ${sid} still running; skipped this tick`);
 					return;
@@ -1127,7 +1122,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 					settle();
 				}
 			};
-			// 排期形状（与 `SchedulerStore` 同一份槽位数学）：这里没有任务行，只借 `nextSlotFrom` 的纯函数。
+
 			const scheduleShape: { kind: "cron" | "interval"; spec: string } = {
 				kind: parts ? "cron" : "interval",
 				spec: specText,
@@ -1142,7 +1137,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 						const now = Date.now();
 						if (now >= dueAt) {
 							const slot = dueAt;
-							// 下一格锁在**计划槽位**上（不是「本次跑完 + 间隔」）：慢一轮只跳过槽位，不把周期拖长。
+
 							dueAt = nextSlot(slot, now);
 							fire();
 						}
@@ -1158,7 +1153,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 					loadScheduleRecords(deps.stateDir)[sid]?.lastRun ??
 					loadScheduleRecords(deps.stateDir)[sid]?.createdAt ??
 					Date.now();
-				// 「错过了一格」= 从上次记录往后推的第一格已经到点（cron / 间隔同一条口径）。
+
 				const firstSlotAfter = nextSlot(refTime, refTime);
 				const missed = firstSlotAfter !== null && firstSlotAfter <= Date.now();
 				if (missed) {
@@ -1401,8 +1396,7 @@ export function createPluginHost(deps: PluginHostDeps): PluginHost {
 		},
 		resolveInWorkspace: (relOrAbsPath: string) => {
 			const target = resolve(deps.cwdValue(), String(relOrAbsPath ?? ""));
-			// 用户在权限弹窗里授权过的目录与工作区同权（见 host.fs.requestAccess）：
-			// 否则「双击下载目录里的 Word」永远只能预览不能保存。
+
 			if (!deps.manager.isInsideWorkspace(target) && !deps.manager.grants.has(deps.info.id, target)) {
 				const err: any = new Error("路径超出工作区范围");
 				err.statusCode = 403;

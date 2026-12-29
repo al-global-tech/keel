@@ -20,7 +20,6 @@ type SubagentSettingsSlice = Pick<
 	| "extensions"
 >;
 
-/** 设置页「子代理模板」Tab：管理子代理默认参数与模板向导。 */
 export function SubagentTemplatesTab({
 	settings,
 	engine,
@@ -64,7 +63,7 @@ export function SubagentTemplatesTab({
 							model: "",
 							thinkingLevel: "",
 							enabled: true,
-							// 新建模板显式定为常规：不让名字里的 explore / review 把用户新写的模板悄悄锁成只读
+
 							securityMode: "normal" as const,
 						});
 						setTplIsNew(true);

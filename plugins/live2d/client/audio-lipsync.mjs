@@ -46,7 +46,7 @@ function estimateVocalF0(timeBytes, sampleRate) {
 export class AudioLipSyncEngine {
 	constructor(options = {}) {
 		this.options = options;
-		/** 界面文案（默认轨道名等）；未注入时原样返回 key，避免这里再写一份中文。 */
+
 		this.t = options.t || ((key) => key);
 		this.audioCtx = null;
 		this.analyser = null;
@@ -505,10 +505,6 @@ export class AudioLipSyncEngine {
 		return sum / ((endBin - startBin + 1) * 255);
 	}
 
-	/**
-	 * 每一帧由 Live2D 渲染循环调用
-	 * @returns {number} 口型张开度 [0.0 ~ 1.0]
-	 */
 	update() {
 		if (this.state !== "playing" || !this.analyser) {
 			if (this.mouthOpen > 0.001) {

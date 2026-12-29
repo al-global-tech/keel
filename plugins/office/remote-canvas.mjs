@@ -113,18 +113,6 @@ function boundedLimits(overrides = {}) {
 	return result;
 }
 
-/**
- * @typedef {{status:number,statusText:string,headers:Record<string,string>,body:string}} CanvasFetchResult
- * @typedef {{type:string,data?:string,binary?:boolean,code?:number,reason?:string}} CanvasSocketEvent
- * @typedef {{id?:number,op:string,path?:string,method?:string,headers?:Record<string,string>,body?:string,socketId?:string,data?:{type:string,data:string},code?:number,reason?:string}} CanvasMessage
- * @typedef {{signal?:AbortSignal}} CanvasRequestOptions
- * @typedef {((message:CanvasMessage & {op:'fetch'},options?:CanvasRequestOptions)=>Promise<CanvasFetchResult>) & ((message:CanvasMessage & {op:'ws-open'},options?:CanvasRequestOptions)=>Promise<{socketId:string}>) & ((message:CanvasMessage & {op:'ws-poll'},options?:CanvasRequestOptions)=>Promise<{events:CanvasSocketEvent[]}>) & ((message:CanvasMessage,options?:CanvasRequestOptions)=>Promise<any>)} CanvasRequest
- */
-/**
- * A capability bound to ONE document and a pinned gateway. Dispose on token expiry.
- * @param {{gatewayOrigin:string,fileKey:string,fetchImpl?:typeof fetch,WebSocketImpl?:new (...args:any[])=>any,signal?:AbortSignal,limits?:Partial<typeof DEFAULTS> & {maxBodyBytes?:number}}} options
- * @returns {{request:CanvasRequest,dispose:()=>void}}
- */
 export function createCanvasTransport({
 	gatewayOrigin,
 	fileKey,
@@ -534,11 +522,6 @@ async function viewerBundle(viewerRoot) {
 	}
 }
 
-/**
- * Fully self-contained opaque-origin viewer, with no gateway address or parent token.
- * @param {{viewerRoot:string,fileKey:string,unitId?:string,lang?:string,editable?:boolean}} options
- * @returns {Promise<{srcdoc:string,channel:string,sandbox:string}>}
- */
 export async function buildRemoteCanvas({ viewerRoot, fileKey, unitId, lang = "en-US", editable = true }) {
 	const key = documentKey(fileKey);
 	if (unitId !== undefined && (typeof unitId !== "string" || !unitId || unitId.length > 256)) fail("invalid unit ID");
@@ -566,7 +549,6 @@ export async function buildRemoteCanvas({ viewerRoot, fileKey, unitId, lang = "e
 	return { srcdoc, channel, sandbox: "allow-scripts allow-downloads" };
 }
 
-// Serialized into srcdoc. Keep this function closed over config and browser globals only.
 function canvasBootstrap(config) {
 	const synthetic = new URL(config.href);
 	globalThis.__officeCanvasLocation = synthetic;

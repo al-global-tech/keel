@@ -330,7 +330,7 @@ export function probeHub(settings, signal) {
 		);
 		req.on("socket", (socket) => {
 			const rejectSelfConnection = () => {
-				// A client ephemeral port can equal the stopped Hub's port (TCP self-connect).
+
 				if (
 					socket.localPort &&
 					socket.localPort === socket.remotePort &&
@@ -388,7 +388,7 @@ export function runManager(
 		}
 	}
 	if (file === "schtasks.exe" && args[0] === "/End") {
-		// Stop must also cancel queued instances; /Run with IgnoreNew can otherwise keep the old action.
+
 		const taskName = args[args.indexOf("/TN") + 1].replace(/'/g, "''");
 		file = "powershell.exe";
 		args = [

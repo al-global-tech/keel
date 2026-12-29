@@ -27,16 +27,16 @@ export interface BotMemoryUniversalHost {
 }
 
 export interface BotMemoryToolHost {
-	/** `<dataDir>/bot-agents/<botId>/memory`，由 runtime 派生，工具不接受路径参数。 */
+
 	root: string;
 	botId: string;
-	/** 来源由服务端推导：Bot 的执行不能自称“用户说的”。 */
+
 	source?: () => MemorySource;
-	/** 写入配额（每回合/每会话）；不传表示不限（测试与一次性执行）。 */
+
 	quota?: MemoryWriteQuota;
-	/** 记忆发生变更后的回调（如刷新私聊会话的记忆注入缓存）。 */
+
 	onChanged?: () => void;
-	/** 可选显式注入全局记忆底座；省略且 `root` 符合标准布局时自动接入共享 `MemoryService`。 */
+
 	universal?: BotMemoryUniversalHost | false;
 }
 
@@ -59,7 +59,7 @@ export const BOT_MEMORY_PROMPT_GUIDELINES = [
 
 const parameters = Type.Object({
 	op: Type.Union(MEMORY_OPS.map((op) => Type.Literal(op))),
-	/** 记忆分区，如 env / user-pref / project:<repo> / person:<id> / topic:<slug> / global / bot/<id>。 */
+
 	scope: Type.Optional(
 		Type.String({ description: "env, user-pref, project:<repo>, person:<id>, topic:<slug>, or global" }),
 	),
@@ -247,7 +247,7 @@ export function makeBotMemoryTool(host: BotMemoryToolHost) {
 						}
 						break;
 					}
-					// 配额在服务端执行：模型只能拿到可操作的拒绝原因，无法绕过。
+
 					const permit = host.quota?.consume();
 					if (permit && !permit.ok) throw new Error(permit.reason);
 					let written: MemoryRecord;
@@ -262,8 +262,7 @@ export function makeBotMemoryTool(host: BotMemoryToolHost) {
 							source: source(),
 						});
 					} catch (error) {
-						// 被拒的写入（scope/confidence/机密/重复冲突）不是一条记忆：额度要退回去，
-						// 否则模型改对参数后本轮也写不进任何东西。
+
 						if (permit?.ok) host.quota?.release();
 						throw error;
 					}

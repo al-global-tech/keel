@@ -1,4 +1,3 @@
-/** Read the frontend message catalog without importing React or evaluating application code. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -9,7 +8,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 export const MESSAGES_DIR = "web/src/i18n/messages";
 const LEGACY_FILE = "web/src/i18n.tsx";
 
-/** Include repeated tokens, nested template tokens, and marker names (titles may be localized). */
 export function extractPlaceholders(value) {
 	return [...value.matchAll(/\$\{[\w$]+\}|\{\{[\w$]+\}\}|\{\$?[\w]+\}|\[\[[a-z_/-]+/g)].map((match) => match[0]).sort();
 }
@@ -25,7 +23,7 @@ function asDictionary(value, file) {
 
 function parseDictionary(source, file) {
 	const dictionary = asDictionary(JSON.parse(source), file);
-	// A flat string dictionary has alternating key/value string tokens. JSON.parse already checked syntax.
+
 	const tokens = [...source.matchAll(/"(?:[^"\\]|\\.)*"/g)];
 	const seen = new Set();
 	for (let index = 0; index < tokens.length; index += 2) {
@@ -36,7 +34,6 @@ function parseDictionary(source, file) {
 	return dictionary;
 }
 
-/** Validate each translated module before merging; modules may not mask another module's mistakes. */
 export function validateMessages(reference, translated, label, { checkOrder = true } = {}) {
 	asDictionary(reference, `${label}/zh`);
 	asDictionary(translated, label);
@@ -55,16 +52,6 @@ export function validateMessages(reference, translated, label, { checkOrder = tr
 	}
 }
 
-/**
- * @typedef {{order: string[], map: Map<string, string>}} LocaleMap
- * @typedef {{name: string, locales: Record<string, Record<string, string>>}} MessageModule
- * @typedef {{zh: LocaleMap, en: LocaleMap, modules: MessageModule[], translations: Map<string, Map<string, string>>}} Catalog
- */
-
-/**
- * Historical single-file layout only: use a syntax tree, never execute TSX or guess braces with regex.
- * @returns {{zh: LocaleMap, en: LocaleMap}}
- */
 export function parseLocaleMaps(source) {
 	const { parsers } = createRequire(import.meta.url)("prettier/plugins/typescript");
 	const tree = parsers.typescript.parse(source);
@@ -104,11 +91,6 @@ function git(repoRoot, args) {
 	return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-/**
- * core first, then module names in stable codepoint order; locale entries retain source order.
- * @param {{repoRoot?: string, ref?: string, includeTranslations?: boolean}} [options]
- * @returns {Catalog}
- */
 export function readCatalog({ repoRoot = root, ref, includeTranslations = true } = {}) {
 	const modulesPath = join(repoRoot, MESSAGES_DIR);
 	let files;
@@ -130,7 +112,7 @@ export function readCatalog({ repoRoot = root, ref, includeTranslations = true }
 		try {
 			source = git(repoRoot, ["show", `${ref}:${LEGACY_FILE}`]);
 		} catch {
-			/* file did not exist at this ref */
+
 		}
 		const maps = source
 			? parseLocaleMaps(source)

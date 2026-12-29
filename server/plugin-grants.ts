@@ -89,11 +89,6 @@ export class PluginGrantsStore {
 		return this.writer;
 	}
 
-	/**
-	 * 授权是用户真值，但 `grant()` / `revoke()` 的返回类型（boolean / number）被
-	 * `dispatch-plugin-handlers` 同步消费，所以写入走排队（同文件有序、不阻塞），
-	 * 并保留缓存保证「写后就绪可见」；关停与测试用 `flush()` 等落定。
-	 */
 	flush(): Promise<void> {
 		return this.writer?.flush() ?? Promise.resolve();
 	}

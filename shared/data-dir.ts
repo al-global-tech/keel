@@ -14,10 +14,6 @@ export interface MigrateDirResult {
 	error?: string;
 }
 
-/**
- * 将旧版目录直接移动（rename）到新目录；跨盘符时回退为复制后删除原目录。
- * 仅在目标目录尚不存在且存在旧目录时触发。
- */
 export function migrateLegacyDirSync(
 	targetDir: string,
 	legacyDirs: readonly string[],
@@ -56,9 +52,6 @@ export function legacyDataDir(home = homedir()): string {
 	return join(home, LEGACY_DATA_DIR_NAME);
 }
 
-/**
- * 解析默认服务端数据目录（~/.keel）；若未显式指定且 ~/.keel 不存在但 ~/.pi-web 存在，则自动迁移。
- */
 export function resolveDefaultDataDir(options?: {
 	explicit?: string;
 	env?: NodeJS.ProcessEnv;

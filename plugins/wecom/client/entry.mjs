@@ -1,11 +1,9 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 import { DICT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。禁自建语言偏好，只跟宿主全局语言。 */
 const i18n = createPluginI18n(DICT);
 const t = (key, params) => i18n.t(key, params);
 
-/** 语言切换时就地重渲染静态文案（输入值与监听保留），动态计数由 refresh() 重画。 */
 function applyStaticTexts(root) {
 	const scope = root ?? document;
 	scope.querySelectorAll("[data-i18n]").forEach((n) => {
@@ -24,7 +22,7 @@ function applyStaticTexts(root) {
 
 export default {
 	async mount(el, ctx) {
-		// 首帧：显式读取宿主全局语言（SDK 内部同样以 locale.current() 为单源）
+
 		try {
 			globalThis.window?.__piWebUiHost?.locale?.current?.();
 		} catch {}
@@ -386,7 +384,6 @@ export default {
 			}
 		});
 
-		// 宿主切语言后重渲染：静态文案就地更新 + 动态状态重拉（输入值与监听保留）
 		const offLocale = i18n.onChange(() => {
 			try {
 				applyStaticTexts(el);

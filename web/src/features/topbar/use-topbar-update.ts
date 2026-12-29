@@ -29,9 +29,6 @@ interface UseTopbarUpdateParams {
 	onViewChange: (v: ViewName, opts?: { skipAutoCreate?: boolean }) => void;
 }
 
-/**
- * 管理顶栏更新中心状态、桌面/Web 版本判定及依赖更新终端任务触发。
- */
 export function useTopbarUpdate({ chat, terminal, onViewChange }: UseTopbarUpdateParams) {
 	const { appVersion } = useAppGlobals();
 	const managed = useIsManaged();

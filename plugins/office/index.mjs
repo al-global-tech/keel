@@ -722,10 +722,6 @@ export default {
 			return assertInWorkspace(absPath, host.cwd);
 		}
 
-		/**
-		 * 工作区外路径（用户双击的「下载」目录文件）先按权限模型请一次授权，再复用原有校验：
-		 * 宿主会弹「插件请求访问某目录」，用户同意后写进 plugin-grants，与工作区同权。
-		 */
 		async function ensureOfficePath(absPath) {
 			try {
 				return assertInWorkspaceLocal(absPath);
@@ -738,14 +734,13 @@ export default {
 		}
 
 		const OFFICE_EXTENSIONS = [".xlsx", ".docx", ".pptx", ".csv", ".tsv"];
-		/** URL → 本地缓存路径（同一份远程文档只下一次） */
+
 		const remoteDocs = new Map();
 
 		function isRemoteDocPath(value) {
 			return /^https?:\/\//i.test(String(value ?? "").trim());
 		}
 
-		/** 远程文档一律只读：下载到插件自己的临时缓存再走同一条转换链，保存仍要求工作区路径。 */
 		async function downloadRemoteDoc(url) {
 			const ext = extname(new URL(url).pathname).toLowerCase();
 			if (!OFFICE_EXTENSIONS.includes(ext)) throw new Error(`远程文档只支持 ${OFFICE_EXTENSIONS.join(" / ")}`);
@@ -760,7 +755,6 @@ export default {
 			return local;
 		}
 
-		/** path 参数既可以是工作区相对路径、绝对路径，也可以是 http(s) 远程文档。 */
 		async function resolveOfficePath(inputPath) {
 			const value = String(inputPath ?? "").trim();
 			if (!isRemoteDocPath(value)) return await ensureOfficePath(resolve(host.cwd, value));

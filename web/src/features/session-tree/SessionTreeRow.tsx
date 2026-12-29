@@ -1,9 +1,3 @@
-/**
- * 会话树的一行（扁平渲染）：左侧泳道圆点由面板的 SVG 轨道画，这里只画行内容与右侧元信息。
- *
- * 职责：头像/类型图标、分支名芯片、工具调用胶囊、预览、标签、+N、时间、当前徽标与折叠箭头。
- * 边界：只读布局行与服务端字段，不持有状态、不发消息；活动路径、能否回填等语义全来自服务端。
- */
 import type { CSSProperties, KeyboardEvent } from "react";
 import { HostIcon } from "../../host-icon";
 import { useT } from "../../i18n";
@@ -20,7 +14,7 @@ export interface SessionTreeRowProps {
 	branch: SessionTreeBranch;
 	selected: boolean;
 	leafId: string | null;
-	/** 分支聚焦时，其它分支的行压暗。 */
+
 	dimmed: boolean;
 	onSelect(id: string): void;
 	onToggle(id: string): void;
@@ -29,7 +23,6 @@ export interface SessionTreeRowProps {
 
 type IconNode = Pick<SessionTreeEntry, "kind" | "role" | "preview" | "tools">;
 
-/** 节点图标：消息按角色分（user / assistant / 工具调用），其余按种类。 */
 export function sessionTreeIconName(node: IconNode): string {
 	if (isToolOnlyMessage(node)) return "wrench";
 	if (node.kind === "message") {
@@ -71,7 +64,7 @@ export function SessionTreeRow({
 	const isToolResult = node.kind === "message" && node.role === "toolResult";
 	const compact = toolOnly || isToolResult || node.kind === "custom" || node.kind === "other";
 	const isMessage = node.kind === "message";
-	/** 侧支根的芯片：有自定义标签就用标签，否则用通用的「分支」标记（不重复节点正文）。 */
+
 	const branchChip = row.isBranchRoot ? node.label?.trim() || t("sessionTree.branch") : null;
 	const fallback = isMessage
 		? t("sessionTree.preview.empty")

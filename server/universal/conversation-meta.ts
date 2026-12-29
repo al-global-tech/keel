@@ -1,7 +1,3 @@
-/**
- * 对话元信息：重命名、置顶与草稿保存。
- * 从 universal-session.ts 拆出；会话表、存储与草稿表仍归 UniversalSession（端口 ConversationMetaHost）。
- */
 import type { ComposerDraftValue } from "../../shared/composer-draft.js";
 import type { QueuedPromptAttachment } from "../../shared/protocol.js";
 import { normalizePathKey } from "../client-state.js";

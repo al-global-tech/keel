@@ -30,7 +30,7 @@ export const FileChangeCard = memo(function FileChangeCard({
 	const t = useT();
 	const [viewMode, setViewMode] = useState<"unified" | "split" | "raw">("unified");
 	const [isFullscreen, setIsFullscreen] = useState(false);
-	// 全屏 diff 是从卡片（可能已经在工具详情弹窗里）再往上开的，层级交给叠栈
+
 	const fullscreenZIndex = useOverlayZIndex(isFullscreen);
 	const { copied, copy } = useCopyFeedback({ duration: 1200 });
 
@@ -39,7 +39,6 @@ export const FileChangeCard = memo(function FileChangeCard({
 		[toolName, argumentsText, details, output],
 	);
 
-	// write 不带行号：让 .md 打开时默认走渲染视图。edit/patch 定位到第一处改动。
 	const lineRange = useMemo(() => {
 		if (!data || data.isWrite) return {};
 		return changedLineRange(data.hunks);
@@ -58,7 +57,7 @@ export const FileChangeCard = memo(function FileChangeCard({
 		if (!isFullscreen) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
-				// 消费标记：手机壳的返回键靠 defaultPrevented 判断“这一层已经关掉”。
+
 				e.preventDefault();
 				e.stopPropagation();
 				setIsFullscreen(false);

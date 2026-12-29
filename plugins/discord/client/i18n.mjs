@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * Discord 工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Discord 机器人工作台",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -31,7 +25,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// 快捷发送
 		sendCardTitle: "📤 快捷向 Discord 频道发送消息",
 		channelIdLabel: "目标 Channel ID:",
 		channelIdPlaceholder: "如：123456789012345678 (留空使用默认)",
@@ -43,7 +36,6 @@ export const DICT = {
 		sendSuccess: "✅ Discord 消息发送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "🎮 Discord 机器人凭证配置",
 		botTokenLabel: "Bot Token (来自 Discord Developer Portal, 加密存储):",
 		botTokenPlaceholder: "MTAx... (填入 Bot Token)",
@@ -73,7 +65,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 凭证与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密保存，留空保持)",
 		botTokenFillPlaceholder: "填入 Bot Token",
 		pickDirTitle: "选择 Discord 机器人执行项目根目录",
@@ -84,11 +75,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Discord 機器人工作臺",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -108,7 +98,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// 快捷发送
 		sendCardTitle: "📤 快捷向 Discord 頻道傳送訊息",
 		channelIdLabel: "目標 Channel ID:",
 		channelIdPlaceholder: "如：123456789012345678 (留空使用預設)",
@@ -120,7 +109,6 @@ export const DICT = {
 		sendSuccess: "✅ Discord 訊息傳送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "🎮 Discord 機器人憑證配置",
 		botTokenLabel: "Bot Token (來自 Discord Developer Portal, 加密儲存):",
 		botTokenPlaceholder: "MTAx... (填入 Bot Token)",
@@ -150,7 +138,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 凭证与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密儲存，留空保持)",
 		botTokenFillPlaceholder: "填入 Bot Token",
 		pickDirTitle: "選擇 Discord 機器人執行專案根目錄",
@@ -161,11 +148,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "Discord bot workbench",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -185,7 +171,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Quick send
 		sendCardTitle: "📤 Quick message to a Discord channel",
 		channelIdLabel: "Target Channel ID:",
 		channelIdPlaceholder: "e.g. 123456789012345678 (blank uses the default)",
@@ -197,7 +182,6 @@ export const DICT = {
 		sendSuccess: "✅ Discord message sent!",
 		sendFailed: "Send failed: {error}",
 
-		// Credentials modal
 		settingsTitle: "🎮 Discord bot credentials",
 		botTokenLabel: "Bot Token (from the Discord Developer Portal, stored encrypted):",
 		botTokenPlaceholder: "MTAx... (paste the Bot Token)",
@@ -228,7 +212,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save config",
 
-		// Credential and modal hints
 		secretStoredPlaceholder: "●●●●●● (saved encrypted; blank keeps it)",
 		botTokenFillPlaceholder: "Paste the Bot Token",
 		pickDirTitle: "Choose the project root for the Discord bot",
@@ -240,12 +223,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

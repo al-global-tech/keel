@@ -5,7 +5,6 @@ import { SETTINGS_INDEX, type SettingsChangeRecord } from "./settings-index";
 import type { ResolvedSearchHit } from "./SettingsSearchPalette";
 import type { SettingsTab } from "./types";
 
-/** 集中管理设置面板的细粒度搜索、定位高亮、最近修改记录与亮暗外观隔离状态。 */
 export function useSettingsUx({
 	settings,
 	tabs,
@@ -32,16 +31,11 @@ export function useSettingsUx({
 	const [searchPaletteOpen, setSearchPaletteOpen] = useState(false);
 	const [searchActiveIdx, setSearchActiveIdx] = useState(0);
 
-	/**
-	 * 设置面板的亮/暗完全跟随应用主题（`<html data-theme-scheme>`，由 useTheme 单源写入）。
-	 * 这里不再持有自己的 override：以前那个只在内存里、换主题不跟、关掉就丢，
-	 * 既记不住又和主题打架；要换亮暗就换主题。
-	 */
 	const [currentScheme, setCurrentScheme] = useState<"dark" | "light">(currentThemeScheme);
 	useEffect(() => {
 		const sync = () => setCurrentScheme(currentThemeScheme());
 		window.addEventListener(THEME_CHANGE_EVENT, sync);
-		// 属性变化（主题清单到位 / 换主题）不一定伴随自定义事件，再观察一次更稳
+
 		const observer = new MutationObserver(sync);
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-scheme"] });
 		sync();

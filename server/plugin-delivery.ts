@@ -1,25 +1,8 @@
-/**
- * 插件出站投递队列（DeliveryQueue）
- *
- * 与入站（`PluginInbox`）共用同一个账本（`PluginLedgerStore`，`direction: "out"`）。
- * 解决的问题：以前渠道插件发送失败直接 `throw`，大多数调用点 `.catch(() => {})` 吞掉 ——
- * 回复静默消失，只剩一行 log，也没人知道「这条彻底没发出去」。
- *
- * 设计取舍（对 IM 场景很重要）：
- * - **不是无条件重试**：`classify()` 由插件给（它懂平台错误码）。`rejected`（内容/权限被拒）、
- *   `auth` 之类不该重试 —— 重试 100 次也不会成功，只会更快撞限流。只有 `network` / `rate_limited`
- *   这类瞬时错误才进队列退避。
- * - **快路径不变**：`sendNow()` 仍然立刻尝试一次并 `await`（成功路径与改造前完全一致）；
- *   只有「可重试失败」才转成后台队列。这样不会把一条同步链路改成异步链路。
- * - **TTL 兜底**：平台有被动回复窗口，超窗的消息重发也没意义，`ttlMs` 到期直接死信。
- * - **串行**：pump 逐条 `await`（并发 1）。同渠道消息顺序比吞吐重要，渠道量也远没到瓶颈。
- */
 import { randomUUID } from "node:crypto";
 import { normalizeLedgerKey, PluginLedgerStore, type LedgerRecord, type PluginLedgerOptions } from "./plugin-ledger.js";
 
 export type DeliveryErrorClass = "network" | "rate_limited" | "expired" | "auth" | "rejected" | "unknown";
 
-/** 可重试的错误类别：瞬时故障才值得排队。 */
 const RETRYABLE: ReadonlySet<DeliveryErrorClass> = new Set<DeliveryErrorClass>([
 	"network",
 	"rate_limited",
@@ -46,13 +29,13 @@ export interface DeliverySendRequest {
 	channel: string;
 	target: unknown;
 	payload: unknown;
-	/** 幂等键：同一 key 重复 send 只会真正发一次。缺省自动生成。 */
+
 	key?: string;
-	/** 错误分类；返回 `null` 表示不可重试（立即死信并抛出）。缺省按 `unknown`（可重试）。 */
+
 	classify?: (err: unknown) => DeliveryErrorClass | null;
-	/** 退避表（毫秒），按已尝试次数取；用尽后进死信。 */
+
 	backoffMs?: readonly number[];
-	/** 超过这个时长不再重发（默认 10 分钟）。 */
+
 	ttlMs?: number;
 }
 
@@ -133,17 +116,10 @@ export class DeliveryQueue {
 		return this.senders.has(String(channel ?? "").trim());
 	}
 
-	/** 插件反激活时注销发送器（队列里残留的项会因 str 缺 sender 而停下）。 */
 	unregisterSender(channel: string): void {
 		this.senders.delete(String(channel ?? "").trim());
 	}
 
-	/**
-	 * 立刻尝试发送一次。
-	 * - 成功 → `sent`（账本记 done，供统计与幂等）
-	 * - 可重试失败 → `queued`（不抛，后台 pump 继续重试）
-	 * - 不可重试 / 超 TTL / 无 sender → **抛错**（调用方决定怎么告知用户）
-	 */
 	async sendNow(req: DeliverySendRequest): Promise<DeliveryOutcome> {
 		const channel = String(req.channel ?? "").trim();
 		const sender = this.senders.get(channel);
@@ -152,9 +128,6 @@ export class DeliveryQueue {
 		if (!key) throw new Error("delivery: 幂等键非法");
 		const now = this.now();
 
-		// 幂等：正在发（账本此刻可能还没有记录）/ 已经发成功 / 排着队，都不重复发。
-		// inflight 检查必须在账本查询之前：done 记录要到发送成功后才落账，
-		// 同一 tick 内并发两次同 key sendNow 时，后到的不能因为 existing 为空而绕过幂等。
 		if (this.inflight.has(key)) return { status: "duplicate" };
 		const existing = this.ledger.get(key, "out");
 		if (existing) {
@@ -189,11 +162,8 @@ export class DeliveryQueue {
 		}
 	}
 
-	/** 后台重试：把到期项逐条发出去（并发 1，保证同渠道顺序）。 */
 	async pump(now = this.now()): Promise<{ sent: number; retried: number; dead: number }> {
-		// 重入守卫：pump 默认每 5s 一轮，而单条 send 最长可等 sendTimeoutMs（默认 30s），
-		// 慢发送必然跨轮。due 是循环前对账本的快照，重叠的下一轮会拿到「本轮尚未 add 进
-		// inflight」的记录造成双发、并打破「并发 1、同渠道顺序」的承诺——直接让重叠轮空手而归。
+
 		if (this.pumping) return { sent: 0, retried: 0, dead: 0 };
 		this.pumping = true;
 		try {
@@ -227,8 +197,7 @@ export class DeliveryQueue {
 				dead += 1;
 				continue;
 			}
-			// sendNow 与 pump 共用 inflight 集合：处理到这条之前再复查一次，
-			// 防止与并发进来的 sendNow（或下一轮已在途的同 key）对同一条双发。
+
 			if (this.inflight.has(record.key)) continue;
 			this.inflight.add(record.key);
 			try {
@@ -255,7 +224,6 @@ export class DeliveryQueue {
 		return { sent, retried, dead };
 	}
 
-	/** 启动后台 pump（默认 5s，`unref` 不阻止进程退出）。重复调用无副作用。 */
 	start(intervalMs = DEFAULT_PUMP_MS): void {
 		if (this.timer) return;
 		const ms = Math.max(500, Math.min(intervalMs, 10 * 60_000));
@@ -289,7 +257,6 @@ export class DeliveryQueue {
 		return { queued, due, dead, done };
 	}
 
-	/** 排队中的出站消息（排障：为什么用户没收到）。 */
 	pending(): DeliveryItem[] {
 		return this.ledger
 			.byDirection("out")
@@ -297,7 +264,6 @@ export class DeliveryQueue {
 			.map(recordToItem);
 	}
 
-	/** 彻底放弃的出站消息（需要人或上层告知用户）。 */
 	dead(): DeliveryItem[] {
 		return this.ledger
 			.byDirection("out")
@@ -412,7 +378,7 @@ function failedRecord(
 		key: item.key,
 		direction: "out",
 		state: "failed",
-		// 死信需要 attempts >= maxAttempts 才会被 isTerminal 认，这里直接顶到上限。
+
 		attempts: Math.max(attempts, ledger.maxAttempts),
 		createdAt: existing?.createdAt ?? item.createdAt,
 		updatedAt: now,

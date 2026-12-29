@@ -7,7 +7,6 @@ import { EngineGlyph } from "../features/sidebar/components/RowWidgets";
 import { Modal } from "./Modal";
 import "../import-conversations.css";
 
-// 单源：可导入引擎清单住在服务端（`server/conversation-import/types.ts`），UI 不再各抄一份。
 import { IMPORT_ENGINES, type ImportEngineId } from "../../../shared/conversation-import-types.js";
 
 const IMPORT_ENGINE_IDS: readonly ImportEngineId[] = IMPORT_ENGINES;
@@ -46,14 +45,14 @@ interface ApplyResponse {
 }
 
 export interface ImportConversationsModalProps {
-	/** 当前项目目录：默认只看这个项目的对话。 */
+
 	cwd: string;
-	/** 当前活动引擎：打开面板时优先选中它。 */
+
 	preferredEngine?: string;
 	onClose: () => void;
-	/** 导入完成后通知侧栏重新拉历史。 */
+
 	onImported: (cwd: string) => void;
-	/** 项目路径 → 显示名（左栏已有的 shorten 口径）。 */
+
 	projectName?: (path: string) => string;
 }
 
@@ -78,12 +77,6 @@ function formatTime(ms: number): string {
 	});
 }
 
-/**
- * 导入其他引擎的对话（issue #1053 的通用化）。
- *
- * 服务端负责扫描/解析/落盘（`server/conversation-import/`），这里只做选择与反馈：
- * 选中引擎 → 扫描候选 → 勾选 → 导入 → 让左栏按既有 `list_sessions` 路径刷新列表。
- */
 export function ImportConversationsModal({
 	cwd,
 	preferredEngine,
@@ -214,7 +207,7 @@ export function ImportConversationsModal({
 				errorFor: (failure) => new Error(failure.serverError || failure.error || failure.code),
 			});
 			const applied = data.applied?.filter((item) => item.status !== "same") ?? [];
-			// behind = 引擎侧更新更晚，这次是**覆盖**；new = 新增。两者分开报，用户才知道动了什么。
+
 			setResult({
 				added: applied.filter((item) => item.status === "new").length,
 				overwritten: applied.filter((item) => item.status === "behind").length,

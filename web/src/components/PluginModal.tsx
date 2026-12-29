@@ -11,13 +11,6 @@ interface PluginModalProps {
 	onClose: () => void;
 }
 
-/**
- * 插件弹窗：遮罩、叠层、Esc、滚动锁一律由宿主 `Modal` 出（唯一叠层单源）。
- *
- * `entry.chrome === "bare"` 时宿主只保留这层外壳，不画标题栏/关闭键，
- * 面板本体交给插件自绘（例如 QQ 工作台的毛玻璃卡）。插件仍然拿不到叠层号，
- * 也仍然走宿主的 Esc 与点遮罩关闭。
- */
 export function PluginModal({ entry, pluginView, onUiAction, onClose }: PluginModalProps) {
 	const t = useT();
 	const label = entry.label || entry.id;

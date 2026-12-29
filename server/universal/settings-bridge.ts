@@ -1,10 +1,3 @@
-/**
- * 通用引擎会话的设置投影：把状态仓库里的设置规范化成一帧 `settings_state`，
- * 以及把设置补丁提交回仓库。
- *
- * 为什么单列一个邻居文件：这里只是「设置 → 帧」的投影与提交，
- * 不碰对话或轮次的运行态；设置来源与出帧端由 `SettingsBridgeHost` 提供。
- */
 import type {
 	ServerMessage,
 	ToolBridgeEngineId,

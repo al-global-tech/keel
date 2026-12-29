@@ -11,7 +11,6 @@ const { version } = JSON.parse(readFileSync(join(ROOT, "node_modules", "vis-time
 const SRC_JS = join(ROOT, "node_modules", "vis-timeline", "standalone", "esm", "vis-timeline-graph2d.min.mjs");
 const SRC_CSS = join(ROOT, "node_modules", "vis-timeline", "styles", "vis-timeline-graph2d.min.css");
 
-// vendor 是签入仓库的产物：写完必须过 prettier，否则构建后的树会让 format:check 变红。
 async function writeFormatted(path, content) {
 	const config = (await resolveConfig(path)) ?? {};
 	writeFileSync(path, await format(content, { ...config, filepath: path }));

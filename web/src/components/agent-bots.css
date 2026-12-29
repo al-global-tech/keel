@@ -1,6 +1,3 @@
-/* 左栏「智能体」区：Bot 作为一等对话对象的行样式。
-   独立文件而非并进 styles.css：与主题基线解耦，避免与并行改动打架；令牌仍取全局主题变量。 */
-
 .lp-bots-section {
 	border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
 	border-bottom: none;
@@ -22,7 +19,6 @@
 	background: color-mix(in srgb, var(--text) 7%, transparent) !important;
 }
 
-/* 与项目树同层：高度跟着内容走，超过上限时自身滚动。 */
 .lp-panel .lp-bots-section {
 	display: flex;
 	flex: 0 0 auto;
@@ -32,7 +28,6 @@
 	overflow: hidden;
 }
 
-/* 新建卡片与列表在同一个滚动容器里：展开卡片不会把列表顶出可视区。 */
 .lp-panel .lp-bots-header {
 	height: 32px;
 	min-height: 32px;
@@ -58,13 +53,11 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	/* 左内边距 0：图标起点交给 `.lp-bots-toggle` 的 `--lp-title-pad`，
-	   与群组 / 项目区块标题的文字左对齐（同一组令牌见 styles.css 的 `.lp-panel`）。 */
+
 	padding: 2px 10px 2px 0;
 	min-height: 28px;
 }
 
-/* 标题图标盒定宽：图标不同宽窄也不会把文字起点推偏（三块标题共用同一列）。 */
 .lp-bots-toggle > svg {
 	flex: none;
 	width: var(--lp-title-icon, 13px);
@@ -120,7 +113,7 @@
 	font-size: var(--fs-11-5);
 	line-height: 1.45;
 	color: var(--text-dim);
-	/* 长路径/长文案防溢出：允许中文与 URL 正常换行 */
+
 	overflow-wrap: anywhere;
 }
 
@@ -220,7 +213,6 @@
 	white-space: nowrap;
 }
 
-/* 执行中徽标：服务端 `bot-panel` 投影了 `busy` 才出现，没投影就没有多余像素。 */
 .lp-bot-busy {
 	flex: none;
 	font-size: var(--fs-10);
@@ -233,7 +225,6 @@
 	white-space: nowrap;
 }
 
-/* 待确认的 Bot 草案：AI 只写草案，人在这里逐项授权高权限工具。 */
 .lp-bot-drafts {
 	display: flex;
 	flex-direction: column;
@@ -256,7 +247,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* 确认/取消失败：原因贴在待确认区顶部（不再只活在列表加载错误那一行），并可原地重试。 */
 .lp-bot-drafts-error {
 	display: flex;
 	align-items: center;
@@ -381,7 +371,6 @@
 	font-weight: 600;
 }
 
-/* 智能体行 + 记忆入口（按钮不能嵌按钮，所以行与记忆键是兄弟节点）。 */
 .lp-bot-item {
 	display: flex;
 	align-items: center;
@@ -412,7 +401,6 @@
 	background: var(--glow-05, rgba(255, 255, 255, 0.05));
 }
 
-/* 记忆面板 */
 .lp-memory-backdrop {
 	position: fixed;
 	inset: 0;
@@ -505,7 +493,6 @@
 	gap: 4px;
 }
 
-/* 本地搜索：只过滤已拉取的清单，不发请求。 */
 .lp-memory-search {
 	width: 100%;
 	box-sizing: border-box;
@@ -673,7 +660,7 @@ button.lp-memory-scope.is-active {
 	margin: 0;
 	font-size: var(--fs-12);
 	line-height: 1.5;
-	/* 长文本防溢出 */
+
 	overflow-wrap: anywhere;
 }
 
@@ -682,7 +669,6 @@ button.lp-memory-scope.is-active {
 	gap: 6px;
 }
 
-/* 导入迁移包：紧凑的「＋」按钮，与折叠键同一行 */
 .lp-bots-import {
 	flex: none;
 	border: 1px solid var(--border-soft, var(--border));
@@ -716,8 +702,6 @@ button.lp-memory-scope.is-active {
 	overflow-wrap: anywhere;
 }
 
-/* 入口分层：左栏 header 的「管理 Bot」跳到设备中心，设备中心 Bot 行的「私聊」跳回对话。
-   两者都是行内按钮、不新增叠栈浮层，因此这里不涉及 z-index（浮层统一由 useOverlayZIndex() 提供）。 */
 .lp-bots-actions {
 	display: flex;
 	align-items: center;
@@ -747,7 +731,6 @@ button.lp-memory-scope.is-active {
 	border-color: var(--border);
 }
 
-/* 设备中心 Bot 行：身份编辑（管理）与「私聊」（对话入口）并列，互不挤占。 */
 .dc-bot-entry {
 	display: flex;
 	align-items: stretch;
@@ -787,8 +770,6 @@ button.lp-memory-scope.is-active {
 	cursor: default;
 }
 
-/* 加号 = 新建智能体：内联小表单（AI 起草优先，手动兜底）。
-   做在区块内部而不是浮层：左栏宽度固定、上下文贴着列表，省掉遮罩与 z-index 那一套。 */
 .lp-bots-create {
 	display: flex;
 	flex-direction: column;
@@ -866,14 +847,12 @@ button.lp-memory-scope.is-active {
 	color: var(--text);
 }
 
-/* 设备中心 Bot 管理头部：新建 + 导入并排 */
 .dc-bots-actions {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
 }
 
-/* Bot 历史私聊面板：复用记忆面板的壳，只加列表行。 */
 .lp-bot-history-list {
 	list-style: none;
 	margin: 0;
@@ -911,7 +890,6 @@ button.lp-memory-scope.is-active {
 	font-size: var(--fs-12);
 }
 
-/* 草案卡里的 AI 自述只做提示：两行封顶，不把卡撑得比正式 Bot 还高。 */
 .lp-bot-draft-rationale {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -919,12 +897,10 @@ button.lp-memory-scope.is-active {
 	overflow: hidden;
 }
 
-/* 头部管理入口只剩图标（标题/aria 已说明用途），减少一行文字噪音。 */
 .lp-bots-manage > span {
 	display: none;
 }
 
-/* 私聊身份条：进了 Bot 会话先一眼看到“在跟谁说话”，而不是靠左栏高亮去猜。 */
 .bot-chat-bar {
 	display: flex;
 	align-items: center;
@@ -943,7 +919,6 @@ button.lp-memory-scope.is-active {
 	white-space: nowrap;
 }
 
-/* 草案卡收紧：描述两行、工具一行、AI 自述折叠，卡片不再比正式 Bot 还高。 */
 .lp-bot-draft-desc {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -969,7 +944,6 @@ button.lp-memory-scope.is-active {
 	overflow: hidden;
 }
 
-/* 对话内可编辑的智能体草案卡片（现代极简风格，复用共用编辑器） */
 .bot-draft-inline {
 	margin-top: 10px;
 	padding: 14px 16px;
@@ -1040,7 +1014,6 @@ button.lp-memory-scope.is-active {
 	color: var(--text-dim, var(--muted));
 }
 
-/* 共用表单：内联现代分段选项卡与无框输入框 */
 .bot-form.is-inline {
 	display: flex;
 	flex-direction: column;
@@ -1271,7 +1244,6 @@ button.lp-memory-scope.is-active {
 	cursor: not-allowed;
 }
 
-/* 智能体区「＋」下拉菜单 & 主输入框引用标识 */
 .lp-bots-create-wrap {
 	position: relative;
 	display: inline-flex;

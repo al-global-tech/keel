@@ -6,7 +6,6 @@ import { ImportedMessages, argumentsText, cleanImportedUserText } from "../messa
 import { asArray, asRecord, asString, pathKind, readJsonl, summarize, toMillis } from "../jsonl.js";
 import type { ImportSessionMeta, ImportSource } from "../../../shared/conversation-import-types.js";
 
-/** Claude Code 的转录根目录（`CLAUDE_CONFIG_DIR` 与 native CLI 探测口径一致）。 */
 export function claudeProjectsRoot(): string {
 	const home = process.env.CLAUDE_CONFIG_DIR?.trim() || join(homedir(), ".claude");
 	return join(home, "projects");
@@ -29,7 +28,6 @@ interface Peeked {
 	timestamp: number;
 }
 
-/** 只读到「拿到 cwd + 首条用户文本」就停：列表扫描不能把几百份 transcript 全解析一遍。 */
 async function peekSession(file: string): Promise<Peeked> {
 	let cwd = "";
 	let firstUserText = "";
@@ -90,7 +88,7 @@ export const claudeImportSource: ImportSource = {
 	async list(limit: number): Promise<ImportSessionMeta[]> {
 		const files = await listClaudeFiles();
 		const out: ImportSessionMeta[] = [];
-		// 逐份 peek，凑够 limit 就停：排序在前的不合格（空会话）不影响后面的候选。
+
 		for (const { file, mtime } of files) {
 			if (out.length >= limit) break;
 			const peek = await peekSession(file);

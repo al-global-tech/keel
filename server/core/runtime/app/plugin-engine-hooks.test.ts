@@ -143,10 +143,10 @@ describe("chatFromPlugin session persistence & resumption", () => {
 
 		expect(ensure).toHaveBeenCalledTimes(1);
 		expect(res.sessionId).toBe("/tmp/sessions/c-1.jsonl");
-		// 标题立刻写到对话对象上（避免首条 prompt 把标题自动改成消息预览）并落盘。
+
 		expect(runtime.registry.activeConv()?.meta.title).toBe("QQ 私聊 peer-1");
 		expect(persistSessionTitle).toHaveBeenCalledWith("/tmp/sessions/c-1.jsonl", "QQ 私聊 peer-1");
-		// 新建会话后立刻推运行列表帧，网页侧栏不必等收尾才出现这行。
+
 		expect(notifyExternalRunning).toHaveBeenCalledWith("plugin:qq:qq-dm-1");
 		expect(handlers.prompt).toHaveBeenCalledWith("hello");
 	});
@@ -292,7 +292,7 @@ describe("chatFromPlugin session persistence & resumption", () => {
 		const convA = makeConv("c-1", "/tmp/sessions/a.jsonl");
 		convA.meta.channel = "qq";
 		const { runtime } = makeRuntime({ initialConvs: [convA], activeId: "c-1" });
-		// setModel 是 no-op（模型不存在 / 没凭据时 `models.setModel` 会吞掉异常），会话模型没变。
+
 		(runtime.options as any).sessions.get = (id: string) =>
 			id === "c-1" ? { session: { model: { provider: "openai", id: "gpt-4" } } } : undefined;
 		const engine = {

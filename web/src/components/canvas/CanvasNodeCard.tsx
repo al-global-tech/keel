@@ -125,7 +125,7 @@ export function CanvasNodeCard({
 
 	const cardRef = useRef<HTMLDivElement>(null);
 	const branchOutPorts = useMemo(() => outPortsForRole(node.role, t).filter((d) => d.key !== "result"), [node.role, t]);
-	/** 纯代码节点（触发器 / 逻辑控制 / 格式转换等）不走 LLM：隐藏引擎模型目录，只露专属配置 */
+
 	const isAgent = roleNeedsInstruction(node.role);
 	const inPortTip = (key: string) => {
 		const def = IN_PORT_DEFS.find((d) => d.key === key);

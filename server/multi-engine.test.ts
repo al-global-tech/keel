@@ -87,7 +87,6 @@ describe("MultiEngineBroker · session_rows 推导引擎归属路由", () => {
 		await broker.routeMessage({ type: "switch_conversation", id: "11111111-1111-4111-8111-111111111111" });
 		expect(broker.isCliOverlayActive()).toBe(true);
 
-		// 同一行徽标消失 → 同范围更新剔除旧条目，下一次切换不再进入 CLI 覆盖
 		sinks.get("pi")!({
 			type: "session_rows",
 			project: "/repo/app",
@@ -144,7 +143,6 @@ describe("MultiEngineBroker · session_rows 推导引擎归属路由", () => {
 		]);
 		expect((sent as { type: string }[]).some((m) => m.type === "conversations")).toBe(false);
 
-		// CLI 覆盖期：重发的行帧仍按项目合并（活动对话由快照 sessionKey 表达）
 		sent.length = 0;
 		await broker.routeMessage({ type: "new_cli_chat", config: { preset: "claude" } as never });
 		expect(broker.isCliOverlayActive()).toBe(true);
@@ -160,9 +158,9 @@ describe("MultiEngineBroker · session_rows 推导引擎归属路由", () => {
 			project: "/repo/app",
 			rows: [row("claude", "uconv-1")],
 		});
-		// 切到 new_cli_chat（cliOverlayActive = true, effectiveEngine = "pi"）
+
 		await broker.routeMessage({ type: "new_cli_chat", config: { preset: "claude" } as never });
-		// 仍归属 claude 的 uconv-1 应路由到 claude，而不是 pi
+
 		const routed = await broker.routeMessage({
 			type: "draft_update",
 			sessionId: "uconv-1",
@@ -172,7 +170,6 @@ describe("MultiEngineBroker · session_rows 推导引擎归属路由", () => {
 		expect(routed.handled).toBe(false);
 		expect(routed.targetCs).toBe(claudeCs);
 
-		// 已销毁/无归属的 uconv-orphan 应被直接丢弃，不落入 pi
 		const dropped = await broker.routeMessage({
 			type: "draft_update",
 			sessionId: "uconv-orphan",

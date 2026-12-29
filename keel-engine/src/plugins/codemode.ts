@@ -9,9 +9,9 @@ import type { PluginDef } from "../kernel/types.js";
 import { textResult } from "../runtime/tool-registry.js";
 
 export interface CodemodePluginOptions {
-	/** 单次脚本执行超时（默认 60_000ms）。 */
+
 	readonly timeoutMs?: number;
-	/** QuickJS 同步计算中断预算（默认 100_000）。 */
+
 	readonly interruptBudget?: number;
 }
 
@@ -23,12 +23,6 @@ function getQuickJsWasm(): Promise<CodemodeWasmModule> {
 	return cachedWasm;
 }
 
-/**
- * QuickJS WASM 脚本沙箱插件（`codemode`）：
- * - 在隔离的 QuickJS 沙箱里执行异步 JavaScript，批量编排与过滤工具结果；
- * - 所有工具（含 `defaultExposure: "codemode"` 的 MCP 工具）均暴露在 `tools.<name>(args)` 下；
- * - 每次嵌套调用都回流经 `ToolRegistry.execute()`，天然保留参数校验与审批中间件门禁。
- */
 export function createCodemodePlugin(options: CodemodePluginOptions = {}): PluginDef {
 	return {
 		id: "plugin-codemode",
@@ -74,9 +68,6 @@ export function createCodemodePlugin(options: CodemodePluginOptions = {}): Plugi
 							return textResult("codemode requires non-empty JavaScript code.", true);
 						}
 
-						// 脚本能调用的工具 = 非 hidden 且非 model-only。后者是"只能顶层调用"的那些
-						// （`present_files` / `ask_user_question` / `agent_bot`）：效果只由顶层 toolCall
-						// 的 details 渲染，脚本里调用等于静默吞掉（#1189）。
 						const codemodeTools: CodemodeTool[] = registry
 							.listAll()
 							.filter(

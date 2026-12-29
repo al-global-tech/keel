@@ -1,29 +1,12 @@
 import type { ClientMessage, ServerMessage } from "../shared/protocol.js";
 
-/**
- * 请求型 WS 消息的「唯一回包点」（issue #980）。
- *
- * 背景：拒绝路径（策略拒绝 / 字段缺失 / 无法处理）过去只发一条 `notice`，而客户端等在
- * `*_result` 上 → 永久 loading，用户只看到一条会自己消失的 toast。这里把「该请求的失败回包
- * 长什么样」收进一张注册表：一条请求型消息的失败回包只有这一处展开，调用方只描述「为什么拒绝」。
- *
- * 三条约定：
- * 1. 注册表按 `ClientMessage["type"]` 为键，值只描述**协议里真实存在的**结果形状（不猜命名）；
- * 2. 结果包永远按该请求自己的关联字段回（`reqId` / `requestId`，且类型要跟协议一致：`reqId` 有的是
- *    number、有的是 string）；缺关联字段时只发 notice —— 一条对不上账的 result 只会制造幽灵回包；
- * 3. 注册表覆盖由 `tests/unit/ws-refusal-coverage.test.ts` 从 `server/protocol.ts` 推导后断言：
- *    新增一个带关联 id 的请求却忘了登记 → 测试红。
- */
-
-/** 拒绝原因。`text` 是用户可见提示；`textEn` 缺省回落 `text`（notice 永远带 textEn 字段）。 */
 export interface RefusalReason {
 	readonly text: string;
 	readonly textEn?: string;
-	/** 机读失败原因，写进结果包的 error；缺省回落 `text`。 */
+
 	readonly error?: string;
 }
 
-/** 请求型消息的最小形状：注册表只关心 type、关联 id，以及构造回包要用到的字段。 */
 export interface RefusalRequest {
 	readonly type: string;
 	readonly reqId?: unknown;
@@ -64,11 +47,11 @@ function firstString(value: unknown): string {
 }
 
 export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply>> = {
-	// —— 全局搜索（#980 复现路径：KEEL_TABS=chat 时两个请求都被拒）——
+
 	search_files: {
 		correlation: "reqId",
 		idKind: "number",
-		// `search_files_result` 协议里没有 error 字段，失败原因只能靠随行 notice。
+
 		reply: (_msg, _reason, reqId) => ({ type: "search_files_result", reqId, ok: false, results: [] }),
 	},
 	search_sessions: {
@@ -83,7 +66,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— Git / SCM：五条请求共用 `scm_data`，用 kind 区分 ——
 	scm_status: {
 		correlation: "reqId",
 		idKind: "number",
@@ -140,11 +122,10 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 会话切换 ——
 	new_chat: {
 		correlation: "requestId",
 		idKind: "string",
-		// `new_chat_result` 没有 error 字段（协议现状），拒绝原因只能靠随行 notice。
+
 		reply: (_msg, _reason, requestId) => ({ type: "new_chat_result", requestId, ok: false }),
 	},
 	new_cli_chat: {
@@ -153,7 +134,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		reply: (_msg, _reason, requestId) => ({ type: "new_chat_result", requestId, ok: false }),
 	},
 
-	// —— 终端 CLI 会话（terminal tab 被拒时的回包）——
 	terminal_cli_paste: {
 		correlation: "requestId",
 		idKind: "string",
@@ -178,7 +158,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 扩展清单 ——
 	extension_inventory: {
 		correlation: "reqId",
 		idKind: "number",
@@ -191,7 +170,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 模型管理 ——
 	fetch_models: {
 		correlation: "reqId",
 		idKind: "number",
@@ -238,7 +216,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		reply: (_msg, reason, reqId) => ({ type: "enrich_models_result", reqId, ok: false, error: failureText(reason) }),
 	},
 
-	// —— MCP OAuth：四条请求共用 `mcp_oauth_result`，失败以 status 表达 ——
 	mcp_oauth_start: {
 		correlation: "reqId",
 		idKind: "string",
@@ -283,7 +260,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 画布：失败通道是 `canvas_error`（与真实 save/load 失败同一条）——
 	canvas_load: {
 		correlation: "requestId",
 		idKind: "string",
@@ -366,7 +342,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 预设 ——
 	preset_export: {
 		correlation: "requestId",
 		idKind: "string",
@@ -424,7 +399,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 插件 ——
 	plugin_install_inspect: {
 		correlation: "requestId",
 		idKind: "string",
@@ -450,7 +424,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 沙盒 ——
 	diff_sandbox: {
 		correlation: "requestId",
 		idKind: "string",
@@ -469,7 +442,6 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 		}),
 	},
 
-	// —— 远程 SSH ——
 	remote_ssh_probe: {
 		correlation: "reqId",
 		idKind: "string",
@@ -522,20 +494,11 @@ export const REQUEST_REPLIES: Partial<Record<ClientMessage["type"], RequestReply
 	},
 };
 
-/** 查注册表：只认自有键（未知类型不许命中原型链，如 `toString`）。 */
 export function requestReplyFor(type: string): RequestReply | undefined {
 	if (!Object.hasOwn(REQUEST_REPLIES, type)) return undefined;
 	return REQUEST_REPLIES[type as ClientMessage["type"]];
 }
 
-/**
- * 拒绝一条请求型消息：固定「notice + 该请求自己的失败回包」两件套。
- *
- * - `notice` 只是附加提示，不能替代结果包；`textEn` 缺省回落 `text`，线上 notice 永远带 textEn。
- * - 注册表里没有该类型（非请求型）或请求没带关联 id 时只发 notice：结果包必须能对账，
- *   发一条关联 id 为空的 result 等于制造幽灵回包。
- * - 返回实际发出的消息（按发送顺序），便于调用方与测试断言。
- */
 export function refuse(
 	msg: RefusalRequest,
 	reason: RefusalReason,

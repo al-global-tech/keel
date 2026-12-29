@@ -1,4 +1,3 @@
-/** 插件宿主能力端口：插件在运行期能拿到的全部宿主 API 与注册面类型（由 activation-host 组装实现）；只放声明，不 import 入口。 */
 import type { Request, Response } from "express";
 import type {
 	PluginAgentTool,
@@ -65,7 +64,7 @@ export interface PluginCommandDef {
 export interface PluginHost {
 	broadcast(payload: unknown): void;
 	notify(level: "info" | "warning" | "error", text: string, textEn?: string): void;
-	/** 写入持久化全局通知中心（支持点击跳转来源，离线不丢）。 */
+
 	notifications?: {
 		push(input: NotificationPushInput): NotificationItem | null;
 	};
@@ -80,12 +79,12 @@ export interface PluginHost {
 	getActiveConversation(options?: PluginConversationQuery): PluginConversationSnapshot | null;
 	onClientModelChanged(handler: (snap: PluginConversationSnapshot) => void): () => void;
 	chat(req: PluginChatRequest): Promise<PluginChatResult>;
-	/** 立刻新开一条对话（不发消息）：插件 `/new` 之后网页侧栏马上就有这一行，而不是等下一条消息。 */
+
 	newChat(req?: PluginNewChatRequest): Promise<PluginNewChatResult>;
 	workItems: import("../../plugin-sdk/index.js").PluginWorkItems;
-	/** 本地投递账本（至少一次 + 幂等键），跨重启去重；不依赖设备中心。 */
+
 	inbox: import("../../plugin-sdk/index.js").PluginInboxApi;
-	/** 出站投递：与 inbox 共用同一个账本（direction=out），退避/死信/统计归宿主。 */
+
 	delivery: import("../../plugin-sdk/index.js").PluginDeliveryApi;
 	chatWait(
 		req: PluginChatRequest,
@@ -101,7 +100,7 @@ export interface PluginHost {
 			error?: string;
 		}>;
 	};
-	/** 系统级决策模型门面（供插件做快速结构化判定，支持内置轻量模型或外部 Jev/HTTP 端点）。 */
+
 	decision: {
 		evaluate(
 			req: import("../decision-service.js").DecisionRequest,
@@ -312,7 +311,7 @@ export interface PluginHost {
 	};
 	log(level?: string, ...args: unknown[]): void;
 	effect(label: string, dispose: () => void): () => void;
-	/** 当前激活是否仍有效：reload / 卸载后旧激活失效，「出站 / 会话 / UI」调用返回同形状拒绝值（`{ok:false}` / `() => {}` / `false`）而不抛异常；其余能力照常可用。 */
+
 	isCurrent(): boolean;
 	resolveInWorkspace(relOrAbsPath: string): string;
 	fetch(

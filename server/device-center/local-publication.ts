@@ -38,7 +38,7 @@ const controllers = new Map<string, AbortController>();
 const fences = new Set<string>();
 const operationKey = (dataDir: string, intent: DevicePublishIntent) =>
 	JSON.stringify([resolve(dataDir), intent.accountId, intent.targetDeviceId, intent.integrationId]);
-/** 发布专用的 git 环境**覆盖项**（剥离继承的 GIT_* 由 `runGit({ cleanEnv: true })` 负责）。 */
+
 const publicationGitEnv = (): NodeJS.ProcessEnv => {
 	return {
 		GIT_CONFIG_NOSYSTEM: "1",
@@ -53,15 +53,7 @@ const publicationGitEnv = (): NodeJS.ProcessEnv => {
 		GIT_LFS_SKIP_SMUDGE: "1",
 	};
 };
-/**
- * 发布协议的 git 原语：单源 `runGit` 的特化（不再自带 spawn）。
- * 它比普通 git 调用严一档，这些差异全部落在 `git-run` 的通用选项上：
- * - `overflow: "kill"` + `maxBytes`：输出有界，超限杀树（防恶意仓库/过滤器撑爆内存）。
- * - `stopTimeoutMs`：超时/取消后杀树，再等这么久；进程赖着不走就 `unstopped` → 这里 reject
- *   `PublicationStopUnconfirmedError`（journal 记 `stopUnconfirmed`，后续操作阻塞成 cleanupPending）。
- * - `onSpawn`：按 operation key 登记活 pid，并发互斥靠它（`activeChildren`）。
- * - `cleanEnv` + `publicationGitEnv()`：不读用户/系统 git 配置，不碰 replacement objects / LFS。
- */
+
 export function runPublicationGit(
 	cwd: string,
 	args: string[],
@@ -100,10 +92,9 @@ export function runPublicationGit(
 				}
 			: {}),
 	}).then((result: RunGitResult) => {
-		// 活着的一律留在登记表里：后继操作看到它就是 fail-closed 拒绝（旧实现靠「不清理」达到同样效果，
-		// 但正常结束的 pid 从来没人摘掉，跨操作会越积越多）。
+
 		if (key) {
-			// 同步遍历中删 Set 是安全的（已删项不会被访问），不用快照。
+
 			for (const pid of children) if (!pidAlive(pid)) children.delete(pid);
 			if (children.size === 0) activeChildren.delete(key);
 		}
@@ -111,13 +102,6 @@ export function runPublicationGit(
 	});
 }
 
-/**
- * 把单源执行结果映射成发布协议的结果。三条 fail-closed 规则：
- * - `unstopped`（杀树后宽限内没停下来）→ 抛 `PublicationStopUnconfirmedError`；
- * - `overflowed`（输出超限被杀）→ 带回 error；
- * - `spawnError`（起不来）→ 带回 error。
- * 导出只为单测锁契约（`tests/unit/local-publication-git-primitive.test.ts`）。
- */
 export function publicationExitFrom(result: RunGitResult): PublicationGitExit {
 	if (result.unstopped) throw new PublicationStopUnconfirmedError();
 	const error = result.overflowed

@@ -68,7 +68,6 @@ export interface SettingsTabDef {
 	hint?: string;
 }
 
-/** 计算设置弹窗的导航页签、搜索过滤结果与移动端分组结构。 */
 export function useSettingsNav({
 	engine,
 	isPi,

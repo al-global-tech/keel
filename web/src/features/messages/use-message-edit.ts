@@ -61,8 +61,7 @@ export function useMessageEdit({
 	};
 
 	const canEdit = !readOnly && message.role === "user" && !streaming && !isEmptyStreaming && !!onEdit;
-	// 判据只有能力位：以前这里按引擎名放行（`pi | keel`），keel 走的是通用会话、没有 deleteMessage，
-	// 点下去只得到一条「当前引擎不支持删除消息」的报错。
+
 	const canDelete =
 		!readOnly &&
 		capabilities.messageDelete !== false &&

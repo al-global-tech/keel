@@ -1,9 +1,5 @@
 import { normalizeToolPromptOverrides } from "./tool-prompt-overrides.js";
 
-/**
- * 设置面板发送的是局部补丁；map 字段按子键覆盖、空字符串删除，其余字段整值替换。
- * Core / Universal / DSH 必须共用这一语义，避免改一个 token 抹掉同 map 的其它 token。
- */
 export function mergeSettingsPatch(before: object, patch: object): Record<string, unknown> {
 	const beforeMap = before as Record<string, unknown>;
 	const patchMap = patch as Record<string, unknown>;

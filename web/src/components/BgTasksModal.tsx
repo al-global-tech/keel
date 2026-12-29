@@ -15,12 +15,9 @@ import { PluginPage } from "./PluginPage";
 
 interface BgTasksModalProps {
 	servers: BgServer[];
-	/**
-	 * 本连接的客户端 id：日志 / stdin 两条 HTTP 路由的隔离判据（服务端按 `ClientJobs` 视图过滤）。
-	 * 缺省 = 拿不到身份，实时日志不轮询（不发无主请求）。
-	 */
+
 	clientId?: string;
-	/** `pi-background-tasks` 在本对话里的任务（运行中 + 未清除的终态），由转录派生。 */
+
 	tasks?: BgTaskEntry[];
 	onClearFinished?: () => void;
 	onClearTask?: (taskId: string) => void;
@@ -42,13 +39,10 @@ function formatSince(since: number, t: ReturnType<typeof useT>): string {
 	return t("bgTaskDays", { n: Math.floor(hr / 24) });
 }
 
-/** 行类别：帧里没写 `kind` 的老行按 `job` 之外一律当插件行（端口行已删除，不再有第三类）。 */
-/** 面板行只有两种来源：插件自报（plugin）与宿主注册表（job）。 */
 function kindOf(s: BgServer): "plugin" | "job" {
 	return s.kind === "job" ? "job" : "plugin";
 }
 
-/** 行标识：job 行是 `job:<id>`，插件行是插件自报的 taskId（缺省退回名字，保证 React key 稳定）。 */
 function rowIdOf(s: BgServer): string {
 	return s.taskId ?? s.plugin ?? s.name ?? String(s.since);
 }
@@ -74,11 +68,6 @@ export function BgTasksModal({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	/**
-	 * 同一个任务不能画两行：转录段（本对话证据）已经有一条时，`servers` 段不再重复它。
-	 * 两段的真值来源不同（注册表帧 vs 转录派生），状态可能瞬时不一致；以「本对话」那条为准，
-	 * 属于别的对话 / 没有转录证据的 job 行仍留在下面这段（跨对话也要能看见）。
-	 */
 	const taskIds = useMemo(() => new Set(tasks.map((task) => task.id)), [tasks]);
 	const visibleServers = useMemo(
 		() =>
@@ -91,7 +80,7 @@ export function BgTasksModal({
 			}),
 		[servers, taskIds],
 	);
-	/** job 行的状态词（终态行也会留在面板上：回看「刚才跑完的是什么」）。 */
+
 	const jobStatusOf = (s: BgServer): BgTaskStatus =>
 		kindOf(s) === "job" ? (normalizeBgTaskStatus(s.status) ?? "running") : "running";
 	const runningCount = useMemo(
@@ -108,7 +97,7 @@ export function BgTasksModal({
 	}, [plugins, locale, t]);
 
 	const [stopping, setStopping] = useState<Set<string>>(new Set());
-	/** 「全部关闭」的收尾窗口：一个都没停成也要给回执，不然按钮看起来是坏的。 */
+
 	const [stoppingAll, setStoppingAll] = useState(false);
 	const [liveLogTarget, setLiveLogTarget] = useState<{ rowKey: string; id: string; label: string } | null>(null);
 	const [liveLogText, setLiveLogText] = useState("");
@@ -158,7 +147,7 @@ export function BgTasksModal({
 	};
 
 	useEffect(() => {
-		// 没有客户端身份就不发请求：服务端这两条路由按 `clientId` 做隔离，无主请求只会拿到 400。
+
 		if (!liveLogTarget || !clientId) return;
 		let cancelled = false;
 		liveLogOffsetRef.current = null;
@@ -184,7 +173,7 @@ export function BgTasksModal({
 						return combined.length > 100_000 ? combined.slice(-100_000) : combined;
 					});
 				}
-				// 终态但还有没读完的尾巴（一次最多回一窗）：继续拉到 pending=0，否则尾部输出会整段丢掉。
+
 				if (res.status !== "running" && !res.pending) {
 					clearInterval(timer);
 				}
@@ -223,20 +212,16 @@ export function BgTasksModal({
 		}
 	};
 
-	/**
-	 * 停一条后台任务的**唯一实现**（服务行与「本对话的任务」行共用）。
-	 * `token` 是面板回传 token：job 行是 `job:<id>`，插件行是插件自报的 `taskId`。
-	 */
 	const stopTask = (token: string, dispatch: () => void) => {
 		setStopping((prev) => new Set(prev).add(token));
 		dispatch();
-		// job: 行由后端注册表 onChange 实时推帧，无需延迟轮询；仅端口扫描行保留延迟复查。
+
 		if (!token.startsWith("job:")) {
 			appSend({ type: "list_bg_servers" });
 			setTimeout(() => appSend({ type: "list_bg_servers" }), 1500);
 			setTimeout(() => appSend({ type: "list_bg_servers" }), 4000);
 		}
-		// 8 秒后还没消失（杀失败）就恢复按钮，让用户能再点一次
+
 		setTimeout(() => {
 			setStopping((prev) => {
 				const next = new Set(prev);
@@ -249,7 +234,6 @@ export function BgTasksModal({
 		stopTask(rowIdOf(s), () => appSend({ type: "kill_background_server", taskId: s.taskId }));
 	};
 
-	/** 终态行的「清除」：只是不再回看（走 `forget_bg_job`，不是停止）。 */
 	const forgetRow = (s: BgServer) => {
 		if (s.taskId) appSend({ type: "forget_bg_job", taskId: s.taskId });
 	};
@@ -258,20 +242,15 @@ export function BgTasksModal({
 		appSend({ type: "list_bg_servers" });
 	};
 
-	/**
-	 * 底部「全部关闭」的**唯一实现**：先停（`kill_background_servers` 收所有 job 行），
-	 * 再把已经收场的 job 行 `forget` 掉——否则点完满屏还是那几行终态记录，按钮看起来像坏了
-	 * （全部都是终态时更是“点了什么也没发生”）。停不成的行由宿主发 notice 说明。
-	 */
 	const stopAll = () => {
 		setStoppingAll(true);
 		appSend({ type: "kill_background_servers" });
 		for (const s of servers) {
 			if (kindOf(s) === "job" && jobStatusOf(s) !== "running") forgetRow(s);
 		}
-		// 对话视角的终态任务（转录派生）也一起收，否则上半段还挂着“已完成”的行。
+
 		onClearFinished?.();
-		// job 行要等进程真退出 / 终态落盘才会消失：立即 + 复查（与 `stopTask` 同一套节奏）。
+
 		appSend({ type: "list_bg_servers" });
 		setTimeout(() => appSend({ type: "list_bg_servers" }), 1500);
 		setTimeout(() => appSend({ type: "list_bg_servers" }), 4000);
@@ -386,7 +365,7 @@ export function BgTasksModal({
 														{expanded ? <FiChevronDown /> : <FiChevronRight />}
 													</button>
 												)}
-												{/* 运行中：能停就停（没有 `taskId` 的老插件条目停不了，不给假按钮）。 */}
+												{}
 												{task.status === "running" ? (
 													task.taskId ? (
 														<button
@@ -551,7 +530,7 @@ export function BgTasksModal({
 						))}
 					</select>
 				</label>
-				{/* 手动入口：设置改完要能马上验证（服务端 30s 才 tick 一次），也用来一次性清掉历史堆积。 */}
+				{}
 				<button
 					type="button"
 					className="btn bg-task-btn ghost sm"
@@ -561,7 +540,7 @@ export function BgTasksModal({
 					{t("bgTaskCleanupNow")}
 				</button>
 				<span className="sp" />
-				{/* 面板上任何一行都算“有事可做”：只看 `servers` 会让只有对话任务时按钮点不动。 */}
+				{}
 				<button
 					type="button"
 					className="btn bg-task-btn ghost danger sm"

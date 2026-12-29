@@ -23,11 +23,6 @@ export interface TurnUsageSummary {
 	readonly contextWindow?: number;
 }
 
-/**
- * 会话级用量计量器（参考 DSH Cordis 独立服务设计）：
- * - 瞬时上下文占用（contextTokens）只取最近一次模型请求或压缩后估算值；
- * - 累计消耗（tokens / costUSD）按每步累加，供宿主结算与状态栏展示。
- */
 export class SessionMeter {
 	private contextTokens: number | null = null;
 	private contextWindow: number | undefined;

@@ -6,9 +6,9 @@ export interface ProxyResponse {
 	body: string;
 	headers: Record<string, string>;
 	status: number;
-	/** 本次是否走了本机真浏览器抓取 */
+
 	viaBrowser?: boolean;
-	/** 直连命中站点盾页（且未成功走浏览器回退） */
+
 	challenge?: boolean;
 	browserError?: string;
 }

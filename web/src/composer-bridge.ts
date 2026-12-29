@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import type { DraftAttachment } from "./composer-draft";
 
 export interface ComposerPayload {
@@ -33,7 +31,7 @@ type AttachmentSink = (items: DraftAttachment[]) => void;
 type FocusSink = () => void;
 type AttachmentRestoreSink = (items: DraftAttachment[]) => void;
 export interface InsertOptions {
-	/** 默认 true：同一条 `@提及` 已在正文里就不再插（连点两下不会得到两遍）。附件 token 传 false。 */
+
 	dedupe?: boolean;
 }
 type InsertSink = (text: string, options?: InsertOptions) => void;
@@ -50,12 +48,10 @@ export function registerInsertSink(fn: InsertSink | null): void {
 	insertSink = fn;
 }
 
-/** 删正文里的一处附件 token（chip 的 ✕ 用）；附件本身由调用方删。 */
 export function registerRemoveTokenSink(fn: ((token: string) => void) | null): void {
 	removeTokenSink = fn;
 }
 
-/** 把正文里的一处附件 token 改名（标注后的图片名变了）。 */
 export function registerRenameTokenSink(fn: ((from: string, to: string) => void) | null): void {
 	renameTokenSink = fn;
 }
@@ -88,11 +84,6 @@ export function registerAttachmentSink(fn: AttachmentSink | null): void {
 	attachmentSink = fn;
 }
 
-/**
- * 草稿恢复口：把某个会话未发送的附件**整批替换**回输入框（空数组即清空）。
- * 与 `registerAttachmentSink`（追加）分开：恢复是「这个会话此刻该有什么」的投影，
- * 追加会把上一个会话的 chips 叠进来。
- */
 export function registerAttachmentRestoreSink(fn: AttachmentRestoreSink | null): void {
 	attachmentRestoreSink = fn;
 }

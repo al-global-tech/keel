@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useEffect, useSyncExternalStore } from "react";
 import { fileToProcessedImage } from "./image-paste";
 import { THEME_CHANGE_EVENT } from "./theme";

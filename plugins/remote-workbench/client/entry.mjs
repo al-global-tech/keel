@@ -823,7 +823,7 @@ export default {
 			});
 			const json = await res.json();
 			if (!res.ok || !json.ok) throw new Error(json.error || t("requestFailedWithStatus", { status: res.status }));
-			// developer-facing, not UI: sentinel for a view that is already unmounted
+
 			if (disposed) throw new Error(t("workbenchDisposed"));
 			return json.data;
 		}
@@ -834,7 +834,7 @@ export default {
 				hosts = data?.hosts ?? [];
 				renderHosts();
 			} catch (err) {
-				// developer-facing, not UI: browser console only
+
 				console.error("[remote-workbench] 加载主机失败:", err);
 			}
 		}
@@ -845,7 +845,7 @@ export default {
 				tunnels = data?.tunnels ?? [];
 				renderTunnels();
 			} catch (err) {
-				// developer-facing, not UI: browser console only
+
 				console.error("[remote-workbench] 加载隧道失败:", err);
 			}
 		}
@@ -2146,7 +2146,7 @@ export default {
 			if (currentTab === "term") refitActiveTerm();
 		};
 		window.addEventListener("resize", onResize);
-		// 宿主全局语言单源：首帧 t() 已按 locale.current() 取词，切语言后重渲染
+
 		const rerenderOnLocale = () => {
 			if (disposed) return;
 			try {
@@ -2353,7 +2353,7 @@ export default {
 				<div class="rw-modal">
 					<div class="rw-modal-title">${isEdit ? t("hostModalEditTitle") : t("hostModalAddTitle")}</div>
 					<div id="rw-modal-err" style="color: var(--red); font-size: 12px; display: none;"></div>
-					
+
 					<div class="rw-form-inline">
 						<div class="rw-form-row" style="flex: 2;">
 							<label>${t("hostAddressLabel")}</label>

@@ -20,12 +20,11 @@ export const desktopInstallInputs = [
 	"ffmpeg/win32-x64/nvenc-compat/build.json",
 	"desktop-codec/win32-x64/build.json",
 ];
-// 指纹里的「这一件不在包里」——与 install.ps1 的缺席写法必须一字不差，两边才能算出同一个指纹。
+
 const ABSENT = (name) => `absent:${name}`;
 
 export async function desktopInstallFingerprint(directory = root) {
-	// 缺席的输入不是崩溃理由：本地安装/源码运行可能没预取随包编码器（bin/ffmpeg 是 gitignore 产物），
-	// 而这里只是算指纹。算出来的指纹仍能区分「缺件」与「有件」，补齐后自然重装。
+
 	const hashes = await Promise.all(
 		desktopInstallInputs.map(async (name) => {
 			try {
@@ -89,7 +88,7 @@ export async function runDesktopServiceInstaller(action) {
 		});
 	});
 }
-// Shared by npm and interactive launch. Background launches never display UAC.
+
 export async function ensureDesktopService(options = {}) {
 	if (!shouldBootstrapDesktop(options)) return "skipped";
 	const installDir = options.installDir ?? join(process.env.ProgramFiles || "C:\\Program Files", "pi-web-ui-desktop");
@@ -113,7 +112,7 @@ export async function ensureDesktopService(options = {}) {
 				return "current";
 		} catch {}
 		await mkdir(stateDir, { recursive: true });
-		// One attempt per package fingerprint, even after UAC cancellation. Explicit install can retry.
+
 		const attempt = join(stateDir, fingerprint + ".attempt");
 		try {
 			await readFile(attempt);

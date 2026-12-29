@@ -12,8 +12,6 @@ export interface CanvasAiBarProps {
 	defaultCwd?: string;
 }
 
-// Bilingual intent vocabulary used to match user text, not UI chrome: keep both scripts so keyword
-// detection works regardless of the interface language.
 const RULES: { keys: string[]; role: CanvasNodeRole }[] = [
 	{ keys: ["调研", "搜索", "research", "search"], role: "researcher" },
 	{ keys: ["规划", "拆解", "plan"], role: "planner" },

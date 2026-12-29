@@ -102,7 +102,7 @@ function GroupRoom({
 	const [conversationError, setConversationError] = useState("");
 	const [drawerOpen, setDrawerOpen] = useState(false);
 	const [drawerTab, setDrawerTab] = useState<GroupDrawerTab>("deliveries");
-	/** 直聊房间（kind==="direct"）：没有黑板/路由/成员/画布，对应的头部入口与抽屉全部隐藏。 */
+
 	const direct = detail?.room.kind === "direct";
 	const [shareOpen, setShareOpen] = useState(false);
 	const [shareGroups, setShareGroups] = useState<{ id: string; name: string; botIds: string[] }[]>([]);

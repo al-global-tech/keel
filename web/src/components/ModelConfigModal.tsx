@@ -97,7 +97,6 @@ interface ModelConfigModalProps {
 	onClose: () => void;
 }
 
-/** 侧栏 meta（模型数 / key 数）：10.5px 走全局字号令牌。 */
 const META_STYLE = { fontSize: "var(--fs-10-5)", color: "var(--text-faint)", fontFamily: "var(--mono)" } as const;
 
 export function ModelConfigModal({
@@ -195,7 +194,6 @@ export function ModelConfigModal({
 		onClose,
 	});
 
-	// 新建草稿撞已有 ID 会覆盖旧服务商，保存前就提示并禁用；编辑已有服务商不参与碰撞检查。
 	const pidTaken = Boolean(
 		editing && !editing.originalProviderId && providers.some((p) => p.providerId === editing.providerId.trim()),
 	);

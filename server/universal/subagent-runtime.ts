@@ -22,10 +22,6 @@ import type { UniversalSubagentSpawnSpec } from "./subagent-spawn-plan.js";
 import { applyToolCallArgs, closeOrphanToolCalls, makeToolCallBlock } from "./turn-plan.js";
 import { newConversationId } from "../core/runtime/kernel/conversation/new-id.js";
 
-/**
- * 子代理运行态（宿主侧）的宿主端口：只列运行态真正读到的会话成员。
- * UniversalSession 以同名成员实现它，运行态本身不持有会话状态。
- */
 export interface SubagentRuntimeHost {
 	readonly conversations: Map<string, UniversalConversation>;
 	readonly conversationDrivers: Map<string, BaseAgentDriver>;
@@ -69,7 +65,6 @@ export interface SubagentRuntimeHost {
 	settleTurnCost(conv: UniversalConversation, driver: BaseAgentDriver, meta: AgentTurnMeta): number;
 }
 
-/** 子代理运行态的唯一入口：派发、驱动、停止、等待、交接与通知都从这里走。 */
 export interface SubagentRuntime {
 	spawnHostSubagent(spec: UniversalSubagentSpawnSpec): Promise<{ convId: string }>;
 	spawnSubagent(...args: Parameters<SubagentToolHost["spawnSubagent"]>): Promise<{ convId: string }>;
@@ -91,19 +86,6 @@ export interface SubagentRuntime {
 	dispose(): void;
 }
 
-/**
- * Wrap a sink so late callbacks from a superseded turn are dropped.
- *
- * Root-stream callbacks are turn-scoped. Native-subagent and approval callbacks are
- * **connection-scoped**: they must keep flowing after `finalizeTurn` removed the turn,
- * while the ACP connection still owns the conversation (background children). Only the
- * conversation being gone (or the host disposed) ends their reachability.
- *
- * Only *functions* are wrapped: plain data such as `supportsApproval` must pass through
- * unchanged, otherwise `sink.supportsApproval === true` reads as a function and the
- * driver concludes there is no approval channel. The wrapper also has to return the
- * call's value, or async sink methods never resolve.
- */
 function guardSink(sink: AgentEventSink, isCurrent: () => boolean, isReachable: () => boolean): AgentEventSink {
 	const reachableKeys = new Set<keyof AgentEventSink>([
 		"onSubagentSpawned",
@@ -158,7 +140,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			error: conv.subagentError,
 			canceled: conv.subagentCanceled,
 			messageCount: conv.messages.length,
-			// #1199 activity: conv.updatedAt is touched on every sink event, so it can be fresher than the last message timestamp.
+
 			...deriveSubagentActivity(conv.messages, conv.updatedAt),
 			model: conv.subagentModel,
 			output,
@@ -169,11 +151,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		};
 	}
 
-	/**
-	 * The driver that owns a native child's ACP connection: the root of its parent chain.
-	 * Children are announced on that run's connection, and nested children may sit under
-	 * another native child, so walk `subagentParentId` up to the root conversation.
-	 */
 	function rootDriverForNativeSubagent(conv: UniversalConversation): BaseAgentDriver | undefined {
 		let cur: UniversalConversation | undefined = conv;
 		const seen = new Set<string>();
@@ -194,10 +171,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		}
 	}
 
-	/**
-	 * 子代理收口 → 登记通知。开关、合并、熔断、提交点全在 `subagent-notices.ts`（单源），
-	 * 本方法只做「能不能发」的白名单判断：被 stop 的不发，`notifyOnDone:false` 的不发。
-	 */
 	function notifySettled(conv: UniversalConversation, state: "done" | "failed", error?: string): void {
 		const parentId = conv.subagentParentId;
 		if (!parentId || conv.subagentCanceled) return;
@@ -216,10 +189,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		});
 	}
 
-	/**
-	 * 宿主派发子代理的唯一实现（一份规格）。`extra`（受限子代理白名单）**接受但不强制**：那是 pi 宿主侧
-	 * 工具门的输入，ACP 子会话的工具在引擎进程里。待定口径见 `docs/archive/architecture-universal-cordis.md` §八。
-	 */
 	async function spawnHostSubagent(spec: UniversalSubagentSpawnSpec): Promise<{ convId: string }> {
 		const { prompt, type, cwd, templateName, model, parentId, persist = true, title, notifyOnDone } = spec;
 		if (host.switchingProject || host.disposed) throw new Error("Workspace is switching");
@@ -242,7 +211,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			}
 		}
 
-		// 能不能派、要带什么档位：纯函数判定（`subagent-spawn-plan`），这里只负责抛。
 		const plan = planSubagentSpawn({
 			spec,
 			lang: host.lang,
@@ -337,7 +305,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 
 		const effectiveModel = modelPolicy.appliedModel ?? undefined;
 
-		// 档位必须赶在 sendPrompt 之前落到驱动上（支持集按刚换过的模型算）。
 		const thinkingLevel = resolveSubagentThinking(
 			plan.thinking,
 			subDriver.getSupportedThinkingLevels?.(effectiveModel),
@@ -362,11 +329,11 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			subagentType: effectiveType,
 			subagentPrompt: prompt,
 			subagentParentId: effectiveParentId,
-			// 父在哪个引擎只作属性存着：会话 id 本身只是 UUID（跨引擎时父是 pi）。
+
 			subagentParentEngine: host.conversations.has(effectiveParentId) ? host.engine : "pi",
 			subagentState: "running",
 			subagentStreaming: true,
-			// 与 pi 引擎同一判据（`shouldAutoNotify`）：不传/true 都通知，`false` 才关。
+
 			subagentNotifyOnDone: shouldAutoNotify(notifyOnDone),
 			subagentTemplate: template,
 			subagentModel: effectiveModel,
@@ -384,7 +351,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		host.emitConversations();
 
 		if (host.disposed || generation !== host.projectGeneration || drivers.get(convId) !== subDriver) return { convId };
-		// 派发方（工具侧）可能带着 AbortSignal：取消就停这一条子代理，不误伤同引擎的其它运行。
+
 		spec.signal?.addEventListener(
 			"abort",
 			() => {
@@ -424,21 +391,17 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		conv.messages.push(assistantMsg);
 
 		const sink: AgentEventSink = {
-			// Subagent prompts surface in the PARENT conversation. Without this the driver
-			// cannot tell it has a channel (see AgentEventSink.supportsApproval) and the CLI
-			// would wait forever on a prompt nobody answers.
+
 			supportsApproval: true,
 			onApprovalRequest: (requestId, toolName, params) => {
 				const title = conv.title || "子代理";
-				// Same rails as the parent: deny when nobody is attached, watchdog for
-				// unattended clients, and answer on the subagent's own driver.
+
 				host.requestApproval(requestId, toolName, params, subDriver, {
 					idPrefix: `sa-${conv.id}-`,
 					reason: `子代理请求执行（${title}）`,
 					reasonEn: `Subagent request (${title})`,
 					conversationTitle: title,
-					// The prompt is answered while the user sits in the parent conversation; `activeConvId`
-					// would send the dialog's "jump to conversation" to whatever tab happens to be open.
+
 					conversationId: conv.subagentParentId ?? host.activeConvId ?? undefined,
 				});
 			},
@@ -454,8 +417,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 					assistantMsg.content.push({ type: "thinking", thinking: delta });
 				}
 				if (host.activeConvId === convId) {
-					// 子代理把 delta **原地**写进已入列的那条消息（不像主回合走 `streamingMessage`）：
-					// 增量帧装不下这种变化（`appended` 只会是空的），只能要一帧整包。
+
 					host.scheduleThrottledSnapshot(true);
 				}
 			},
@@ -493,7 +455,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 				};
 				conv.messages.push(toolMsg);
 				if (host.activeConvId === convId) {
-					// 同一个合帧窗口里前面可能已经有过原地追写，所以这里也要求整包。
+
 					host.scheduleThrottledSnapshot(true);
 				}
 			},
@@ -509,7 +471,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 					conv.stats.tokens.total = conv.stats.tokens.input + conv.stats.tokens.output;
 					conv.stats.cost += host.settleTurnCost(conv, subDriver, meta);
 				}
-				// 落盘前先把中断留下的孤儿 toolCall 补成终态（#1113）：左栏与工卡不能对不上。
+
 				closeOrphanToolCalls(conv, assistantMsg.id);
 				if (!conv.isEphemeral) {
 					host.store.queueWrite(cwd, conv);
@@ -540,7 +502,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 				notifyWaitListeners();
 				host.flushSnapshot();
 				host.emitConversations();
-				// 失败也走完成通知（与 pi 引擎同一口径）：父对话拿到原因，而不是一句无声的 done。
+
 				notifySettled(conv, "failed", errMsg);
 			},
 		};
@@ -563,8 +525,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		const conv = host.conversations.get(convId);
 		if (!conv) return;
 
-		// Native (ACP) children have no host-side driver: only the engine can cancel them,
-		// and only while the child advertised `capabilities.cancel`.
 		if (conv.subagentReadOnly) {
 			if (!conv.subagentStreaming) return;
 			const sessionId = conv.subagentAcpSessionId ?? "";
@@ -684,10 +644,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		});
 	}
 
-	/**
-	 * 通用引擎没有逐运行的结算边沿，只能借用「子代理状态变化」监听：
-	 * 唤醒后由等待循环自己重新判定，语义与 pi 引擎一致。
-	 */
 	function waitForSubagentChange(
 		ids: string[],
 		opts: { timeoutMs: number; signal?: AbortSignal },
@@ -735,8 +691,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 					await subDriver.setModel(conv.subagentModel);
 				} catch {}
 			}
-			// 思考档位必须原样接回：换档位等于换了请求配置（推理强度/缓存都不再命中），
-			// 续聊就只能白付一遍钱、拿一份和原来不一样的上下文。
+
 			if (conv.subagentThinking && typeof subDriver.setThinkingLevel === "function") {
 				try {
 					subDriver.setThinkingLevel(conv.subagentThinking);
@@ -744,8 +699,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			}
 			let resumed = false;
 			if (conv.driverSessionId) {
-				// 续跑绝不能换线程：有旧引擎会话就必须严格接回（load/resume 失败直接报错，
-				// 不回落 session/new —— 否则同一份转录会横跨两个引擎线程，旧上下文全丢还看不出来）。
+
 				if (typeof subDriver.resumeSession !== "function")
 					throw new Error(`this engine cannot resume the finished subagent's session ${conv.driverSessionId}`);
 				await subDriver.resumeSession(conv.driverSessionId, { strict: true });
@@ -764,7 +718,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			conv.subagentState = "running";
 			conv.subagentCanceled = false;
 			conv.subagentError = undefined;
-			// 上一轮已发过的完成通知必须清零：否则 isNoticeSettled 会拦住这一轮的新通知。
+
 			conv.subagentNotifyAt = undefined;
 			conv.subagentNotifyError = undefined;
 			drivers.set(convId, subDriver);
@@ -781,10 +735,6 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 		}
 	}
 
-	/**
-	 * 脱离父子关系：把一条子代理会话恢复成普通独立会话（清 subagent 标记与父边，
-	 * 迁到当前项目的会话桶里，落盘文件仍是同一份消息）。刷新 / 重启后不再挂回父行。
-	 */
 	async function detachSubagent(input: string | { id?: string } = {}): Promise<void> {
 		const id = typeof input === "string" ? input : typeof input?.id === "string" ? input.id : undefined;
 		if (!id) {
@@ -886,7 +836,7 @@ export function createSubagentRuntime(host: SubagentRuntimeHost): SubagentRuntim
 			if (!conv || !conv.isSubagent) {
 				throw new Error(`Subagent ${convId} not found`);
 			}
-			// 运行中的子代理：消息进消息表（现有行为，不打断本轮）；已收口的：真的续跑一轮。
+
 			if (conv.subagentStreaming || drivers.get(convId)) {
 				conv.messages.push({
 					id: `u-${Date.now()}-${randomUUID()}`,

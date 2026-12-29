@@ -43,7 +43,7 @@ interface QuestionDialogProps {
 	};
 	owner?: string;
 	conversationTitle?: string;
-	/** 跨项目的问卷标上项目名，对话标题同名时不至于认错项目。 */
+
 	project?: string;
 	onDefer?: () => void;
 	onNavigate?: () => void;

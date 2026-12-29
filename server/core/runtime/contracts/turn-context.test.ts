@@ -1,6 +1,3 @@
-/**
- * 每轮事实记账（`TurnContextLedger`）单源：内核与通用引擎共用这一份判定，行为以这里为准。
- */
 import { describe, expect, it } from "vitest";
 import { TurnContextLedger } from "./turn-context.js";
 
@@ -9,7 +6,7 @@ describe("TurnContextLedger", () => {
 		const ledger = new TurnContextLedger();
 		const note = ledger.noteFor("conv", "认领：a.ts");
 		expect(note?.text).toBe("认领：a.ts");
-		// 只是「判了」还没「记账」：再判一次仍然要投（先投递、后记账）。
+
 		expect(ledger.noteFor("conv", "认领：a.ts")?.key).toBe(note?.key);
 		ledger.commit("conv", note);
 		expect(ledger.noteFor("conv", "认领：a.ts")).toBeUndefined();

@@ -67,7 +67,7 @@ describe("handoff", () => {
 		expect(brief.inProgress).toBe("第二步");
 		expect(brief.nextSteps).toEqual(["第二步", "第三步"]);
 		expect(brief.files).toEqual(["x.ts"]);
-		// 最近 2 条里，assistant 那条只有工具调用（无文本）被跳过，只剩用户那条。
+
 		expect(brief.recentTurns).toEqual([{ role: "user", text: "第二轮" }]);
 		expect(brief).not.toHaveProperty("summary");
 	});

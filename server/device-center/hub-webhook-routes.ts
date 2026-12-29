@@ -1,6 +1,3 @@
-/**
- * 群组 Webhook 管理 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { IncomingMessage } from "node:http";

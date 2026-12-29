@@ -64,7 +64,6 @@ export function isStrictlyInsideSandbox(targetPath: string, cwd: string, sandbox
 		return false;
 	}
 
-	// 目标侧复用边界单源的「逐段跟随链接 + 最近存在祖先」解析；本函数只是更严（根本身是链接直接拒）。
 	return isSameOrSubpath(realPathOrNearest(resolvedTarget), realSandbox);
 }
 

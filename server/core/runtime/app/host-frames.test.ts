@@ -115,7 +115,6 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 		await ctx.frames.refreshSessionsFor!(ctx.project);
 		ctx.sent.length = 0;
 
-		// 删掉转录文件：证明重发只用缓存 entries（没有重新扫盘）
 		unlinkSync(file);
 		ctx.setFacts([
 			{
@@ -147,7 +146,7 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 
 		expect((ctx.sent as { type: string }[]).some((m) => m.type === "conversations")).toBe(false);
 		const frame = frameOf(ctx.sent, "session_rows");
-		// 行帧不再带 activeId / elsewhere 旁路：跨端运行信息并入各行 activity.elsewhere。
+
 		expect(frame).not.toHaveProperty("activeId");
 		expect(frame).not.toHaveProperty("elsewhere");
 		const elsewhereRow = frame.rows.find((r) => r.activity.elsewhere === "other");
@@ -166,18 +165,15 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 		const file = join(ctx.sessions, `2026-12-22_${UUID_A}.jsonl`);
 		writePiTranscript(file, UUID_A, ctx.project, "旧标题");
 
-		// 改名：append-only session_info（与真实 renameSessionFile 同口径）
 		writeFileSync(file, `${JSON.stringify({ type: "session_info", name: "新标题" })}\n`, { flag: "a" });
 		await ctx.frames.refreshSessionsFor!(ctx.project);
 		expect(frameOf(ctx.sent, "session_rows").rows.find((r) => r.key.id === UUID_A)?.title).toBe("新标题");
 
-		// 钉住：设置存储更新后重扫，行帧带 pinned
 		ctx.sent.length = 0;
 		ctx.pinned.add(file);
 		await ctx.frames.refreshSessionsFor!(ctx.project);
 		expect(frameOf(ctx.sent, "session_rows").rows.find((r) => r.key.id === UUID_A)?.pinned).toBe(true);
 
-		// 删除：文件消失后重扫，行帧不再带这一行
 		ctx.sent.length = 0;
 		unlinkSync(file);
 		await ctx.frames.refreshSessionsFor!(ctx.project);
@@ -235,7 +231,7 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 				isStreaming: false,
 			},
 		]);
-		// 客户端展开过工作树项目 + 当前项目，两份行帧都在客户端缓存里。
+
 		await ctx.frames.refreshSessionsFor!(worktree);
 		await ctx.frames.refreshSessionsFor!(ctx.project);
 		const worktreeFrameOf = () =>
@@ -248,13 +244,11 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 		expect(worktreeFrameOf()?.rows.some((r) => r.key.id === "c-2")).toBe(true);
 		ctx.sent.length = 0;
 
-		// 子代理收口：注册表里的事实没了，磁盘没动。
 		ctx.setFacts([]);
 		await ctx.frames.refreshSessions();
-		// 旧路径（只重扫当前项目）根本没重发工作树那一帧 → 客户端那条行一直留到刷新网页。
+
 		expect(worktreeFrameOf()).toBeUndefined();
 
-		// 新路径：用缓存条目 + 当前事实重发每个已缓存项目，草稿行随之消失。
 		ctx.frames.resendSessionRows!();
 		expect(worktreeFrameOf()?.rows.some((r) => r.key.id === "c-2")).toBe(false);
 	});
@@ -282,7 +276,7 @@ describe("pi 会话行帧（旧 conversations 帧退场）", () => {
 		expect(frame.rows).toHaveLength(1);
 		expect(frame.rows[0]?.key.id).toBe(UUID_A);
 		expect(frame.rows[0]?.pinned).toBe(true);
-		// 行身份只有 key：不把对方席位的局部句柄（c-9）写进行里，避免跨端串号。
+
 		expect(frame.rows[0]?.key.id).toBe(UUID_A);
 		expect(frame.rows[0]?.activity.elsewhere).toBe("desktop-1");
 		expect(frame.rows[0]?.activity.question).toBe("请选择方案");
@@ -296,7 +290,7 @@ describe("buildClientFrames · list_sessions requestId 回执", () => {
 		const reqMap = new Map<string, string>();
 		const rt = frames as unknown as { transport: unknown };
 		void rt;
-		// runtime 是闭包内对象：通过 frames.refreshSessions 传参触发写入，验证出帧带 requestId
+
 		await frames.refreshSessions("req-list-1");
 		const first = frameOf(sent, "session_rows");
 		expect(first.requestId).toBe("req-list-1");

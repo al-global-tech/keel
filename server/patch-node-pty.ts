@@ -64,7 +64,7 @@ export const NODE_PTY_PATCHES: readonly NodePtyPatch[] = [
 	},
 	{
 		rel: "lib/windowsPtyAgent.js",
-		// DLL 分支的 dispose 只挂在 _outSocket 'data' 上；自然退出后不再有 data，worker 线程永不终止（#1191）。
+
 		find: [
 			"                this._ptyNative.kill(this._pty, this._useConptyDll);",
 			"                this._outSocket.on('data', function () {",

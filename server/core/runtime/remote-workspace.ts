@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-/** 远程工作区 URI 的解析结果（`ssh://user@host:port/path`）。 */
 export interface ParsedRemoteUri {
 	username: string;
 	host: string;

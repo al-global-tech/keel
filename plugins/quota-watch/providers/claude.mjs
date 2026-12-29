@@ -16,14 +16,12 @@ export const ID = "claude";
 export const NAME = "Claude Code";
 export const NAME_EN = "Claude Code";
 
-/** Claude Code 的公开 OAuth 客户端（用于给过期的登录态续期）。 */
 const OAUTH_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
-/** 官方 CLI 现在走 platform.claude.com；旧域名留作回落。 */
+
 const TOKEN_URLS = ["https://platform.claude.com/v1/oauth/token", "https://console.anthropic.com/v1/oauth/token"];
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const BETA = "oauth-2025-04-20";
 
-/** 5 小时 / 7 天 / 分模型 / 分产品窗口（键名取自官方 usage 响应）。 */
 const WINDOWS = [
 	{ key: "five_hour", zh: "5 小时窗口", en: "5-hour window" },
 	{ key: "seven_day", zh: "每周窗口", en: "Weekly window" },
@@ -34,14 +32,10 @@ const WINDOWS = [
 	{ key: "seven_day_cowork", zh: "每周 Cowork", en: "Weekly cowork" },
 ];
 
-/** @type {Map<string, { access: string, expiresAt: number }>} */
 const tokenCache = new Map();
 
-/**
- * @param {string} home
- */
 function readCredentials(home) {
-	// CLAUDE_CONFIG_DIR 优先（官方支持的自定义配置目录），否则默认 ~/.claude
+
 	const dirs = [process.env.CLAUDE_CONFIG_DIR, join(home, ".claude")].filter((dir) => typeof dir === "string" && dir);
 	for (const dir of dirs) {
 		const file = join(dir, ".credentials.json");
@@ -56,7 +50,7 @@ function readCredentials(home) {
 			subscription: String(oauth.subscriptionType ?? oauth.rateLimitTier ?? ""),
 		};
 	}
-	// 环境变量直给的长时 token（CI / 手配场景）
+
 	const envToken = String(process.env.CLAUDE_CODE_OAUTH_TOKEN ?? "").trim();
 	if (envToken) {
 		return { file: "env:CLAUDE_CODE_OAUTH_TOKEN", access: envToken, refresh: "", expiresAt: 0, subscription: "" };
@@ -64,10 +58,6 @@ function readCredentials(home) {
 	return null;
 }
 
-/**
- * @param {any} host
- * @param {{ file: string, access: string, refresh: string, expiresAt: number }} cred
- */
 async function ensureAccessToken(host, cred) {
 	const cached = tokenCache.get(cred.file);
 	const now = Date.now();
@@ -80,7 +70,7 @@ async function ensureAccessToken(host, cred) {
 		if (cred.access) return cred.access;
 		throw new Error("登录态缺少 refresh_token");
 	}
-	// 官方 CLI 用 form-urlencoded，且只带 grant_type / refresh_token / client_id（无 client_secret）
+
 	const body = new URLSearchParams({
 		grant_type: "refresh_token",
 		refresh_token: cred.refresh,
@@ -100,10 +90,10 @@ async function ensureAccessToken(host, cred) {
 			return access;
 		} catch (error) {
 			lastError = error;
-			// 只有“换域名也许就好了”的情况才继续试下一个；invalid_grant 换域名也没用
+
 			if (
-				!/invalid_grant|token_expired/i.test(String(/** @type {any} */ (error)?.code ?? "")) &&
-				Number(/** @type {any} */ (error)?.status) >= 500
+				!/invalid_grant|token_expired/i.test(String( (error)?.code ?? "")) &&
+				Number( (error)?.status) >= 500
 			)
 				continue;
 			break;
@@ -112,10 +102,6 @@ async function ensureAccessToken(host, cred) {
 	throw lastError instanceof Error ? lastError : new Error("刷新登录态失败");
 }
 
-/**
- * @param {any} host
- * @param {string} access
- */
 async function fetchUsage(host, access) {
 	return requestJson(host, USAGE_URL, {
 		headers: {
@@ -126,9 +112,6 @@ async function fetchUsage(host, access) {
 	});
 }
 
-/**
- * @param {any} data
- */
 function toWindows(data) {
 	const windows = [];
 	for (const def of WINDOWS) {
@@ -149,9 +132,6 @@ function toWindows(data) {
 	return windows;
 }
 
-/**
- * @param {{ host: any, home: string }} ctx
- */
 export async function collect({ host, home }) {
 	const cred = readCredentials(home);
 	if (!cred) {

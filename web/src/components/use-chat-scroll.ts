@@ -15,7 +15,6 @@ import { registerTranscriptViewportSink } from "../transcript-viewport";
 
 export const PROGRAMMATIC_SCROLL_GRACE_MS = 250;
 
-/** How long a user-opened disclosure stops stick-to-bottom from pinning. */
 export const DISCLOSURE_PIN_HOLD_MS = 900;
 
 export const PRELOAD_EARLIER_THRESHOLD_PX = 400;
@@ -116,11 +115,6 @@ export function useChatScroll(opts: UseChatScrollOptions): UseChatScrollReturn {
 		setStickBottom(false);
 	}, [clearScrollTimers]);
 
-	/**
-	 * A disclosure just opened/closes inside the transcript. Its extra height is
-	 * user-driven, so the mutation observer must not treat it as new content and
-	 * jump to the bottom; stick state stays untouched.
-	 */
 	const suppressAutoPin = useCallback((ms = DISCLOSURE_PIN_HOLD_MS) => {
 		holdPinUntilRef.current = Math.max(holdPinUntilRef.current, Date.now() + Math.max(0, ms));
 	}, []);
@@ -156,8 +150,7 @@ export function useChatScroll(opts: UseChatScrollOptions): UseChatScrollReturn {
 		escapedRef.current = false;
 		setStickBottom(true);
 		pinToBottom();
-		// 只补一次布局帧；后续图片/工具块补高由 useLazyWindow 的高度入口持续贴底，
-		// 不再按 120/300/600ms 多次跳滚，避免用户看到“闪几下”。
+
 		requestAnimationFrame(() => requestAnimationFrame(pinToBottom));
 	}, [pinToBottom, clearScrollTimers, scrollRef]);
 
@@ -226,13 +219,13 @@ export function useChatScroll(opts: UseChatScrollOptions): UseChatScrollReturn {
 			const deltaY = y - lastTouchYRef.current;
 			lastTouchYRef.current = y;
 			if (deltaY > 2) {
-				// Finger moved down -> scrolling UP toward older messages.
+
 				userUpwardGestureTimeRef.current = Date.now();
 				if (stickRef.current || !escapedRef.current) {
 					disengageStick();
 				}
 			} else if (deltaY < -4) {
-				// Finger moved up -> scrolling DOWN toward bottom; let onScroll re-stick at nearBottom.
+
 				userUpwardGestureTimeRef.current = 0;
 			}
 		},
@@ -471,12 +464,6 @@ export function useChatScroll(opts: UseChatScrollOptions): UseChatScrollReturn {
 		}
 	}, [queueSig, queueTotal, scrollToBottom, pinToBottom, scrollRef]);
 
-	/**
-	 * 输入框量过身高之后的**唯一处理口**（登记到 `transcript-viewport`，
-	 * 输入框只知道自己的几何，不知道用户在不在看历史）。
-	 * 只贴底时重新贴底：这一下同时抹平「量身高时 `height:auto` 瞬时塌缩」把 `scrollTop` 夹掉的那几像素；
-	 * 不贴底一律原地不动——那正是用户正在读的地方。
-	 */
 	const followComposerResize = useCallback(() => {
 		if (!shouldFollowViewportShrink({ stuck: stickRef.current, escaped: escapedRef.current })) return;
 		pinToBottom();

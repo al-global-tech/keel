@@ -121,8 +121,7 @@ export async function assertUpgradeDirectory(cwd) {
 }
 
 export function compareVersions(left, right) {
-	// 算法在 `shared/version-compare.ts`（镜像件 `./version-compare.mjs`）；这里只保留 CLI 的严格语义：
-	// `keel upgrade` 拿到非法版本串时要立刻报错，而不是当成 0 静默比较。
+
 	for (const value of [left, right]) {
 		if (!parseSemver(value)) throw new CliUpgradeError(`Invalid semantic version: ${value}`);
 	}

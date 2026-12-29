@@ -203,7 +203,7 @@ export async function probeEngine(
 			packageName: ENGINE_PACKAGES.opencode.packageName,
 		};
 	} else if (id === "pi-acp") {
-		// 适配器（pi-acp）+ 它背后的 pi CLI：两个都齐才算可用。
+
 		const probe = await probePiAcp({});
 		result = {
 			id: "pi-acp",
@@ -276,10 +276,6 @@ export function isEngineUninstalling(engineId: string): boolean {
 	return engineRegistry.get(engineId)?.uninstalling ?? false;
 }
 
-/**
- * 跑一次全局 npm 命令（Windows 上的 .cmd 包装器由 runProcess 出口还原成 node 入口）。
- * 原来卸载与更新各写了一遍「spawn + 收输出 + 超时杀树 + close」，两处只差命令与超时文案。
- */
 async function runNpmGlobal(
 	args: string[],
 	timeoutMs: number,

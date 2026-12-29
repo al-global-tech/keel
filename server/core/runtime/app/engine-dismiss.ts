@@ -12,7 +12,6 @@ export interface DismissDeps {
 	notifyExternalRunning(ownerId: string): void;
 }
 
-/** 入参可能是驻留句柄 id，也可能是会话行带来的转录文件路径 / 会话 id；统一解析成驻留句柄。 */
 function resolveResidentHandle(rt: ClientRuntime, rawId: string): string | undefined {
 	const hit = resolveConversationByRowId(rt.registry, rawId, (convId) => rt.options.sessions?.get(convId)?.sessionId);
 	return hit ? (hit.id as string) : undefined;

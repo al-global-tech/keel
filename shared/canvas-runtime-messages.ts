@@ -1,6 +1,5 @@
 import type { CanvasMessage } from "./protocol.js";
 
-/** Pure wire validator, also used by the browser for imported or historical graphs. */
 export function isCanvasMessage(value: unknown): value is CanvasMessage {
 	if (!value || typeof value !== "object" || Array.isArray(value)) return false;
 	const { key, vars } = value as Record<string, unknown>;
@@ -17,12 +16,10 @@ export function isCanvasMessage(value: unknown): value is CanvasMessage {
 	);
 }
 
-/** UI-only metadata. Legacy strings remain the execution and persistence fallback. */
 export function canvasRuntimeMessage(key: string, vars?: CanvasMessage["vars"]): CanvasMessage {
 	return { key: `canvas.runtime.${key}`, ...(vars ? { vars } : {}) };
 }
 
-/** Keep the original Error.message for existing callers and AI/tool results. */
 export class CanvasRuntimeError extends Error {
 	readonly canvasMessage: CanvasMessage;
 
@@ -33,7 +30,6 @@ export class CanvasRuntimeError extends Error {
 	}
 }
 
-/** External errors and model output are intentionally left as original text. */
 export function canvasErrorMessage(error: unknown): CanvasMessage | undefined {
 	return error instanceof CanvasRuntimeError ? error.canvasMessage : undefined;
 }

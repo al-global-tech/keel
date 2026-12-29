@@ -6,23 +6,23 @@ import { findNativeCliExecutable, type NativeCliDiscoveryOptions } from "../../.
 import { firstLine, runProcess } from "../../run-process.js";
 
 export interface AcpAdapterResolveOptions extends Omit<NativeCliDiscoveryOptions, "autoDetect"> {
-	/** Human-readable name for error messages, e.g. "Claude Code ACP". */
+
 	label: string;
-	/** Candidate binary names to search in PATH / common install locations. */
+
 	candidates: readonly string[];
-	/** Candidate global npm package names providing one of the candidate binaries. */
+
 	packageNames?: readonly string[];
-	/** Explicit executable override; bypasses auto-detection and auto-install when provided. */
+
 	executablePath?: string;
-	/** Extra args to append after the resolved adapter entrypoint. */
+
 	args?: readonly string[];
-	/** Install command shown when the adapter cannot be found. */
+
 	installHint?: string;
-	/** npm package installed via `npm i -g` when `ensureAcpAdapterLaunch` auto-installs a missing adapter. */
+
 	installPackage?: string;
-	/** Enable automatic `npm i -g <installPackage>` on first launch when the adapter is missing (default: true). */
+
 	autoInstall?: boolean;
-	/** Timeout in ms for automatic installation (default: 180_000). */
+
 	installTimeoutMs?: number;
 	refresh?: boolean;
 }
@@ -63,10 +63,6 @@ function resolveGlobalPackageBin(
 	return null;
 }
 
-/**
- * Resolves an ACP adapter CLI launch spec (`{ file, args }`) without invoking a shell.
- * Search order: explicit `executablePath` -> PATH/native binary -> global npm package bin.
- */
 export function resolveAcpAdapterLaunch(options: AcpAdapterResolveOptions): CliLaunch {
 	const args = options.args ?? [];
 	if (options.executablePath) {
@@ -88,7 +84,6 @@ export function resolveAcpAdapterLaunch(options: AcpAdapterResolveOptions): CliL
 	throw new Error(`${options.label} adapter executable not found${hint}.`);
 }
 
-/** Returns true if the ACP adapter executable can be resolved on this machine. */
 export function hasAcpAdapterAvailable(options: AcpAdapterResolveOptions): boolean {
 	try {
 		resolveAcpAdapterLaunch(options);
@@ -127,10 +122,6 @@ async function installAcpAdapterPackage(pkgName: string, label: string, timeoutM
 	}
 }
 
-/**
- * Resolves an ACP adapter launch spec, automatically installing `options.installPackage`
- * via `npm i -g` when the adapter is missing and `autoInstall !== false`.
- */
 export async function ensureAcpAdapterLaunch(options: AcpAdapterResolveOptions): Promise<CliLaunch> {
 	try {
 		return resolveAcpAdapterLaunch(options);

@@ -53,15 +53,10 @@ export interface DiscoverSkillsOptions {
 	includeConflicts?: boolean;
 }
 
-/** YAML 块标量标记（`>` / `|` 可带 `-` / `+` 尾缀），值本身不是描述文本。 */
 const BLOCK_SCALAR_MARKER = /^[>|][-+]?$/;
 
 type DirentKind = "directory" | "file" | "other";
 
-/**
- * Dirent 的目标类型。Windows 的 junction / 符号链接在 readdir 里既不是 directory 也不是 file，
- * 只信 Dirent 会漏掉整棵技能目录；链接就跟随 stat 目标（同 session-parser 的先例）。
- */
 function direntKind(entry: Dirent, parentDir: string): DirentKind {
 	if (entry.isDirectory()) return "directory";
 	if (entry.isFile()) return "file";
@@ -93,8 +88,7 @@ export function parseSkillFrontmatter(
 		const secondDash = trimmed.indexOf("\n---", 3);
 		if (secondDash !== -1) {
 			const header = trimmed.slice(3, secondDash);
-			// YAML 块标量（`description: >` / `|` / `>-` / `|-`）的描述正文在后续缩进行里。
-			// 块标记本身不是描述；未实现时会被当成字面量 ">"，目录里就只剩一个 ">"。
+
 			let blockLines: string[] | null = null;
 			for (const line of header.split("\n")) {
 				if (blockLines) {

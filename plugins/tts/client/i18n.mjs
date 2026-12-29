@@ -1,21 +1,12 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 语音合成面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 不在这里的是：TTS 引擎 id（`doubao-tts` / `deepseek-tts`）、音色 id、音色/引擎展示名（服务端
- * `registerEngine` 的 label/labelEn）与合成失败原因（服务端 err.message）—— 那些是协议与数据。
- */
 export const DICT = {
 	zh: {
-		// 页头
+
 		"app.title": "多源语音合成助手 (TTS)",
 		"app.subtitle": "聚合豆包大模型与 DeepSeek 官方语音，支持伴侣扩展一键同步与系统全功能流式朗读",
 		refresh: "刷新状态",
 
-		// 封号风控警示
 		"risk.title": "已启用防风控伪装模型（专属会话复用 + 浏览器真实标头对齐）",
 		"risk.bodyLead": "现已彻底移除脚本自曝特征，并采用",
 		"risk.bodySession": "专属持久化会话复用",
@@ -24,7 +15,6 @@ export const DICT = {
 		"risk.bodyDoubao": "豆包语音",
 		"risk.bodyTail": "（正规 API Key 通道，稳定免封）。",
 
-		// 凭据状态
 		"creds.title": "凭据就绪状态",
 		checking: "检测中...",
 		"doubao.name": "豆包语音",
@@ -41,7 +31,6 @@ export const DICT = {
 		"doubao.detailMissing": "请通过扩展同步或填入 API Key",
 		"deepseek.detailMissing": "请在扩展或设置中填入 userToken",
 
-		// 在线引擎
 		"credentials.title": "账号凭据（豆包 / DeepSeek，也可在系统设置中配置）",
 		"online.title": "在线引擎（在此页配置，保存后立即生效）",
 		"online.loading": "正在读取引擎配置…",
@@ -56,7 +45,6 @@ export const DICT = {
 		"online.clearKey": "清除密钥",
 		"confirm.clearKey": "确定清除已保存的凭据吗？",
 
-		// 伴侣扩展
 		"extension.title": "伴侣扩展（一键提取双平台凭证）",
 		"extension.openDir": "在电脑中定位扩展目录",
 		"extension.downloadZip": "下载扩展压缩包 (.zip)",
@@ -67,7 +55,6 @@ export const DICT = {
 		"guide.afterCode":
 			"开启开发者模式，点击上方【在电脑中定位扩展目录】把弹出的文件夹拖入浏览器即可。在豆包或 DeepSeek 网页点一下扩展图标秒级完成同步！",
 
-		// 在线试听
 		"test.title": "在线试听测试",
 		"test.riskLabel": "提示",
 		"test.riskBody":
@@ -83,21 +70,18 @@ export const DICT = {
 		unknownError: "未知错误",
 		defaultVoice: "默认音色",
 
-		// 引擎下拉（服务端引擎未到达前的占位；id 见 value 属性）
 		"engine.doubao": "豆包大模型语音 (Doubao)",
 		"engine.deepseek": "DeepSeek 官方语音",
 
-		// 确认与提示
 		"alert.sessionReset": "已重置 DeepSeek 专属语音会话，下次发音将自动创建并长期复用新会话。",
 		"confirm.clearCreds": "确定清空本地保存的凭据吗？",
 	},
 	"zh-TW": {
-		// 页头
+
 		"app.title": "多源語音合成助手 (TTS)",
 		"app.subtitle": "聚合豆包大模型與 DeepSeek 官方語音，支援伴侶擴充套件一鍵同步與系統全功能流式朗讀",
 		refresh: "重新整理狀態",
 
-		// 封号风控警示
 		"risk.title": "已啟用防風控偽裝模型（專屬會話複用 + 瀏覽器真實標頭對齊）",
 		"risk.bodyLead": "現已徹底移除指令碼自曝特徵，並採用",
 		"risk.bodySession": "專屬持久化會話複用",
@@ -106,7 +90,6 @@ export const DICT = {
 		"risk.bodyDoubao": "豆包語音",
 		"risk.bodyTail": "（正規 API Key 通道，穩定免封）。",
 
-		// 凭据状态
 		"creds.title": "憑據就緒狀態",
 		checking: "檢測中...",
 		"doubao.name": "豆包語音",
@@ -123,7 +106,6 @@ export const DICT = {
 		"doubao.detailMissing": "請通過擴充套件同步或填入 API Key",
 		"deepseek.detailMissing": "請在擴充套件或設定中填入 userToken",
 
-		// 線上引擎
 		"credentials.title": "帳號憑據（豆包 / DeepSeek，也可在系統設定中設定）",
 		"online.title": "線上引擎（在此頁設定，儲存後立即生效）",
 		"online.loading": "正在讀取引擎設定…",
@@ -138,7 +120,6 @@ export const DICT = {
 		"online.clearKey": "清除金鑰",
 		"confirm.clearKey": "確定清除已儲存的憑據嗎？",
 
-		// 伴侣扩展
 		"extension.title": "伴侶擴充套件（一鍵提取雙平臺憑證）",
 		"extension.openDir": "在電腦中定位擴充套件目錄",
 		"extension.downloadZip": "下載擴充套件壓縮包 (.zip)",
@@ -149,7 +130,6 @@ export const DICT = {
 		"guide.afterCode":
 			"開啟開發者模式，點選上方【在電腦中定位擴充套件目錄】把彈出的資料夾拖入瀏覽器即可。在豆包或 DeepSeek 網頁點一下擴充套件圖示秒級完成同步！",
 
-		// 在线试听
 		"test.title": "線上試聽測試",
 		"test.riskLabel": "提示",
 		"test.riskBody":
@@ -165,22 +145,19 @@ export const DICT = {
 		unknownError: "未知錯誤",
 		defaultVoice: "預設音色",
 
-		// 引擎下拉（服务端引擎未到达前的占位；id 见 value 属性）
 		"engine.doubao": "豆包大模型語音 (Doubao)",
 		"engine.deepseek": "DeepSeek 官方語音",
 
-		// 确认与提示
 		"alert.sessionReset": "已重置 DeepSeek 專屬語音會話，下次發音將自動建立並長期複用新會話。",
 		"confirm.clearCreds": "確定清空本地儲存的憑據嗎？",
 	},
 	en: {
-		// Page header
+
 		"app.title": "Multi-source TTS Assistant",
 		"app.subtitle":
 			"Doubao LLM voices and DeepSeek official speech in one panel, with one-click companion-extension sync and full streaming playback system-wide",
 		refresh: "Refresh status",
 
-		// Anti-ban notice
 		"risk.title": "Anti-ban camouflage is on (dedicated session reuse + real browser headers)",
 		"risk.bodyLead": "Script fingerprints are fully removed; the plugin relies on ",
 		"risk.bodySession": "dedicated persistent session reuse",
@@ -189,7 +166,6 @@ export const DICT = {
 		"risk.bodyDoubao": "Doubao voices",
 		"risk.bodyTail": " (official API Key channel, stable and ban-free) for daily use.",
 
-		// Credential status
 		"creds.title": "Credential status",
 		checking: "Checking...",
 		"doubao.name": "Doubao voices",
@@ -206,7 +182,6 @@ export const DICT = {
 		"doubao.detailMissing": "Sync through the extension or paste an API Key",
 		"deepseek.detailMissing": "Enter a userToken in the extension or in settings",
 
-		// Online engines
 		"credentials.title": "Account credentials (Doubao / DeepSeek; also configurable in system settings)",
 		"online.title": "Online engines (configured here, applied on save)",
 		"online.loading": "Loading engine configuration…",
@@ -221,7 +196,6 @@ export const DICT = {
 		"online.clearKey": "Clear key",
 		"confirm.clearKey": "Clear the saved credential?",
 
-		// Companion extension
 		"extension.title": "Companion extension (one-click credentials for both platforms)",
 		"extension.openDir": "Show the extension folder",
 		"extension.downloadZip": "Download extension (.zip)",
@@ -232,7 +206,6 @@ export const DICT = {
 		"guide.afterCode":
 			"and enable Developer mode, then click “Show the extension folder” above and drag the folder into the browser. Click the extension icon on a Doubao or DeepSeek page to sync instantly.",
 
-		// Live preview
 		"test.title": "Live preview test",
 		"test.riskLabel": "Note",
 		"test.riskBody":
@@ -249,23 +222,19 @@ export const DICT = {
 		unknownError: "unknown error",
 		defaultVoice: "Default voice",
 
-		// Engine select (placeholders until the server engine list arrives; ids live in value)
 		"engine.doubao": "Doubao LLM voices (Doubao)",
 		"engine.deepseek": "DeepSeek official voices",
 
-		// Confirms and alerts
 		"alert.sessionReset":
 			"DeepSeek's dedicated voice session was reset; the next utterance creates a new long-lived session.",
 		"confirm.clearCreds": "Clear the locally saved credentials?",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

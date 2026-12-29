@@ -23,7 +23,6 @@ export interface SubagentTemplateWizardProps {
 	onSave: (draft: UiSubagentTemplate) => void;
 }
 
-/** 权限模式三档：顺序 = 放宽程度，与 server/subagent-security-gate.ts 的闸门一一对应。 */
 const SECURITY_MODES: { value: SubagentSecurityMode; label: string; hint: string }[] = [
 	{ value: "normal", label: "tplSecurityNormal", hint: "tplSecurityNormalHint" },
 	{ value: "readonly", label: "tplSecurityReadonly", hint: "tplSecurityReadonlyHint" },
@@ -74,7 +73,7 @@ export function SubagentTemplateWizard({
 	}, [onClose]);
 
 	const nameMissing = !draft.name.trim();
-	// 第 1 步的「模板名」是唯一必填校验：没填时不能跨过第 1 步。
+
 	const canGoStep = (target: number) => target <= step || target === 0 || !nameMissing;
 
 	const q = query.trim().toLowerCase();

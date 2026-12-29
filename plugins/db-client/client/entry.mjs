@@ -1,6 +1,3 @@
-/* db-client 客户端 bundle —— 由 npm run build 生成，源码在 src/client.js */
-
-// src/client.js
 import { makeT } from "../client/i18n.mjs";
 function esc(s) {
   return String(s ?? "").replace(
@@ -453,7 +450,7 @@ var client_default = {
         setTimeout(() => el.remove(), 300);
       }, 3600);
     }
-    const pending = /* @__PURE__ */ new Map();
+    const pending =  new Map();
     function request(payload) {
       const reqId = `r${++reqSeq}`;
       return new Promise((resolve) => {

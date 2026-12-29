@@ -1,12 +1,3 @@
-/**
- * 转换编排：plan → 写 tmp → **读回验证** → rename 提交 / 降级 / 拒绝。
- *
- * 这是组件里唯一允许产生副作用的地方，规矩只有四条：
- * 1. `rename` 是唯一提交点；
- * 2. 验证不通过就不提交，并把原因写进回执（「看起来成功了」是禁止态）；
- * 3. 失败时记录字节级不变（回执都还没落）；
- * 4. 同一 (会话, 目标引擎) 复用历史目标 id，不产生第二份文件。
- */
 import { prepareForTarget } from "./normalize.js";
 import { handoffSeedMessage } from "./digest.js";
 import { withUnitOfWork } from "./unit-of-work.js";
@@ -28,7 +19,7 @@ import { emptyDropped } from "./types.js";
 export interface ConvertDeps {
 	ports: ConversationPorts;
 	hooks: ConversationHooks;
-	/** 观测：转换完成后广播（宿主拿它刷新索引/快照）。 */
+
 	emit?(event: "migrated", payload: { id: string; engine: EngineId }): void;
 }
 
@@ -39,7 +30,6 @@ export class ConversationNotFoundError extends Error {
 	}
 }
 
-/** 上一次搬到同一个目标引擎的回执：有就复用它的目标 id（幂等）。 */
 function lastReceiptTo(record: ConversationRecord, target: EngineId): MigrationReceipt | undefined {
 	const migrations = record.provenance.migrations ?? [];
 	for (let index = migrations.length - 1; index >= 0; index -= 1) {
@@ -55,7 +45,6 @@ async function loadRecord(deps: ConvertDeps, id: string): Promise<ConversationRe
 	return record;
 }
 
-/** 内容指纹：只比「读者能看见什么」，不比 id / 时间戳（它们本来就会重排）。 */
 function blockSignature(block: Block): string {
 	if (block.type === "text") return `text:${String((block as { text?: unknown }).text ?? "")}`;
 	if (block.type === "thinking") return `thinking:${String((block as { thinking?: unknown }).thinking ?? "")}`;
@@ -67,13 +56,6 @@ function blockSignature(block: Block): string {
 	return `raw:${block.type}`;
 }
 
-/**
- * 内容签名序列：**跨消息边界**摊平后比较。
- *
- * 不同引擎对「一条消息能装几个块」的口径不同（Codex 会把 assistant 文本与
- * function_call 拆成两条记录），按消息分组比会把这些正常拆分判成丢失。
- * 这里只问一件事：内容按顺序活下来了吗。
- */
 function contentSequence(messages: readonly MessageRecord[]): string[] {
 	const out: string[] = [];
 	for (const message of messages) {
@@ -82,12 +64,6 @@ function contentSequence(messages: readonly MessageRecord[]): string[] {
 	return out;
 }
 
-/**
- * 缺省验证：用**同一个适配器的读**把写出去的转录读回来，比前 N 条内容签名。
- *
- * 这是唯一有意义的判据——引擎认不认这份文件，只有引擎自己的读能回答。
- * 真引擎能否 `--resume` 由宿主的冒烟测试覆盖；这里保证的是「我们写的自己读得回」。
- */
 export async function defaultVerify(
 	sink: ConversationSink,
 	receipt: { targetPath: string; targetSessionId: string; engine: EngineId },
@@ -171,7 +147,7 @@ export async function convertConversation(deps: ConvertDeps, id: string, target:
 
 	const record = await loadRecord(deps, id);
 	if (record.provenance.engine === target && !record.provenance.driverSessionId) {
-		// 已经是目标引擎的承载形态且没有可复用的原生句柄：不需要搬，也别谎报一次搬迁。
+
 		return { id, target, outcome: "converted", reason: "already-target" };
 	}
 
@@ -193,13 +169,13 @@ export async function convertConversation(deps: ConvertDeps, id: string, target:
 			tmpPath: tmp,
 			files: deps.ports.files,
 		});
-		// 验证读的是 **tmp**：提交（rename）发生在验证通过之后，此时最终落点还不存在。
+
 		const outcome = sink.verify
 			? await sink.verify(receipt, record, { root, files: deps.ports.files, path: tmp })
 			: await defaultVerify(sink, receipt, record, deps, root, tmp);
 
 		if (!outcome.ok) {
-			// 不提交：tmp 由 unit 清掉，记录一个字节都没改。
+
 			return commitHandoff(deps, record, target, "verify-failed");
 		}
 
@@ -234,10 +210,6 @@ export async function convertConversation(deps: ConvertDeps, id: string, target:
 	});
 }
 
-/**
- * H 级：不碰目标库，生成有界摘要并落成一条带标记的种子消息。
- * 标记必须带——否则下一次交接会把这次的交接收进素材，A→B→A 越搬越长。
- */
 async function commitHandoff(
 	deps: ConvertDeps,
 	record: ConversationRecord,

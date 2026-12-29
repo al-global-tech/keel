@@ -10,7 +10,6 @@ export type NonFunctionMember = {
 
 export type DispatchFunctionMember = Exclude<DispatchSessionMember, NonFunctionMember>;
 
-/** 非函数成员没法用「调用即抛」顶替，只能由接入方显式提供真实值。 */
 export const DISPATCH_VALUE_MEMBERS = ["cwd", "workspaceRoots"] as const satisfies readonly NonFunctionMember[];
 
 export type DispatchHandlers = Pick<DispatchSession, NonFunctionMember> &
@@ -32,10 +31,6 @@ function notImplemented(member: DispatchSessionMember): never {
 	throw new CoreEngineNotReadyError(`dispatch.${member}`);
 }
 
-/**
- * 值成员（`cwd` / `workspaceRoots`）**每次现读**：换工作区之后宿主拿到的必须是新目录，
- * 否则附件 / 文件 / SCM 还会按旧根解析。所以可以给一个取值口，而不是在构造期抄一份。
- */
 export function createDispatchSurfaceAdapter(
 	handlers: DispatchHandlers,
 	values?: () => DispatchValueMembers,
@@ -54,8 +49,7 @@ export function createDispatchSurfaceAdapter(
 		if (handler !== undefined) {
 			surface[member] = handler;
 		} else if (!isOptionalMember(member)) {
-			// 必需成员未接入时 fail-closed；可选成员（DISPATCH_OPTIONAL_MEMBERS）保持 undefined，
-			// 让调用方的 `cs.opt?.()` / `if (cs.opt)` 按能力探测语义正常工作。
+
 			surface[member] = () => notImplemented(member);
 		}
 	}

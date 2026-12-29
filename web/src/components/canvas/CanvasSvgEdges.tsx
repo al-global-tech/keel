@@ -1,11 +1,6 @@
 import { useT } from "../../i18n";
 import { getEdgeTypeLabels } from "./canvas-i18n";
-/**
- * CanvasSvgEdges.tsx — 画布 SVG 贝塞尔曲线连线层。
- *
- * 采用现代化动态流动发光粒子 (Particle Flow) 取代笨重三角箭头，
- * 支持流动光斑、双层发光光轨、中继胶囊与拉线预览。
- */
+
 import { useMemo, useState, useRef, useEffect } from "react";
 import type { CanvasEdge, CanvasNode } from "../../types";
 import { PORT_Y_OFFSET, inPortLabel, outPortLabel } from "./CanvasTypes";

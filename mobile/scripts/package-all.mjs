@@ -1,14 +1,3 @@
-// mobile/scripts/package-all.mjs
-// 一键出全套手机产物：按运行时 ABI 各打一个 debug APK（真机 arm64 + 模拟器 x86_64），
-// 产物落到仓库根目录：pi-web-ui-mobile-<abi>-<revision>-debug.apk。
-//
-// 用法：
-//   npm --prefix mobile run apk:all                  # 用 runtime/out/<abi>/ 里现成的运行时打包
-//   npm --prefix mobile run apk:all:runtime          # 先用 Docker 重建全部运行时（RUNTIME_REVISION=rN）
-//   node scripts/package-all.mjs --abis arm64        # 只打某个 ABI
-//
-// 说明：APK 的 assets/localengine 只能放一套运行时，所以这里是"换一次 assets 打一次包"，
-// 结束后把 assets 恢复成默认 ABI（arm64），保证工作区与真机包一致。
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -28,7 +17,6 @@ const npm = IS_WIN ? "npm.cmd" : "npm";
 const gradlew = IS_WIN ? "gradlew.bat" : "./gradlew";
 const cap = join(mobileRoot, "node_modules", ".bin", IS_WIN ? "cap.cmd" : "cap");
 
-// ---- 参数 ----
 const argv = process.argv.slice(2);
 const withRuntime = argv.includes("--with-runtime");
 const abisArg = argv.indexOf("--abis");
@@ -41,8 +29,6 @@ const abis =
 
 const repoVersion = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).version;
 
-// 重建运行时会把 revision 写进 runtime.json 并让手机端触发重装，所以必须先由人指定，
-// 别在跑完一整轮构建后才报错。
 if (withRuntime && !process.env.RUNTIME_REVISION) {
 	console.error("✗ 重建运行时需要 RUNTIME_REVISION（如 r8）：RUNTIME_REVISION=r8 npm run apk:all:runtime");
 	process.exit(1);
@@ -62,8 +48,7 @@ function run(command, args, cwd, options = {}) {
 		const child = spawn(command, args, {
 			cwd,
 			stdio: "inherit",
-			// Windows 上 .bat / .cmd 必须经 shell 才能拉起；docker 是 .exe，不经 shell
-			// （否则 cmd.exe 会把 bash -c 里的 ; > 当自己的语法解释）。
+
 			shell: options.shell ?? IS_WIN,
 		});
 		child.on("error", reject);
@@ -87,7 +72,6 @@ function capture(command, args, cwd) {
 	});
 }
 
-/** arm64-v8a → arm64，x86_64 → x86_64（文件名里一眼能看出是哪个 flavor）。 */
 function abiLabel(abi) {
 	return abi === "x86_64" ? "x86_64" : abi.replace(/-v8a$/, "");
 }
@@ -100,11 +84,10 @@ function readManifest(dir) {
 	}
 }
 
-/** 把 runtime/out/<abi>/ 的清单与分卷同步到插件 assets（覆盖上一套，保留目录里的 .gitignore）。 */
 function syncAssets(abi) {
 	const source = join(outRoot, abi);
 	mkdirSync(assetsRoot, { recursive: true });
-	// 只清运行时产物本身：与 build-runtime.sh 的 --sync-assets 保持一致，别把 .gitignore 一起删掉。
+
 	for (const entry of readdirSync(assetsRoot)) {
 		if (entry === "runtime.json" || entry.startsWith("rootfs.tgz.part-")) {
 			rmSync(join(assetsRoot, entry), { force: true });
@@ -123,7 +106,7 @@ async function buildRuntime(abi, tgz) {
 	if (!revision) {
 		fail("重建运行时需要 RUNTIME_REVISION（如 r8）：它会写进 runtime.json 并触发手机端重装。");
 	}
-	// 本地 base rootfs 是 docker export 的 ubuntu:24.04（省一次镜像源下载）；没有就让脚本自己拉。
+
 	const baseName = abi === "x86_64" ? "ubuntu-rootfs-amd64.tar" : "ubuntu-rootfs-arm64.tar";
 	const baseTar = join(outRoot, baseName);
 	if (!existsSync(baseTar)) console.warn(`! 缺少本地 base rootfs ${baseTar}，改为从镜像源下载（更慢）。`);
@@ -157,7 +140,6 @@ async function buildRuntime(abi, tgz) {
 	);
 }
 
-// ---- 主流程 ----
 if (!existsSync(join(androidRoot, "local.properties")) && !process.env.ANDROID_HOME && !process.env.ANDROID_SDK_ROOT) {
 	fail(
 		`缺少 Android SDK 配置：在 ${join(androidRoot, "local.properties")} 写入 sdk.dir=<SDK 路径>` +
@@ -201,7 +183,6 @@ for (const abi of targets) {
 	produced.push({ label, target, mb: (statSync(target).size / 1024 / 1024).toFixed(0) });
 }
 
-// 恢复默认 ABI，避免工作区停在"上一个 flavor"上。
 const fallback = targets.includes("arm64") ? "arm64" : targets[0];
 if (fallback && readManifest(join(outRoot, fallback))) {
 	step(`恢复默认运行时 assets（${fallback}）`);

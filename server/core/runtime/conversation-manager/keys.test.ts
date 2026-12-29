@@ -44,7 +44,7 @@ describe("AliasIndex", () => {
 		expect(idx.resolve({ alias: "c-1" })).toEqual(k1);
 		idx.register(k2, ["c-1"]);
 		expect(idx.resolve({ alias: "c-1" })).toEqual(k2);
-		// 覆盖后注销旧 key 不应误删新 key 的别名
+
 		idx.unregisterKey(k1);
 		expect(idx.resolve({ alias: "c-1" })).toEqual(k2);
 	});

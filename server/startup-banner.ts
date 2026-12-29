@@ -3,16 +3,13 @@ import { isLoopbackHost } from "./host-guard.js";
 export interface StartupBannerParams {
 	port: number;
 	host: string;
-	/**
-	 * 口令来源的**描述**（`env KEEL_TOKEN` / `file <path>` / `generated → <path>`）。
-	 * 横幅永不打印口令本身（issue #969）：stdout 会进日志、CI、截图与工单。
-	 */
+
 	tokenSource?: string | null;
 	cwd: string;
 	sessionDir: string;
 	version: string;
 	sdkNote?: string | null;
-	/** 内核形态行（“全局 npm 包 · systemd · 锁 held”），见 server/kernel-identity.ts。 */
+
 	kernelNote?: string | null;
 }
 

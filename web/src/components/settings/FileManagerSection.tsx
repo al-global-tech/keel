@@ -5,14 +5,6 @@ import { useT } from "../../i18n";
 import { FieldRow } from "./FieldRow";
 import { HintTip } from "../HintTip";
 
-/**
- * 「在文件管理器中显示」用哪个程序开。
- *
- * 这是**服务级的系统集成配置**（存 `<dataDir>/file-manager.json`），不是 per-client 设置，所以
- * 不走 settings 补丁通道：客户端设置会被多设备互相覆盖，而"这台机器装了 Directory Opus"不该跟会话走。
- * 留空 = 自动探测（读注册表登记的默认文件夹管理器）。
- */
-
 interface FileManagerConfig {
 	command: string;
 	args: string[];

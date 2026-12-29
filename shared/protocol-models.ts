@@ -1,8 +1,3 @@
-/**
- * 模型 / 目标 / 向导 / 模型富化 / 模型配置 / 提供方认证的跨端协议类型。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
-
 export interface ModelInfo {
 	id: string;
 	name: string;
@@ -153,10 +148,4 @@ export interface ProviderKeyInfo {
 	name: string;
 	active: boolean;
 }
-/** ONE RUNNING conversation (each runs its own session in parallel). The
- *  list is GLOBAL across projects — a background run from another workspace
- *  stays visible until it is opened and left without continuing — and holds
- *  every streaming conversation displaced to the background (background-finish
- *  keeps them listed; opening and leaving without continuing removes them),
- *  PLUS the ACTIVE one once it has content (issue #140: the chat you are
- *  looking at must not be missing; a blank new chat stays out). cwd groups. */
+

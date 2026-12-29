@@ -1,4 +1,3 @@
-/** 引擎清单：只是清单，没有注册时机、没有生命周期。重复 id 启动即抛。 */
 import type { ConversationSink, ConversationSource, EngineAdapter, EngineCatalog } from "../ports.js";
 import type { EngineCapability, EngineId } from "../types.js";
 
@@ -32,7 +31,6 @@ export function createEngineCatalog(adapters: readonly EngineAdapter[] = []): En
 	};
 }
 
-/** 适配器契约的形状检查（测试与宿主自带适配器时都要过这一关）。 */
 export function assertAdapterShape(adapter: EngineAdapter): {
 	source: ConversationSource | undefined;
 	sink: ConversationSink | undefined;

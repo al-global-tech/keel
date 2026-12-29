@@ -4,26 +4,6 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { writeAtomic } from "../atomic-file.js";
 import { getSharedMemoryService, normalizeMemoryScope, type MemoryService } from "../memory/index.js";
 
-/**
- * Bot 个人记忆（"独立记忆目录"）单源。
- *
- * 结构（全部在 `<dataDir>/bot-agents/<botId>/memory/`）：
- *   index.jsonl   ← 唯一事实源：一条记忆一行，含来源/置信度/命中统计
- *   MEMORY.md     ← 投影：**只有 promote 过的常驻条目**，启动时整块注入（≤2KB）
- *   facts/*.md    ← 投影：按 scope 分片，供人阅读与区间读取
- *   audit.jsonl   ← 追加日志：write/promote/forget/compact 的前后 hash
- *   REPORT.md     ← compact 产出：体积分布、免命中数、上次整理时间
- *
- * 为什么索引是事实源而不是 Markdown：Markdown 既要给人读、又要被解析，两套格式必然漂移。
- * 这里所有变更走"索引原子写 → 重渲染投影"，MD 永远是视图；手改 MD 会被下一次渲染覆盖，
- * 因此对外只暴露工具/UI 两个写入口。
- *
- * 三条硬规范（`docs/archive/agent-bot-design.md` §7）在这里落地为代码，不靠提示词：
- *   1. scope 决定路径，越界即拒；
- *   2. 容量/条数/机密/去重/冲突逐项校验，失败不动文件；
- *   3. 来源由服务端推导，模型无法自称"用户说的"。
- */
-
 export const MEMORY_RESIDENT_MAX_BYTES = 2 * 1024;
 export const MEMORY_INDEX_INJECTION_MAX_BYTES = 1024;
 export const MEMORY_PREFETCH_MAX_BYTES = 1024;
@@ -44,7 +24,6 @@ export type MemorySourceType = "user" | "bot" | "group" | "web" | "tool";
 export const MEMORY_KINDS: readonly MemoryKind[] = ["fact", "preference", "lesson", "todo"];
 export const MEMORY_SOURCE_TYPES: readonly MemorySourceType[] = ["user", "bot", "group", "web", "tool"];
 
-/** 允许的 scope 族：决定落到哪个文件，族外一律拒绝。 */
 export const MEMORY_SCOPE_FAMILIES = ["env", "user-pref", "project", "person", "topic"] as const;
 export type MemoryScopeFamily = (typeof MEMORY_SCOPE_FAMILIES)[number];
 
@@ -63,9 +42,9 @@ export interface MemoryEntry {
 	source: MemorySource;
 	createdAt: number;
 	updatedAt: number;
-	/** promote 后为真：进入 MEMORY.md 常驻注入。 */
+
 	resident?: boolean;
-	/** 冲突键：同 key 异值必须显式 replace。 */
+
 	key?: string;
 	hits: number;
 	lastUsedAt?: number;
@@ -83,7 +62,7 @@ export interface MemoryWriteInput {
 	confidence?: MemoryConfidence;
 	key?: string;
 	replace?: boolean;
-	/** 由服务端从调用上下文推导，调用方无法覆盖来源类型。 */
+
 	source: MemorySource;
 }
 
@@ -133,7 +112,6 @@ export function parseMemoryScope(scope: string): { family: MemoryScopeFamily; sl
 	return { family: family as MemoryScopeFamily, slug };
 }
 
-/** scope → 相对文件路径（永远由 scope 推导，调用方不能指定路径）。 */
 export function memoryScopePath(scope: string): string {
 	const { family, slug } = parseMemoryScope(scope);
 	return family === "topic" ? join("notes", `${slug}.md`) : join("facts", `${family}${slug ? `.${slug}` : ""}.md`);
@@ -156,7 +134,7 @@ function normalizeText(text: string): string {
 function tokens(text: string): Set<string> {
 	const normalized = normalizeText(text);
 	if (!normalized) return new Set();
-	// 中英混排：英文按词，CJK 按二元组，足够做去重与检索打分。
+
 	const words = normalized.split(/[^\p{Script=Han}\p{L}\p{N}]+/u).filter(Boolean);
 	const out = new Set(words);
 	for (const word of words) {
@@ -193,11 +171,10 @@ function dateKey(ms: number): string {
 export interface BotMemoryOptions {
 	root: string;
 	now?: () => number;
-	/** 可选显式指定全局记忆底座同步目标；省略时若 `root` 符合 `<dataDir>/bot-agents/<botId>/memory` 布局会自动挂载。 */
+
 	universal?: { service: MemoryService; scope: string; botId: string } | false;
 }
 
-/** 从 `<dataDir>/bot-agents/<botId>/memory` 布局自动推导全局记忆底座归属。 */
 export function resolveBotUniversalMemoryTarget(
 	root: string,
 ): { dataDir: string; botId: string; scope: string } | null {
@@ -218,9 +195,9 @@ export function resolveBotUniversalMemoryTarget(
 }
 
 export interface MemoryInjectionOptions {
-	/** 当前项目目录名，用于 project:<slug> 预取。 */
+
 	cwd?: string;
-	/** 本轮模型是否带 memory 工具；false 时提示里不能再叫它去 search。默认 true。 */
+
 	searchable?: boolean;
 }
 
@@ -239,7 +216,6 @@ const INJECTION_HEADER_LINES = [
 const INJECTION_HEADER_SEARCH_LINE =
 	"Missing memory is expected — use memory search/list before reading, and memory write (with key+replace to update) for durable facts/preferences/lessons.";
 
-/** header 是纯函数拼的：没有 memory 工具时不能提示模型"去 search"（它做不到）。 */
 function injectionHeader(searchable: boolean, totalEntries?: number, scopeCount?: number): string {
 	const countNote =
 		typeof totalEntries === "number" && typeof scopeCount === "number" && totalEntries > 0
@@ -254,13 +230,6 @@ function injectionHeader(searchable: boolean, totalEntries?: number, scopeCount?
 	return lines.join("\n");
 }
 
-/**
- * 同一 `root` 的所有实例共用一条串行链。
- * 生产里私聊、群任务、人侧面板各建一个 `createBotMemory()` 指向同一份 index.jsonl，
- * 实例内的锁挡不住这种跨实例并发（读-改-写互相覆盖，更新就丢），所以锁必须挂在 root 上。
- * 链尾永远存"已吞掉失败"的版本：前一个操作抛错不能卡死后续；链尾只用于等待，不参与操作，故不会自锁。
- * 不变式：`enqueue` 里的操作只直接读/写索引，绝不再 `enqueue` 同一 root（否则会等自己）。
- */
 const ROOT_SERIAL = new Map<string, Promise<unknown>>();
 
 function enqueueOnRoot<T>(root: string, operation: () => Promise<T>): Promise<T> {
@@ -272,17 +241,12 @@ function enqueueOnRoot<T>(root: string, operation: () => Promise<T>): Promise<T>
 	);
 	ROOT_SERIAL.set(root, tail);
 	void tail.then(() => {
-		// 链尾跑完即回收，避免临时 root（单测）无限堆积；只删自己，不误删后来的链。
+
 		if (ROOT_SERIAL.get(root) === tail) ROOT_SERIAL.delete(root);
 	});
 	return run;
 }
 
-/**
- * 一个 Bot 的记忆存储。所有变更串行执行：同一索引文件不允许并发写，
- * 串行链按 `root` 共享（跨实例），见 `enqueueOnRoot`。
- * `root` 可指向临时目录做单测；生产由 `botMemoryRoot(dataDir, botId)` 派生。
- */
 export function createBotMemory(options: BotMemoryOptions) {
 	const root = resolve(options.root);
 	const now = options.now ?? (() => Date.now());
@@ -312,7 +276,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 				await target.service.write({ scope: target.scope, path: relPath, content, mode: "overwrite" }, caller);
 			}
 		} catch {
-			// 同步投影失败不阻断 Bot 结构化记忆主写盘（例如单测只读目录或非法 scope 字符）。
+
 		}
 	}
 
@@ -334,7 +298,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 			try {
 				entries.push(normalizeLoaded(JSON.parse(line) as MemoryEntry));
 			} catch {
-				// 单行损坏不拖垮整个记忆：跳过并在下次 compact 时清掉。
+
 			}
 		}
 		return entries;
@@ -486,7 +450,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 		const confidence = input.confidence ?? "unverified";
 		if (confidence !== "confirmed" && confidence !== "unverified")
 			throw new MemoryError("MEMORY_CONFIDENCE", "Invalid confidence");
-		// 只有用户来源或已确认条目能直接进 confirmed；Bot 自己推断最多 unverified。
+
 		if (confidence === "confirmed" && source.type !== "user" && source.type !== "tool")
 			throw new MemoryError("MEMORY_CONFIDENCE", "Only user-confirmed facts can be stored as confirmed");
 		if (kind === "todo" && confidence === "confirmed")
@@ -659,7 +623,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 		return [...scopes.entries()].map(([scope, row]) => ({ scope, ...row })).sort((a, b) => b.entries - a.entries);
 	}
 
-	/** 人侧面板编辑已有条目：同样走 scope / 机密 / 容量校验，并重渲染投影与审计。 */
 	async function update(
 		id: string,
 		patch: {
@@ -735,11 +698,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 		});
 	}
 
-	/**
-	 * 晋升到常驻区：Bot 自身不能直接把正文写进 MEMORY.md，只能申请，由这里判定。
-	 * 只有 `confidence === "confirmed"` 的条目能进常驻；`options.confirm` 是**人侧面板**的显式确认动作，
-	 * 模型侧（memory 工具）不传，于是未经人确认的推断永远升不上去。
-	 */
 	async function promote(id: string, options: { confirm?: boolean } = {}): Promise<MemoryRecord> {
 		return enqueue(async () => {
 			const entries = await readIndex();
@@ -799,7 +757,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 		});
 	}
 
-	/** 过期 + 衰减 + 重建投影；定时任务与手动整理共用。 */
 	async function compact(): Promise<{
 		expired: number;
 		demoted: number;
@@ -815,8 +772,7 @@ export function createBotMemory(options: BotMemoryOptions) {
 			let archived = 0;
 			for (const entry of entries) {
 				if (entry.archived) continue;
-				// 契约：unverified 一律按 TTL 过期归档（不看 hits，也不豁免 user/tool）；
-				// confirmed 不因 TTL 过期，只按下面的 stale 规则降级/归档。
+
 				if (entry.confidence === "unverified" && stamp - entry.createdAt > MEMORY_UNVERIFIED_TTL_MS) {
 					entry.archived = true;
 					expired++;
@@ -861,7 +817,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 		});
 	}
 
-	/** 导出为人可读的 Markdown（用户拥有自己的记忆，可带走）。 */
 	async function exportMarkdown(botName?: string): Promise<string> {
 		const entries = (await readIndex()).filter((entry) => !entry.archived);
 		const byScope = new Map<string, MemoryEntry[]>();
@@ -890,11 +845,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 		return lines.join("\n");
 	}
 
-	/**
-	 * 从迁移包导入条目：仍然走同一套校验（scope / 长度 / 机密 / 指令式内容 / 容量），
-	 * 非法条目跳过并计数，不让一个坏包把整份记忆弄脏。
-	 * `resident` 只在 `confidence === "confirmed"` 时保留，避免借导入把猜测塞进常驻区。
-	 */
 	async function importEntries(raw: unknown): Promise<{ imported: number; skipped: number }> {
 		return enqueue(async () => {
 			if (!Array.isArray(raw)) throw new MemoryError("MEMORY_IMPORT", "Memory import must be an array");
@@ -992,11 +942,6 @@ export function createBotMemory(options: BotMemoryOptions) {
 
 export type BotMemory = ReturnType<typeof createBotMemory>;
 
-/**
- * 启动注入：常驻（≤2KB）+ 索引标题（≤1KB，按最近使用取 Top20）+ 上下文预取（≤1KB）。
- * 总额封顶 4KB；截断必须留下 `+N more`。`searchable === false`（没带 memory 工具）时
- * 不出现 "search" 字样：提示模型去搜一个它没有的工具等于骗它。
- */
 export async function buildBotMemoryInjection(
 	memory: BotMemory,
 	options: MemoryInjectionOptions = {},
@@ -1020,7 +965,6 @@ export async function buildBotMemoryInjection(
 		.filter((entry) => !prefetchScopes.has(entry.scope))
 		.sort((a, b) => (b.lastUsedAt ?? b.createdAt) - (a.lastUsedAt ?? a.createdAt) || b.hits - a.hits);
 
-	// 三层各自记账：常驻 ≤2KB、预取 ≤1KB、其余索引 ≤1KB；任何一层满就截断并在末尾留 `+N more`。
 	const lineOf = (text: string) => {
 		const line =
 			text.length > MEMORY_SUMMARY_MAX_CHARS + 40 ? `${text.slice(0, MEMORY_SUMMARY_MAX_CHARS + 39)}…` : text;
@@ -1064,7 +1008,7 @@ export async function buildBotMemoryInjection(
 	const included = () => residentLines.length + prefetchLines.length + indexLines.length;
 	const withNote = (body: string, omitted: number) =>
 		accounted(body) + (omitted > 0 ? Buffer.byteLength(noteOf(omitted), "utf8") + 1 : 0);
-	// 极端情况下（超长摘要叠加）按"索引 → 预取"顺序回退，常驻块最后才动。
+
 	let body = bodyText;
 	let omitted = entries.length - included();
 	while (withNote(body, omitted) > MEMORY_INJECTION_MAX_BYTES) {

@@ -39,10 +39,10 @@ export function App() {
 	const t = useT();
 	const { locale } = useI18n();
 	const { chat, send, dismissNotice, pushNotice, terminal } = useChat();
-	// 过户只作表面提示：仅当共享视图明确 readOnly（如专门预览）才锁输入，普通会话的 state.readOnly 不混进来。
+
 	const sharedReadOnly = chat.state?.sharedConversation?.readOnly === true;
 	const quickSeedRef = useRef(false);
-	// 插件通用 toast：plugin-host 会在无 notifyAction 依赖时 dispatch "pi-web-ui:toast"，接到全局 NoticeToast
+
 	useEffect(() => {
 		const onPluginToast = (event: Event) => {
 			const detail = (event as CustomEvent).detail as { text?: unknown; level?: unknown } | undefined;
@@ -96,16 +96,16 @@ export function App() {
 		openFile,
 		openInVscodeEditor,
 	} = usePreviewOpenState(setView);
-	// 内置浏览器的标签页右键「引用到输入框」→ 主进程转一手推过来，插成「页面 chip」（和面板里引用 / @页面 同一种）
+
 	useEffect(() => {
 		const subscribe = getDesktopBrowserReferenceBridge();
 		if (!subscribe) return;
-		// 订阅成功就报一声：壳拿它区分「页面加载完了」与「界面真能收」（界面由内核提供，可能是旧版）
+
 		notifyDesktopBrowserReferenceReady();
 		return subscribe((payload) => {
 			const attachments = browserReferenceAttachments(payload);
 			if (!attachments.length) return;
-			// 输入框可能还没挂好（应用刚起来就右键）：隔一拍重试，别把用户这一次引用丢掉
+
 			let attempts = 3;
 			const deliver = () => {
 				if (composeToComposer({ attachments })) return;
@@ -165,7 +165,7 @@ export function App() {
 			? viewChosen
 			: "chat";
 	const isNativeCliConversation = Boolean(chat.state?.nativeCli) && !activeGroupId && !sharedReadOnly;
-	// 终端 / Git 抽屉不遮住聊天区，所以这三个 view 下聊天主体仍算“可见”。
+
 	const chatPaneVisible = view === "chat" || view === "terminal" || view === "git";
 	const [cachedNativeClis, setCachedNativeClis] = useState<
 		Record<string, { nativeCli: NativeCliConversation; cwd: string }>
@@ -204,7 +204,7 @@ export function App() {
 	nativeCliViewRef.current = view === "chat" && isNativeCliConversation;
 	const refreshWorktrees = useCallback(() => send({ type: "refresh_worktrees" }), [send]);
 	useWorktreeRefresh(chat.state?.worktree?.mainPath, refreshWorktrees);
-	// 工作树是浮层而不是换页视图：view 保持 chat，只有这个开关决定窗口在不在。
+
 	const [worktreeOpen, setWorktreeOpen] = useState(false);
 	const pendingWorktreeSwitch = useRef<{ source: string; target: string } | null>(null);
 	useEffect(() => {
@@ -323,7 +323,7 @@ export function App() {
 	const [settingsInitialSection, setSettingsInitialSection] = useState<"plugins" | undefined>();
 	const [sandboxModalMode, setSandboxModalMode] = useState<"create" | "promote" | "apply" | null>(null);
 	const openSandboxCreateModal = useCallback(() => setSandboxModalMode("create"), []);
-	// 项目选择器由 App 单实例持有：顶栏 chip、侧栏停靠栏、cwd chip 都能打开同一个。
+
 	const [projectPickerOpen, setProjectPickerOpen] = useState(false);
 	const openProjectPicker = useCallback(() => setProjectPickerOpen(true), []);
 	const transitionKind = chat.transition?.kind;
@@ -348,7 +348,7 @@ export function App() {
 		setAnsweredPermRequests((prev) => new Set(prev).add(id));
 	};
 	const pendingPermRequest = chat.permRequests.find((r) => !answeredPermRequests.has(r.id)) ?? null;
-	// 插件授权/路径请求是打断式浮层：层级跟着叠栈走，才能盖住已打开的预览/详情
+
 	const permOverlayZIndex = useOverlayZIndex(!!(pendingPermRequest || pendingPathRequest || pluginPathConfirm));
 	const wide = useWideChat();
 	const hideModelRow = useHideModelRow();
@@ -361,7 +361,7 @@ export function App() {
 		!chat.state?.isStreaming &&
 		!reasking;
 	const [bgTasksOpen, setBgTasksOpen] = useState(false);
-	// Global search panel (sessions / projects / workspace files).
+
 	const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
 	const [iconEditOpen, setIconEditOpen] = useState(false);
 	const [searchJump, setSearchJump] = useState<{
@@ -385,7 +385,7 @@ export function App() {
 		setView,
 		setActiveGroupId,
 	});
-	// Ctrl+K / Cmd+K opens global search (also reachable via the topbar button).
+
 	const [sound, setSound] = useState<SoundSettings>(loadSoundSettings);
 	const [tts, setTts] = useState<TtsSettings>(loadTtsSettings);
 	const { themes, theme, switchTheme, reloadThemes } = useTheme();
@@ -429,7 +429,7 @@ export function App() {
 	const activeConvId = chat.activeConversationId || chat.state?.conversationId || "";
 
 	useEffect(() => {
-		// 待答提问横幅只认会话行帧里带的 `activity.question`（不再读旧 `conversations` 帧）。
+
 		const questionRows = allSessionRows(chat.sessionRows).filter((row) => row.activity.question !== undefined);
 		const currentQuestionConvIds = new Set(questionRows.map((row) => rowId(row)));
 		const currentQuestionIds = new Set(questionRows.map((row) => row.activity.questionId).filter(Boolean) as string[]);

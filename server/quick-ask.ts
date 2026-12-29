@@ -150,7 +150,7 @@ async function complete(
 		...(settings.quickAskThinking !== "off" ? { reasoning: settings.quickAskThinking } : {}),
 		signal,
 		maxTokens: 4096,
-		// Keep one provider session per popup topic: relay gateways reject requests without it.
+
 		sessionId: modelSessionId(request.messages[0]?.content),
 	};
 	let result: Awaited<ReturnType<ModelRuntime["completeSimple"]>> | undefined;

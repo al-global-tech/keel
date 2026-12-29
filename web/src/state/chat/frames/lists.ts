@@ -1,10 +1,3 @@
-/**
- * 列表、文件与工作区帧：历史会话 / 运行列表 / 项目 / 文件与搜索 / SCM / 沙盒差异。
- *
- * 逻辑从 `connection.ts` 的巨型 switch **逐行搬来**（行为等价），只把连接期闭包状态改成
- * `FrameContext` 的读写方法。新增一种帧 = 在 `frames/index.ts` 的合并表里出现一行，
- * 不再改连接层那一千行。
- */
 import type { FrameHandlerMap } from "./types";
 import type { ServerMessage } from "../../../types";
 import { CANVAS_LIST_EVENT } from "../../../canvas-mentions";
@@ -13,8 +6,7 @@ export const listsFrames: FrameHandlerMap = {
 	view_changed: (ctx, msg) => {
 		ctx.dispatch({ type: "view_changed", ...(msg.activeKey ? { activeKey: msg.activeKey } : {}) });
 	},
-	// 会话行帧：一条会话 = 一行 = 一个 `SessionRow`（按项目存，带分页下界 `hasMore`）。
-	// 跨端运行信息已并入各行 `activity`；当前活动对话由快照的 `sessionKey` 表达。
+
 	session_rows: (ctx, msg) => {
 		ctx.dispatch({
 			type: "session_rows",

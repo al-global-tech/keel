@@ -65,8 +65,7 @@ export interface CommunicationHost {
 		to: string,
 	): CommunicationEndpoint | undefined | Promise<CommunicationEndpoint | undefined>;
 	projectKey?(endpoint: CommunicationEndpoint): string;
-	/** Trusted stable global address for reply routing; defaults to endpoint.id.
-	 * Must come from the host identity registry, never from model-supplied metadata. */
+
 	address?(endpoint: CommunicationEndpoint): string;
 	listRecipients?(sender: CommunicationEndpoint): CommunicationRecipient[];
 	authorize(sender: CommunicationEndpoint, target: CommunicationEndpoint, action: CommunicationAction): void;
@@ -151,18 +150,13 @@ function checkAnswers(answers: unknown, questions: UiQuestion[]): asserts answer
 	}
 }
 
-/** Text-first compatibility: the model-facing schemas expose only `message`, so plain text is
- * promoted here into the structures the pending-question state machine, UI and parent bridge need.
- * Legacy structured `questions`/`answers` still pass through untouched. */
 export const TEXT_QUESTION_ID = "q1";
 
-/** request/consult: one free-text question covering the whole `message`. */
 export function questionsFromMessage(message: unknown): UiQuestion[] | undefined {
 	if (typeof message !== "string" || !message.trim()) return undefined;
 	return [{ id: TEXT_QUESTION_ID, question: message }];
 }
 
-/** reply/answer: the text answers every pending question as its custom input. */
 export function answersFromMessage(message: unknown, questions: readonly UiQuestion[]): QuestionAnswer[] | undefined {
 	if (typeof message !== "string" || !message.trim() || questions.length === 0) return undefined;
 	return questions.map((question) => ({ id: question.id, selected: [], custom: message }));
@@ -337,7 +331,7 @@ export class ConversationCommunication {
 		if (action !== "send" && action !== "request") throw new Error("Unknown communication action");
 		if (!nonempty(args.to)) throw new Error("A communication target is required");
 		const resolved = host.resolveTarget(sender.id, args.to);
-		// 同步宿主（内存直接命中 / 未接冷恢复）不额外插一个微任务：请求注册仍在调用栈内完成。
+
 		const target =
 			resolved && typeof (resolved as PromiseLike<CommunicationEndpoint | undefined>).then === "function"
 				? await resolved

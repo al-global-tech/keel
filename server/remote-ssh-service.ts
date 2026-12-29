@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { StringDecoder } from "node:string_decoder";
 import { pathToFileURL } from "node:url";
 import { resolveDefaultPkgRoot } from "./plugin-updater.js";
-// shellQuotePosix 的单源在 shell-quote.ts；这里 re-export 是为了不让 6+ 个既有 import 点全部改一遍。
+
 import { shellQuotePosix } from "./shell-quote.js";
 import { IMAGE_SNIFF_BYTES, imageMimeOfExt, isAudioFile, previewKind, sniffImageMime } from "./text-sniff.js";
 import type {
@@ -32,10 +32,6 @@ const PROBE_TIMEOUT_MS = 25_000;
 
 export { shellQuotePosix } from "./shell-quote.js";
 
-/**
- * 远程工作区 URI 的解析/格式化已搬进 keel（`server/core/runtime/remote-workspace.ts`）：
- * 内核的工具门禁要判「这条路径是不是远程工作区」，两边各写一份正则必然分叉。这里只再导出一遍。
- */
 export {
 	formatRemoteWorkspaceUri,
 	isRemoteWorkspaceUri,
@@ -187,9 +183,7 @@ export function createRemoteSdkOperations(localSessionDir: string) {
 				return { exitCode: res.exitCode };
 			},
 		} satisfies BashOperations,
-		// SDK 的 ops 契约是可选项演进的（read 的 detectImageMimeType / createReadStream 都是可选）：
-		// 少实现一个不会报错，只会静默降级。所以每组都写 `satisfies` 声明被实现的契约，
-		// 可选项的覆盖由 tests/unit/remote-ops-contract.test.ts 按 SDK 类型逐成员校验。
+
 		read: {
 			readFile: async (p: string): Promise<Buffer> => {
 				const { data } = await getSvc().sftpReadFile(remoteUri, toRemote(p));
@@ -198,8 +192,7 @@ export function createRemoteSdkOperations(localSessionDir: string) {
 			access: async (p: string): Promise<void> => {
 				await getSvc().sftpStat(remoteUri, toRemote(p));
 			},
-			// 先按扩展名判（与 UI 预览分类同一口径，命名清楚的图片不必多付 SFTP 往返）；
-			// 只有没扩展名的文件（构建产物、截图导出）才读文件头按魔数判。
+
 			detectImageMimeType: async (p: string): Promise<string | null> => {
 				const ext = path.extname(p).toLowerCase();
 				const byExt = imageMimeOfExt(ext);
@@ -209,11 +202,11 @@ export function createRemoteSdkOperations(localSessionDir: string) {
 					const { data, size } = await getSvc().sftpReadFile(remoteUri, toRemote(p), IMAGE_SNIFF_BYTES);
 					return size > 0 ? sniffImageMime(data, "") : null;
 				} catch {
-					// 契约要求「不是图片」返回 null；真读不出来让随后的 readFile 自己报错。
+
 					return null;
 				}
 			},
-			// 少了它，SDK 会退回 readFile：远程 read 哪怕只要 20 行也会把整个文件传回内存。
+
 			createReadStream: async function* (p: string, options: { signal?: AbortSignal }): AsyncGenerator<Uint8Array> {
 				const stream = await getSvc().sftpCreateReadStream(remoteUri, toRemote(p));
 				const onAbort = () => stream.destroy();
@@ -401,7 +394,7 @@ export class RemoteSshService {
 			primary.read();
 			return { version: 1, profiles: {} };
 		}
-		// 旧命名（`ssh-profiles.json`）自动迁移：先把旧文件读出来（认不出就不碰），再建主文件。
+
 		const legacy = this.profilesDoc(this.legacyProfilesFilePath);
 		const data = legacy.read();
 		if (legacy.state !== "ready") return data;
@@ -427,10 +420,6 @@ export class RemoteSshService {
 		});
 	}
 
-	/**
-	 * 写盘前先确认「当前权威文件」认得出来（issues #982：版本不认识时曾静默落成空库并覆盖全部主机
-	 * 与密封口令）。认不出就抛 `StorageBlockedError`，由调用方回成失败回执 —— 绝不许吞成保存成功。
-	 */
 	private async saveProfilesData(data: StoredProfilesFile): Promise<void> {
 		const primary = this.profilesDoc();
 		const hasLegacy = existsSync(this.legacyProfilesFilePath);
@@ -440,17 +429,13 @@ export class RemoteSshService {
 		const value: StoredProfilesFile = { version: 1, profiles: data.profiles };
 		await primary.write(value);
 		if (legacy) {
-			// 旧命名仍可能被更早的内核读取：主文件成功后尽力镜像一份；失败不回滚主文件。
+
 			try {
 				await legacy.write(value);
 			} catch {}
 		}
 	}
 
-	/**
-	 * 当前权威文件认不出来时的原因（版本不认识 / 读不出）；正常返回 `undefined`。
-	 * 只用于回执与排查：是否允许写由 `assertWritable()` 在写路径上裁定，不看这个。
-	 */
 	profilesStorageIssue(): string | undefined {
 		const primary = this.profilesDoc();
 		primary.read();
@@ -496,7 +481,7 @@ export class RemoteSshService {
 					await fh.close();
 				}
 			} catch {
-				// 忽略不可读或权限受限的文件
+
 			}
 		}
 
@@ -906,7 +891,7 @@ export class RemoteSshService {
 			try {
 				await this.saveProfile(pName, hydrated);
 			} catch (error) {
-				// 已经连上了就不能因为「配置没落盘」判失败，也绝不算保存成功：原因随回执回去。
+
 				profileSaveError = (error as Error).message || String(error);
 				console.error(`[remote-ssh] 已连接，但 profile 未保存：${profileSaveError}`);
 			}
@@ -1663,7 +1648,7 @@ fi
 			args: string[];
 			env?: NodeJS.ProcessEnv;
 			unsetEnv?: string[];
-			/** Files materialized on the remote host before exec; content travels over the channel, never in argv. */
+
 			files?: Array<{ path: string; content: string }>;
 		},
 		cols: number,

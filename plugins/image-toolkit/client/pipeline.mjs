@@ -1,7 +1,6 @@
 import { shapeCommands, traceCommands } from "./shapes.mjs";
 import { makeT } from "./i18n.mjs";
 
-/** 编码失败的报错走图片工具词典 t()，语言跟随宿主全局设置（调用处 toast 原样展示）。 */
 const t = makeT();
 
 export const DEFAULT_ADJUST = {
@@ -343,14 +342,6 @@ function positionOf(pos, availW, availH) {
 	return map[pos] ?? map.br;
 }
 
-/**
- * 主渲染：源图 → 画布。
- * @param src     ImageBitmap / HTMLImageElement / HTMLCanvasElement
- * @param state   一份参数（defaultState() 的形状）
- * @param opts    { scale, opaque, vars }
- *                scale  —— 预览传 <1（代理分辨率），导出传 1
- *                opaque —— 输出格式没有 alpha 时传 true，透明区会用 state.background 填掉
- */
 export function renderToCanvas(src, state, opts = {}) {
 	const scale = opts.scale ?? 1;
 	const sw = src.width;

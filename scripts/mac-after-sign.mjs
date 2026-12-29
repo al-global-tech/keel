@@ -1,10 +1,3 @@
-/**
- * electron-builder afterPack 钩子：
- * 当 macOS 打包没有配置 Apple 开发者签名证书（CSC_LINK 为空）时，
- * Electron 预编译二进制自带的 linker-signed adhoc 签名会因为资源/Info.plist 被修改而损坏
- * （"code has no resources but signature indicates they must be present"）。
- * 这里补做一次完整的深度 ad-hoc 签名并校验，确保 .app 签名结构合法。
- */
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 

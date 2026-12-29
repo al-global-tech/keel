@@ -4,12 +4,6 @@ import { useEscapeKey } from "../../shortcut-stack";
 import { useOverlayZIndex } from "../../overlay-stack";
 import type { ScmPaletteAction } from "../../scm-palette-actions";
 
-/**
- * Git 操作面板：替代原先「更多」菜单里十几项平铺按钮。
- *
- * 只负责“搜索 + 键盘选择 + 分组渲染”，动作从 `buildScmPaletteActions` 进来（纯数据），
- * 这样禁用条件、分组、badge 都能在单测里核对，不用渲染 React。
- */
 export interface ScmCommandPaletteLabels {
 	title: string;
 	placeholder: string;
@@ -39,7 +33,7 @@ export function ScmCommandPalette({ open, onClose, labels, actions }: Props) {
 	const [cursor, setCursor] = useState(0);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const listRef = useRef<HTMLDivElement | null>(null);
-	/** 上一次参与过滤的查询词：区分「查询变了」与「只是一次重渲染」。 */
+
 	const lastQueryRef = useRef("");
 	useEscapeKey(onClose, open);
 
@@ -55,9 +49,6 @@ export function ScmCommandPalette({ open, onClose, labels, actions }: Props) {
 	const normalized = query.trim().toLowerCase();
 	const rows = useMemo(() => actions.filter((a) => matches(a, normalized)), [actions, normalized]);
 
-	// 游标只在「查询变了」或「当前行已不可执行」时归位：
-	// `actions` 每次宿主重渲染都可能换引用（状态轮询 / 终端输出 / 动作表重建），
-	// 单看 `rows` 引用就归零会让鼠标悬停到的那行被弹回第一行。
 	useEffect(() => {
 		if (!open) return;
 		const queryChanged = lastQueryRef.current !== normalized;

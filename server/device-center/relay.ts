@@ -36,15 +36,11 @@ export const RELAY_LIMITS = {
 	devices: 128,
 	sessions: 2048,
 };
-/** The hub owns the browser P2P session lifetime; the device's grant is only an upper bound. */
+
 const BROWSER_SESSION_MAX = 30 * 60_000;
-/** Devices report their own clock, so a grant needs bounded skew before it counts as dead. */
+
 const BROWSER_SESSION_SKEW = 60_000;
-/**
- * Devices answer with the expiry of their own LAN grant, computed on the device clock, while the
- * grant TTL equals the hub cap. Any positive clock drift therefore lands just past `now + cap`;
- * clamping keeps such a healthy direct connection instead of failing it back to the hub relay.
- */
+
 export function browserSessionExpiry(deviceExpiresAt: number, now = Date.now()) {
 	return Math.min(deviceExpiresAt, now + BROWSER_SESSION_MAX);
 }
@@ -179,7 +175,7 @@ export const COMMANDS = [
 ] as const;
 export type DeviceCommand = (typeof COMMANDS)[number];
 const RPC_BYTES = 12 * 1024 * 1024;
-/** Bounded chunked RPC, scoped to exactly one authenticated connection. */
+
 export function createCommandChannel(
 	ws: WebSocket,
 	handler?: (action: DeviceCommand, payload: unknown, signal: AbortSignal) => Promise<unknown>,
@@ -653,7 +649,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 	const pathRequest = (req: IncomingMessage) => {
 		if (req.headers.host?.toLowerCase() !== hub.host.toLowerCase()) return null;
 		const path = parseDevicePath(req.url);
-		// Desktop embedding uses an opaque capability on the Hub even with legacy device origins.
+
 		return options.pathAccess || path?.tail === "/__open" || (path?.token && capabilities.has(path.token))
 			? path
 			: null;
@@ -970,7 +966,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 			}
 			tickets.delete(key);
 			if (isDesktop && !path) {
-				// Exchange the one-use legacy ticket for a fresh one on the Hub origin.
+
 				const desktopTicket = randomBytes(32).toString("hex");
 				tickets.set(desktopTicket, ticket);
 				res
@@ -1058,7 +1054,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 				const value = JSON.parse(Buffer.concat(chunks).toString());
 				if (!valid() || (value?.close !== true && !validDeviceP2PSignal(value)))
 					throw new Error("Invalid browser signal");
-				// A delayed unload from an older page must not revoke the replacement connection.
+
 				if (value.close === true && value.session !== grant.browserSession) {
 					res.writeHead(204).end();
 					return true;
@@ -1087,8 +1083,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 					answer.expiresAt <= Date.now() - BROWSER_SESSION_SKEW
 				)
 					throw new Error("Browser P2P unavailable");
-				// A device whose clock runs behind the hub would report an already-dead grant; tolerate
-				// bounded skew so clock differences alone never decide the outcome, then clamp to the cap.
+
 				const sessionExpiresAt = browserSessionExpiry(answer.expiresAt);
 				if (!valid()) {
 					void entry.rpc
@@ -1223,7 +1218,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 			res.writeHead(204, portalHeaders(hub, capabilityBase(id, path.token!), requestNativeOrigin)).end();
 			return true;
 		}
-		// Only authenticated capability requests receive opaque-origin response headers.
+
 		if (path) {
 			for (const [key, value] of Object.entries(
 				portalHeaders(hub, capabilityBase(id, path.token!), requestNativeOrigin),
@@ -1504,7 +1499,7 @@ export function createDeviceRelay(options: DeviceRelayOptions) {
 								!isReportableTaskStatus(frame.status)
 							)
 								throw new Error("Unknown task");
-							// 收窄后再抢一份：下面的 `.then` 闭包里不能依赖属性缩窄（frame 可能被改）。
+
 							const status = frame.status;
 							if (frame.reportMetadata !== undefined) frame.reportMetadata = parseReportMetadata(frame.reportMetadata);
 							const current = entry.tasks.get(taskId);

@@ -1,11 +1,3 @@
-/**
- * 子代理停滞裁定（#1199 下半）：按父代理的连续静默观测判定，不靠后台定时器。
- * 语义：
- * - 只有连续的父侧观测（`get_result` / `wait_all` 轮询切片）才推进计数；单次静默不判停滞；
- * - 连续两次观测都超过配置的无活动窗口 → 返回 `stalled`，调用方把运行以 `failed` 收口；
- * - 活动时间戳刷新（或回到窗口内）或运行已到终态 → 计数清零；
- * - 绝不读取工具参数/输出，只在快照上读 `lastActivityAt` 与终态字段。
- */
 export const STALL_ERROR_PREFIX = "stall: no-activity";
 export const STALL_SILENT_OBSERVATIONS = 2;
 const MAX_TIMESTAMP_MS = 8_640_000_000_000_000;
@@ -64,7 +56,6 @@ export function formatStallReason(idleMs: number, thresholdMs: number, lastActiv
 
 const trackerByHost = new WeakMap<object, SubagentStallTracker>();
 
-/** 同一宿主工具面跨工具定义重建（例如每轮重建 `conversation` 定义）仍共享连续观测计数。 */
 export function stallTrackerFor(host: object): SubagentStallTracker {
 	let tracker = trackerByHost.get(host);
 	if (!tracker) {
@@ -91,7 +82,7 @@ export function createSubagentStallTracker(): SubagentStallTracker {
 			};
 			if (activityAt !== undefined) entry.lastActivityAt = activityAt;
 			states.set(runId, entry);
-			// 没有活动时间戳时，以首次观测时刻为基线；窗口仍按真实经过时间算。
+
 			const baseline = activityAt ?? entry.firstSeenAt;
 			const idleMs = Math.max(0, opts.now - baseline);
 			if (idleMs <= opts.thresholdMs) {

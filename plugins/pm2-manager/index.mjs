@@ -3,13 +3,6 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-/**
- * pm2 的 JS 入口候选（按优先级）。全部是「用 process.execPath 直接跑」的候选：
- * npm 全局装的包必然落在 node 前缀下的 node_modules/pm2/bin/pm2，
- * 于是不需要 shell、不需要 PATH、Windows 上也不碰 .cmd 垫片。
- * @param {{ execPath?: string, env?: Record<string, string | undefined> }} [opts]
- * @returns {Array<{ bin: string, source: string }>}
- */
 export function pm2EntryCandidates({ execPath, env = {} } = {}) {
 	const out = [];
 	const push = (bin, source) => {
@@ -41,11 +34,6 @@ export function pm2EntryCandidates({ execPath, env = {} } = {}) {
 export const INSTALL_COMMAND = "npm i -g pm2";
 export const UNINSTALL_COMMAND = "npm uninstall -g pm2";
 
-/**
- * 拼出 `pm2 start` 的 argv（纯函数，可单测）。
- * @param {{ name?: string, script?: string, args?: string[], cwd?: string, interpreter?: string }} [opts]
- * @returns {{ argv: string[], appName: string } | { error: string }}
- */
 export function buildPm2StartArgv({ name = "", script = "", args = [], cwd = "", interpreter = "" } = {}) {
 	const entry = String(script ?? "").trim();
 	if (!entry) return { error: "action=start 需要 script 参数（入口文件或可执行名，如 server.js / npm）。" };
@@ -162,11 +150,6 @@ export function formatAppLine(app, now = Date.now()) {
 		.join(" ");
 }
 
-/**
- * 探测负缓存的判定（纯函数，可单测）：只在「候选集合没变」且「最近刚失败过」时跳过 spawn。
- * force（用户点刷新 / 改设置 / 装完自检）永远真探；候选一变（新装 pm2、换路径）也立刻重探。
- * @param {{ force?: boolean, key?: string, lastKey?: string, lastFailAt?: number, now?: number, ttlMs?: number }} [opts]
- */
 export function shouldSkipProbe({
 	force = false,
 	key = "",
@@ -246,9 +229,7 @@ export default {
 		});
 
 		let inFlightDetect = null;
-		// 负缓存只允许挡住「贵的那一步（spawn node/pm2）」，不允许挡住「便宜的那一步（existsSync）」：
-		// 用户完全可能在面板外面自己 `npm i -g pm2`，入口一落地就该在下一次轮询（≤3s）里被看见，
-		// 而不是被一个 5 分钟的"未安装"结论压在面板上。
+
 		const PROBE_FAIL_TTL_MS = 30 * 1000;
 		const NPM_ROOT_TTL_MS = 30 * 1000;
 		let lastProbeFailAt = 0;
@@ -262,7 +243,6 @@ export default {
 			error: "未找到 pm2（可一键安装：" + INSTALL_COMMAND + "）",
 		});
 
-		/** 纯文件系统探测：零 spawn，代价只是几次 existsSync，因此每次轮询都跑得起。 */
 		const localCandidates = () => {
 			const list = [];
 			if (st.settings.pm2Bin) list.push({ bin: st.settings.pm2Bin, source: "settings" });
@@ -279,14 +259,11 @@ export default {
 
 		async function detectPm2({ force = false } = {}) {
 			if (inFlightDetect) return inFlightDetect;
-			// 已装的结论也要能失效：入口被卸载/挪走时，existsSync 立刻把它降级重探。
+
 			if (st.pm2.installed && !force && existsSync(st.pm2.bin)) return st.pm2;
 			const task = probePm2({ force });
 			inFlightDetect = task;
-			// 清除必须排在赋值之后（用 then 而不是 finally 里的同步语句）：
-			// 探测体没有 await 时会同步结束，同步的 finally 会在赋值之前把 inFlightDetect 清掉，
-			// 随后又赋给它一个已完成的 Promise —— 那一版"在飞探测"就永远挂在半空中，
-			// 之后所有调用都拿到这个陈旧的已完成 Promise，面板会永久卡在旧的结论上。
+
 			const clear = () => {
 				if (inFlightDetect === task) inFlightDetect = null;
 			};
@@ -297,7 +274,7 @@ export default {
 		async function probePm2({ force }) {
 			const local = localCandidates();
 			const probe = [...local];
-			// 本地候选一个都没命中时，才去问 npm 全局根：这是唯一需要 spawn 的发现路径，单独限流。
+
 			if (local.length === 0 && (force || Date.now() - lastNpmRootAt >= NPM_ROOT_TTL_MS)) {
 				lastNpmRootAt = Date.now();
 				const npmCli = resolveNpmCli();
@@ -307,7 +284,7 @@ export default {
 					if (root) probe.push({ bin: join(root, "pm2", "bin", "pm2"), source: "npm-root" });
 				}
 			}
-			// 候选集合没变、且刚失败过：跳过重复 spawn；候选一变（新装/换路径）就立刻重探。
+
 			const key = probe.map((c) => c.bin).join("|");
 			if (
 				shouldSkipProbe({
@@ -377,7 +354,7 @@ export default {
 		}
 
 		async function uninstallPm2() {
-			// 先停掉 pm2 守护进程（best-effort：没装/没启动时忽略失败），再卸载全局包。
+
 			try {
 				if (st.pm2.installed) await pm2(["kill"]);
 			} catch {}
@@ -539,7 +516,7 @@ export default {
 				platform: process.platform,
 			};
 		};
-		// 「刷新」是用户明确要求重新探测：带 force 时连探测限流一起跳过。
+
 		const offStatus = host.route("GET", "/status", (req, res) => {
 			const q = req && typeof req === "object" && req.query && typeof req.query === "object" ? req.query : {};
 			const force = q.force === "1" || q.force === 1 || q.force === true;

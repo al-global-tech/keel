@@ -11,7 +11,6 @@ describe("会话排队队列对账：消费后快照不得残留已投递条目"
 		expect(queues.view().followUp).toEqual(["第一条排队", "第二条排队"]);
 		expect(queues.view().entries?.followUp).toHaveLength(2);
 
-		// SDK 消费了两条 followUp 合成一次批量回合：SDK 侧队列清空，本地投影也必须清空。
 		queues.reconcile("followUp", []);
 		expect(queues.view()).toMatchObject({ followUp: [], entries: { followUp: [] } });
 	});

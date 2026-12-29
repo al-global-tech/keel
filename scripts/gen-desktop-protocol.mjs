@@ -1,15 +1,5 @@
 #!/usr/bin/env node
-/**
- * 生成 `desktop/protocol-expectation.ts`：壳在构建期锁定"我这份壳对应哪个协议版本"。
- *
- * 为什么必须是生成的文件、而不是 import：
- * 纯壳包（`desktop/electron-builder.shell.yml`）**不带 `dist/server`**，
- * 运行时的 `../shared/protocol-version.js` 根本不存在 —— 直接 import 就是安装版崩溃。
- * 所以把数字在构建期烘进壳里，运行时只做纯比较（`desktop/kernel-compat.ts`）。
- *
- * 单源仍是 `shared/protocol-version.ts`；生成物与它不一致时单测会红
- * （`tests/unit/desktop-kernel-compat.test.ts` 直接读源文件比对）。
- */
+
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

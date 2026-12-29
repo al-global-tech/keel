@@ -1,10 +1,3 @@
-/**
- * 设备中心运行态：桌面设备通道、Bot 注册表/草案、Hub 连接与群路由 worker、
- * 私聊/建 Bot 宿主接线、Bot 记忆维护。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。`mcpProjects` 与 `groupRouterModels`
- * 在组合根里声明于挂载之后，用 getter 注入。
- */
 import type { Express } from "express";
 
 import {
@@ -82,8 +75,7 @@ export async function createDeviceCenterRuntime(deps: DeviceCenterRuntimeDeps): 
 		dataDir,
 		bots: deviceBots,
 		botDrafts: deviceBotDrafts,
-		// 一句话建 Bot：一次模型调用产出草案，创建仍由人在面板上确认。
-		// 模型/思考强度**每次现取**：设置 →「智能体」里可以单独指定，不指定则跟随本机默认模型。
+
 		draftBotFromRequest: createBotDraftRunner({
 			agentDir: getAgentDir(),
 			cwd: cwd || dataDir,
@@ -186,7 +178,6 @@ export async function createDeviceCenterRuntime(deps: DeviceCenterRuntimeDeps): 
 		},
 	});
 
-	// Bot 记忆的日常维护：24h 一轮，定时器按 ≤6h 分片（红线），进程退出不阻塞。
 	const botMemoryMaintenance = startBotMemoryMaintenance({
 		dataDir,
 		bots: deviceBots,
@@ -194,15 +185,12 @@ export async function createDeviceCenterRuntime(deps: DeviceCenterRuntimeDeps): 
 	});
 	void botMemoryMaintenance;
 
-	// 一句话创建：模型只能写草案，落库由人在界面确认（见 bot-drafts.ts 的批准语义）。
 	setBotChatHost({
-		// 私聊 = 普通对话 + Bot 身份：会话创建/恢复时按 id 回到本机 Bot 注册表取当前配置。
-		// 走 `list()` 而不是 `get()`：注册表是懒加载的（首次 list 才读盘），
-		// `get()` 在加载前会给出 undefined，那会把"还没加载"误判成"Bot 不存在"。
+
 		resolve: async (botId) => (await deviceBots.list()).find((bot) => bot.id === botId),
 		dataDir,
 		isBusy: (botId) => deviceBots.busy(botId),
-		// 私聊回合与群任务共用同一把租约：同一 Bot 不并发（任务侧遇 BOT_BUSY 会有界等待）。
+
 		acquireLease: (botId) => deviceBots.acquire(botId),
 	});
 

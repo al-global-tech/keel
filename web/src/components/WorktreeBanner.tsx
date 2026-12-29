@@ -21,14 +21,6 @@ export function useWorktreeRefresh(mainPath: string | undefined, onRefresh: () =
 	}, [mainPath, onRefresh]);
 }
 
-/**
- * 工作树浮层（顶栏 `host:worktrees` 入口）。
- *
- * 工作树是「看一眼、换一下」的短操作，不该把整个聊天区换掉：入口只开这个浮层，
- * 当前 view 仍然是 chat（输入框、消息、抽屉都不动）。切换/移除照旧只发
- * `switch_worktree` / `remove_worktree`，等服务端把 cwd / currentPath 落定后由
- * `App` 关窗（见 `pendingWorktreeSwitch`），失败就留在浮层里重试。
- */
 export function WorktreeModal({
 	open = true,
 	worktree,
@@ -45,7 +37,7 @@ export function WorktreeModal({
 	onClose: () => void;
 }) {
 	const t = useT();
-	// 每次打开都拉一次最新事实：定时刷新最长 30s，刚切完分支再打开可能已经过期。
+
 	useEffect(() => {
 		if (open) onRefresh();
 	}, [open, onRefresh]);

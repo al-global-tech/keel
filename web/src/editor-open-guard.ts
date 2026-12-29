@@ -1,7 +1,3 @@
-/**
- * Only workspace-relative file paths can be handed to the editor
- * (rejects machine roots like "@root", absolute paths, and ".." traversal).
- */
 export function canOpenInEditor(path: string): boolean {
 	if (!path || typeof path !== "string") return false;
 	const p = path.trim();

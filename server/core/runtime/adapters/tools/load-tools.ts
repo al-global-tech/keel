@@ -3,14 +3,6 @@ import { Type } from "typebox";
 import { pick, type ServerLang } from "../../i18n.js";
 import { LOAD_TOOLS_TOOL_NAME } from "../../tool-names.js";
 
-/**
- * `load_tools` 本体（老实现 `server/load-tools-tool.ts` 逐字搬：同一段 description / snippet /
- * guidelines / 参数 schema / 拒绝文案 / `LOAD_TOOLS_MAX`）。
- *
- * 它是**常驻脚手架工具**，不入 `AGENT_TOOL_CATALOG`（不能单独关掉，只由总开关 `toolLazyLoading`
- * 决定有无）：装配在 `app/engine-sessions.ts` 的 `customToolsFor()`，只有按需加载真的生效时才注册。
- * 判定与写侧都不在这里：宿主口 `LoadToolsHost` 由 `app/tool-gating.ts` 实现。
- */
 export interface LoadableToolInfo {
 	name: string;
 	summary?: string;

@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// 生成 bin/lib/ 下的镜像件（单一实现来自 server/*.ts；CLI 侧是纯 .mjs，不能 import TS）。
-// 依赖 dist/，所以必须在 build:server 之后跑 —— `npm run build:server` 末尾已串上本脚本。
-// 清单在 scripts/lib/bin-mirrors.mjs，守卫在 tests/unit/bin-mirror.test.ts。
+
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

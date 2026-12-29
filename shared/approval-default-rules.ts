@@ -2,7 +2,6 @@ import type { ApprovalRule } from "./approval-rule-types.js";
 import { PHONE_APPROVAL_GROUPS, phoneOpRulePattern } from "./phone-approval.js";
 import { PHONE_TOOL_NAME, WORKTREE_TOOL_NAME, ENGINE_PLUGIN_TOOL_NAME } from "./tool-catalog.js";
 
-/** 手机操控档（#902）：按 `PHONE_APPROVAL_GROUPS` 逐档生成 ask 规则；读屏档不建规则（默认不拦截）。 */
 const PHONE_CONTROL_RULES: ApprovalRule[] = PHONE_APPROVAL_GROUPS.map((group) => ({
 	id: `builtin.${group.id}`,
 	enabled: true,
@@ -208,7 +207,7 @@ export const DEFAULT_APPROVAL_RULES: ApprovalRule[] = [
 	},
 	...PHONE_CONTROL_RULES,
 	{
-		// 改引擎插件行的开关 = 改引擎的装配；模型能自己干，但得先问一句。
+
 		id: "builtin.engine-plugin.toggle",
 		enabled: true,
 		tools: [ENGINE_PLUGIN_TOOL_NAME],

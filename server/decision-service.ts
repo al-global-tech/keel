@@ -413,8 +413,7 @@ const DecisionQuestionSchema = Type.Object({
 	type: Type.Union([Type.Literal("noul"), Type.Literal("choice"), Type.Literal("score")]),
 	prompt: Type.String(),
 	options: Type.Optional(Type.Array(Type.String())),
-	// 定长数对 `[下限, 上限]`：本地按元组语义校验，发往 provider 前的方言降级由
-	// tool-schema-dialect.ts 统一收口（兼容拒收 `items: [...]` 的供应商，#1232）。
+
 	range: Type.Optional(Type.Tuple([Type.Number(), Type.Number()])),
 });
 

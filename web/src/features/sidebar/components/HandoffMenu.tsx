@@ -1,14 +1,3 @@
-/**
- * 跨引擎交接的悬浮菜单：右键对话 →「交接给」→ 右侧展开。
- *
- * 结构按产品定的三段式：
- * 1. 一级两项：「直接交接」/「先生成简报再交接」；
- * 2. 悬停/点选后，右侧二级列出目标引擎；
- * 3. 选中引擎后在同一面板里确认：保真度损失 +（先生成简报）多一次模型调用，附「不再提示」。
- *
- * 文案单源：保真度与成本说明直接读 `server/universal/handoff.ts`（与后端 notice 同一份），
- * 避免界面说一套、后端做一套。
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSX } from "react";
 import { ENGINE_CATALOG } from "../../../../../shared/engine-catalog";
@@ -39,7 +28,7 @@ function writeSkipConfirm(value: boolean): void {
 		if (value) window.localStorage.setItem(SKIP_CONFIRM_KEY, "1");
 		else window.localStorage.removeItem(SKIP_CONFIRM_KEY);
 	} catch {
-		// 隐私模式下写不了：只影响"下次还弹"，不影响交接。
+
 	}
 }
 

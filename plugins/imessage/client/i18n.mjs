@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * iMessage 工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Apple iMessage 工作台与机器人",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -29,7 +23,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// 快捷发送
 		sendCardTitle: "📤 快捷向 iMessage 联系人发送消息",
 		recipientLabel: "目标 Apple ID 邮箱或手机号:",
 		recipientPlaceholder: "如：user@example.com 或 +8613800000000 (留空使用默认)",
@@ -41,7 +34,6 @@ export const DICT = {
 		sendSuccess: "✅ iMessage 发送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "💬 iMessage 参数配置",
 		defaultRecipientLabel: "默认接收者 (Apple ID 邮箱或手机号, 可选):",
 		defaultRecipientPlaceholder: "如：user@example.com",
@@ -67,7 +59,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 环境检测与保存提示
 		pickDirTitle: "选择 iMessage 机器人执行项目根目录",
 		checking: "检测中...",
 		checkPassed: "检测通过！",
@@ -76,11 +67,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Apple iMessage 工作臺與機器人",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -98,7 +88,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// 快捷发送
 		sendCardTitle: "📤 快捷向 iMessage 聯絡人傳送訊息",
 		recipientLabel: "目標 Apple ID 郵箱或手機號:",
 		recipientPlaceholder: "如：user@example.com 或 +8613800000000 (留空使用預設)",
@@ -110,7 +99,6 @@ export const DICT = {
 		sendSuccess: "✅ iMessage 傳送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "💬 iMessage 引數配置",
 		defaultRecipientLabel: "預設接收者 (Apple ID 郵箱或手機號, 可選):",
 		defaultRecipientPlaceholder: "如：user@example.com",
@@ -136,7 +124,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 环境检测与保存提示
 		pickDirTitle: "選擇 iMessage 機器人執行專案根目錄",
 		checking: "檢測中...",
 		checkPassed: "檢測通過！",
@@ -145,11 +132,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "Apple iMessage workbench and bot",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -167,7 +153,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Quick send
 		sendCardTitle: "📤 Quick message to an iMessage contact",
 		recipientLabel: "Target Apple ID email or phone number:",
 		recipientPlaceholder: "e.g. user@example.com or +8613800000000 (blank uses the default)",
@@ -179,7 +164,6 @@ export const DICT = {
 		sendSuccess: "✅ iMessage sent!",
 		sendFailed: "Send failed: {error}",
 
-		// Settings modal
 		settingsTitle: "💬 iMessage settings",
 		defaultRecipientLabel: "Default recipient (Apple ID email or phone number, optional):",
 		defaultRecipientPlaceholder: "e.g. user@example.com",
@@ -205,7 +189,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save config",
 
-		// Environment check and save hints
 		pickDirTitle: "Choose the project root for the iMessage bot",
 		checking: "Checking...",
 		checkPassed: "Check passed!",
@@ -215,12 +198,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

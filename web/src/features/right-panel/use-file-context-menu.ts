@@ -35,9 +35,6 @@ interface UseFileContextMenuParams {
 	uploadFilesTo: (dir: string, files: File[]) => void;
 }
 
-/**
- * 管理右侧文件浏览器的右键菜单、重命名/新建/剪贴板/压缩传输及宿主条目分发。
- */
 export function useFileContextMenu({
 	currentPath,
 	cwd,

@@ -1,9 +1,3 @@
-/**
- * 引擎 hook 接线：把插件、移动推送、设备中心、调度器与并行认领表挂到引擎服务的回调口上。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）：依赖由组合根注入，
- * 引擎身份仍以组合根为单源。
- */
 import type { ClaimStore } from "../../claim-store.js";
 import type { MobileNotificationEvent } from "../../core/runtime/mobile-notification-events.js";
 import type { EngineService } from "../../core/runtime/engine-service.js";
@@ -13,7 +7,6 @@ import type { PluginManager } from "../../plugins.js";
 import type { SchedulerStore } from "../../scheduler-tasks.js";
 import type { ConversationDeliveryRouter } from "../../core/runtime/conversation-delivery.js";
 
-/** 装配面：有状态实例全部来自组合根。 */
 export interface EngineHooksDeps {
 	mobilePush: MobilePushService;
 	deviceCenter: { publishMobileNotification: (event: MobileNotificationEvent) => Promise<void> };
@@ -80,7 +73,7 @@ export function createEngineHooks(deps: EngineHooksDeps): (svc: EngineService) =
 		if ("schedulerStore" in svc) {
 			(svc as unknown as { schedulerStore: typeof scheduler }).schedulerStore = scheduler;
 		}
-		// 并行认领表：与调度器同一支「构造后注入」的口子（全局单源，跨引擎互斥才成立）。
+
 		if ("claimStore" in svc) {
 			(svc as unknown as { claimStore: typeof claimStore }).claimStore = claimStore;
 		}

@@ -64,7 +64,7 @@ export interface AttachmentContext {
 	settings: ClientSettings;
 	session: AgentSession;
 	getLang?: () => ServerLang;
-	/** 终端引用：按 id 现场拿这个 tab 的真相（可能已被用户关掉，返回 undefined）。 */
+
 	resolveTerminal?: (terminalId: string) => TerminalInfo | undefined;
 }
 
@@ -694,7 +694,7 @@ The user referenced this terminal tab — a live PTY, not a transcript. Do not g
 				});
 				continue;
 			}
-			// Uploaded files live in a GLOBAL per-user dir (not inside the project
+
 			let saved: { abs: string; displayName: string };
 			try {
 				saved = saveUpload(ctx.clientId, att.name ?? "file", buf);

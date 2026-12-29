@@ -38,7 +38,7 @@ export type TurnEvent =
 	  }
 	| { readonly type: "assistant_message"; readonly sessionId: string; readonly message: CoreAssistantMessage }
 	| {
-			/** 模型请求瞬时失败、本步即将退避重试（`attempt` 从 1 起）。 */
+
 			readonly type: "model_retry";
 			readonly sessionId: string;
 			readonly attempt: number;
@@ -59,7 +59,7 @@ export type TurnEvent =
 export interface TurnLoopOptions {
 	readonly sessionId: string;
 	readonly cwd?: string;
-	/** 可选 Cordis 作用域：启用 `prompt:compose` waterfall 与 `tool:before_exec` bail 钩子。 */
+
 	readonly ctx?: PluginContext;
 	readonly transport: ModelTransport;
 	readonly tools: ToolRegistry;
@@ -70,13 +70,13 @@ export interface TurnLoopOptions {
 	readonly messages: CoreMessage[];
 	readonly drainSteer: () => CoreMessage[];
 	readonly onEvent: (event: TurnEvent) => void;
-	/** 每条完整消息（assistant 回复 / tool_result / steer）落定后立即回调，用于增量持久化。 */
+
 	readonly onMessageCommitted?: (message: CoreMessage) => Promise<void> | void;
 	readonly signal: AbortSignal;
 	readonly maxSteps?: number;
-	/** 模型请求瞬时失败的每步重试次数（0 = 不重试）。 */
+
 	readonly maxRetries?: number;
-	/** 退避时长注入（仅测试用，缺省走 `modelRetryDelayMs`）。 */
+
 	readonly retryDelayMs?: (retryIndex: number) => number;
 }
 
@@ -89,17 +89,8 @@ export interface TurnLoopResult {
 	readonly maxStepsReached: boolean;
 }
 
-/**
- * 自研核心 Agent Loop：
- * - 每步动态解析活跃工具集（严格校验）与结构化系统提示词；
- * - 流式消费 ModelTransport（瞬时失败按 `maxRetries` 退避重试，重试发生在落账之前）；
- * - 只读工具并行执行，写/副作用工具串行执行；
- * - 每步工具收口后排空 steer 插话队列；
- * - 显式回报 overflow / aborted / maxStepsReached 状态供 Session 状态机决策。
- */
 export async function runTurnLoop(opts: TurnLoopOptions): Promise<TurnLoopResult> {
-	// 主对话默认不设硬步数上限（与 pi 一致，避免长任务/多工具链在第 50 步静默截断）；
-	// 子代理等受限场景通过显式传 `maxSteps` 约束。
+
 	const maxSteps = opts.maxSteps ?? Number.POSITIVE_INFINITY;
 	const maxRetries = opts.maxRetries ?? 0;
 	const added: CoreMessage[] = [];
@@ -143,7 +134,7 @@ export async function runTurnLoop(opts: TurnLoopOptions): Promise<TurnLoopResult
 
 			for await (const chunk of stream) {
 				if (chunk.type === "text_delta") {
-					// 空增量不算「已吐给宿主」：provider / faux 在报错前也会先发一个空的 text_delta。
+
 					if (chunk.delta) streamed = true;
 					opts.onEvent({ type: "text_delta", sessionId: opts.sessionId, delta: chunk.delta });
 				} else if (chunk.type === "thinking_delta") {
@@ -174,8 +165,6 @@ export async function runTurnLoop(opts: TurnLoopOptions): Promise<TurnLoopResult
 			return { message, streamed };
 		};
 
-		// 瞬时失败（429 / 超时 / 5xx…）退避重试，且必须重试在落账之前：
-		// 空的失败回复进了上下文 / 转录，下一轮就会把错误当历史。
 		let retries = 0;
 		let step = await streamOnce();
 		while (
@@ -216,15 +205,14 @@ export async function runTurnLoop(opts: TurnLoopOptions): Promise<TurnLoopResult
 		await opts.onMessageCommitted?.(assistantMsg);
 
 		if (opts.signal.aborted || assistantMsg.stopReason !== "tool_use") {
-			// 收尾投递：插话可能比模型的最后一步来得晚（没有工具就再也没机会排空）。
-			// 不在这里落账并继续，`submit(…, "steer")` 承诺的“已投递”就变成永远送不到的消息。
+
 			const trailing = opts.drainSteer();
 			for (const steer of trailing) {
 				opts.messages.push(steer);
 				added.push(steer);
 				await opts.onMessageCommitted?.(steer);
 			}
-			// 只为“新到的插话”再跑一步；没有新插话、已中止或到步数上限就照常收尾。
+
 			if (trailing.length > 0 && !opts.signal.aborted) continue;
 			break;
 		}
@@ -234,7 +222,6 @@ export async function runTurnLoop(opts: TurnLoopOptions): Promise<TurnLoopResult
 		);
 		if (toolCalls.length === 0) break;
 
-		// 只读批次可并行：判据走 `isReadOnlyTool()`（能力声明优先，外部工具才看 readOnly）。
 		const allReadOnly = toolCalls.every((tc) => {
 			const def = opts.tools.get(tc.name);
 			return def ? isReadOnlyTool(def) : false;

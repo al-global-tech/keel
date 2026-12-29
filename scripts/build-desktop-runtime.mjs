@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// 打运行时归档 + 写清单 + 签名（P1）。设计见 docs/archive/architecture-desktop-runtime.md §五 §十二。
-//
-// 用法：
-//   node scripts/build-desktop-runtime.mjs --platform win32 --arch x64 --out release/runtime
-//   node scripts/build-desktop-runtime.mjs --keygen
-//
-// 签名：DESKTOP_RUNTIME_SIGNING_KEY=<ed25519 私钥 PEM 或文件路径>（只放 CI secret，别进仓库）。
-// 没给私钥时仍然产出清单与归档，但不写 .sig —— verify 脚本会因此拒绝，除非显式 --allow-unsigned。
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,15 +12,12 @@ import * as tar from "tar";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
 
-// 清单模块是 tsc 产物（desktop/ → dist/desktop），没构建过要给一句人话而不是 ERR_MODULE_NOT_FOUND
 const manifestModule = await import(pathToFileURL(join(repoRoot, "dist", "desktop", "runtime-manifest.js")).href).catch(
 	() => null,
 );
 if (!manifestModule) throw new Error("缺少 dist/desktop/runtime-manifest.js，先跑 `npm run build:desktop`");
 const { parseRuntimeManifest, RUNTIME_ALLOWED_TOP_LEVEL } = manifestModule;
 
-// 运行时自带的小资源：缺了会"能起来但功能残"（主题、插件市场、插件 SDK、插件文档）。
-// `bin/`（ffmpeg / codec / p2p）属于 natives 载荷，P2 还没下发，见 docs/archive/architecture-desktop-runtime.md。
 const DEFAULT_INCLUDE = [
 	"dist/server",
 	"dist/shared",
@@ -131,8 +120,7 @@ async function main() {
 	const protocol = args.protocol ?? readProtocolVersion();
 	const minShell = args.minShell ?? 1;
 	const outDir = resolve(repoRoot, args.out ?? join("release", "runtime"));
-	// 打包源：默认仓库根（本地兜底）；CI 里应指到已按 prod 依赖组装好的目录
-	// （electron-builder 的 win-unpacked/resources/app 或 `npm ci --omit=dev` 的副本），
+
 	// 否则会把 devDependencies（electron / vite …）一起打进运行时，白白多几百 MB。
 	const fromDir = resolve(repoRoot, args.from ?? ".");
 	const baseUrl = (
@@ -161,7 +149,6 @@ async function main() {
 		rmSync(dirname(tarPath), { recursive: true, force: true });
 	}
 
-	// 归档自检：不许缺入口（装得上但跑不起来的"残废运行时"要在构建时暴露，而不是在用户机器上）
 	const entries = [];
 	await pipeline(
 		createReadStream(archivePath),
@@ -193,7 +180,7 @@ async function main() {
 		payloads: [payload],
 	};
 	if (!parseRuntimeManifest(manifest)) throw new Error("生成的清单不合规（parseRuntimeManifest 返回 null）");
-	// 每平台/架构一个清单（文档 §五）：三个平台的 job 并行跑也不会互相覆盖同名资产。
+
 	const manifestBase = `runtime-${platform}-${arch}`;
 	const manifestText = `${JSON.stringify(manifest, null, "\t")}\n`;
 	writeFileSync(join(outDir, `${manifestBase}.json`), manifestText);

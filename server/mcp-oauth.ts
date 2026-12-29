@@ -104,7 +104,7 @@ export function readMcpAuthStore(options: McpAuthStoreOptions = {}): McpAuthStor
 }
 
 export async function writeMcpAuthStore(store: McpAuthStore, options: McpAuthStoreOptions = {}): Promise<void> {
-	// 凭据：落盘成功才返回，失败抛出（调用方在锁内等它完成后再对外声称已授权）。
+
 	await writeAtomic(getMcpAuthStorePath(options), `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
 }
 
@@ -207,7 +207,7 @@ export async function withMcpAuthStoreLock<T>(
 	}
 	try {
 		signal?.throwIfAborted();
-		// 锁内的工作可能是异步落盘（`writeMcpAuthStore`）：必须等它落完再释放锁，否则下一个进程会读到旧凭据。
+
 		return await fn();
 	} finally {
 		rmSync(lockPath, { recursive: true, force: true });

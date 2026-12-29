@@ -6,20 +6,12 @@ import type { Conversation, ConversationRegistry } from "../../kernel/conversati
 import { ownerCwdOf } from "../../session-search.js";
 import type { RebindFrames } from "./rebind.js";
 
-/**
- * 会话的内存态（钉住与交互标记）：
- * 磁盘上的钉子（历史行 📌）归设置存储；这里只记**本进程**的钉住覆盖与「是否喂过轮」，谁都不落盘。
- */
 export interface ConversationPinState {
 	pinned: boolean;
-	/**
-	 * 用户真的用过它（从历史里明确打开过，或在这个对话里喂过轮）。
-	 * 换活动对话时决定「保留还是退役」——退役会释放已展开的历史窗口与会话句柄。
-	 */
+
 	prompted?: boolean;
 }
 
-/** 会话内存态的唯一持有者：按对话 id 记账，不塞进对话聚合（`kernel` 只认身份与相位）。 */
 export class ConversationPinIndex {
 	private readonly byConversation = new Map<ConversationId, ConversationPinState>();
 
@@ -36,23 +28,17 @@ export class ConversationPinIndex {
 		this.byConversation.set(id, { ...current, pinned });
 	}
 
-	/** 记一次「用户真的用过它」（`promptedSinceActive = true`）：单调，不需要复位。 */
 	markPrompted(id: ConversationId): void {
 		const current = this.byConversation.get(id) ?? { pinned: false };
 		if (current.prompted) return;
 		this.byConversation.set(id, { ...current, prompted: true });
 	}
 
-	/**
-	 * 只留还活着的对话：退役 / 被换掉的对话不该继续占内存（出帧前顺手剪掉，这是唯一调用点）。
-	 * 磁盘钉子不在这里：重开那份转录时由设置存储重新合流回来。
-	 */
 	retain(ids: ReadonlySet<ConversationId>): void {
 		for (const id of this.byConversation.keys()) if (!ids.has(id)) this.byConversation.delete(id);
 	}
 }
 
-/** 内存态与磁盘钉子的合流：内存记过就以内存为准，否则问设置存储。 */
 export function mergePinState(memory: ConversationPinState | undefined, storedPinned: boolean): ConversationPinState {
 	const pinned = memory?.pinned ?? storedPinned;
 	return {
@@ -63,16 +49,16 @@ export function mergePinState(memory: ConversationPinState | undefined, storedPi
 
 export interface SessionPinsOptions {
 	registry: ConversationRegistry<Conversation>;
-	/** 会话钉住的持久化（`client-state` 按会话自身 cwd 记账）；缺省 = 该能力未接。 */
+
 	store?: () => SettingsStorePort | undefined;
 	frames: RebindFrames;
 	cwd(): string;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
-	/** 按「会话自己的 cwd」刷历史列表：在 A 项目里给 B 的会话点钉子要刷那一边。 */
+
 	refreshSessionsFor?(cwd: string): Promise<void> | void;
-	/** 运行列表内存态；缺省 = 自己持一份（装配层把同一份交给 `conversations` 帧）。 */
+
 	pins?: ConversationPinIndex;
-	/** 钉住变了要重推 `conversations` 帧（左侧运行列表的 📌 来自这一帧）。 */
+
 	pushConversations?(): void;
 }
 
@@ -81,13 +67,6 @@ export interface SessionPinsHandlers {
 	setConversationPinned(id: string, pinned: boolean): Promise<void>;
 }
 
-/**
- * 两个钉住入口共用一条路径：`setConversationPinned` 只是「按对话找到它的转录再钉」。
- *
- * 两件事必须一起成立：磁盘钉子（历史行 📌，归设置存储）与运行列表内存态（左侧 📌 + `listed`）。
- * 内存态只影响本进程怎么排「运行的对话」，重启后由转录 + 设置存储重新算；两者的合流只在
- * `mergePinState()` 一处，`conversations` 帧不自己猜。
- */
 export function createSessionPins(options: SessionPinsOptions): SessionPinsHandlers {
 	const pins = options.pins ?? new ConversationPinIndex();
 	const storeOf = (what: string): SettingsStorePort => {
@@ -96,11 +75,8 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 		return store;
 	};
 
-	/** 钉 / 取消钉：写设置存储 + 写运行列表内存态 → 刷归属项目的历史列表 → 出快照与 `conversations` 帧。 */
 	const pin = async (store: SettingsStorePort, sessionFile: string, pinned: boolean): Promise<void> => {
-		// 归属按转录 header 的 cwd 记账（在 A 项目里给 B 项目的会话点钉子，记录必须落在 B 名下，
-		// 否则刷新后会被当成 A 的置顶会话预打开——跨项目串台）。钉子只是列表归属，
-		// header 读不出来时退回当前项目比丢钉子好，所以这里仍然兜底。
+
 		const pinCwd = (await ownerCwdOf(sessionFile)) ?? options.cwd();
 		store.setSessionPinned(pinCwd, resolve(sessionFile), pinned);
 		await options.refreshSessionsFor?.(pinCwd);
@@ -108,7 +84,6 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 		options.frames.flush(false);
 	};
 
-	/** 同一份转录可能正开在某个对话上：内存态跟着刷到它（老实现同一个循环）。 */
 	const syncMemory = (sessionFile: string, pinned: boolean): void => {
 		const target = resolve(sessionFile);
 		for (const conv of options.registry.list()) {
@@ -155,12 +130,12 @@ export function createSessionPins(options: SessionPinsOptions): SessionPinsHandl
 				return;
 			}
 			if (pinned === pins.isPinned(id)) {
-				// 已是目标态：不重写存储，但帧照推（客户端可能刚重连，手上没有这一帧）。
+
 				options.pushConversations?.();
 				return;
 			}
 			try {
-				// 先落盘再改内存：写存储失败就不该在运行列表里出现一个没记下来的钉子。
+
 				await pin(store, resolve(sessionFile), pinned);
 				pins.setPinned(id, pinned);
 				options.pushConversations?.();

@@ -11,7 +11,7 @@ export interface McpRemoteTool {
 
 export interface McpServerDescriptor {
 	readonly id: string;
-	/** 默认 `"deferred"`（配合 `tool_search` 按需加载，避免大量 MCP 工具撑爆上下文）。 */
+
 	readonly exposure?: ToolExposure;
 	readonly tools: readonly McpRemoteTool[];
 }
@@ -20,11 +20,6 @@ export interface McpBridgePluginOptions {
 	readonly servers: readonly McpServerDescriptor[] | (() => Promise<readonly McpServerDescriptor[]>);
 }
 
-/**
- * 独立 MCP 桥接插件：
- * 将外部 MCP 服务器提供的工具注册进 `ToolRegistry`（命名空间 `mcp__<serverId>`），
- * 按服务器配置应用 `direct` / `deferred` / `codemode` / `hidden` 暴露策略，卸载时自动回收。
- */
 export function createMcpBridgePlugin(options: McpBridgePluginOptions): PluginDef {
 	return {
 		id: "plugin-mcp-bridge",

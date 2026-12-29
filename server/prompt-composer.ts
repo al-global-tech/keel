@@ -42,11 +42,6 @@ export interface PromptComposerInputs {
 	lang?: ServerLang;
 }
 
-/**
- * 内置默认人格（= 出厂默认提示词配置的 {{soul}} 自动内容）：工程准则（7 条）+ 交付纪律（3 条），**纯英文**。
- * 所有界面语言共用同一份：不做中文对照版、也不走 locales 翻译（旧的单行 `prompt.soul` 已清掉）。
- * 守卫：tests/unit/prompt-composer.test.ts。
- */
 export const BUILTIN_SOUL = [
 	"# Core Engineering Principles",
 	"- **First Principles, Zero Rework**: strip problems down to fundamental constraints, invariants, data flow, and side effects before writing code; derive the design from ground truth rather than habit, and lock the approach down first.",
@@ -63,7 +58,6 @@ export const BUILTIN_SOUL = [
 	"- **Clear, Digestible Conclusions**: be concise, and always end with a plain-language summary covering: (1) what was solved and why, (2) exact file paths changed, (3) how it was verified, and (4) any remaining caveats or follow-ups.",
 ].join("\n");
 
-/** 与内置默认逐字相同的 soul 文案（存量覆盖归一用：等于它就没有覆盖的必要）。 */
 export const BUILTIN_SOUL_TEXTS: readonly string[] = [BUILTIN_SOUL];
 
 export function buildPluginDevText(inputs: PromptComposerInputs, lang: ServerLang = "en"): string {
@@ -219,8 +213,7 @@ const TOOLS_TAIL =
 function buildToolsText(inputs: PromptComposerInputs): string {
 	const listed = inputs.catalogTools ?? inputs.selectedTools;
 	if (inputs.lazy) {
-		// 按需目录：只列名单工具（常驻工具 schema 已全量下发，不重复列）。
-		// 名单为空 = 没有任何工具可加载，整段（目录 + load_tools 说明 + 尾巴）都不输出。
+
 		if (listed.length === 0) return "";
 		const onDemandList = listed
 			.map((n) => {
@@ -229,7 +222,7 @@ function buildToolsText(inputs: PromptComposerInputs): string {
 				return `- ${n}:${sig}${snippet ? ` ${snippet}` : ""}`;
 			})
 			.join("\n");
-		// 纯英文精简：工具段不进双语（与工具提示词口径一致）。
+
 		return [
 			`On-demand tools (schema not attached — call \`load_tools\` with the names first):\n${onDemandList}`,
 			TOOLS_TAIL,
@@ -268,10 +261,6 @@ const CLAIM_FILES_SYSTEM_GUIDELINES = [
 	"claim_files: reserve files you are about to edit (parallel-run guard)",
 ] as const;
 
-/**
- * `{{guidelines}}`：要求 AI 遵守的核心行为要求（保持精简、不倾倒全量工具准则）。
- * 目前仅在启用 `claim_files` 时输出改文件前先声明的要求；未启用时返回空串（零上下文开销）。
- */
 export function buildGuidelinesText(inputs: PromptComposerInputs): string {
 	if (!inputs.selectedTools.includes("claim_files")) return "";
 	return ["Guidelines:", ...CLAIM_FILES_SYSTEM_GUIDELINES.map((g) => `- ${g}`)].join("\n");

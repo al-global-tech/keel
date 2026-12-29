@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** 翻译内容脚本的单源：browser/renderer/translate.js（打包时整目录进 dist/browser/renderer）。 */
 export function getTranslateScript(): string {
 	const candidates = [
 		path.join(here, "..", "renderer", "translate.js"),

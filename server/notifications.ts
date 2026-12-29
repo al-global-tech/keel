@@ -3,13 +3,6 @@ import { join, resolve } from "node:path";
 import type { Express, Request, Response } from "express";
 import { openVersionedDoc } from "./core/runtime/versioned-doc.js";
 
-/**
- * 全局持久化通知中心（`<dataDir>/notifications.json`）。
- *
- * 所有来源（定时任务、智能体/Bot、消息渠道/插件、宿主系统）统一通过本服务落盘与广播，
- * 离线期间产生的通知不会丢失；点击通知可携带结构化 `target` 跳转至对应对话、Bot、面板或链接。
- */
-
 export type NotificationLevel = "info" | "success" | "warning" | "error";
 export type NotificationSourceKind = "scheduler" | "bot" | "agent" | "plugin" | "channel" | "system";
 
@@ -200,7 +193,6 @@ export class NotificationService {
 		this.items = openNotificationsDoc(this.dataDir).read().items;
 	}
 
-	/** 等待所有排队中的持久化写盘完成（供单测与优雅停机使用）。 */
 	flush(): Promise<void> {
 		return this.writeChain;
 	}
@@ -226,7 +218,7 @@ export class NotificationService {
 				await handle.write(payload);
 			})
 			.catch(() => {
-				// 目录被清理或只读时避免未捕获拒绝
+
 			});
 		const snap = this.snapshot();
 		for (const listener of this.listeners) {

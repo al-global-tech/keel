@@ -281,10 +281,8 @@ export function resolveModelProtocol(api?: string, providerId?: string, modelId?
 	return "openai-completions";
 }
 
-/** 回环主机名（`URL.hostname` 对 IPv6 保留方括号，故只列 `[::1]`）。 */
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "host.docker.internal"]);
 
-/** 本机回环网关（Magpie / oneapi 等普遍在单端口上做协议转换，Anthropic 端点同源可用）。 */
 export function isLoopbackGatewayUrl(baseUrl?: string): boolean {
 	const raw = (baseUrl ?? "").trim().toLowerCase();
 	if (!raw) return false;
@@ -295,10 +293,8 @@ export function isLoopbackGatewayUrl(baseUrl?: string): boolean {
 	}
 }
 
-/** 本机网关也接不住的协议：这些条目没有 Anthropic 端点，放进 Claude Code 只会多一个选不动的模型项。 */
 const CLAUDE_GATEWAY_UNSUPPORTED = new Set(["ollama", "bedrock", "google-generative-ai", "google-vertex"]);
 
-/** OpenAI 风格基地址（`…/v1`）换算成 Anthropic 基地址：剥掉尾部 `/v1`，其余原样返回。 */
 export function anthropicBaseUrlFromOpenAi(baseUrl: string): string {
 	const trimmed = baseUrl.trim();
 	return trimmed.replace(/\/v1\/?$/i, "").replace(/\/+$/, "") || trimmed;
@@ -323,7 +319,7 @@ export function isProtocolSupportedByEngine(
 	}
 
 	if (normEngine === "claude") {
-		// 回环网关的 OpenAI 条目由调用方改投 claude-gateway；此处只认原生 Anthropic 协议。
+
 		return protocol === "anthropic-messages";
 	}
 

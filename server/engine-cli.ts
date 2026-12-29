@@ -57,7 +57,6 @@ export function resolveCliExecutableLaunch(
 	return unwrapExecutable(file, args, options);
 }
 
-/** PATH/native installs first, then the same global package resolver used by engine detection. */
 export function resolveEngineCliLaunch(id: NativeCliEngineId, options: EngineCliLaunchOptions = {}): CliLaunch {
 	const meta = ENGINE_CATALOG[id];
 	if (!meta.cliCommand) throw new Error(`${meta.name} has no standalone CLI`);

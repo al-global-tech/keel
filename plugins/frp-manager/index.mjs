@@ -1,7 +1,3 @@
-// frp-manager · 内网穿透一站式管理（frpc + 本地 frps 联调 + 远端 frps 一键部署）
-// 纯函数区（平台映射 / 下载地址 / TOML 生成 / 校验 / 远端脚本）可被单测直接 import；
-// 下半是 activate（状态文件、进程托管、AI 工具、HTTP 路由）。
-// 刻意单文件：宿主 reload 只给 index.mjs 加缓存击穿，兄弟模块改了不生效。
 import { spawn, execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, chmodSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -10,7 +6,6 @@ import os from "node:os";
 export const FRP_DEFAULT_VERSION = "0.61.1";
 export const STATE_FILE = "state.json";
 
-/** 平台 → frp 官方 asset 后缀映射 */
 export function detectAsset(platform = process.platform, arch = process.arch) {
 	const a = arch === "arm64" ? "arm64" : arch === "arm" ? "arm" : "amd64";
 	if (platform === "win32") return { os: "windows", arch: a === "arm" ? "arm64" : a, ext: "zip" };
@@ -25,7 +20,6 @@ export function sanitizeVersion(v) {
 	return /^[0-9]+\.[0-9]+\.[0-9]+$/.test(s) ? s : FRP_DEFAULT_VERSION;
 }
 
-/** 官方 release 包下载地址（GitHub） */
 export function frpDownloadUrl(version, platform = process.platform, arch = process.arch) {
 	const v = sanitizeVersion(version);
 	const a = detectAsset(platform, arch);
@@ -41,7 +35,6 @@ function nl(v) {
 	return Number.isFinite(n) ? String(Math.trunc(n)) : "0";
 }
 
-/** 生成 frpc.toml（TOML 新版 v0.52+） */
 export function buildFrpcToml(common = {}, proxies = []) {
 	const L = [];
 	L.push(`serverAddr = ${tomlEscape(common.serverAddr || "127.0.0.1")}`);
@@ -79,7 +72,6 @@ export function buildFrpcToml(common = {}, proxies = []) {
 	return L.join("\n");
 }
 
-/** 生成 frps.toml */
 export function buildFrpsToml(cfg = {}) {
 	const L = [];
 	L.push(`bindPort = ${nl(cfg.bindPort ?? 7000)}`);
@@ -100,7 +92,6 @@ export function buildFrpsToml(cfg = {}) {
 	return L.join("\n");
 }
 
-/** 校验一条穿透规则，返回 "" 表示通过 */
 export function validateProxy(p = {}) {
 	if (!p.name || !/^[A-Za-z0-9_.-]{1,64}$/.test(String(p.name))) return "名称需为 1-64 位字母/数字/._-";
 	const t = String(p.type || "tcp");
@@ -116,7 +107,6 @@ export function validateProxy(p = {}) {
 	return "";
 }
 
-/** 生成远端公网 frps 一键安装脚本（Debian/Ubuntu/CentOS 通用，root 运行） */
 export function buildRemoteInstallScript(o = {}) {
 	const v = sanitizeVersion(o.version);
 	const bindPort = nl(o.bindPort ?? 7000);
@@ -170,8 +160,6 @@ export function buildRemoteInstallScript(o = {}) {
 	];
 	return lines.join("\n");
 }
-
-// ── 服务端 ──────────────────────────────────────────────
 
 function atomicWrite(file, text) {
 	const tmp = `${file}.${process.pid}.tmp`;
@@ -340,7 +328,7 @@ export default {
 					const r = await execFileP("tar", ["-xzf", tmpFile, "-C", binDir], { timeout: 120000 });
 					if (r.err) throw new Error(`解压失败：${r.stderr || r.err.message}`);
 				}
-				// tar 出来是 frp_x.y.z_os_arch/ 子目录，把里面的 frpc/frps 提到 bin/
+
 				const { readdirSync, copyFileSync, rmSync } = await import("node:fs");
 				for (const e of readdirSync(binDir)) {
 					const sub = join(binDir, e);
@@ -374,7 +362,6 @@ export default {
 			}
 		}
 
-		// 共享 SSH 主机库（global-hosts.json）：与远程工作台/SFTP 同一份，密码不出库
 		const getRemoteSsh = () => (typeof host.services?.get === "function" ? host.services.get("remoteSsh") : null);
 		async function listSharedProfiles() {
 			try {
@@ -392,7 +379,7 @@ export default {
 				return [];
 			}
 		}
-		// 经共享 SSH 连接执行远端命令（ssh2 通道，base64 传脚本避开引号坑）
+
 		function sshExec(client, cmd, timeoutMs = 180000) {
 			return new Promise((resolve, reject) => {
 				let out = "";
@@ -443,7 +430,6 @@ export default {
 			};
 		}
 
-		// 经共享 SSH 主机库部署远端 frps（probeOnly=true 时只测连通+看系统）
 		async function deployRemote(probeOnly = false) {
 			const svc = getRemoteSsh();
 			if (!svc) throw new Error("宿主 remoteSsh 服务未就绪（升级 pi-web-ui 后重试）");
@@ -468,7 +454,7 @@ export default {
 			});
 			const b64 = Buffer.from(script, "utf8").toString("base64");
 			const runner = prof.username === "root" ? "bash -s" : "sudo -n bash -s";
-			// 分片传避免单条命令过长：base64 按 4k 切片多次 echo 追加
+
 			const chunks = b64.match(/.{1,4000}/g) || [];
 			const tmpf = "/tmp/frps-install-" + Date.now() + ".sh.b64";
 			const asm = chunks.map((c, i) => `echo '${c}' ${i ? ">>" : ">"} ${tmpf}`).join(" && ");
@@ -484,7 +470,6 @@ export default {
 			return `远端 frps 部署完成（${prof.name} ${prof.username}@${prof.host}）：\n${String(out).slice(-1200).trim()}\nfrpc 服务端地址已同步为 ${state.common.serverAddr}`;
 		}
 
-		// ── AI 工具（单 action 式，schema 只留字段名/类型） ──
 		const offTool = host.registerAgentTool({
 			name: "frp",
 			description:
@@ -626,7 +611,6 @@ export default {
 			},
 		});
 
-		// ── HTTP 路由（面板用） ──
 		const offStatus = host.route("GET", "/status", async (_req, res) => res.json(await status()));
 		const offLogs = host.route("GET", "/logs", (req, res) => {
 			const role = req.query?.role === "frps" ? "frps" : "frpc";

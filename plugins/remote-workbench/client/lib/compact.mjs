@@ -9,11 +9,6 @@ export function stripAnsi(text) {
 	return String(text).replace(ANSI_REGEX, "");
 }
 
-/**
- * 清洗并压缩终端文本，专为 LLM 上下文与日志导出设计
- * @param {string} text 原始终端输出
- * @returns {string} 压缩后的纯净输出
- */
 export function compact(text) {
 	if (!text) return "";
 	const s = String(text);

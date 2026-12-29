@@ -22,13 +22,13 @@ export async function executeScheduledCanvas(
 	dataDir: string,
 	orchestrator: Pick<CanvasOrchestrator, "runAll" | "stopAll">,
 	task: SchedulerTask,
-	/** `signal` = 预算到点 / 停机：画布的停止就是 `stopAll`（与人工「停止」同一支）。 */
+
 	opts: { signal?: AbortSignal } = {},
 ): Promise<SchedulerExecutorResult> {
 	const graphId = task.graphId ?? "";
 	const signal = opts.signal;
 	if (signal?.aborted) return { ok: false, graphId, error: "任务已中止" };
-	// 中止要真的停图：否则「超时」只是调度器自己不等了，画布还在写节点产物，下一轮又撞 already running。
+
 	const onAbort = (): void => {
 		try {
 			orchestrator.stopAll(graphId);
@@ -38,7 +38,7 @@ export async function executeScheduledCanvas(
 	let runId: string | undefined;
 	try {
 		const graph = loadScheduledCanvas(dataDir, graphId);
-		// 定时任务的 run 级材料与节点级材料在 orchestrator 里合并（材料规格契约 §3）
+
 		await orchestrator.runAll(graph, task.prompt || undefined, task.cwd, task.materials);
 		runId = graph.run?.id;
 		if (!runId) throw new Error("Canvas run did not start");

@@ -39,9 +39,9 @@ function replyPrompt(recent, evidence) {
 	}));
 	return JSON.stringify({ conversation, evidence: boundedEvidence, truncated: true });
 }
-// 默认文本与安全条款单源在 ./prompts.mjs；用户可改默认文本，条款始终追加。
+
 export class DmService {
-	/** @param {{api: any, host: any, storageDir: string, loadConfig: Function, readVideoContent?: Function}} options */
+
 	constructor({ api, host, storageDir, loadConfig, readVideoContent = undefined, onFresh = null }) {
 		this.api = api;
 		this.host = host;
@@ -192,7 +192,7 @@ export class DmService {
 					this._save();
 					continue;
 				}
-				// 回执语法优先：一条 "1"/"x"/"f" 直接改偏好或展开深读，不交给 LLM 闲聊。
+
 				if (typeof this.onFresh === "function") {
 					let handled = false;
 					try {

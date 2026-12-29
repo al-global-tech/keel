@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 export interface ImageLightboxTarget {
 	src: string;
 	alt?: string;

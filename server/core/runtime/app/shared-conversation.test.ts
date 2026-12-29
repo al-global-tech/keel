@@ -1,10 +1,3 @@
-/**
- * 多端共享会话（写锁 / 附着 / 轻量控制权交接）守卫：
- * - 对话所有权不迁移：附着观众后 conv 仍在宿主 runtime 的注册表里、meta.clientId 不变；
- * - 宿主任一状态发布都会刷新附着观众（共享对话不必是宿主活动对话），且每个观众按自己的 rev 收帧；
- * - 可写观众的发送 / 中止 / 改模型等路由回宿主对话（输入控制权归真正发起的端点）；
- * - `handoff` 抢占当前轮但不动对话所有权（过户已退化为控制权交接）。
- */
 import { describe, expect, it, vi } from "vitest";
 import { SharedViewerRegistry } from "./shared-conversation.js";
 import { dispatchSharedConversationMessage } from "./shared-conversation-dispatch.js";
@@ -144,6 +137,17 @@ describe("SharedViewerRegistry：多端共享会话", () => {
 		expect(h.registry.entry("browser-1")?.readOnly).toBe(false);
 		expect(h.conv.meta.clientId).toBe("plugin:qq:acct");
 		expect(h.viewerFrames.at(-1)?.state.sharedConversation.readOnly).toBe(false);
+	});
+
+	it("同端重复接管自己控制的当前轮：幂等返回 true，不触发 abort（#1264）", async () => {
+		const h = makeHarness({ phase: "running" });
+		h.openViewer("browser-1", h.viewerFrames, false);
+		h.conv.controller = { holder: "browser-1" };
+		const ok = await h.registry.handoff("browser-1", "plugin:qq:acct", "c-1", h.runtimes, { preempt: true });
+		expect(ok).toBe(true);
+		expect(h.abort).not.toHaveBeenCalled();
+		expect(h.whenIdle).not.toHaveBeenCalled();
+		expect(h.registry.entry("browser-1")?.readOnly).toBe(false);
 	});
 });
 

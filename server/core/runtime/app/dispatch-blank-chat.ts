@@ -9,7 +9,6 @@ export interface BlankChatRuntime {
 	publisher: { request(): void };
 }
 
-/** 腾位用新空白对话：不复用当前对话，创建后按需顶掉旧空白对话并通知会话落盘。 */
 export function createBlankChatOp(
 	runtime: BlankChatRuntime,
 	promptEntry: PromptEntry,
@@ -45,7 +44,6 @@ export function isConvBackgroundActive(
 	return Boolean(ev?.hasActiveSubagentRun || ev?.hasPendingWake || ev?.hasRunningBackgroundTask);
 }
 
-/** 写入对话审批策略并刷新设置帧与快照（子代理对话忽略）。 */
 export function applyConversationApprovalPolicy(
 	runtime: Pick<BlankChatRuntime, "registry" | "optionalFrames" | "publisher">,
 	partial: { conversationId?: string; allowAll?: boolean; categories?: string[] },

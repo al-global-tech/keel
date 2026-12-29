@@ -58,12 +58,6 @@ function pushImageAttachments(
 	return hasImage;
 }
 
-/**
- * 卡片 → 可重发的附件。
- *
- * 分类只走 `attachmentKind()`：同一条判据也决定卡片长什么样，所以「能显示的卡」
- * 和「能恢复成附件的卡」不会再各写一套 mode 判断（terminal 曾经就是这样丢失的）。
- */
 function parseFileCardAttachment(msg: { content: readonly unknown[]; details?: unknown }): EditPromptAttachment | null {
 	const details = (msg.details ?? {}) as AttachmentCardDetails;
 	const kind = attachmentKind(details);

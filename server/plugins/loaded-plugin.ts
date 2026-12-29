@@ -1,4 +1,3 @@
-/** 已加载插件的运行态记录：工具事件、后台任务、加载结果、权限门与消息发送通道；只被上层装配/管理器引用。 */
 import type { Request, Response } from "express";
 import type { ServerMessage, UiPluginInfo } from "../../shared/protocol.js";
 import type { PluginConversationSnapshot, PluginRunEvent } from "../core/runtime/contracts/plugin.js";
@@ -47,7 +46,6 @@ export interface GateRecord {
 	legacyWarned?: boolean;
 }
 
-/** 消息发送通道：一个连接的身份与发送函数。 */
 export interface Sender {
 	cid: () => string | null;
 	send: (msg: ServerMessage) => void;

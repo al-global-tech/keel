@@ -21,9 +21,9 @@ export interface UiSlotEntry {
 	value?: string;
 	progress?: number;
 	options?: { value: string; label: string }[];
-	/** `bare` = 宿主只出遮罩与叠层，弹窗外壳由插件自画。 */
+
 	chrome?: "bare";
-	/** 点击时改开这个 `modal.dialog` 条目（而非切视图）。 */
+
 	opens?: string;
 	when?: string[];
 	children?: UiSlotEntry[];

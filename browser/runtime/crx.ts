@@ -4,12 +4,6 @@ import { dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import * as yauzl from "yauzl";
 
-/**
- * Chromium 的 `.crx` 是「12~16 字节头部 + 原始 zip」，Electron 的 loadExtension 只吃解压目录，
- * 所以这里负责剥掉头部、把 zip 解到临时目录。签名头部**不校验**（与「加载已解压扩展」同信任级），
- * 但路径越界、条目数/体积上限、符号链接这些解包红线必须挡住。
- */
-
 const CRX_MAGIC = "Cr24";
 const ZIP_MAGIC = "PK\u0003\u0004";
 const MAX_ENTRIES = 20000;
@@ -48,7 +42,6 @@ function safeEntryPath(raw: string): string {
 	return name;
 }
 
-/** 解压 .crx（或裸 zip）到 destDir；destDir 必须尚不存在（由调用方给临时目录，成功后再改名）。 */
 export async function extractCrxInto(source: Buffer | string, destDir: string): Promise<void> {
 	const buf = typeof source === "string" ? await readFile(source) : source;
 	const zip = await new Promise<yauzl.ZipFile>((ok, fail) =>
@@ -106,7 +99,6 @@ export interface CrxManifest {
 	manifestVersion: number;
 }
 
-/** 解压后校验 manifest.json —— 缺了它就不是可加载的扩展，早报错好过 Electron 抛底层错误。 */
 export async function readCrxManifest(dir: string): Promise<CrxManifest> {
 	let raw: string;
 	try {

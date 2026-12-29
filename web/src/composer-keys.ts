@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 import { detectTouchFirstDevice } from "./touch-device";
 

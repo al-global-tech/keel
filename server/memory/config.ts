@@ -8,11 +8,6 @@ import {
 } from "./embeddings.js";
 import type { EmbeddingProvider } from "./types.js";
 
-/**
- * 全局记忆 Embedding 配置（`<dataDir>/memory-config.json`）。
- * 走 `openVersionedDoc` 单源读写，默认关闭且不下载任何模型。
- */
-
 export type MemoryEmbeddingProviderKind = "openai" | "local";
 
 export interface MemoryEmbeddingConfig {

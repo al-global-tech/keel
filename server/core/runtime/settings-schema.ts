@@ -57,12 +57,12 @@ export interface ClientSettings {
 	codemodeMode: "on" | "only";
 	codemodeInlineBudget: number;
 	disabledAgentTools: string[];
-	/** 按需列表：列内工具直接关闭（`effectiveDisabledAgentTools` 取并集）。 */
+
 	toolOnDemandTools: string[];
 	disabledPluginTools?: string[];
-	/** 用户显式允许只读放行的工具名（计划模式 / 只读子代理）。 */
+
 	trustedReadOnlyTools?: string[];
-	/** 用户显式信任其 `readOnlyHint` 的插件/MCP ID。 */
+
 	trustedReadOnlyPlugins?: string[];
 	questionnaireEnabled: boolean;
 	questionPresentation?: "queue" | "all" | "manual";
@@ -120,12 +120,12 @@ export interface ClientSettings {
 	toolsWrap: boolean;
 	toolImagesEnabled: boolean;
 	keepRecentMessages: number;
-	/** 压缩卡片下额外只读预览的轮数；0 关闭，不改变真实消息列表。 */
+
 	compactionPreviewTurns: number;
 	reversePagination?: boolean;
 	showForkedParentSessions?: boolean;
 	retainFinishedConversations?: boolean;
-	/** 后台任务完成通知如何续跑模型：仅记录 / 只在失败时 / 整批完成时。 */
+
 	bgTaskWakeMode?: BgTaskWakeMode;
 	openRecentSessionOnProjectSwitch?: boolean;
 	skillsFullText: string[];
@@ -149,11 +149,11 @@ export interface ClientSettings {
 	preserveDraftAcrossConversations: boolean;
 	defaultAgentPreset?: string;
 	defaultPermissionPreset?: string;
-	/** Claude Code engine: permission mode surfaced in Settings (env remains the fallback). */
+
 	claudePermissionMode?: string;
-	/** Legacy global host-tool bridge switch; non-pi engines now use toolBridgeByEngine. */
+
 	internalMcpEnabled?: boolean;
-	/** Non-pi engine tool bridge selections, persisted independently per engine. */
+
 	toolBridgeByEngine?: Partial<Record<ToolBridgeEngineId, UiToolBridgeConfig>>;
 }
 
@@ -318,8 +318,7 @@ export const DEFAULT_DARK_MINIMAL_SETTINGS: ClientSettings = Object.freeze({
 		"web_capture_clear",
 		"web_capture_report",
 	],
-	// Native CLIs inherit the conversation's model by default, so claude/codex need no own login;
-	// agy only accepts its own model names, so it stays opt-in.
+
 	nativeCliInheritModel: { claude: true, codex: true },
 	terminalToolsEnabled: false,
 	terminalBash: false,

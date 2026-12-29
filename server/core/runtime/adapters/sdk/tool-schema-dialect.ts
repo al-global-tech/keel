@@ -1,19 +1,3 @@
-/**
- * 出站工具 schema 方言归一（#1232）。
- *
- * 工具声明层按语义自由使用 TypeBox（`Type.Tuple` 等），运行时执行也在本地做完整校验；
- * 部分 OpenAI 兼容供应商对 JSON Schema 方言校验极严（拒收 draft-07 元组的 `items: [...]` /
- * `additionalItems`，以及 2020-12 的 `prefixItems` / `unevaluated*`），一个字段不合规会
- * 400 掉整轮请求。
- *
- * 归一只发生在发往 provider 前的 `before_provider_request` 请求体上：
- *   - 元组 `items: [...]`（含 `additionalItems: false` 未带 `maxItems` 的 TypeBox 1.x 产物）
- *     → `items: { anyOf: [...] }` + 显式 `minItems`/`maxItems` 保持定长约束；
- *   - `prefixItems: [...]` → 同样的 `anyOf` 元素 + 长度上下界；
- *   - 去掉 `unevaluatedProperties` / `unevaluatedItems`。
- *
- * 无改动时原样返回引用（钩子返回 `undefined` 保持请求体原引用，零开销）。
- */
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 
 const UNSUPPORTED_KEYWORDS = new Set(["prefixItems", "unevaluatedProperties", "unevaluatedItems"]);
@@ -67,7 +51,7 @@ export function normalizeToolSchemaDialect(schema: unknown): unknown {
 		const positional = prefixItems ?? tupleItems ?? [];
 		const options = positional.map((item) => normalizeToolSchemaDialect(item));
 		if (prefixItems) {
-			// 2020-12: items:false 表示封闭元组；items:{...} 表示第 N+1 位起的元素类型。
+
 			if (schema.items === false) {
 				if (next.maxItems === undefined || (typeof next.maxItems === "number" && next.maxItems > positional.length)) {
 					next.maxItems = positional.length;
@@ -76,7 +60,7 @@ export function normalizeToolSchemaDialect(schema: unknown): unknown {
 				options.push(normalizeToolSchemaDialect(schema.items));
 			}
 		} else if (schema.additionalItems === false) {
-			// draft-07 TypeBox Tuple 只写 minItems 不写 maxItems，封闭性在 additionalItems:false。
+
 			if (next.maxItems === undefined || (typeof next.maxItems === "number" && next.maxItems > positional.length)) {
 				next.maxItems = positional.length;
 			}
@@ -94,7 +78,6 @@ export function normalizeToolSchemaDialect(schema: unknown): unknown {
 	return next;
 }
 
-/** 遍历各家 provider 工具容器里存放 JSON Schema 的位置。 */
 function normalizeToolsInPlace(tools: unknown): unknown[] | undefined {
 	if (!Array.isArray(tools)) return undefined;
 	let changed = false;
@@ -141,7 +124,6 @@ function normalizeToolsInPlace(tools: unknown): unknown[] | undefined {
 	return changed ? next : undefined;
 }
 
-/** 把请求体里的工具 schema 归一到严格 provider 支持的子集；未改动返回 undefined。 */
 export function normalizeToolSchemasInPayload(payload: unknown): Record<string, unknown> | undefined {
 	if (!isPlainObject(payload)) return undefined;
 	if ("tools" in payload) {

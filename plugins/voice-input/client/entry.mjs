@@ -1,7 +1,6 @@
 import { hostApi, apiBase as getSharedApiBase } from "@pi-web-ui/plugin-sdk/client";
 import { makeT } from "./i18n.mjs";
 
-/** UI copy: language resolution / fallback / interpolation live in the SDK; this only reads the active locale. */
 const t = makeT();
 
 const ACTION = "voice-input:toggle";
@@ -38,7 +37,7 @@ export function engineBadgeText(engineId, options = {}) {
 	const id = String(engineId || "").toLowerCase();
 	if (id === "sr") return tt("badgeSr");
 	if (id === "remote") return tt("badgeRemote");
-	// localModel is a settings model id (base/tiny/small) — data, interpolated as-is
+
 	return tt("badgeLocal", { model: options.localModel || "base" });
 }
 
@@ -132,7 +131,7 @@ async function getSettings() {
 		return r.json();
 	});
 	settingsCache = {
-		// lang is a recognition language code sent to SpeechRecognition.lang and ?lang= (data, not UI copy)
+
 		lang: d.lang || "zh-CN",
 		serverFallback: d.serverFallback !== false,
 		engine: d.engine || "auto",
@@ -176,8 +175,6 @@ function findAnchorButton(actionName = ACTION) {
 		btn = document.querySelector(`button[data-plugin-slot-id="${slotId}"]`);
 		if (btn && btn.offsetParent !== null) return btn;
 
-		// Selector vocabulary for the host composer buttons (aria-label/title match), not UI copy:
-		// the Chinese words match the zh host UI, the English words the en host UI.
 		const kw = actionName === CAM_ACTION ? ["拍照", "相机", "Camera", "Photo"] : ["语音", "麦克风", "Voice", "Mic"];
 		for (const k of kw) {
 			const candidate = document.querySelector(
@@ -699,7 +696,7 @@ function showEnginePicker(cfg) {
 function startSpeechRecognition(lang, cfg) {
 	const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
 	const rec = new Ctor();
-	// language code handed to the browser speech API (data)
+
 	rec.lang = lang;
 	rec.continuous = true;
 	rec.interimResults = true;

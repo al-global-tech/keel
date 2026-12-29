@@ -14,6 +14,6 @@ test("模型 id：正常 id、空值、非重复前缀都不动", () => {
 	assert.equal(normalizeModelId(""), "");
 	assert.equal(normalizeModelId(undefined), "");
 	assert.equal(normalizeModelId("  opencode-go/beam-free  "), "opencode-go/beam-free");
-	// 两段但前缀不同，不是重复拼接
+
 	assert.equal(normalizeModelId("opencode-go/deepseek-v4.1-flash"), "opencode-go/deepseek-v4.1-flash");
 });

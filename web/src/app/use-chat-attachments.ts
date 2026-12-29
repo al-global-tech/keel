@@ -107,7 +107,6 @@ function restoreQueuedDraftItems(
 	return parsed.text;
 }
 
-/** 管理输入框附件、本地/图片上传、Native CLI 文件粘贴、队列撤回与中止恢复。 */
 export function useChatAttachments({
 	chat,
 	send,
@@ -124,14 +123,10 @@ export function useChatAttachments({
 	nativeCliViewRef: MutableRefObject<boolean>;
 }) {
 	const t = useT();
-	// 事件回调里要看到最新的附件列表（同一次渲染内发出的多个 compose 靠它去重）
+
 	const attachmentsRef = useRef(attachments);
 	attachmentsRef.current = attachments;
 
-	/**
-	 * 附件进输入框的同一个动作里插入它的正文 token：token 与 chip 一进一出，永远成对。
-	 * Native CLI 的输入框是终端，不走这套正文，那里由 terminal_cli_paste 自己带过去。
-	 */
 	const insertAttachmentToken = useCallback(
 		(item: PendingAttachment, options?: { dedupe?: boolean }) => {
 			if (nativeCliViewRef.current) return;
@@ -178,7 +173,6 @@ export function useChatAttachments({
 	const pasteImageId = useRef(0);
 	const lastVisionWarn = useRef(0);
 
-	/** 附件一进输入框就换内容地址引用：草稿只存 hash（与文字同一条记录），发送链路也用它。 */
 	const persistAttachmentBlob = useCallback(
 		async (key: string, payload: { data: string; name: string; mimeType?: string }) => {
 			setAttachmentProgress((prev) => ({ ...prev, [key]: { name: payload.name } }));
@@ -207,7 +201,7 @@ export function useChatAttachments({
 				);
 			} catch (error) {
 				setAttachments((prev) => prev.map((item) => (item.key === key ? { ...item, uploadState: "failed" } : item)));
-				// 不静默：附件仍能发出去（内联字节还在），但这份草稿存不住它。
+
 				pushNotice(
 					"warning",
 					t("attachmentDraftNotSaved", { name: payload.name, error: (error as Error)?.message ?? "" }),
@@ -429,13 +423,11 @@ export function useChatAttachments({
 		send({ type: "abort" });
 	}, [chat.state?.queue, send, setAttachments]);
 
-	// 宿主/插件把附件塞进输入框（QQ、matrix、微信…）：追加后照样换成内容地址引用，
-	// 否则这些带 base64 的 chips 只在内存里，草稿存不住。
 	useEffect(() => {
 		registerAttachmentSink((items) => {
 			const incoming = items.map((item) => ({ ...item, key: item.key ?? randomUuid() }));
 			setAttachments((prev) => appendDraftAttachments(prev, incoming));
-			// 去重口径与 appendDraftAttachments 一致：被吞掉的重复引用不再多插一个 token
+
 			const known = new Set(attachmentsRef.current.map(attachmentIdentity));
 			for (const item of incoming) {
 				const identity = attachmentIdentity(item);
@@ -456,8 +448,6 @@ export function useChatAttachments({
 		return () => registerAttachmentSink(null);
 	}, [insertAttachmentToken, persistAttachmentBlob, setAttachments]);
 
-	// 切会话不再无条件清空附件：草稿（文字+附件）由 `useComposerDraft` 按会话整体恢复/清空。
-	// 这里只登记「整批替换」的口，供草稿恢复调用（与追加用的 attachmentSink 分开）。
 	useEffect(() => {
 		registerAttachmentRestoreSink((items) => setAttachments(fromDraftAttachments(items) as PendingAttachment[]));
 		return () => registerAttachmentRestoreSink(null);

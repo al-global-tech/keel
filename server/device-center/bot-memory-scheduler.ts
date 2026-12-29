@@ -1,20 +1,10 @@
 import { armDelay } from "../plugin-schedule.js";
 import { botMemoryRoot, createBotMemory } from "./bot-memory.js";
 
-/**
- * Bot 记忆的日常维护（衰减 + 归档 + 重建投影）。
- *
- * 红线：远期定时不能一次 `setTimeout` 到 24h 之后——必须用 `armDelay()` 分片（≤6h 一片，
- * 守卫 `plugin-cron-overflow-test`），否则进程休眠/时钟跳变会让定时器提前或延后很久触发。
- *
- * 这里只做"每个 Bot 跑一次 compact"，单 Bot 失败不影响其他 Bot；产物是各自的
- * `memory/REPORT.md` 与索引重建。
- */
-
 export interface BotMemoryMaintenanceOptions {
 	dataDir: string;
 	bots: { list(): { id: string; name: string }[] };
-	/** 默认 24h。 */
+
 	intervalMs?: number;
 	now?: () => number;
 	onError?: (botId: string, error: unknown) => void;
@@ -48,7 +38,7 @@ export async function runBotMemoryMaintenanceOnce(
 
 export interface BotMemoryMaintenanceHandle {
 	stop(): void;
-	/** 立即跑一次（测试与手动整理共用）。 */
+
 	runNow(): Promise<BotMemoryMaintenanceResult>;
 }
 

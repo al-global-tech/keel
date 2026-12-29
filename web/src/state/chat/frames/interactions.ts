@@ -1,10 +1,3 @@
-/**
- * 交互类帧：notice / 问卷 / 审批 / 对话框 / 通知中心 / 浏览器与手机桥接。
- *
- * 逻辑从 `connection.ts` 的巨型 switch **逐行搬来**（行为等价），只把连接期闭包状态改成
- * `FrameContext` 的读写方法。新增一种帧 = 在 `frames/index.ts` 的合并表里出现一行，
- * 不再改连接层那一千行。
- */
 import type { FrameHandlerMap } from "./types";
 import type { ServerMessage } from "../../../types";
 import { applyNotificationsPush } from "../../../notification-state";

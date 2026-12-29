@@ -1,5 +1,3 @@
-/// <reference path="../chrome.d.ts" />
-
 import {
 	normalizeAiPages,
 	normalizePairs,

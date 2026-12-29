@@ -1,6 +1,3 @@
-/**
- * 设置预设操作与社区分享端口（从 `UniversalSession` 拆出）。
- */
 import type { ServerMessage } from "../../shared/protocol.js";
 import type { ClientStateStore } from "../client-state.js";
 import type { ServerLang } from "../i18n.js";

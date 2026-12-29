@@ -58,10 +58,6 @@ export class PluginStorage {
 		return parsed as Record<string, unknown>;
 	}
 
-	/**
-	 * 读顺序：已登记未落盘的最新内容 → 盘上内容。排队写覆盖期间读自己的写，
-	 * 这样 `host.storage.set()` 不 await 的老插件（`set()` 紧跟 `get()`）也读得到。
-	 */
 	private load(): Record<string, unknown> {
 		const queued = readQueuedView<Record<string, unknown>>(this.file);
 		if (queued) {
@@ -74,7 +70,6 @@ export class PluginStorage {
 		return this.cache;
 	}
 
-	/** 先落盘成功 → 再更新内存投影（失败时不改 cache，候选值不对外可见）。 */
 	private async commit(candidate: Record<string, unknown>): Promise<void> {
 		const serialized = JSON.stringify(candidate);
 		const committed = JSON.parse(serialized) as Record<string, unknown>;
@@ -85,7 +80,7 @@ export class PluginStorage {
 	private async mutate(key: string, apply: (store: Record<string, unknown>) => boolean): Promise<void> {
 		const run = (async (): Promise<void> => {
 			await withFileRmwLock(this.file, async () => {
-				// 读顺序与 `load()` 一致：已登记未落盘的最新内容优先（否则会吞掉排队中的写）。
+
 				const store = readQueuedView<Record<string, unknown>>(this.file) ?? this.readFromDisk();
 				if (!apply(store)) return;
 				await this.commit(store);
@@ -105,7 +100,6 @@ export class PluginStorage {
 		return Object.fromEntries(Object.entries(this.load()).filter(([key]) => key !== SETTINGS_SECRETS_KEY));
 	}
 
-	/** 落盘成功后才 resolve（老插件不 await 也不会漏写；接口从 void 放宽成 Promise 仍源码兼容）。 */
 	set(key: string, value: unknown): Promise<void> {
 		if (!key) throw new Error("storage.set: key 不能为空");
 		if (key === SETTINGS_SECRETS_KEY) throw new Error("Reserved plugin storage key");
@@ -174,7 +168,6 @@ function depOnDisk(fromDir: string, name: string): boolean {
 	}
 }
 
-/** spec 里 `name@` 之后的部分；裸包名返回空串（不审计版本）。 */
 export function depRange(spec: string): string {
 	const raw = str(spec);
 	const name = depName(raw);
@@ -182,10 +175,6 @@ export function depRange(spec: string): string {
 	return raw.slice(name.length).replace(/^@/, "").trim();
 }
 
-/**
- * spec 的 range 上下界。只认仓库里实际在用的写法（`1.2.3` / `^1.2.3` / `~1.2.3` / `>=1.2.3`），
- * 其余返回 null —— 宿主不实现完整 semver，认不出就按「在位」放行。
- */
 function depRangeBounds(range: string): { low: string; high: string | null; exact: boolean } | null {
 	const m = /^(\^|~|>=)?\s*v?(\d+\.\d+\.\d+(?:-[\w.]+)?)$/.exec(str(range));
 	if (!m) return null;
@@ -201,7 +190,7 @@ function depRangeBounds(range: string): { low: string; high: string | null; exac
 		case "~":
 			return { low: base, high: `${major}.${minor + 1}.0`, exact: false };
 		case "^": {
-			// caret 对 0.x 的特殊语义：^0.4.0 → <0.5.0、^0.0.3 → <0.0.4。
+
 			const high = major > 0 ? `${major + 1}.0.0` : minor > 0 ? `0.${minor + 1}.0` : `0.0.${patch + 1}`;
 			return { low: base, high, exact: false };
 		}
@@ -210,10 +199,6 @@ function depRangeBounds(range: string): { low: string; high: string | null; exac
 	}
 }
 
-/**
- * 已装版本是否满足 spec 的 range：`true` / `false`；读不到版本或认不出 range 时返回 `null`（在位处理）。
- * 认不出就放行的理由：宁可不动，也不要因为解析不出语义就每次请求都跑一遍 `npm install`。
- */
 export function depRangeSatisfied(version: string, range: string): boolean | null {
 	const v = str(version).replace(/^[vV]/, "");
 	const raw = str(range);
@@ -226,7 +211,6 @@ export function depRangeSatisfied(version: string, range: string): boolean | nul
 	return bounds.high === null || compareVersions(v, bounds.high) < 0;
 }
 
-/** 依赖 package.json 里写的版本：先按 Node 入口往上找，再按 node_modules 逐级目录找（非常规布局读不到就返回 null）。 */
 function depVersion(fromDir: string, name: string): string | null {
 	const versionOf = (file: string): string | null => {
 		try {
@@ -257,11 +241,6 @@ function depVersion(fromDir: string, name: string): string | null {
 	}
 }
 
-/**
- * 依赖是否在位且满足 spec 的 range。带版本号的 spec（`pkg@~1.4.0`）装了旧版也判不在位，
- * 于是 `ensurePluginDeps` 会把插件目录里的依赖升级到 range 内 —— 插件修好依赖后，
- * 已装过老版本的用户才会真的换上新依赖，而不是只对全新安装生效。
- */
 export function isDepAvailable(pluginDir: string, spec: string): boolean {
 	const name = depName(spec);
 	let present: boolean;
@@ -279,7 +258,6 @@ export function isDepAvailable(pluginDir: string, spec: string): boolean {
 
 const depInstallLocks = new Map<string, Promise<boolean>>();
 
-/** 插件 package.json 已声明的依赖名：npm 装其它包时会自动保留，无需重复传给 install。 */
 function declaredDepNames(pluginDir: string): Set<string> {
 	const names = new Set<string>();
 	let pkg: Record<string, unknown>;
@@ -296,14 +274,6 @@ function declaredDepNames(pluginDir: string): Set<string> {
 	return names;
 }
 
-/**
- * 插件目录 node_modules 顶层已装的依赖（`name@version`），用于在下一次按需安装时一并带上。
- *
- * `npm install --no-save <spec>` 会把「不在 package.json、也不在本次安装列表里」的包当成
- * extraneous 直接删掉。按需依赖却是逐次装进来的（QQ 先装 silk-wasm，再为 AAC 装
- * ffmpeg-static）——于是后一次安装把前一次装好的目录整个 prune 掉；已 import 的模块
- * 还在内存里，懒读 lib/silk.wasm 时就是一句 ENOENT。
- */
 export function installedTopLevelDepSpecs(pluginDir: string): string[] {
 	const nm = join(pluginDir, "node_modules");
 	const declared = declaredDepNames(pluginDir);
@@ -318,7 +288,7 @@ export function installedTopLevelDepSpecs(pluginDir: string): string[] {
 			const version = String(pkg?.version ?? "").trim();
 			const realName = String(pkg?.name ?? "").trim();
 			if (!version || !realName) return;
-			// 目录名与包名不一致时是 npm 别名安装（foo@npm:bar@x.y.z），按别名语法保留。
+
 			specs.push(realName === name ? `${name}@${version}` : `${name}@npm:${realName}@${version}`);
 		} catch {}
 	};
@@ -343,13 +313,6 @@ export function installedTopLevelDepSpecs(pluginDir: string): string[] {
 	return specs;
 }
 
-/**
- * 补装插件依赖时 npm 的固定开关（单源，守卫在 `tests/unit/plugin-deps-install.test.ts`）。
- *
- * `--no-save` 是硬要求：这是「替缺依赖的插件补装」，不是「替作者改依赖声明」。默认 save 会把
- * 解析出的 range 写回插件 `package.json`（`~0.4.0` 被改写成 `^0.4.1`），宿主等于悄悄改了插件的
- * 契约；用软链跑仓库里的插件时，还会污染工作树。
- */
 export const PLUGIN_DEPS_INSTALL_FLAGS: readonly string[] = ["install", "--no-save", "--no-audit", "--no-fund"];
 
 export function ensurePluginDeps(
@@ -360,8 +323,6 @@ export function ensurePluginDeps(
 	if (specs.length === 0) return Promise.resolve(true);
 	if (specs.every((s) => isDepAvailable(pluginDir, s))) return Promise.resolve(true);
 
-	// 同一插件目录的 npm install 必须串行：并发装两个按需依赖会互相 prune，锁按 spec 组合分
-	// 还会让不同依赖并行跑。排队后再重算一次 missing，前一个任务装好的依赖直接算到位。
 	const lockKey = resolve(pluginDir);
 	const previous = depInstallLocks.get(lockKey) ?? Promise.resolve(true);
 	let release!: () => void;
@@ -380,13 +341,12 @@ export function ensurePluginDeps(
 				await commitJsonQueued(join(pluginDir, "package.json"), { name: "plugin-runtime-deps", private: true });
 			} catch {}
 		}
-		// 把已在位的运行时依赖一起写进同一次 install，避免 npm 把它们当 extraneous 清掉。
-		// 同名依赖以本次 missing 的 spec 为准（那是要升级/重装的目标版本）。
+
 		const missingNames = new Set(missing.map((s) => depName(s)));
 		const keep = installedTopLevelDepSpecs(pluginDir).filter((s) => !missingNames.has(depName(s)));
 		const installSpecs = [...missing, ...keep];
 		onProgress?.(`正在安装依赖：${missing.join(", ")}…（首次约需几分钟）`);
-		// 走异步 runProcess：npm 装依赖要几分钟，spawnSync 会把整个服务端事件循环卡死。
+
 		const runNpmInstall = (extraFlags: string[]) =>
 			runProcess({
 				cmd: "npm",
@@ -405,7 +365,7 @@ export function ensurePluginDeps(
 		}
 		const stillMissing = specs.filter((s) => !isDepAvailable(pluginDir, s));
 		if (stillMissing.length) {
-			// 也可能是装上了但版本不在 spec 的 range 内（npm 解析到了老版本）。
+
 			console.error(`[plugin-deps] 安装完成但仍不满足：${stillMissing.join(", ")}`);
 			return false;
 		}
@@ -470,10 +430,6 @@ export function globToRegExp(pattern: string): RegExp {
 export class WorkspaceFS {
 	constructor(private readonly root: () => string) {}
 
-	/**
-	 * 工作区内的绝对路径。边界判定走单源 `server/path-boundary.ts`：
-	 * `rel` 传**原始串**（先 resolve 会把 `link/../x` 折叠掉），链接指到工作区外即越界（读写同一条线）。
-	 */
 	private abs(rel: unknown): string {
 		const rootDir = resolve(this.root());
 		const raw = typeof rel === "string" ? rel : "";
@@ -556,7 +512,7 @@ export class WorkspaceFS {
 				const abs = join(dir, e.name);
 				const rel = relative(base, abs).replace(/\\/g, "/");
 				if (e.isDirectory()) {
-					// 目录链接指到工作区外：不进去（边界单源判定，读写同一条线）。
+
 					if (e.isSymbolicLink() && !isInsideRoots(abs, [resolve(this.root())])) continue;
 					if (re.test(rel) || re.test(`${rel}/`)) out.push(rel);
 					stack.push(abs);

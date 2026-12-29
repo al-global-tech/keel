@@ -13,7 +13,7 @@ interface FooterBarProps {
 	onViewChange?: (view: ViewName) => void;
 	onOpenGlobalSearch?: () => void;
 	onOpenBgTasks?: () => void;
-	/** 工作树浮层开着没有（它不再是一个 view）。 */
+
 	worktreesOpen?: boolean;
 }
 

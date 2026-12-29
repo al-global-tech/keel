@@ -1,10 +1,5 @@
 import { createPluginI18n, esc } from "../../plugin-sdk/client-utils.mjs";
 
-/**
- * 外部渠道与工单面板自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 这里只维护 zh / en 两份文案；服务端返回的报错原文与工单数据（标题/ID/JSON）保持原样。
- */
 const DICT = {
 	zh: {
 		headerTitle: "外部渠道与工单",
@@ -206,10 +201,9 @@ const DICT = {
 	},
 };
 
-/** 界面文案：每次调用按当前宿主语言取词（SDK 内读 locale.current()）。 */
 const i18n = createPluginI18n(DICT);
 const t = (key, vars) => i18n.t(key, vars);
-/** 工单状态显示名：未知取值原样回落（服务端数据）。 */
+
 const statusLabel = (s) => {
 	const v = t(`status_${s}`);
 	return v === `status_${s}` ? (s ?? "") : v;
@@ -229,7 +223,7 @@ const api = async (path, body, method = "POST") => {
 	return data;
 };
 const fieldLabel = (key) => t(`field_${key}`);
-const SECRET_KEYS = ["githubSecret", "githubToken", "feishuVerificationToken", "feishuEncryptKey", "feishuAppSecret"]; // 与服务端密钥表同序（仅字段名，值不落盘）
+const SECRET_KEYS = ["githubSecret", "githubToken", "feishuVerificationToken", "feishuEncryptKey", "feishuAppSecret"];
 const lines = (value) =>
 	value
 		.split(/[\n,]/)

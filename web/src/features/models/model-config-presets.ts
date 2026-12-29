@@ -13,12 +13,6 @@ export interface QuickProviderPreset {
 	tag?: string;
 }
 
-/**
- * `tag` values below are stable enum ids (persisted with saved presets), not UI text:
- * `getPresetTagLabel` maps them to `presetTag*` keys, and brand names (`智谱 GLM`,
- * `硅基流动`) stay verbatim. The hardcoded-string guard therefore records them as
- * reason `data` instead of migrating them.
- */
 export const QUICK_PRESETS: QuickProviderPreset[] = [
 	{
 		id: "openai",
@@ -281,7 +275,7 @@ export interface DraftModel {
 
 export interface Draft {
 	providerId: string;
-	/** 已保存服务商的原 ID（新建为 ""）：身份不可改，留着区分「编辑已有」与「新建草稿」。 */
+
 	originalProviderId: string;
 	name: string;
 	api: string;
@@ -337,7 +331,6 @@ export function toDraft(p: UiProviderConfig): Draft {
 	};
 }
 
-/** 快捷预设的 ID 被占用时自动加 `-2` / `-3` 后缀，不覆盖已有服务商；返回的 ID 可能带后缀。 */
 export function uniqueProviderId(base: string, taken: Iterable<string>): string {
 	const root = base.trim();
 	const used = new Set(taken);

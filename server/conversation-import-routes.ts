@@ -8,13 +8,6 @@ import {
 	scanImportCandidates,
 } from "./conversation-import/index.js";
 
-/**
- * 外部引擎对话导入的三个 HTTP 端点。
- *
- * 为什么不用 WS 协议：扫描/导入是**一次性请求**，不参与会话快照；走 HTTP 不需要碰
- * `ClientMessage` 联合类型、出帧闸和拒绝回包注册表，写盘后由客户端发一条既有的
- * `list_sessions` 让各引擎重新列历史，左栏刷新仍是单一来源。
- */
 export function registerConversationImportRoutes(app: Express, opts: { dataDir: string }): void {
 	app.get("/api/conversation-import/engines", (_req, res) => {
 		res.json({ engines: importEngineInfos() });
@@ -41,15 +34,6 @@ export function registerConversationImportRoutes(app: Express, opts: { dataDir: 
 		}
 	});
 
-	/**
-	 * 导出：把一条已导入/本地对话渲染成中性文本（Markdown / 中性 JSONL）。
-	 * 与导入共用 `UniversalSessionStore`——同一份历史，两个方向。
-	 */
-
-	/**
-	 * 中性 JSONL 导入：导出的反函数。文本体小（上限在 `importNeutralTranscript` 里），
-	 * 落库走与外部引擎导入同一条路径（同一个 store、同样 `pendingContextRebuild`）。
-	 */
 	app.post("/api/conversation-import/neutral", async (req, res) => {
 		const body = (req.body ?? {}) as { engine?: unknown; cwd?: unknown; text?: unknown; title?: unknown };
 		const engine = typeof body.engine === "string" ? body.engine.trim() : "";
@@ -87,7 +71,7 @@ export function registerConversationImportRoutes(app: Express, opts: { dataDir: 
 		try {
 			const { UniversalSessionStore } = await import("./universal/session-store.js");
 			const store = new UniversalSessionStore(opts.dataDir, engine);
-			// 按 id 跨项目找：客户端拿到的 `cwd` 是**当前会话**的目录，导入过来的对话可能落在别的项目下。
+
 			const found = store.findConversationById(id);
 			if (!found) {
 				res.status(404).json({ error: "conversation not found" });
@@ -103,7 +87,7 @@ export function registerConversationImportRoutes(app: Express, opts: { dataDir: 
 			const ext = format === "jsonl" ? "jsonl" : "md";
 			res.type(format === "jsonl" ? "application/x-ndjson" : "text/markdown");
 			if (req.query.download === "1") {
-				// 文件名取标题的安全化形式：去路径分隔符与控制字符，空格换下划线。
+
 				const safeTitle = String(found.conv.title || "conversation")
 					.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
 					.replace(/\s+/g, "_")

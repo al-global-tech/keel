@@ -121,10 +121,6 @@ export function parseAgentBotDraftArgs(argumentsText: string | undefined): Agent
 	};
 }
 
-/**
- * 解析 agent_bot 工具调用对应的草案卡片数据。
- * 工具失败或已结束但无草案详情时返回 null，避免回落参数渲染无效表单。
- */
 export function resolveAgentBotDraftDetail({
 	result,
 	liveText,
@@ -141,7 +137,7 @@ export function resolveAgentBotDraftDetail({
 		statusIsError,
 		parseDetail: parseAgentBotDraftDetail,
 		parseDetailText: parseAgentBotDraftDetailText,
-		// 不再从流式 argumentsText 提前渲染半成品表单，等工具完整生成落库后再展示卡片。
+
 		parseArgs: () => null,
 	});
 }
@@ -244,7 +240,6 @@ export function BotDraftInlineCard({ draft }: { draft: AgentBotDraftDetail }) {
 		reload: reloadOptions,
 	} = useBotOptions(status === "pending");
 
-	// 同步服务端最新草案（补齐完整字段、解析运行中的草案 ID，或更新已处理状态）。
 	useEffect(() => {
 		if (draft.settledStatus) return;
 		let stopped = false;
@@ -275,9 +270,7 @@ export function BotDraftInlineCard({ draft }: { draft: AgentBotDraftDetail }) {
 				}
 				if (!draft.id) setResolvedId(live.id);
 				setForm((cur) => ({
-					// 面板只是「补齐/校订」草案：先留住本地表单里的字段（`useGlobalPrompt` /
-					// `promptSections` 等面板投影里没有的），否则同步一次就把它们抹掉，
-					// 确认时静默丢成默认段。
+
 					...cur,
 					name: cur.name === draft.name ? live.name : cur.name,
 					description: cur.description === draft.description ? live.description : cur.description,

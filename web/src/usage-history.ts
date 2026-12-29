@@ -1,12 +1,3 @@
-/**
- * 用量采样的**客户端账本**：会话内每个 `stats` 变化点记一条，供底栏费用面板画曲线。
- *
- * 边界（与需求一致）：只统计**当前会话**，数据只住浏览器（localStorage，跨刷新续上同一会话的曲线），
- * 不上报服务端、不写服务端磁盘。写盘有上限（每会话 `USAGE_SAMPLE_LIMIT` 条、最多
- * `MAX_CONVERSATIONS` 个会话，按最后采样时间淘汰），所以不会无声地撑爆配额。
- *
- * 纯逻辑（差分 / 汇总 / 曲线）在 `usage-series.ts`，这里只负责「存 + 订阅」。
- */
 import { useSyncExternalStore } from "react";
 import {
 	appendUsageSample,
@@ -54,7 +45,7 @@ function load(): void {
 			if (samples.length > 0) store.set(conversationId, samples);
 		}
 	} catch {
-		// 配额 / 沙盒拒绝 / 坏 JSON：当作没有历史，曲线从这一刻重新开始。
+
 	}
 }
 
@@ -74,7 +65,7 @@ function persist(): void {
 		try {
 			globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(store)));
 		} catch {
-			// 写不进去就只留内存版：面板照常工作，只是刷新后曲线重来。
+
 		}
 	}, PERSIST_DELAY_MS);
 }
@@ -85,19 +76,15 @@ function notify(): void {
 		try {
 			listener();
 		} catch {
-			// 一个订阅者抛错不该影响其它订阅者。
+
 		}
 	}
 }
 
-/**
- * 记一条采样。读数与上一条完全相同（同一帧重复出、或流式期间 stats 没动）时**什么都不做**，
- * 所以调用方可以放心地挂在每帧上。
- */
 export function recordUsageSample(input: {
 	conversationId: string;
 	engine: string;
-	/** 快照里的 `stats`；早期帧 / 桩状态可能没有，缺了就这一帧不记（不造 0 样本）。 */
+
 	stats: UsageStatsLike | null | undefined;
 	now?: number;
 }): void {
@@ -109,8 +96,7 @@ export function recordUsageSample(input: {
 	const last = prev[prev.length - 1];
 	if (last) {
 		if (sameUsageSample(last, sample)) return;
-		// 流式期间只有上下文在长：按「至少隔 2s、至少动 256 token」节流，
-		// 免得一场长回复把采样上限刷满、把前面的回合挤掉。
+
 		if (isContextOnlyChange(last, sample) && !shouldRecordContextOnly(last, sample)) return;
 	}
 	store.set(conversationId, appendUsageSample(prev, sample));
@@ -123,13 +109,11 @@ function subscribe(listener: () => void): () => void {
 	return () => listeners.delete(listener);
 }
 
-/** 某个会话的采样（引用稳定：没新样本时返回同一个数组）。 */
 export function readUsageSamples(conversationId: string): UsageSample[] {
 	load();
 	return store.get(conversationId) ?? EMPTY;
 }
 
-/** 某个会话的采样订阅（面板用）。 */
 export function useUsageSamples(conversationId: string): UsageSample[] {
 	return useSyncExternalStore(
 		subscribe,
@@ -138,7 +122,6 @@ export function useUsageSamples(conversationId: string): UsageSample[] {
 	);
 }
 
-/** 单测用：清空内存账本与待写盘定时器。 */
 export function resetUsageHistory(): void {
 	if (persistTimer !== null) {
 		clearTimeout(persistTimer);

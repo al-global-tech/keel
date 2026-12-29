@@ -9,10 +9,6 @@ export const DEFAULT_DATA_DIR_NAME = ".keel";
 export const LEGACY_DATA_DIR_NAME = ".pi-web";
 export const DESKTOP_USER_DATA_DIR_NAME = "keel";
 export const LEGACY_DESKTOP_USER_DATA_NAMES = ["keel-agent", "pi-web-ui-desktop"];
-/**
- * 将旧版目录直接移动（rename）到新目录；跨盘符时回退为复制后删除原目录。
- * 仅在目标目录尚不存在且存在旧目录时触发。
- */
 export function migrateLegacyDirSync(targetDir, legacyDirs, label = "data-dir") {
 	const resolvedTarget = resolve(targetDir);
 	if (existsSync(resolvedTarget)) return { migrated: false };
@@ -42,9 +38,6 @@ export function defaultDataDir(home = homedir()) {
 export function legacyDataDir(home = homedir()) {
 	return join(home, LEGACY_DATA_DIR_NAME);
 }
-/**
- * 解析默认服务端数据目录（~/.keel）；若未显式指定且 ~/.keel 不存在但 ~/.pi-web 存在，则自动迁移。
- */
 export function resolveDefaultDataDir(options) {
 	const explicit = options?.explicit?.trim();
 	if (explicit) return resolve(explicit);

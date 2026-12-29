@@ -46,7 +46,6 @@ describe("activeSessionKey reducer", () => {
 		);
 		expect(shared?.activeSessionKey).toEqual(key);
 
-		// 经统一 reducer 路由（不改动 reducer.ts）
 		expect(reducer(withKey, { type: "view_changed", activeKey: key }).activeSessionKey).toEqual(key);
 	});
 

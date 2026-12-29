@@ -3,15 +3,9 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { PlanState, PlanStep } from "../../../../../shared/protocol.js";
 import { PLAN_UPDATE_TOOL_NAME } from "../../tool-names.js";
 
-/**
- * `plan_update` 的宿主面：只认「写进计划真源」这一个动作。
- *
- * 落盘（`plans.json`）、帧（`plan_updated`）与快照刷新都在 `domains/goals` 的 `updatePlan` handler 里
- * ——工具绝不自己写第二份，否则同一条计划会有两个写入点。
- */
 export interface PlanUpdateHost {
 	updatePlan(steps: PlanStep[], activeStepId?: string | null): PlanState | null;
-	/** 人读摘要（格式单源在 domains 的 `formatPlanSummary`；adapters 不跨层 import）。 */
+
 	describePlan?(plan: PlanState | null): string;
 }
 
@@ -64,10 +58,6 @@ function cleanStepText(raw: string): string {
 		.slice(0, 300);
 }
 
-/**
- * Extract structured {@link PlanStep} items from a Markdown plan (e.g. Claude Code `ExitPlanMode`).
- * Prefers explicit checkboxes, then list items under a Steps/Tasks heading, then numbered/bulleted lists.
- */
 export function extractPlanStepsFromMarkdown(markdown: string): PlanStep[] {
 	if (typeof markdown !== "string" || !markdown.trim()) return [];
 	const lines = markdown.split(/\r?\n/);

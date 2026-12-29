@@ -1,9 +1,3 @@
-/**
- * 共享会话的写入路由：把观众（viewer）发来的会话级消息转给宿主运行时（owner）的目标对话。
- *
- * 所有权不迁移：观众只是附着在别人的对话上；发送 / 排队 / 抢占 / 中止 / 撤回 / 改模型等
- * 全部发生在宿主运行时的同一条对话状态机上（同一时刻只有一个活跃运行）。
- */
 import type { ClientMessage } from "../../../../shared/protocol.js";
 import type { ClientRuntime } from "./client-runtime.js";
 import type { SharedViewerRegistry } from "./shared-conversation.js";
@@ -56,7 +50,7 @@ export function dispatchSharedConversationMessage(
 			if (viewer.readOnly) return rejectReadOnly();
 			const text = String(msg.text ?? "");
 			if (!text.trim() && !(msg.attachments && msg.attachments.length > 0)) return true;
-			// 过户只在表面提示，不锁死命令：斜杠命令同样交给持有方会话执行。
+
 			const handlers = owner.handlers();
 			const submit = handlers.submitPromptToConversation;
 			if (!submit) {
@@ -75,7 +69,7 @@ export function dispatchSharedConversationMessage(
 					...(msg.attachments?.length ? { attachments: msg.attachments } : {}),
 					queue: msg.queue === true,
 					...(msg.clientId ? { clientId: msg.clientId } : {}),
-					// 发起端 = 观众；宿主运行时只负责执行，输入控制权归真正发起的端点。
+
 					controllerId: viewerId,
 				})
 				.catch((error) => {
@@ -125,7 +119,7 @@ export function dispatchSharedConversationMessage(
 		}
 		case "set_model": {
 			if (viewer.readOnly) return rejectReadOnly();
-			// 共享视图只改这条对话的会话模型，不写宿主的项目记忆（避免顺带改掉原端该项目的默认模型）。
+
 			void owner.handlers().setModel?.(msg.modelId, { conversationId: conv.id, remember: false });
 			return true;
 		}

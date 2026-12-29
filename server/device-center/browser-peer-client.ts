@@ -1,4 +1,3 @@
-/** Serialized into the trusted wrapper and its opaque child; no ambient server state. */
 function peerSocketClass(open: any) {
 	const win = Reflect.get(globalThis, "window") as any;
 	return class PeerSocket extends win.EventTarget {
@@ -88,7 +87,6 @@ function peerSocketClass(open: any) {
 	};
 }
 
-/** Runs in the trusted browser wrapper. Stats are diagnostic only and cannot tear down a working peer. */
 export function watchBrowserPeerRoute(pc: any, report: (route: "lan" | "p2p" | "turn" | "peer") => void, win: any) {
 	const ice = pc.sctp?.transport?.iceTransport;
 	let stopped = false,
@@ -115,7 +113,7 @@ export function watchBrowserPeerRoute(pc: any, report: (route: "lan" | "p2p" | "
 			)
 		)
 			return "lan";
-		// Globally addressed IPv6 peers may also share an on-link /64.
+
 		const prefix64 = (ip: string) => {
 			if (!/^[23][\da-f]{3}:[\da-f:]+$/.test(ip)) return;
 			const [left, right] = ip.split("::");
@@ -165,7 +163,7 @@ export function watchBrowserPeerRoute(pc: any, report: (route: "lan" | "p2p" | "
 			const result = await read();
 			if (!stopped && !changedDuringRead && result) report(result);
 		} catch {
-			// A browser can withhold ICE telemetry even after the business health check succeeds.
+
 		} finally {
 			reading = false;
 			if (changedDuringRead) {
@@ -261,8 +259,7 @@ function peerParent(
 		pc?.close();
 	};
 	let checkingPeer = false;
-	// Each request has its own data channel. Verify the shared path before
-	// disconnecting unrelated chat and desktop sockets after a stream error.
+
 	const checkPeer = async () => {
 		if (!active || closing || checkingPeer) return;
 		checkingPeer = true;
@@ -689,7 +686,7 @@ function peerParent(
 			},
 			win,
 		);
-		// 页面已经在中转上跑着了：让子页面把长连接重开到直连通道（新的 fetch/WS 本来就走 active 通道）
+
 		frame?.contentWindow?.postMessage({ type: "device-p2p-upgraded" }, "*");
 	};
 	win.__piBrowserPeerReady = Promise.race([
@@ -737,8 +734,7 @@ function peerChild(basePath: string, SocketClass: typeof peerSocketClass) {
 		win.parent.postMessage({ type: "pi-browser-peer", ...data }, "*", [channel.port2]);
 		return channel.port1;
 	};
-	// A same-device desktop is embedded directly in the remote chat. Its immediate
-	// parent is this application, one level below the wrapper that owns the peer.
+
 	const desktopFrames = () =>
 		Array.from(win.document.querySelectorAll("iframe[src]")).filter((frame: any) => {
 			if (!route(frame.src)) return false;
@@ -874,8 +870,7 @@ function peerChild(basePath: string, SocketClass: typeof peerSocketClass) {
 			super(url, protocols);
 		}
 	};
-	// Only migrate sockets actually using the old route. The parent closes
-	// direct streams itself on loss; relay sockets may already have reconnected.
+
 	win.addEventListener("message", (event: any) => {
 		if (event.source !== win.parent) return;
 		const type = event.data && event.data.type;

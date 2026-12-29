@@ -78,7 +78,6 @@ interface RoleMeta {
 	role: CanvasNodeRole;
 	label: string;
 
-	/** 宿主图标词表名（`web/src/host-icon.tsx`），渲染层一律走 `<HostIcon name={icon} />`。禁存 emoji / 组件。 */
 	icon: string;
 	group: "trigger" | "agent" | "logic" | "data" | "output";
 	blurb: string;
@@ -258,7 +257,7 @@ export function getRoleMetas(t: Translate): Record<CanvasNodeRole, RoleMeta> {
 			defaultInstruction: "",
 			needsLlm: LLM_ROLES.has("custom"),
 		},
-		// —— 逻辑控制（弱 LLM / 无需独立会话，直通或轻量判定）——
+
 		condition: {
 			role: "condition",
 			label: t("canvas.metadata.role.condition.label"),
@@ -319,7 +318,7 @@ export function getRoleMetas(t: Translate): Record<CanvasNodeRole, RoleMeta> {
 			defaultInstruction: "Summarize the upstream deliverables into an input brief for the subflow.",
 			needsLlm: LLM_ROLES.has("subflow"),
 		},
-		// —— 工具与数据 ——
+
 		tool: {
 			role: "tool",
 			label: t("canvas.metadata.role.tool.label"),
@@ -441,7 +440,6 @@ export function isPassthroughRole(role: CanvasNodeRole): boolean {
 	return PASSTHROUGH_ROLES.has(role);
 }
 
-/** 该角色是否展示「任务指令」输入框（LLM 型节点展示，纯控制节点展示配置项） */
 const LLM_ROLES: ReadonlySet<CanvasNodeRole> = new Set([
 	"architect",
 	"planner",
@@ -504,10 +502,6 @@ export function getStatusMetas(
 	};
 }
 
-/** 字段级端子目录：端口不再是整卡一进一出，而是绑定卡片内具体数值。
- *  - 输入端（左侧）：contract=任务契约（主输入） instruction=AI指令 system=角色规约 config=控制参数
- *  - 输出端（右侧）：result=交付产物（主输出） true/false=条件分支 approve/reject=审批裁决
- *  位置由卡片 DOM 实测（offsetTop）上报，SvgEdges 按实测 Y 绘制，历史无端口边回退 PORT_Y_OFFSET。 */
 interface CanvasPortDef {
 	key: string;
 	label: string;
@@ -533,7 +527,6 @@ export function getOutPortDefsBase(t: Translate): CanvasPortDef[] {
 	];
 }
 
-/** 按角色追加分支输出端子（条件 / 人工 / 评估 / 审查）。 */
 export function outPortsForRole(role: CanvasNodeRole, t: Translate = untranslated): CanvasPortDef[] {
 	const extra: CanvasPortDef[] = [];
 	if (role === "condition" || role === "ai_judge") {
@@ -614,9 +607,6 @@ export interface RoleField {
 	showIf?: { key: string; value: string | number | boolean };
 }
 
-// Select `value`s and `default`s below are persisted node metadata (matched by identity
-// against saved topology and role presets), so they stay in their original Chinese form.
-// Only `label`s are UI text and go through `t()`.
 export function getRoleFields(t: Translate): Record<CanvasNodeRole, RoleField[]> {
 	return {
 		trigger: [

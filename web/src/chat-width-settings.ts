@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 
 const CHAT_WIDTH_SETTINGS_KEY = "pi-web-ui:wide-chat";

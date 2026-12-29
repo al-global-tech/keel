@@ -1,6 +1,3 @@
-/**
- * 会话资源发现（斜杠可用模型列表、磁盘 + 驱动技能收集与资源重载，从 `UniversalSession` 拆出）。
- */
 import { discoverDiskSkills, type DiscoveredSkill } from "../skill-discovery.js";
 import type { BaseAgentDriver } from "./driver-base.js";
 

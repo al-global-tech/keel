@@ -22,7 +22,6 @@ function isSingleEditInput(value: unknown): value is SingleEdit {
 	return typeof e.oldText === "string" && typeof e.newText === "string";
 }
 
-/** Tolerates the argument shapes models emit for edit calls (edits as JSON string / single object / legacy flat pair). */
 export function prepareEditArguments(input: unknown): EditToolInput {
 	if (!input || typeof input !== "object") return input as EditToolInput;
 	const args = input as Record<string, unknown>;
@@ -254,10 +253,6 @@ function locateSoftReplacement(
 	return { start: spanStart, end: spanEnd, insertText };
 }
 
-/**
- * Indentation-insensitive replacement used by `edit(soft: true)`. Exact substring matches still win,
- * so soft never rewrites a region the built-in edit would have matched literally.
- */
 export function applySoftEdits(
 	normalizedContent: string,
 	edits: SingleEdit[],
@@ -390,10 +385,6 @@ async function performEdit(
 	});
 }
 
-/**
- * The single `edit` tool of this host: built-in exact replacement plus the `soft` parameter for
- * indentation-tolerant matching. Replaces the SDK definition by name (see tool-overrides).
- */
 export function makeEditToolDefinition(cwd: string, getLang?: () => ServerLang): ToolDefinition {
 	const remoteOps = createRemoteSdkOperations(cwd);
 	const exactTool = createEditToolDefinition(cwd, remoteOps ? { operations: remoteOps.edit } : undefined);

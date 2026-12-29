@@ -13,13 +13,6 @@ interface MutableRow {
 	disabledBy?: string;
 }
 
-/**
- * 声明式 Profile 解析（参考 DSH 分层组合思想）：
- * - base 按序登记基础插件行；
- * - patches 按序应用 insert / replace / disable；
- * - 任何未知 id 的 replace 或重复 insert 均显式报错（fail-fast）；
- * - 返回最终激活列表 + 完整来源审计表（供 dump() 自省与 CI 守卫）。
- */
 export function resolveProfile(base: readonly PluginDef[], patches: readonly ProfilePatch[] = []): ResolvedProfile {
 	const order: string[] = [];
 	const map = new Map<string, MutableRow>();

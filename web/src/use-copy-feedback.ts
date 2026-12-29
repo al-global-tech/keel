@@ -15,10 +15,6 @@ interface UseCopyFeedbackResult {
 
 export { fallbackCopyText } from "./clipboard";
 
-/**
- * 兼容旧名：实现只有 `web/src/clipboard.ts` 的 `copyText` 一处（这里不再自带兜底）。
- * 新代码直接 `import { copyText } from "../clipboard"`。
- */
 export const copyTextToClipboard = copyText;
 
 export function useCopyFeedback(options: UseCopyFeedbackOptions = {}): UseCopyFeedbackResult {

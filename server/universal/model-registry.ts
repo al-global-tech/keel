@@ -1,10 +1,3 @@
-/**
- * 模型目录与上下文窗口：
- * - 引擎列出的模型（内置种子 + 运行时发现）只存一份，按「provider/id」与裸 id 双键索引；
- * - 上下文窗口只有一个读取口径：`resolveContextMeta()`（本地 override → 目录发现 → 引擎运行时自报）。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）。
- */
 import { readModelsJson } from "../model-resolver.js";
 import type { ContextWindowSource } from "../core/runtime/context-usage-percent.js";
 
@@ -19,11 +12,7 @@ export interface UniversalModelEntry {
 
 export class ModelRegistry {
 	private readonly models = new Map<string, UniversalModelEntry>();
-	/**
-	 * 引擎运行时自报的上下文窗口（ACP `usage_update.size`、codex `modelContextWindow`）。
-	 * 出帧时窗口只有一个来源 `resolveContextMeta()`，记在这里它才读得到；
-	 * 否则手里握着真窗口也会被覆盖成 0，底栏只能显示「用量 / 未知」。
-	 */
+
 	private readonly runtimeContextWindows = new Map<string, number>();
 
 	get modelsMap(): Map<string, UniversalModelEntry> {
@@ -97,7 +86,6 @@ export class ModelRegistry {
 		return { contextWindow: 0, source: "unknown" };
 	}
 
-	/** 记下引擎报的真实窗口（只认引擎给的，不用本地推导值回填，免得自证循环）。 */
 	noteRuntimeContextWindow(currentModel: string, contextWindow: number | undefined): void {
 		if (typeof contextWindow !== "number" || !Number.isFinite(contextWindow) || contextWindow <= 0) return;
 		if (this.runtimeContextWindows.get(currentModel) === contextWindow) return;

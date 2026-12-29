@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createDispatchSurfaceAdapter } from "./dispatch-adapter.js";
 import { DISPATCH_SURFACE } from "./dispatch-surface.js";
 
-/**
- * 回归（临时子代理打不开）：打开会话时 `findLocalSession` 要能问「本端有没有这条驻留对话」。
- * 以前 ws 网关直接读 `cs.surface`——那不是 DispatchSession 的成员，适配面永远给不出来，
- * 于是只查转录文件：持久化会话能开，一次性子代理（没有转录文件）一律 session_not_found。
- */
 describe("dispatch 适配面 · 本端驻留解析", () => {
 	it("findLocalConversation 在生成面里，且经适配后仍可调用", () => {
 		expect(DISPATCH_SURFACE).toContain("findLocalConversation");

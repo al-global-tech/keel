@@ -25,7 +25,6 @@ export function listCustomCards(dataDir: string): CanvasCustomCard[] {
 	}
 }
 
-/** 卡片列表是真值：`await` 返回时文件已落盘，随后 `listCustomCards` 必能读到。 */
 async function persist(dataDir: string, cards: CanvasCustomCard[]): Promise<void> {
 	await writeJsonAtomic(cardsPath(dataDir), { cards });
 }

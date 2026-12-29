@@ -50,8 +50,7 @@ export function secureHubSettings(saved, publicUrl) {
 		},
 	};
 }
-// Called only while the owned Hub is stopped. Preserve allocations and aliases, including changes
-// made after a failed HTTPS start; rollback changes the origin, never restores an old data snapshot.
+
 export async function migratePortalOrigin(dataDir, previous, next) {
 	const path = join(dataDir, "device-portals.json");
 	let text;

@@ -34,7 +34,7 @@ describe("ResidencyRegistry（驻留 / 租约 / 自动淘汰）", () => {
 	it("evictIdle：超过上限且空闲够久的才放掉，返回被放掉的 key", () => {
 		let now = 0;
 		const registry = new ResidencyRegistry({ now: () => now });
-		registry.open(A); // lastActiveAt = 0
+		registry.open(A);
 		now = 100;
 		registry.open(B);
 		now = 200;

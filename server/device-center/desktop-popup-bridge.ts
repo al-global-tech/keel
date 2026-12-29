@@ -1,4 +1,3 @@
-/** Only the trusted outer portal may open a window; remote content supplies no URL. */
 export function desktopPopupBridge(endpoint?: string, hubOrigin?: string): string {
 	return String.raw`const desktopOpenPath=${JSON.stringify(endpoint ?? null)};let desktopOpening=false;
 async function openDesktopTab(requestId,deviceId){

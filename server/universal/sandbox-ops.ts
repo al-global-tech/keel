@@ -1,10 +1,3 @@
-/**
- * 通用引擎会话的受管沙盒操作：创建 / 重置 / 转永久 / 导出 / 差异 / 写回源项目 / 销毁。
- *
- * 为什么单列一个邻居文件：这些方法只围绕 `SandboxManager` + 当前工作目录打转，
- * 与对话/轮次的运行态无关；错误一律落成通知而不是抛出（差异走 `sandbox_diff` 帧）。
- * 沙盒实例与工作目录仍归 `UniversalSession`（端口 `SandboxOpsHost`）。
- */
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import type { ServerMessage } from "../../shared/protocol.js";

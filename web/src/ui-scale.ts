@@ -1,13 +1,3 @@
-/**
- * 全局界面字号缩放（issue #1100）的**唯一事实源**：值、档位、持久化、快捷键与让路登记都在这里。
- *
- * 落地按平台分（同一份值，两种应用方式）：
- * - Web：写 `--ui-scale`，`web/src/styles/ui-scale.css` 的 `--fs-*` 令牌与根 `font-size` 都乘它
- *   （只放大文字与 em/rem，几何不动）；
- * - 桌面壳：整窗 Chromium 缩放（`piDesktop.uiScale.set`），此时**不再**写 `--ui-scale`，
- *   否则文字会被放大两次。壳比前端旧（没有该桥）时自动退回 CSS 令牌路径。
- * 画布 / 文件预览这类自带缩放的视图用 `registerZoomKeyOwner()` 登记，快捷键在此让路。
- */
 import { useSyncExternalStore } from "react";
 import { getDesktopUiScaleBridge } from "./desktop";
 
@@ -15,7 +5,7 @@ export const UI_SCALE_STORAGE_KEY = "pi-web-ui:ui-scale";
 export const UI_SCALE_MIN = 0.75;
 export const UI_SCALE_MAX = 2;
 export const DEFAULT_UI_SCALE = 1;
-/** 档位梯子：Ctrl+=/- 逐档走，与 Chromium 自己的缩放梯子一致。 */
+
 export const UI_SCALE_STEPS = [0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const;
 
 export function normalizeUiScale(raw: unknown): number {
@@ -52,7 +42,6 @@ export function useUiScale(): number {
 	return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-/** 应用当前倍率：Web 走 CSS 令牌，桌面壳走整窗缩放（两选一，禁叠加）。 */
 export function applyUiScale(scale: number): void {
 	const norm = normalizeUiScale(scale);
 	if (typeof document !== "undefined") {
@@ -75,11 +64,6 @@ export function saveUiScale(scale: number): void {
 	applyUiScale(norm);
 }
 
-/**
- * CSS 之外的字号消费点：xterm 的字号是 JS 选项而不是 CSS，只能按同一份倍率算出来再喂进去
- * （`web/src/components/TermXterm.tsx`）。终端里跑的程序按 cols/rows 排版，所以改字号后
- * 调用方必须重新 fit + 告诉 PTY 新尺寸。画布 / 文件预览自带缩放，不走这里。
- */
 export function scaledFontPx(basePx: number, scale: number = getSnapshot()): number {
 	return Math.round(basePx * normalizeUiScale(scale) * 10) / 10;
 }
@@ -98,10 +82,6 @@ export function resetUiScale(): void {
 	saveUiScale(DEFAULT_UI_SCALE);
 }
 
-/**
- * 「本视图自己接管缩放键」的登记处：画布（Ctrl+0 = 适应视图）这类视图挂载期登记，
- * 全局快捷键见到就整体让路——否则同一个 Ctrl+0 会既复位字号又复位视图。
- */
 const zoomKeyOwners = new Set<string>();
 
 export function registerZoomKeyOwner(id: string): () => void {
@@ -115,10 +95,6 @@ export function hasZoomKeyOwner(): boolean {
 	return zoomKeyOwners.size > 0;
 }
 
-/**
- * Web 端的缩放键。桌面壳里这层收不到按键（主进程先 preventDefault 并按
- * `desktop/window-shortcuts.ts` 把档位转过来），两边共用同一个 stepUiScale。
- */
 export function installUiScaleShortcuts(): () => void {
 	if (typeof window === "undefined") return () => {};
 	const onKeyDown = (event: KeyboardEvent) => {
@@ -141,7 +117,6 @@ export function installUiScaleShortcuts(): () => void {
 	return () => window.removeEventListener("keydown", onKeyDown);
 }
 
-/** 启动口：同步应用已存倍率（首帧就是用户要的字号），再挂快捷键与壳侧转发。 */
 export function initUiScale(): () => void {
 	applyUiScale(loadUiScale());
 	const bridge = getDesktopUiScaleBridge();

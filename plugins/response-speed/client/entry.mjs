@@ -1,7 +1,6 @@
 import { apiBase as getSharedApiBase } from "@pi-web-ui/plugin-sdk/client";
 import { makeT } from "./i18n.mjs";
 
-/** 看板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 const ACTION_SHOW_DETAILS = "response-speed:show-details";

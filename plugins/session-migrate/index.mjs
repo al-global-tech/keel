@@ -6,10 +6,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 
-/**
- * 与 SDK `getAgentDir()` 同口径：认 `PI_CODING_AGENT_DIR`（含 `~`），否则 `~/.pi/agent`。
- * 写错库的代价是导入的会话在左栏历史里根本看不到。
- */
 function resolveAgentDir() {
 	const env = (process.env.PI_CODING_AGENT_DIR || "").trim();
 	if (!env) return join(homedir(), ".pi", "agent");
@@ -21,9 +17,8 @@ function resolveAgentDir() {
 const PI_DIR = join(resolveAgentDir(), "sessions");
 const OMP_DIR = join(homedir(), ".omp", "agent", "sessions");
 
-/** 导出只认这两个会话库：插件路由不能变成任意文件下载器（issue #887）。 */
 const EXPORT_ROOTS = [PI_DIR, OMP_DIR];
-/** 上传导入的硬上限：超过就请用户走磁盘目录导入（`session_migrate_import`）。 */
+
 const MAX_IMPORT_BYTES = 64 * 1024 * 1024;
 
 const OPENCODE_DB = join(homedir(), ".local", "share", "opencode", "opencode.db");
@@ -54,17 +49,12 @@ const SOURCES = [
 	{ id: "opencode", dir: OPENCODE_DB, kind: "opencode" },
 ];
 
-/**
- * 会话目录名必须与 SDK `getDefaultSessionDir` 逐字一致：`--<cwd 去掉前导斜杠、/ \ : 换 ->--`。
- * 否则文件落在 SDK 不扫的目录里，导入完在左栏历史里根本看不到。
- */
 function escapeCwd(cwd) {
 	return `--${String(cwd || "")
 		.replace(/^[/\\]/, "")
 		.replace(/[/\\:]/g, "-")}--`;
 }
 
-/** 文件名与 SDK 同格式：`<ISO 时间，: 与 . 换成 ->_<sessionId>.jsonl`。 */
 function sessionFileName(id) {
 	return `${new Date().toISOString().replace(/[:.]/g, "-")}_${id}.jsonl`;
 }
@@ -882,10 +872,6 @@ function importSessions(files, targetCwd) {
 
 export { scanSources, importSessions };
 
-// ---------------------------------------------------------------------------
-// issue #887：导出会话 / 导入上传的 .jsonl
-// ---------------------------------------------------------------------------
-
 function escapeRe(s) {
 	return String(s).replace(/[.*+?^${}()|[\]\\]/g, (m) => `\\${m}`);
 }
@@ -895,12 +881,6 @@ function isInsideRoot(root, target) {
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
-/**
- * 只放行会话库里的 .jsonl/.json，否则返回 null（路由层不做其它文件服务）。
- * @param {unknown} file
- * @param {string[]} [roots]
- * @returns {string | null}
- */
 export function exportableSessionPath(file, roots = EXPORT_ROOTS) {
 	const raw = String(file || "").trim();
 	if (!raw) return null;
@@ -908,7 +888,7 @@ export function exportableSessionPath(file, roots = EXPORT_ROOTS) {
 	if (!/\.(jsonl|json)$/i.test(abs)) return null;
 	let real;
 	try {
-		// 软链接可能把会话目录里的文件名指向外部，先解实路径再判越界
+
 		real = realpathSync(abs);
 	} catch {
 		return null;
@@ -929,12 +909,6 @@ export function exportableSessionPath(file, roots = EXPORT_ROOTS) {
 	return abs;
 }
 
-/**
- * 按 session id 在会话库里找回已存在的文件（pi 文件名可能是 `<ts>_<id>.jsonl` 或 `<id>.jsonl`）。
- * @param {string} id
- * @param {string} [root]
- * @returns {string[]}
- */
 export function findSessionsById(id, root = PI_DIR) {
 	const needle = new RegExp(`(^|_)${escapeRe(id)}\\.jsonl$`, "i");
 	const hits = [];
@@ -957,11 +931,6 @@ export function findSessionsById(id, root = PI_DIR) {
 	return hits;
 }
 
-/**
- * 首行必须是 pi 会话头；其余行宽容保留（历史版本可能有插件私有事件）。
- * @param {unknown} text
- * @returns {any}
- */
 export function parsePiSessionText(text) {
 	const raw = String(text ?? "").replace(/^\uFEFF/, "");
 	const lines = raw.split(/\r?\n/).filter((l) => l.trim());
@@ -980,12 +949,6 @@ export function parsePiSessionText(text) {
 	return { ok: true, lines, header, bad, messages };
 }
 
-/**
- * 导入一份 pi 会话文本。mode：`copy` 换 id 另存 / `overwrite` 覆盖同 id 的旧文件 / 缺省先问。
- * 重名时返回 `{ ok:false, duplicate:true, existing }`，由前端弹「覆盖 / 另存 / 取消」。
- * @param {{ text?: unknown, targetCwd?: string, mode?: string, root?: string }} [opts]
- * @returns {any}
- */
 export function importSessionText({ text, targetCwd, mode, root = PI_DIR } = {}) {
 	const parsed = parsePiSessionText(text);
 	if (!parsed.ok) return { ok: false, error: parsed.error };
@@ -1009,7 +972,6 @@ export function importSessionText({ text, targetCwd, mode, root = PI_DIR } = {})
 		out[0] = JSON.stringify({ ...header, cwd });
 	}
 
-	// 覆盖已有同 id 文件时就地写回原路径（不另造文件名，不产生平行会话）
 	const dest = wantOverwrite && existing.length > 0 ? existing[0] : join(root, escapeCwd(cwd), sessionFileName(id));
 	try {
 		mkdirSync(dirname(dest), { recursive: true });
@@ -1034,7 +996,7 @@ function readImportPayload(req) {
 		return Promise.resolve({ text: body.text, targetCwd: body.targetCwd, mode: body.mode });
 	}
 	if (body) return Promise.resolve({ text: "", targetCwd: body.targetCwd, mode: body.mode });
-	// 非 JSON 请求体（application/octet-stream）：直接流式收文本，突破 express.json 的 10MB 上限
+
 	const header = (key) => {
 		const v = req.headers?.[key];
 		return typeof v === "string" && v ? safeDecode(v) : undefined;
@@ -1151,7 +1113,7 @@ export default {
 			const body = req.body ?? {};
 			res.json({ results: importSessions(body.files ?? [], body.targetCwd) });
 		});
-		// issue #887：导出单个会话文件（浏览器直接下载）
+
 		host.route("GET", "/export", (req, res) => {
 			const abs = exportableSessionPath(req.query?.file);
 			if (!abs) {
@@ -1164,7 +1126,7 @@ export default {
 			res.setHeader("Cache-Control", "no-store");
 			res.end(readFileSync(abs));
 		});
-		// issue #887：导入用户上传的 .jsonl（JSON 小文件 / octet-stream 大文件两种投递）
+
 		host.route("POST", "/import-file", async (req, res) => {
 			try {
 				const payload = await readImportPayload(req);

@@ -1,22 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 内网穿透（frp）面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 不进词典的字符串（数据 / 开发者向）：
- * - 穿透名、主机名、账号、路径、端口（用户与服务端产物），以及 `esc()` 包着的接口数据；
- * - frp 协议词汇与 TOML 键（`frpc.toml`、`[common]`、serverAddr / serverPort / token / TLS /
- *   bindPort / httpPort / dashboard* / subdomainHost），它们是配置文件字段名，不是界面文案；
- * - 穿透类型取值（tcp / udp / http / https / stcp / xtcp）、`tlsEnable` 的 `0` / `1`、日志角色
- *   `frpc` / `frps`（持久化取值与 CLI 词汇）；
- * - `(pid N)`、`(未填)` 之外的裸数据占位由服务端状态驱动；`frp` / `frpc` / `frps` 命令名原样保留；
- * - 服务端返回的错误文本（`r.error`）与 `e.message` 原样透传（server-owned / 浏览器原生）。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		connectingFailed: "连接失败：{error}",
 		unknownError: "未知错误",
 		failed: "失败：{error}",
@@ -28,17 +14,14 @@ export const DICT = {
 		retry: "重试",
 		apiBadJson: "接口返回非 JSON（HTTP {status}）：{body}",
 
-		// 环境探测
 		probing: "正在检测 frp 环境…",
 
-		// 页签
 		tabList: "穿透列表",
 		tabClient: "客户端 frpc",
 		tabFrps: "本地 frps",
 		tabRemote: "远端部署",
 		tabLogs: "日志",
 
-		// 穿透列表
 		runningWithPid: "运行中 (pid {pid})",
 		notRunning: "未运行",
 		serverSummary: "服务端 {addr}:{port} · {count} 条启用",
@@ -60,7 +43,6 @@ export const DICT = {
 		edit: "编辑",
 		remove: "删",
 
-		// 穿透表单
 		editProxy: "编辑 {name}",
 		addProxy: "新增穿透",
 		fName: "名称",
@@ -78,7 +60,6 @@ export const DICT = {
 		save: "保存",
 		cancel: "取消",
 
-		// 客户端 frpc
 		clientSection: "服务端连接（frpc.toml [common]）",
 		addrPlaceholder: "公网服务器 IP/域名",
 		tokenPlaceholder: "与 frps 一致",
@@ -86,7 +67,6 @@ export const DICT = {
 		tlsOff: "关闭",
 		clientSavedHint: "保存后重启 frpc 生效 · 配置文件 frpc.toml 在数据目录",
 
-		// 本地 frps
 		localFrps: "本地 frps",
 		frpsSummary: "联调用：本机同时起 frps + frpc 自测",
 		fHttpPort: "http 穿透端口",
@@ -97,7 +77,6 @@ export const DICT = {
 		fDashboardPwd: "dashboard 密码",
 		subdomainHostPlaceholder: "如 frp.example.com",
 
-		// 远端部署
 		remoteSection: "远端公网 frps 一键部署",
 		remoteDesc:
 			"用本机<b>共享 SSH 主机库</b>（与远程工作台/SFTP 同一份：截图里那些已保存连接直接选，不用再填 IP 密码）。主机先去远程工作台加好，回来点刷新。远端需放行 bindPort/tcp（如 7000）+ http/dashboard 端口。",
@@ -118,17 +97,15 @@ export const DICT = {
 		installed: "安装完成 {version}",
 		deleteProxyAsk: "删除穿透 {name}？",
 
-		// 日志
 		logsFrpc: "frpc 日志",
 		logsFrps: "frps 日志",
 		logsEmpty: "(暂无日志)",
 
-		// 头部
 		title: "🚇 内网穿透",
 		subtitle: "frpc 穿透列表 · 本地 frps 联调 · 远端一键部署",
 	},
 	"zh-TW": {
-		// 通用
+
 		connectingFailed: "連線失敗：{error}",
 		unknownError: "未知錯誤",
 		failed: "失敗：{error}",
@@ -140,17 +117,14 @@ export const DICT = {
 		retry: "重試",
 		apiBadJson: "介面返回非 JSON（HTTP {status}）：{body}",
 
-		// 环境探测
 		probing: "正在檢測 frp 環境…",
 
-		// 页签
 		tabList: "穿透列表",
 		tabClient: "客戶端 frpc",
 		tabFrps: "本地 frps",
 		tabRemote: "遠端部署",
 		tabLogs: "日誌",
 
-		// 穿透列表
 		runningWithPid: "執行中 (pid {pid})",
 		notRunning: "未執行",
 		serverSummary: "服務端 {addr}:{port} · {count} 條啟用",
@@ -172,7 +146,6 @@ export const DICT = {
 		edit: "編輯",
 		remove: "刪",
 
-		// 穿透表单
 		editProxy: "編輯 {name}",
 		addProxy: "新增穿透",
 		fName: "名稱",
@@ -190,7 +163,6 @@ export const DICT = {
 		save: "儲存",
 		cancel: "取消",
 
-		// 客户端 frpc
 		clientSection: "服務端連線（frpc.toml [common]）",
 		addrPlaceholder: "公網伺服器 IP/域名",
 		tokenPlaceholder: "與 frps 一致",
@@ -198,7 +170,6 @@ export const DICT = {
 		tlsOff: "關閉",
 		clientSavedHint: "儲存後重啟 frpc 生效 · 配置檔案 frpc.toml 在資料目錄",
 
-		// 本地 frps
 		localFrps: "本地 frps",
 		frpsSummary: "聯呼叫：本機同時起 frps + frpc 自測",
 		fHttpPort: "http 穿透埠",
@@ -209,7 +180,6 @@ export const DICT = {
 		fDashboardPwd: "dashboard 密碼",
 		subdomainHostPlaceholder: "如 frp.example.com",
 
-		// 远端部署
 		remoteSection: "遠端公網 frps 一鍵部署",
 		remoteDesc:
 			"用本機<b>共享 SSH 主機庫</b>（與遠端工作臺/SFTP 同一份：截圖裡那些已儲存連線直接選，不用再填 IP 密碼）。主機先去遠端工作臺加好，回來點重新整理。遠端需放行 bindPort/tcp（如 7000）+ http/dashboard 埠。",
@@ -230,17 +200,15 @@ export const DICT = {
 		installed: "安裝完成 {version}",
 		deleteProxyAsk: "刪除穿透 {name}？",
 
-		// 日志
 		logsFrpc: "frpc 日誌",
 		logsFrps: "frps 日誌",
 		logsEmpty: "(暫無日誌)",
 
-		// 头部
 		title: "🚇 內網穿透",
 		subtitle: "frpc 穿透列表 · 本地 frps 聯調 · 遠端一鍵部署",
 	},
 	en: {
-		// Common
+
 		connectingFailed: "Connection failed: {error}",
 		unknownError: "unknown error",
 		failed: "Failed: {error}",
@@ -252,17 +220,14 @@ export const DICT = {
 		retry: "Retry",
 		apiBadJson: "Non-JSON response (HTTP {status}): {body}",
 
-		// Environment probe
 		probing: "Checking the frp environment…",
 
-		// Tabs
 		tabList: "Proxies",
 		tabClient: "frpc client",
 		tabFrps: "Local frps",
 		tabRemote: "Remote deploy",
 		tabLogs: "Logs",
 
-		// Proxy list
 		runningWithPid: "running (pid {pid})",
 		notRunning: "not running",
 		serverSummary: "Server {addr}:{port} · {count} enabled",
@@ -285,7 +250,6 @@ export const DICT = {
 		edit: "Edit",
 		remove: "Del",
 
-		// Proxy form
 		editProxy: "Edit {name}",
 		addProxy: "New proxy",
 		fName: "Name",
@@ -303,7 +267,6 @@ export const DICT = {
 		save: "Save",
 		cancel: "Cancel",
 
-		// frpc client
 		clientSection: "Server connection (frpc.toml [common])",
 		addrPlaceholder: "public server IP / domain",
 		tokenPlaceholder: "same as frps",
@@ -311,7 +274,6 @@ export const DICT = {
 		tlsOff: "Off",
 		clientSavedHint: "Restart frpc to apply · frpc.toml lives in the data directory",
 
-		// Local frps
 		localFrps: "Local frps",
 		frpsSummary: "For local testing: run frps and frpc on this machine",
 		fHttpPort: "HTTP proxy port",
@@ -322,7 +284,6 @@ export const DICT = {
 		fDashboardPwd: "dashboard password",
 		subdomainHostPlaceholder: "e.g. frp.example.com",
 
-		// Remote deploy
 		remoteSection: "One-click remote frps deploy",
 		remoteDesc:
 			"Uses this machine's <b>shared SSH host library</b> (the same one as Remote Workbench/SFTP, so saved hosts are selectable without retyping IP and password). Add the host in Remote Workbench first, then refresh here. The remote side must allow bindPort/tcp (e.g. 7000) plus the http/dashboard ports.",
@@ -344,23 +305,19 @@ export const DICT = {
 		installed: "Installed {version}",
 		deleteProxyAsk: "Delete proxy {name}?",
 
-		// Logs
 		logsFrpc: "frpc logs",
 		logsFrps: "frps logs",
 		logsEmpty: "(no logs yet)",
 
-		// Header
 		title: "🚇 FRP Tunnel",
 		subtitle: "frpc proxy list · local frps testing · one-click remote deploy",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

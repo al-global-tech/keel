@@ -4,7 +4,6 @@ import { Value } from "typebox/value";
 import { evaluateDecision, evaluateDecisionBatch, makeDecideTool } from "./decision-service.js";
 import { normalizeToolSchemaDialect } from "./core/runtime/adapters/sdk/tool-schema-dialect.js";
 
-/** 部分 OpenAI 兼容供应商按 2020-12 meta-schema 拒收 draft-07 元组。 */
 const SCHEMA_2020_12 = Meta["https://json-schema.org/draft/2020-12/schema"];
 
 describe("decision-service", () => {
@@ -127,7 +126,6 @@ describe("decision-service", () => {
 		const question = parameters.properties.questions.patternProperties["^.*$"];
 		const batchQuestion = parameters.properties.items.items.properties.questions.patternProperties["^.*$"];
 
-		// 本地声明保持元组语义，长度与类型照旧卡死（两个入口共用同一 range 字段）。
 		const range = question.properties.range;
 		expect(batchQuestion.properties.range).toEqual(range);
 		expect(question.required).not.toContain("range");
@@ -136,7 +134,6 @@ describe("decision-service", () => {
 		expect(Value.Errors(range, [0, 1, 2]).length).toBeGreaterThan(0);
 		expect(Value.Errors(range, [0, "10"]).length).toBeGreaterThan(0);
 
-		// 发往 provider 前的统一归一：整份 schema 过 2020-12 meta-schema，且保住定长约束。
 		const normalized = normalizeToolSchemaDialect(parameters) as typeof parameters;
 		expect(Value.Errors(SCHEMA_2020_12 as any, normalized)).toEqual([]);
 		const wireRange = (normalized.properties as any).questions.patternProperties["^.*$"].properties.range;

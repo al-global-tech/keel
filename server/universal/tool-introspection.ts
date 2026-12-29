@@ -1,9 +1,3 @@
-/**
- * 通用引擎会话的只读工具查询：工具详情 / 工具提示词 / 压缩消息回放。
- *
- * 为什么单列一个邻居文件：这些方法只做「查工具 → 发一帧」的投影，
- * 不碰对话或轮次的运行态；工具来源与发送端由 `ToolIntrospectionHost` 提供。
- */
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ServerMessage, UiMessage } from "../../shared/protocol.js";
 import { TERMINAL_TOOL_NAMES } from "../../shared/tool-catalog.js";

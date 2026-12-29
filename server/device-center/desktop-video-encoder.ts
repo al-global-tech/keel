@@ -20,8 +20,7 @@ export function encoderArguments(encoder: DesktopVideoEncoder): string[] {
 		case "h264_qsv":
 			return ["-preset", "veryfast", "-async_depth", "1", "-look_ahead", "0"];
 		case "h264_amf":
-			// Some AMF drivers emit nonconforming filler NALs. The H.264 metadata filter
-			// drops the whole access unit when it cannot parse one of those fillers.
+
 			return ["-usage", "ultralowlatency", "-quality", "speed", "-rc", "cbr", "-filler_data", "0"];
 		case "h264_mf":
 			return ["-hw_encoding", "1", "-scenario", "display_remoting"];
@@ -167,7 +166,7 @@ export function startEncodedServiceDesktop(
 		applied = "";
 		if (previous) {
 			previous.stdin.destroy();
-			// 先 SIGTERM，宽限后由 stop() 收整棵树（原路径只 kill 主进程，孙进程会漏）。
+
 			void stopPrevious?.({ graceMs: 1500 });
 		}
 	}

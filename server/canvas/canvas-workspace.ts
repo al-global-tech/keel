@@ -292,7 +292,7 @@ export async function captureCanvasWorkspaceArtifact(
 	await mkdir(directory, { recursive: true });
 	if ((await realpath(directory)) !== directory)
 		throw new CanvasRuntimeError("Untrusted canvas artifact output directory", "error.untrustedArtifactOutput");
-	// Immutable capture paths keep already-prepared consumers independent of subsequent captures.
+
 	const patchPath = join(directory, `${randomUUID()}.patch`);
 	checkSignal(options.signal);
 	await writeFile(patchPath, patch, { flag: "wx", mode: 0o600, signal: options.signal });

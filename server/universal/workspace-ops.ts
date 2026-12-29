@@ -1,6 +1,3 @@
-/**
- * 工作区切换、工作树上下文与根目录配置（从 `UniversalSession` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import { type ClientStateStore, normalizePathKey } from "../client-state.js";
 import type { ServerMessage, WorktreeInfo } from "../../shared/protocol.js";
@@ -59,7 +56,6 @@ export interface UniversalConversationLookup {
 	sessionCwdById: ReadonlyMap<string, string>;
 }
 
-/** 按 id 在当前 / 历史项目里找对话（内存 → 当前 cwd 存储 → 记住的 cwd → 全库扫）。 */
 export function resolveUniversalConversation(
 	host: UniversalConversationLookup,
 	id: string,
@@ -79,7 +75,6 @@ export function resolveUniversalConversation(
 	return {};
 }
 
-/** 新建一条空对话（id / 时间 / 空统计单源）。 */
 export function createUniversalConversation(input: {
 	cwd: string;
 	title: string;
@@ -99,7 +94,6 @@ export function createUniversalConversation(input: {
 	};
 }
 
-/** 选出开局/切项目时可安全落入的默认对话（避开子代理与他端正在写的会话）。 */
 export function pickInitialUniversalConversation(
 	conversations: readonly UniversalConversation[],
 	isHeldElsewhere?: (convId: string) => boolean,
@@ -131,7 +125,7 @@ export async function setUniversalCwd(host: WorkspaceOpsHost, path: string): Pro
 
 		const existing = host.store.listConversations(path).filter(hasUniversalHistoryRow);
 		if (existing.length > 0) {
-			// 存储返回的是缓存快照（外壳拷贝）；进内存的活跃对话必须各自独立一份。
+
 			for (const conv of existing) {
 				if (host.conversations.has(conv.id)) continue;
 				const owned = cloneUniversalConversation(conv);
@@ -266,7 +260,7 @@ export async function switchUniversalConversation(
 		}
 	}
 	host.emitConversations?.();
-	// 切对话是权威内容跳变：强制一帧全量，不能依赖「内容没变就跳过」。
+
 	host.flushSnapshot(true);
 	void host.refreshSessions();
 	return Boolean(conv);

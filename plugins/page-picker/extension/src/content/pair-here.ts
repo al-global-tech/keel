@@ -1,6 +1,3 @@
-/// <reference path="../chrome.d.ts" />
-/// <reference lib="dom" />
-
 export async function requestPairHere(url: string): Promise<boolean> {
 	return await askWorker("page-picker:pair-here", url);
 }

@@ -19,7 +19,6 @@ export function normalizePageCallTimeoutMs(v: unknown): number {
 
 const BROWSER_PAGE_ARG_KEYS = ["what", "selector", "text", "url", "code", "all", "index", "maxEdge"] as const;
 
-/** `op` 的枚举：schema 里显式列出，运行时仍接受任意非空字符串（旧客户端兼容）。 */
 export const BROWSER_PAGE_OPS = [
 	"status",
 	"pages",
@@ -40,7 +39,6 @@ export const BROWSER_PAGE_WHAT = ["text", "html", "title", "url", "query"] as co
 
 type BrowserPageWhat = (typeof BROWSER_PAGE_WHAT)[number];
 
-/** 每 op 的签名是参数文档的唯一归属地，字段本身不再写说明。 */
 export const BROWSER_PAGE_OP_SIGNATURE =
 	"status | pages | read(target?,what?,selector?,all?) | click(selector,index?) | type(selector,text) | " +
 	"scroll(selector?) | goto(url) | wait(selector?,text?,timeoutMs?) | eval(code) | shot(maxEdge?) | snapshot";

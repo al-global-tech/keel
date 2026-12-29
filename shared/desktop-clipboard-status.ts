@@ -1,4 +1,3 @@
-/** Shared by trusted clipboard controls. Transient errors never erase the saved direction. */
 export function clipboardStatus(code: string, zh: boolean): string | undefined {
 	if (code === "clipboard-preparing")
 		return zh

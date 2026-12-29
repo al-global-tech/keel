@@ -1,4 +1,3 @@
-/** 真实文件系统实现：组件里唯一允许 `import node:fs` 的地方。 */
 import { createReadStream } from "node:fs";
 import { promises as fsp } from "node:fs";
 import { createInterface } from "node:readline";
@@ -26,7 +25,7 @@ export function createNodeFiles(): FilePort {
 				reader = createInterface({ input: stream, crlfDelay: Infinity });
 				for await (const line of reader) yield line;
 			} catch (error) {
-				// 文件不存在 = 没有行；其余错误照抛（静默吞掉会把「读不了」伪装成「空会话」）。
+
 				if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
 				throw error;
 			} finally {

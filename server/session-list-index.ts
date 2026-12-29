@@ -5,18 +5,6 @@ import { writeAtomic } from "./atomic-file.js";
 import { normalizePathKey } from "./client-state.js";
 import { type SessionListInfo, type SessionListScanState, sessionListInfoFromScan } from "./session-list-scan.js";
 
-/**
- * 会话列表元信息的磁盘索引（**纯缓存**，删掉/损坏只会让下次列表重扫，不影响任何会话数据）。
- *
- * 背景：`loadSessionInfos` 在列表模式下要把最新的 `SESSION_LIST_PARSE_LIMIT`（默认 260）个 `.jsonl`
- * 整个扫一遍。本机 pi-web-ui 项目实测：最新 260 个文件 275 MB / 505 ms，占了冷启动的 95%，
- * 而真正展示的只有前几屏。索引把「文件 mtime + size + 扫描结果」落盘，冷启动只需
- * readdir + stat + 读一份 JSON（同项目实测 505 ms → 40 ms 量级）。
- *
- * 有效性判定与内存缓存同一把尺子：mtime 和 size 都没变才认（改名/压缩/重写都会改这两者）。
- * 索引里存的 `SessionListScanState` 同时是增量续扫状态，文件追加后仍能从上次偏移接着扫。
- */
-
 interface StoredEntry {
 	path: string;
 	mtime: number;
@@ -30,25 +18,23 @@ interface StoredFileBody {
 	entries: Record<string, { mtime: number; size: number; state: SessionListScanState }>;
 }
 
-// Version 2 invalidates scans that missed lastUserMessageTime on the long-message fast path.
 const INDEX_VERSION = 2;
-/** 落盘节流：一轮扫完之后攒一下再写，避免每轮对话都写一次。 */
+
 const SAVE_DEBOUNCE_MS = 500;
-/** 每个项目最多记多少条；超出按 mtime 只留最新的这些（列表也只会用到最新的）。 */
+
 const MAX_ENTRIES = 3000;
-/** 单份索引文件的字节上限；超了只留最新 OVERFLOW_ENTRIES 条。 */
+
 const MAX_BYTES = 4 * 1024 * 1024;
 const OVERFLOW_ENTRIES = 1000;
-/** 30 天没动过的索引文件（项目早就不开了）在启动后清一次，每个进程最多删这么多。 */
+
 const STALE_INDEX_MS = 30 * 24 * 60 * 60 * 1000;
 const STALE_SWEEP_MAX = 20;
-/** 进程内最多同时持有多少个项目的索引（其余按 LRU 丢弃，需要时从磁盘重建）。 */
+
 const MAX_PROJECT_INDEXES = 24;
 
 const indexes = new Map<string, SessionListDiskIndex>();
 let sweptIndexDir = false;
 
-/** 纯缓存目录的卫生：项目不再打开后旧索引会一直躺着，启动后统一清超过 30 天的。 */
 function sweepStaleIndexFiles(indexDir: string, keep: string): void {
 	if (sweptIndexDir) return;
 	sweptIndexDir = true;
@@ -107,7 +93,7 @@ function isScanState(value: unknown): value is SessionListScanState {
 export class SessionListDiskIndex {
 	private readonly projectDir: string;
 	private readonly file: string;
-	/** normalizePathKey(path) → 条目（Map 顺序即最近使用顺序，用于超限淘汰）。 */
+
 	private readonly entries = new Map<string, StoredEntry>();
 	private loaded = false;
 	private dirty = false;
@@ -118,7 +104,6 @@ export class SessionListDiskIndex {
 		this.file = file;
 	}
 
-	/** 拿某个项目的索引实例；没有 dataDir（无状态存储）时返回 undefined，调用方按无索引处理。 */
 	static open(dataDir: string | undefined, projectDir: string): SessionListDiskIndex | undefined {
 		const dir = (dataDir ?? "").trim();
 		const proj = (projectDir ?? "").trim();
@@ -149,7 +134,6 @@ export class SessionListDiskIndex {
 		return created;
 	}
 
-	/** 读一次磁盘；之后都走内存，重复调用无 IO。 */
 	async ensureLoaded(): Promise<void> {
 		if (this.loaded) return;
 		this.loaded = true;
@@ -179,7 +163,6 @@ export class SessionListDiskIndex {
 		}
 	}
 
-	/** 命中要求文件 mtime 与 size 都没变。 */
 	lookup(stamp: SessionFileStamp): IndexedSessionInfo | undefined {
 		const key = normalizePathKey(stamp.path);
 		const hit = this.entries.get(key);
@@ -191,7 +174,6 @@ export class SessionListDiskIndex {
 		return { info, scan: hit.state };
 	}
 
-	/** 上次的扫描状态（文件已变也照给），供增量续扫从旧偏移接着读；stamp 不对时由 scanSessionListInfo 自己回退到全扫。 */
 	previousScan(path: string): SessionListScanState | undefined {
 		return this.entries.get(normalizePathKey(path))?.state;
 	}
@@ -204,10 +186,6 @@ export class SessionListDiskIndex {
 		this.dirty = true;
 	}
 
-	/**
-	 * 一轮枚举结束：`present` 是这次目录里实际存在的文件。
-	 * 文件被删/改名后条目跟着消失（`prune=false` 用于枚举不完整的那几种兜底分支）。
-	 */
 	reconcile(present: ReadonlySet<string>, opts?: { prune?: boolean }): void {
 		if (opts?.prune !== false) {
 			const gone: string[] = [];
@@ -230,7 +208,6 @@ export class SessionListDiskIndex {
 		this.timer = timer;
 	}
 
-	/** 立即落盘（测试与退出路径用）；失败只是这份缓存没写成，不影响列表。 */
 	async flush(): Promise<void> {
 		if (this.timer) {
 			clearTimeout(this.timer);
@@ -243,7 +220,7 @@ export class SessionListDiskIndex {
 		try {
 			await writeAtomic(this.file, payload);
 		} catch {
-			/* 纯缓存：写失败下次照常重扫 */
+
 		}
 	}
 
@@ -267,7 +244,6 @@ export class SessionListDiskIndex {
 	}
 }
 
-/** 测试用：丢掉进程内实例，模拟服务端重启后从磁盘重建索引。 */
 export function resetSessionListIndexCache(): void {
 	indexes.clear();
 }

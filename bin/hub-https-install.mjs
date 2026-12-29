@@ -216,7 +216,7 @@ export async function installHttpsGateway(input) {
 		await write(plan.config, JSON.stringify(gateway, null, 2) + "\n", 0o600);
 		for (const name of [plan.unit + ".service", plan.renew + ".service", plan.renew + ".timer"])
 			await write("/etc/systemd/system/" + name, finalUnits[name]);
-		// Directory hooks compose with an existing application's own deploy hook.
+
 		await write(
 			"/etc/letsencrypt/renewal-hooks/deploy/" + plan.unit,
 			`#!/bin/sh\n# ${MARKER}\n/usr/bin/systemctl kill --kill-who=main -s HUP ${plan.unit}.service || true\n`,

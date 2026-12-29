@@ -28,8 +28,6 @@ for (const file of filesToCopy) {
 	if (existsSync(src)) copyFileSync(src, dest);
 }
 
-// 桌面 preload 现在 import 了 electron-chrome-extensions（扩展动作列表）。沙箱渲染器里的 preload
-// 没有模块解析能力，所以 preload 必须打成单文件（tsc 已经先输出过一份，这里覆盖它）。
 await esbuild({
 	entryPoints: [fileURLToPath(new URL("../desktop/preload.cts", import.meta.url))],
 	bundle: true,

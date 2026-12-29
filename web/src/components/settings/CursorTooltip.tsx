@@ -8,7 +8,6 @@ interface TipData {
 	recover?: string;
 }
 
-/** 零延迟跟随鼠标的设置细节悬浮提示，通过 Portal 挂载到 body 避免被弹窗裁剪或触发横向滚动条。 */
 export function CursorTooltip({
 	containerRef,
 	appearance,

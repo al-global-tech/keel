@@ -4,7 +4,7 @@ import { slicePcmChunks, speechReplyText } from "./voice.mjs";
 describe("QQ 语音切片与文本清洗", () => {
 	it("不超过 58 秒的 PCM 不切片", () => {
 		const sampleRate = 24000;
-		const pcm = Buffer.alloc(sampleRate * 2 * 30); // 30s
+		const pcm = Buffer.alloc(sampleRate * 2 * 30);
 		const chunks = slicePcmChunks(pcm, sampleRate);
 		expect(chunks).toHaveLength(1);
 		expect(chunks[0].length).toBe(pcm.length);
@@ -12,7 +12,7 @@ describe("QQ 语音切片与文本清洗", () => {
 
 	it("120 秒 PCM 按 58 秒切片并对齐 2 字节样本边界", () => {
 		const sampleRate = 24000;
-		const pcm = Buffer.alloc(sampleRate * 2 * 120); // 120s -> 58s + 58s + 4s
+		const pcm = Buffer.alloc(sampleRate * 2 * 120);
 		const chunks = slicePcmChunks(pcm, sampleRate);
 		expect(chunks).toHaveLength(3);
 		expect(chunks[0].length).toBe(sampleRate * 2 * 58);

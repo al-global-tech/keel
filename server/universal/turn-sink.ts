@@ -29,10 +29,6 @@ import type { UniversalSessionStore } from "./session-store.js";
 import { applyToolCallArgs, makeToolCallBlock, type ActiveUniversalTurn } from "./turn-plan.js";
 import type { UniversalConversation } from "./universal-types.js";
 
-/**
- * The session surface a turn sink needs. UniversalSession satisfies it; keeping the
- * list explicit means the sink cannot reach back into unrelated session state.
- */
 export interface UniversalTurnSinkHost {
 	currentModel: string;
 	store: UniversalSessionStore;
@@ -79,24 +75,15 @@ export interface UniversalTurnSinkOptions {
 	driver: BaseAgentDriver;
 }
 
-/**
- * Build the per-turn agent event sink (assistant streaming, tool cards, subagent cards,
- * compaction/plan/usage projections). Extracted from prompt() so the turn entry point
- * stays orchestration-only; behavior is unchanged.
- */
 export function createUniversalTurnSink(
 	host: UniversalTurnSinkHost,
 	conv: UniversalConversation,
 	turn: ActiveUniversalTurn,
 	{ isReachable, driver }: UniversalTurnSinkOptions,
 ): AgentEventSink {
-	/** Cards for the native children announced in this turn, by child session id. */
+
 	const rootSubagentCards = new Map<string, AcpSubagentCard>();
-	/**
-	 * Card writes are turn-agnostic: before finalize they join the live assistant
-	 * message; after the turn ended they land directly in the transcript, so a
-	 * background child's prompt/completion still reaches its card.
-	 */
+
 	const appendRootBlock = (block: UiContentBlock): void => {
 		if (turn.streamingMessage) {
 			turn.streamingMessage.content.push(block);
@@ -203,7 +190,7 @@ export function createUniversalTurnSink(
 			}
 		},
 		onToolEnd: (callId: string, result: { output?: string; error?: string }) => {
-			// CLI 在工具结果后发起下一次模型请求；从此刻重新计首包。
+
 			turn.pendingToolCalls = Math.max(0, turn.pendingToolCalls - 1);
 			if (turn.pendingToolCalls === 0) {
 				if (turn.turnTimer.isActive) turn.turnTimer.end();
@@ -224,11 +211,7 @@ export function createUniversalTurnSink(
 		onTurnComplete: (meta) => {
 			host.finalizeTurn(turn, meta);
 		},
-		/**
-		 * 引擎在回合中途报的上下文占用（ACP `usage_update`）。`onTurnComplete` 要等
-		 * `session/prompt` 返回才到，一次长回合里底栏数字会一直冻在上一回合：手动
-		 * `/compact` 之后看起来「没生效」，实际只是没刷新（issue #1082）。
-		 */
+
 		onUsageUpdate: (usage) => {
 			if (usage.contextTokens === undefined) return;
 			host.applyContextUsage(conv, usage.contextTokens, usage.contextWindow);
@@ -243,7 +226,7 @@ export function createUniversalTurnSink(
 			host.updatePlanMarkdown(markdown, conv.id);
 		},
 		onRetry: (info) => {
-			// 只是“还在动”的可见性：回合没结束，不能在这里 finalize。
+
 			turn.modelRetries = { attempt: info.attempt, maxAttempts: info.maxRetries };
 			const detail = info.errorMessage.length > 120 ? `${info.errorMessage.slice(0, 117)}…` : info.errorMessage;
 			const seconds = Math.max(1, Math.round(info.delayMs / 1000));
@@ -256,8 +239,7 @@ export function createUniversalTurnSink(
 		onError: (err) => {
 			const errText = typeof err === "string" ? err : err.message;
 			host.emitNotice("error", `执行出错: ${errText}`, `Execution error: ${errText}`);
-			// 错误必须落进对话（与 pi 引擎同一形：assistant 错误气泡 + 分类投影），
-			// 否则刷新后就只剩「停在最后一条工具结果」——那才是用户眼里的「静默停止」。
+
 			host.attachTurnError(turn, errText);
 			host.finalizeTurn(turn);
 		},
@@ -270,15 +252,14 @@ export function createUniversalTurnSink(
 			const childConv = ensureAcpSubagentConversation(host.acpHost(), conv, info);
 			let card: AcpSubagentCard | null = null;
 			if (!info.replaying) {
-				// Keep the card even after this turn finalized: a background child may be
-				// announced or finish while the connection stays open.
+
 				card = makeAcpSubagentCard(rootCardHost, childConv.id, info);
 				rootSubagentCards.set(info.sessionId, card);
 			}
 			return createAcpSubagentSink(host.acpHost(), childConv, info, isReachable, card);
 		},
 		onSubagentMessage: (message) => {
-			// The parent transcript is already in keel's store; replaying it would duplicate it.
+
 			if (message.replaying) return;
 			const rootSessionId = conv.driverSessionId;
 			if (!rootSessionId) return;
@@ -290,8 +271,7 @@ export function createUniversalTurnSink(
 			}
 		},
 		onSubagentClosed: (reason) => {
-			// The connection is gone while some children were still live: settle their
-			// cards and say why the result is unknown. A normal turn end never fires this.
+
 			const why =
 				reason === "connection-lost"
 					? pick(host.lang, "与引擎的连接中断，子代理结果未知", "Engine connection lost; subagent result unknown")
@@ -305,12 +285,7 @@ export function createUniversalTurnSink(
 			runDeferredAcpSettles(host.acpHost(), conv.id, why);
 			markAcpSubagentDescendantsUnknown(host.acpHost(), conv.id, why);
 		},
-		// Engine permission request (Claude Code `can_use_tool`) -> reuse the same
-		// tool_approval_* messages the pi engine already drives the approval dialog with.
-		// NOTE: no flushSnapshot() right after this frame — the dialog is immediate.
-		// A later full snapshot restores it from `state.pendingApprovals` anyway.
-		// An engine prompt has no durable rule store behind it, so the answer is always
-		// one-shot: "always allow for this conversation" would be a lie (scopeless).
+
 		supportsApproval: true,
 		onAskUserQuestions: (questions, signal) => host.askUserForConversation(conv.id).askUser(questions, signal),
 		onApprovalRequest: (requestId, toolName, params, options) => {

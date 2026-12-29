@@ -1,7 +1,3 @@
-/**
- * 设置面板 / 预设 / 技能 / MCP / 标记 / 工具桥的跨端协议类型（含 UiSettingsState）。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 import type { NativeCliInheritModel } from "./engine-catalog.js";
 import type {
 	EngineId,
@@ -16,7 +12,7 @@ import type {
 
 export interface UiSettingsPreset {
 	name: string;
-	/** 预设字段组范围："prompt" = 只捕获提示词组（设置面板按模板展示）；缺省 = 全量快照 */
+
 	scope?: "prompt";
 	plugins?: UiPresetPluginDependency[];
 	promptMode: "append" | "replace";
@@ -77,10 +73,6 @@ export interface UiPresetImportPreview {
 	promptDisabled: string[];
 }
 
-/**
- * 子代理权限模式（协议单源，服务端闸门与设置页共用）：
- * `normal` 不加限制；`readonly` 只放行只读工具与只读 bash 命令；`verify` 在只读之上再放行测试套件。
- */
 export type SubagentSecurityMode = "normal" | "readonly" | "verify";
 
 export interface UiSubagentTemplate {
@@ -95,10 +87,7 @@ export interface UiSubagentTemplate {
 	model: string;
 	thinkingLevel: string;
 	enabled: boolean;
-	/**
-	 * 权限模式。设置快照下发的**永远是生效值**（服务端已按模板名算过启发式），
-	 * 页面保存时原样回传 → 从此该模板显式固定，不再受名称关键字推断影响。
-	 */
+
 	securityMode?: SubagentSecurityMode;
 }
 
@@ -110,11 +99,6 @@ export interface UiVisionBridgeModel {
 
 export type McpScope = "global" | "project";
 
-/**
- * MCP 工具暴露方式，与 pi 的 `McpExposure` 同口径：
- * `direct` 内联声明进上下文，`codemode` / `deferred` 不内联（分别走 codemode / tool_search），`hidden` 不可达。
- * 定义在这里保持 `server/protocol.ts` 不依赖 node 类型（前端也直接消费它）。
- */
 export type McpExposure = "codemode" | "deferred" | "direct" | "hidden";
 
 export interface UiMcpToolInfo {
@@ -136,12 +120,9 @@ export interface UiMcpServer {
 	protocolVersion?: string;
 	enabled?: boolean;
 	description?: string;
-	/**
-	 * 服务器默认的工具暴露方式。`undefined` = 请求里没带（保存时保留文件里的原值），
-	 * `null` = 明确回到缺省（保存时删掉该字段，即 pi 的 `codemode`）。
-	 */
+
 	exposure?: McpExposure | null;
-	/** 单个工具的暴露方式；`null` 同上表示删掉该字段。 */
+
 	toolExposure?: Record<string, McpExposure> | null;
 	status?: "running" | "stopped" | "error";
 	overriddenBy?: McpScope;
@@ -267,11 +248,10 @@ export interface UiSettingsState {
 	disabledSkills: string[];
 	disabledExtensions: string[];
 	disabledAgentTools: string[];
-	/** 按需列表：列内工具直接关闭（与 `disabledAgentTools` 取并集）。 */
+
 	toolOnDemandTools: string[];
 	disabledPluginTools: string[];
-	/** @deprecated 遗留别名（由 disabledAgentTools 推导）：全开才算开。Off → terminal_*
-	 *  tools are removed from the active set and the guidance prompt is not injected. */
+
 	nativeCliInheritModel: NativeCliInheritModel;
 	terminalToolsEnabled: boolean;
 	terminalBash: boolean;
@@ -299,7 +279,7 @@ export interface UiSettingsState {
 	toolsWrap: boolean;
 	toolImagesEnabled: boolean;
 	keepRecentMessages: number;
-	/** 压缩卡片下额外只读预览的轮数；0 关闭，不改变真实消息列表。 */
+
 	compactionPreviewTurns: number;
 	reversePagination?: boolean;
 	showForkedParentSessions: boolean;

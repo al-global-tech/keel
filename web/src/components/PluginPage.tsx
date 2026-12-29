@@ -16,15 +16,12 @@ interface PluginPageProps {
 	plugin: UiPluginInfo;
 	epoch: number;
 	send: (msg: { type: "plugin_message"; pluginId: string; payload: unknown }) => void;
-	/** 要渲染的插件页 id（`ui.settings[].id`）；不给就是通用「插件页」（ctx.page === undefined） */
+
 	pageId?: string;
 	className?: string;
 }
 
 type PageFailure = { kind: "no-client" } | { kind: "load"; detail: string } | { kind: "mount"; detail: string };
-
-// The thrown error and console.error lines below are developer diagnostics (data); only the panel
-// text a user sees goes through the dictionary.
 
 function failureDetail(err: unknown): string {
 	if (err instanceof Error) return err.message;

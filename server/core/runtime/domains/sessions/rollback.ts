@@ -6,11 +6,11 @@ import { restoreLeaf } from "./leaf.js";
 
 export interface SessionRollbackOptions {
 	registry: ConversationRegistry<Conversation>;
-	/** 按对话取编辑窄面（条目树）；缺省 = 会话实体未接，handler 同步抛。 */
+
 	editorOf?(conversationId: ConversationId): MessageEditSession | undefined;
-	/** 前端消息 id → 条目 id（消息解析单源在 `domains/turns/entries`，本域只认结果）。 */
+
 	entryIdOf?(editor: MessageEditSession, messageId: string): string | undefined;
-	/** 重载后的宿主收尾（老实现 `applySessionOverrides` + 让会话列表失效）。 */
+
 	afterReload?(conversationId: ConversationId): void;
 	flushSnapshot(): void;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
@@ -20,20 +20,6 @@ export interface SessionRollbackHandlers {
 	rollbackSession(messageId: string, conversationId?: string): Promise<void>;
 }
 
-/**
- * 回滚到指定消息（老实现 `ClientSession.rollbackSession`）。
- *
- * 等价物是「叶指针改到某条条目 + 重载」，**不换会话**：`branch()` 只改内存游标，转录是 append-only 的，
- * 所以关掉重开做不到回滚（重开等于回到文件里的原分支）。因此必须走同一份会话的
- * `branch → rebuildMessages → reload`。
- *
- * 失败回滚到原位：进函数时把叶指针与 `sessionToken()` 抓成稳定值，跨 `await` 只认它们；
- * `reload()` 失败时按抓下来的叶指针复位（对话已被换掉/关掉时不碰新会话，免得把别人的游标改掉）。
- *
- * 与老实现的差异：老树 `restoreWorkspace`（回滚时把工作区物理文件还原到检查点）依赖宿主的
- * `workspaceSnapshots` 存储，本引擎没有这份状态，故不接该参数；分支点的思考档也回填不了
- * （老实现读 `buildSessionContext().thinkingLevel`，窄面没这个出口），由 `afterReload` 的宿主收尾重放。
- */
 export function createSessionRollbacks(options: SessionRollbackOptions): SessionRollbackHandlers {
 	const notice = options.notice;
 	const flush = (): void => options.flushSnapshot();
@@ -55,7 +41,7 @@ export function createSessionRollbacks(options: SessionRollbackOptions): Session
 			flush();
 			return;
 		}
-		// 跨 await 只认稳定 id：叶指针在改任何东西之前抓住；会话身份用 `sessionToken()` 复核。
+
 		const previousLeaf = editor.leafId();
 		const token = editor.sessionToken();
 		const stillCurrent = (): boolean =>
@@ -63,7 +49,7 @@ export function createSessionRollbacks(options: SessionRollbackOptions): Session
 		try {
 			if (editor.isStreaming) await editor.abort?.();
 			if (!stillCurrent()) return;
-			// 排队中的意图先清掉：否则截断后的第一条 append 可能来自旧分支的续投。
+
 			editor.clearQueue?.();
 			conv.queues.clear();
 			try {

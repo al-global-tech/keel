@@ -1,8 +1,3 @@
-/**
- * 运行时依赖取用的回归（QQ 语音报「Cannot find package '…/silk-wasm/index.js'」的根因）：
- * Node 会把「装之前」的解析失败缓存在进程里，装完之后裸 import / require.resolve 依旧失败。
- * 这里在一个真实子进程里复现：先失败一次 → 再落盘依赖 → importOnDemand 必须能取到。
- */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,7 +47,7 @@ console.log("recovered:", (mod.default ?? mod).value);
 
 	it("entryFromPackageJson 认 exports / main / index.js，找不到返回空串", () => {
 		const pkgDir = mkdtempSync(join(tmpdir(), "qq-pkg-"));
-		// 没有 package.json 不等于「装好了」：不猜 index.js，交给调用方报错。
+
 		expect(entryFromPackageJson(pkgDir)).toBe("");
 		writeFileSync(join(pkgDir, "package.json"), JSON.stringify({ name: "x" }));
 		expect(entryFromPackageJson(pkgDir)).toBe("");

@@ -1,12 +1,3 @@
-/**
- * 项目上下文 / 技能发现（`PromptContextSource` 的 fs 实现，端口实现层）。
- *
- * 为什么放在 `sources/` 而不是 `runtime/`：不变量 1 要求 `runtime/` 与 `kernel/` 不碰
- * `node:fs` / `node:child_process`——IO 只能住在**端口实现**里。发现逻辑本质是「在磁盘上找文件」，
- * 所以它是适配器；`runtime/context-files.ts` 只留下纯类型与格式化（守卫：`keel-engine-kernel.test.ts`）。
- *
- * 边界：只读、有字节上限、坏文件一律当不存在（不抛）；不做缓存（每次组装提示词时调用，成本可接受）。
- */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type {
@@ -17,7 +8,7 @@ import type {
 } from "../runtime/context-files.js";
 
 const CONTEXT_FILENAMES = ["AGENTS.md", "CLAUDE.md"] as const;
-/** 与旧 pi 引擎 `server/global-prompt-files.ts` 对齐：单文件上限 512KB。 */
+
 const MAX_CONTEXT_FILE_BYTES = 512 * 1024;
 
 function readTextFileSafe(filePath: string): string | null {
@@ -34,11 +25,6 @@ function readTextFileSafe(filePath: string): string | null {
 	}
 }
 
-/**
- * 发现全局与项目级提示词上下文文件（零依赖旧 pi 引擎）：
- * - 全局（`agentDir`）：`SYSTEM.md`、`APPEND_SYSTEM.md`、全局 `AGENTS.md` / `CLAUDE.md`；
- * - 项目（从 `cwd` 向上遍历至目录根或 git 根，外层优先）：各层 `AGENTS.md` / `CLAUDE.md` 及 `.pi/SYSTEM.md` / `.pi/APPEND_SYSTEM.md`。
- */
 export function discoverPromptContextFiles(options: { cwd: string; agentDir?: string }): DiscoveredPromptContext {
 	const seenPaths = new Set<string>();
 	const contextFiles: ContextFileEntry[] = [];
@@ -63,7 +49,6 @@ export function discoverPromptContextFiles(options: { cwd: string; agentDir?: st
 		appendFiles.push(content);
 	};
 
-	// 1. 全局目录（agentDir，如 ~/.pi/agent）
 	if (options.agentDir) {
 		const globalDir = resolve(options.agentDir);
 		const globalSystem = readTextFileSafe(join(globalDir, "SYSTEM.md"));
@@ -74,7 +59,6 @@ export function discoverPromptContextFiles(options: { cwd: string; agentDir?: st
 		}
 	}
 
-	// 2. 项目层级（从 cwd 向上收集到 git 根或文件系统根，按外层 → 内层排序）
 	const ancestors: string[] = [];
 	let cursor = resolve(options.cwd);
 	while (true) {
@@ -92,7 +76,6 @@ export function discoverPromptContextFiles(options: { cwd: string; agentDir?: st
 		}
 	}
 
-	// 3. 项目级 .pi/SYSTEM.md 与 .pi/APPEND_SYSTEM.md（覆盖/追加在最内层 cwd）
 	const projectPiDir = join(resolve(options.cwd), ".pi");
 	const projectSystem = readTextFileSafe(join(projectPiDir, "SYSTEM.md"));
 	if (projectSystem) systemPromptFile = projectSystem;
@@ -130,9 +113,6 @@ function parseSkillFrontmatter(raw: string, fallbackName: string): { name: strin
 	return { name, description };
 }
 
-/**
- * 发现全局（`<agentDir>/skills`）与项目级（`<cwd>/.pi/skills`、`<cwd>/.agents/skills`）技能摘要。
- */
 export function discoverSkillSummaries(options: { cwd: string; agentDir?: string }): SkillSummaryEntry[] {
 	const roots: string[] = [];
 	if (options.agentDir) roots.push(join(resolve(options.agentDir), "skills"));
@@ -160,7 +140,6 @@ export function discoverSkillSummaries(options: { cwd: string; agentDir?: string
 	return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** 端口默认实现（本地磁盘）：宿主不注入 `PromptContextSource` 时用它。 */
 export const fsPromptContextSource: PromptContextSource = {
 	discover: discoverPromptContextFiles,
 	skills: discoverSkillSummaries,

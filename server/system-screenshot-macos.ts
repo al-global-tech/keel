@@ -3,10 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runProcess } from "./run-process.js";
 
-/**
- * macOS capture goes through the native interactive `screencapture` tool: the overlay lets the user drag a
- * region (or press space for a single window) and Esc cancels without writing an output file.
- */
 export const MAC_SCREENCAPTURE = "/usr/sbin/screencapture";
 export const MAC_OSASCRIPT = "/usr/bin/osascript";
 
@@ -20,13 +16,6 @@ export function macScreenshotArgs(file: string): string[] {
 	return ["-i", "-x", "-t", "png", file];
 }
 
-/**
- * Reads the frontmost app, its pid and its front window title.
- * 两个信号任一命中就允许隐藏：窗口标题里的 nonce（浏览器会把 document.title 写进窗口标题），
- * 或者前台应用就是承载本服务端的宿主进程（桌面端 Electron / dev 模式的终端，
- * 它们的窗口标题不跟随 document.title，例如桌面端内嵌浏览器的固定标题）。
- * 窗口标题需要辅助功能授权；读不到时退回「不验证标题、只靠 pid 判定」，两者都不行才报 window-not-focused。
- */
 export const MAC_FRONT_APP_SCRIPT = `on run argv
 	tell application "System Events"
 		set frontProcess to first application process whose frontmost is true
@@ -42,10 +31,6 @@ end run`;
 
 export const MAC_PS = "/bin/ps";
 
-/**
- * 从 `ps` 的父子关系表里向上走，得到本服务端进程的所有祖先 pid。
- * 桌面端：Electron 主进程是祖先；dev 模式：终端 App 是祖先。
- */
 export async function ancestorPids(signal: AbortSignal): Promise<Set<number>> {
 	const result = await runCommand(MAC_PS, ["-A", "-o", "pid=,ppid="], SCRIPT_TIMEOUT_MS, signal).catch(() => null);
 	const parents = new Map<number, number>();
@@ -78,7 +63,6 @@ end run`;
 
 type RunResult = { code: number | null; stdout: string; stderr: string; timedOut: boolean; aborted: boolean };
 
-/** 子进程执行统一走 `runProcess`（超时/取消都杀整棵树），这里只保留本模块返回结构。 */
 async function runCommand(command: string, args: string[], timeoutMs: number, signal: AbortSignal): Promise<RunResult> {
 	if (signal.aborted) return { code: null, stdout: "", stderr: "", timedOut: false, aborted: true };
 	const result = await runProcess({ cmd: command, args, timeoutMs, signal });
@@ -94,18 +78,11 @@ async function runCommand(command: string, args: string[], timeoutMs: number, si
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/**
- * Hides the frontmost app only when it is provably the app the user is looking at: its front window title
- * carries the nonce the client just set (browsers), or it is the host process that runs this server
- * (desktop Electron / dev terminal, whose window titles do not follow document.title).
- * A focus change during capture can therefore never hide an unrelated application.
- * Returns the app name to restore afterwards.
- */
 async function hideFrontmostApp(token: string, signal: AbortSignal): Promise<string | null> {
 	const probe = await runCommand(MAC_OSASCRIPT, ["-e", MAC_FRONT_APP_SCRIPT], SCRIPT_TIMEOUT_MS, signal).catch(
 		() => null,
 	);
-	// No Automation/Accessibility approval: keep capturing without hiding instead of failing the request.
+
 	if (!probe || probe.code !== 0) return null;
 	const [appName = "", pidLine = "", ...titleLines] = probe.stdout.trim().split("\n");
 	if (!appName.trim()) return null;

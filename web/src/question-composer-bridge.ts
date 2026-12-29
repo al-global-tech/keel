@@ -1,7 +1,3 @@
-/**
- * 问卷与主输入框的轻量桥接：
- * 问卷不再自带单行「其他」输入框，而是直接复用底部 ChatInput 的文本与附件能力。
- */
 export interface QuestionComposerSnapshot {
 	text: string;
 	attachmentSummary: string;
@@ -35,7 +31,6 @@ export function registerActiveQuestionSubmit(fn: (() => boolean) | null): void {
 	for (const listener of activeQuestionListeners) listener();
 }
 
-/** 问卷是否接管输入框（用于切换 placeholder 等纯展示层状态）。 */
 export function getActiveQuestionSubmitSnapshot(): boolean {
 	return activeQuestionSubmit !== null;
 }

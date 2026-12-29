@@ -56,11 +56,7 @@ type Config = {
 	credential: string;
 	allowExecution: boolean;
 	accountId?: string;
-	/**
-	 * 稳定的 Hub 身份串（本机引擎用）。本机 loopback Hub 每次启动换随机端口，
-	 * `hubUrl` 因此不能当作用域键：会话 transcript 绑定、任务恢复、报告 outbox、
-	 * 文件同步目录、工作区锁全都按它分桶，换端口就等于"历史全不认识"。
-	 */
+
 	hubIdentity?: string;
 };
 type Files = ReturnType<typeof createDeviceFileSync>;
@@ -116,7 +112,7 @@ export function createDeviceRuntime(options: {
 	let generation = new AbortController();
 	const active = new Set<TaskOwner>();
 	const transferOperations = new Set<Promise<unknown>>();
-	// 一切"属于哪个 Hub"的持久化作用域都用稳定身份，不用会变的 URL。
+
 	const hubKey = config.hubIdentity ?? config.hubUrl;
 	const recovery = new TaskRecoveryManager({
 		dataDir: options.dataDir,
@@ -127,8 +123,7 @@ export function createDeviceRuntime(options: {
 	const schedulerFile = options.dataDir ? join(options.dataDir, "task-scheduler-state.json") : undefined;
 	let schedulerSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	let schedulerStatePending = false;
-	// 公平调度仲裁键（每个房间的 lastDispatchedAt / count）认不出时不能静默归零：
-	// 归零后热房间不再降权、冷房间长期饿死（issues #982 第 4 条）。
+
 	const schedulerDoc = schedulerFile
 		? openVersionedDoc<TaskSchedulerPersistedState>({
 				file: schedulerFile,
@@ -150,11 +145,11 @@ export function createDeviceRuntime(options: {
 		try {
 			write = schedulerDoc.write(scheduler.snapshotState());
 		} catch {
-			// 认不出 / 写失败：不覆盖原文件，原因已登记到 /api/health；下次派发再试。
+
 			return Promise.resolve();
 		}
 		return write.catch(() => {
-			// 同上：异步写失败也不向上抛，但绝不能变成未处理的 rejection（close 会 await 它）。
+
 		});
 	}
 	function scheduleSchedulerStateSave() {
@@ -178,8 +173,7 @@ export function createDeviceRuntime(options: {
 		scheduler.drain();
 	}
 	const transcriptFile = options.dataDir ? join(options.dataDir, "bot-execution-conversations.json") : undefined;
-	// 会话↔转录绑定是重启后要用的真值：写入进串行落盘器（同一文件有序、不阻塞事件循环），
-	// 发布结局前必须 `await` 它落盘（见 `awaitTranscriptBinding`）。
+
 	const transcriptWriter: SerializedJsonWriter | undefined = transcriptFile
 		? createSerializedJsonWriter(transcriptFile, { label: "bot-execution-conversations.json" })
 		: undefined;
@@ -378,9 +372,7 @@ export function createDeviceRuntime(options: {
 		return track(
 			new Promise<string>((resolve, reject) => {
 				let queued: ReturnType<typeof scheduler.enqueue> = null;
-				// 已开跑之后，结局只由 `runTask` 自己交代（先写恢复账本，再抛给调用方）。
-				// 这个监听器只负责「还排着队就被取消」：它一旦在跑动中抢着 reject，调用方会先拿到
-				// `Task cancelled`，而 interrupted 的账本还落在后台续作里——观测恢复账本的人会看到空记录。
+
 				let started = false;
 				const onAbort = () => {
 					if (started) return;
@@ -536,8 +528,7 @@ export function createDeviceRuntime(options: {
 		let activeItem: ReturnType<typeof scheduler.registerActive> | undefined;
 		try {
 			active.add(owner);
-			// 调度槽必须先同步占住：`enqueue` 的"能不能立即开工"依赖 `active` 集合，如果先 await 落盘，
-			// 同一个 Bot 的两条任务会双双判断"可立即开始"，第二条在 registerActive 才报冲突。
+
 			activeItem = scheduler.registerActive(
 				{
 					id: task.id,
@@ -594,8 +585,7 @@ export function createDeviceRuntime(options: {
 			let lease: Awaited<ReturnType<typeof acquire>> | undefined;
 			let workspaceHandle: TaskWorkspaceHandle | undefined;
 			let workspaceCapability: TaskWorkspaceCapability | undefined;
-			// 本轮写入的转录绑定：回调是同步契约（executor 的 WS 快照状态机），
-			// 所以只登记串行落盘，发布结局前用它确认“已落盘”（`settleTranscriptBinding`）。
+
 			let transcriptBinding: Promise<void> = Promise.resolve();
 			let transcriptBindingError: unknown;
 			const settleTranscriptBinding = async (): Promise<void> => {
@@ -713,15 +703,9 @@ export function createDeviceRuntime(options: {
 						.digest("hex");
 					const stored = transcripts[task.conversationId];
 					if (task.resume) {
-						// resume 是"接着上一轮"的优化，不是会话不变量：Hub 对同一 conversationId 的后续轮次
-						// 一律带 resume=true，但转录要等上一轮真的跑出会话后才落盘。首轮失败 / 从未启动时
-						// 根本没有记录，旧行为在这里直接报 "Conversation unavailable or configuration changed"，
-						// 结果这条会话被永久判死（以后每条消息都复现同一个错）。没有记录 = 不可能丢历史，
-						// 所以当场降级为"开一轮新会话"；已有记录但 binding 对不上 / 文件没了仍报错，
-						// 那是真的配置不一致或转录被删，不能静默洗白成另一个会话。
+
 						if (!stored) {
-							// 执行器要求 `resume` 与 `resumePath` 严格一致（`executor.ts` 的"Resume requires an
-							// authorized local transcript path"），所以降级必须连标志一起改，而不是只留空路径。
+
 							task.resume = false;
 							console.warn(
 								`[DeviceRuntime] conversation ${task.conversationId} has no session yet (previous turn never produced one); starting a fresh session for task ${task.id}`,
@@ -743,7 +727,7 @@ export function createDeviceRuntime(options: {
 					? (
 							await buildBotMemoryInjection(createBotMemory({ root: memoryRoot }), {
 								cwd: executionCwd,
-								// 没有 memory 工具时不要叫模型 "去 search"：提示必须和实际能力一致。
+
 								searchable: lease.bot.tools.includes("memory"),
 							})
 						)?.text
@@ -817,7 +801,7 @@ export function createDeviceRuntime(options: {
 								const writer = transcriptWriter;
 								if (!writer) throw new Error("Transcript registry unavailable");
 								const next = { ...transcripts, [task.conversationId]: { binding, path } };
-								// 落盘成功后才能用新绑定（内存投影不领先磁盘）；失败原因留给 settleTranscriptBinding 抛。
+
 								transcriptBinding = writer.writeNow(next).then(
 									() => {
 										transcripts = next;
@@ -919,7 +903,7 @@ export function createDeviceRuntime(options: {
 					throw failure;
 				}
 				const interrupted = taskSignal.aborted;
-				// 结局是公告：先把已登记的转录绑定写完（成功或失败），再记终态。
+
 				await transcriptBinding;
 				await recovery.recordTaskFinish(outcomeTask, {
 					status: interrupted ? "interrupted" : "failed",
@@ -932,7 +916,7 @@ export function createDeviceRuntime(options: {
 				throw failure;
 			} finally {
 				taskSignal.removeEventListener("abort", stop);
-				// 转录绑定是重启后要还原的真值：一轮结束前必须落定，不允许有写到一半就跑的。
+
 				await transcriptBinding;
 				let stoppedCleanly = false;
 				try {
@@ -1386,7 +1370,7 @@ export function createDeviceRuntime(options: {
 			closed = true;
 			if (schedulerSaveTimer) clearTimeout(schedulerSaveTimer);
 			schedulerSaveTimer = undefined;
-			// 关停前先等排队中的调度快照落盘：否则它会写到一半就跑，与目录清理 / 进程退出相撞。
+
 			await flushSchedulerState();
 			await onDisconnect({ abortTasks: true });
 			await Promise.allSettled([...files.values()].map((entry) => entry.files.close()));

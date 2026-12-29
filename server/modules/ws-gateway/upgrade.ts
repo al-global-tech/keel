@@ -1,6 +1,3 @@
-/**
- * HTTP `upgrade` 处理：设备 LAN / 远程桌面直连、插件 WS 代理与 `/ws` Origin/Auth 鉴权。
- */
 import type { IncomingMessage, Server as HttpServer } from "node:http";
 import { createConnection } from "node:net";
 import type { Duplex } from "node:stream";

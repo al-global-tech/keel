@@ -50,7 +50,7 @@ type State = {
 };
 export type MobilePushDevice = Omit<Device, "registrationId" | "revision" | "scopeId">;
 export interface MobilePushRouteOptions {
-	/** Account identity from authenticated middleware; never from request body/query. */
+
 	getScope?: (req: Request) => string;
 }
 export interface MobilePushStatus {
@@ -72,7 +72,7 @@ export interface MobilePushOptions {
 }
 export interface MobilePushService {
 	handleEvent(event: MobileNotificationEvent, scopeId?: string): Promise<void>;
-	/** Mount only after the existing token authentication middleware. */
+
 	registerRoutes(app: Express, options?: MobilePushRouteOptions): void;
 	dispose(): Promise<void>;
 }
@@ -229,7 +229,6 @@ function restore(value: unknown): State {
 	};
 }
 
-/** JPush acceptance is not a device delivery receipt. No credentials are persisted or returned. */
 export function createMobilePushService(options: MobilePushOptions): MobilePushService {
 	const env = options.env ?? process.env;
 	const key = env.KEEL_JPUSH_APP_KEY?.trim();
@@ -282,8 +281,7 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 		);
 	}
 	async function save(draft: State) {
-		// 推送状态文件常驻用户数据目录：Windows 上杀毒/索引器会瞬时占用目标文件，
-		// 手写 tmp+rename 撞 EPERM 直接失败会丢状态，统一走 atomic-file 的带退避重试。
+
 		await writeAtomic(file, JSON.stringify(draft), { mode: 0o600 });
 	}
 	function transaction<T>(action: (draft: State) => T): Promise<T> {
@@ -311,7 +309,7 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 			if (worker || stopped) return;
 			worker = runWorker()
 				.catch(() => {
-					// Storage/network details can contain tokens. Retry without logging raw errors.
+
 				})
 				.finally(() => {
 					worker = undefined;
@@ -361,7 +359,7 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 	}
 	async function runWorker() {
 		while (!stopped) {
-			// Reserve an attempt durably before sending; crashes cannot cause unlimited retries.
+
 			const job = await transaction((draft) => {
 				const pending = draft.outbox.find((p) => p.nextAttemptAt <= now());
 				if (!pending || !configured || stopped) return undefined;
@@ -386,7 +384,7 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 					body: JSON.stringify(payload(job.pending, job.device)),
 				});
 				responseReceived = true;
-				// Only retry rate limits and server failures. Never describe 2xx as delivered.
+
 				retry = response.status === 429 || response.status >= 500;
 				const header = response.headers.get("retry-after");
 				if (header) {
@@ -396,19 +394,19 @@ export function createMobilePushService(options: MobilePushOptions): MobilePushS
 				}
 				await response.body?.cancel().catch(() => {});
 			} catch {
-				// Includes AbortError; the bounded outbox retries without persisting raw provider errors.
+
 			} finally {
 				clearTimeout(timeout);
 				controller = undefined;
 			}
-			// Persist a known acceptance even if shutdown started while fetch was settling.
+
 			if (stopped && !responseReceived) return;
 			await transaction((draft) => {
 				const pending = draft.outbox.find((p) => p.id === job.pending.id && p.scopeId === job.pending.scopeId);
 				const device = draft.devices.find(
 					(d) => d.deviceId === job.device.deviceId && d.scopeId === job.pending.scopeId,
 				);
-				// A token rotation during fetch has already reset the pending attempt for the new token.
+
 				if (!pending || !device || device.revision !== job.device.revision) return;
 				if (!retry || pending.attempts >= MAX_ATTEMPTS)
 					draft.outbox = draft.outbox.filter((p) => p.id !== pending.id || p.scopeId !== pending.scopeId);

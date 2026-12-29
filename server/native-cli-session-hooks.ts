@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { portableAtomicWriteSyncSource } from "./atomic-file.js";
 
-/** Lifecycle data is deliberately independent of prompt/tool/result payloads. */
 export type NativeCliSessionEvent =
 	| { type: "session"; eventId: string; nativeId: string; cursor?: string }
 	| { type: "submitted"; eventId: string }
@@ -46,7 +45,6 @@ const EVENT_TYPES = new Set([
 	"end",
 ]);
 
-/** Parse only our reporter's small whitelist, never CLI output or transcript content. */
 export function parseNativeCliHookEvent(text: string): NativeCliHookEvent | undefined {
 	if (Buffer.byteLength(text) > NATIVE_CLI_EVENT_BYTES) return undefined;
 	try {
@@ -78,11 +76,6 @@ export function quoteNativeCliShell(value: string): string {
 	return `'${value.replace(/'/g, `'"'"'`)}'`;
 }
 
-/**
- * POSIX reporter for Claude/Codex. No Node/Python dependency on the remote host.
- * Read a bounded prefix of stdin in memory; never persist the hook payload.
- * Atomic, private, bounded event files survive server disconnects and tmux reattach.
- */
 export function nativeCliPosixReporter(directory: string): string {
 	return `#!/bin/sh
 umask 077
@@ -148,7 +141,6 @@ exit 0
 `;
 }
 
-/** Uses Pi's public extension API and final-settlement/UI events, not screen text. */
 export function nativeCliPiExtension(directory: string): string {
 	return `import { mkdirSync, readdirSync, unlinkSync, existsSync, chmodSync } from "node:fs";
 import * as atomicFs from "node:fs";
@@ -190,7 +182,7 @@ export default function(pi) {
 export function nativeCliCodexHookConflicts(text: string): Set<string> {
 	const events = ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Stop", "PreToolUse", "PostToolUse"];
 	const identifiers = new Set<string>();
-	// Ambiguous mentions may suppress an adapter hook; preserving user hooks takes priority.
+
 	for (const match of text.matchAll(/"(?:\\.|[^"\\])*"|'[^']*'|[A-Za-z_][A-Za-z0-9_-]*/g)) {
 		let identifier = match[0];
 		if (identifier.startsWith("'")) {
@@ -202,7 +194,7 @@ export function nativeCliCodexHookConflicts(text: string): Set<string> {
 					identifier.replace(/\\U([0-9a-fA-F]{8})/g, (_escape, hex) => String.fromCodePoint(Number.parseInt(hex, 16))),
 				);
 			} catch {
-				// Unrecognized quoted syntax cannot safely authorize overriding configuration.
+
 				return new Set(events);
 			}
 		}

@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * 本地同步最新引擎 → 构建 → 打包为归一化 tarball → 全局安装 → 重启全局服务。
- *
- * 用法：
- *   npm run install:global                # 同步引擎 → 构建 → 打包 → npm install -g → keel server restart
- *   npm run install:global -- --no-build  # 跳过同步与构建，直接用现有产物打包并全局安装
- *   npm run install:global -- --no-restart # 安装后不自动重启全局服务
- */
+
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";

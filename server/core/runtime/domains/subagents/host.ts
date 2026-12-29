@@ -12,7 +12,6 @@ import type {
 import type { QuestionAnswer, UiQuestion } from "../../../../../shared/protocol.js";
 import type { SettleWaitResult, SubagentRegistry } from "./registry.js";
 
-/** 老宿主那串位置参数在这里合成一个对象：漏传任何一项（persist / thinking / isolation / extra）都是静默丢行为。 */
 export interface SubagentSpawnSpec {
 	prompt: string;
 	type: string;
@@ -28,7 +27,6 @@ export interface SubagentSpawnSpec {
 	signal?: AbortSignal;
 }
 
-/** 模板清单的一行：与设置帧 `subagentTemplates` 同一份数据（叶子只展示这几列）。 */
 export interface SubagentTemplateInfo {
 	name: string;
 	description: string;
@@ -39,17 +37,13 @@ export interface SubagentTemplateInfo {
 
 export type SubagentScope = "all" | "subagent" | "persistent";
 
-/**
- * 快照源：账本（`registry`）只有账本字段，转录/输出/用量归会话投影，所以快照得单独注入。
- * `get` 必须同时认对话 id 与执行身份（老树 `getSubagent` 同口径）：工具两处都会传。
- */
 export interface SubagentSnapshotSource {
 	get(id: string): SubagentSnapshot | undefined;
 	list(scope?: SubagentScope): SubagentSnapshot[];
 }
 
 export interface SubagentHostInput {
-	/** 结算等待单源：谁在跑、什么时候收口只听账本的。 */
+
 	registry: SubagentRegistry;
 	snapshots: SubagentSnapshotSource;
 	spawn: (spec: SubagentSpawnSpec) => Promise<string>;
@@ -57,41 +51,34 @@ export interface SubagentHostInput {
 	fail?: (id: string, error: string) => Promise<void>;
 	steer: (id: string, message: string) => Promise<SubagentSteerReceipt | void>;
 	templates: () => SubagentTemplateInfo[];
-	/** 注入但当前没有消费者：本文件实现的成员都不计时（账本自带 `now`）——保留是因为任务规格要求这个入参。 */
+
 	now: () => number;
-	/** 宿主所绑定的对话：派发缺省父级、`getActiveConversationId` 都只认它。 */
+
 	selfId?: () => string | undefined;
-	/** 对话的其它身份（进程内 id ↔ session uuid）：父子归属比较时互认。 */
+
 	aliasesOf?: (id: string) => string[];
-	/**
-	 * 完成登记（证据对账 + 结算 + 父通知）。**不给就整条成员不存在**：
-	 * 叶子工具的守卫写的是 `if (!host.completeSubagent) throw …`，
-	 * 摆一个会 reject 的桩会让守卫失效、把错误拖到深处才炸（issue #1050）。
-	 */
+
 	complete?: (
 		convId: string,
 		summary: string,
 		evidence?: SubagentEvidenceInput,
 	) => SubagentCompletionRecord | Promise<SubagentCompletionRecord>;
-	/** 运行账本（只有持久化引擎给得出）；不给 = 工具降级为只看活运行。 */
+
 	ledger?: {
 		list(opts?: { limit?: number; selfId?: string }): Promise<LedgerRunRecord[]>;
 		read(runId: string): Promise<LedgerRunRecord | undefined>;
 		events(runId: string, limit?: number): Promise<LedgerEvent[]>;
 	};
-	/** 运行间交接（走跨对话协作的 send 通道）。 */
+
 	handoff?: (fromRunId: string, toRunId: string, payload: string) => Promise<void>;
-	/** 续跑（带上下文重派）：只有持久化引擎给得出。 */
+
 	resume?: (selfId: string, runId: string, message?: string) => Promise<SubagentResumeResult>;
-	/** 移出一行已结束的子代理（状态校验在工具侧，这里只做动作）。 */
+
 	dismiss?: (
 		convId: string,
 		opts?: { force?: boolean; includePersisted?: boolean },
 	) => Promise<{ ok: boolean; reason?: string }>;
-	/**
-	 * 请示通道（子代理 ⇄ 父对话）：复用跨对话协作的 request/reply/escalate，
-	 * 所以四个成员一起给才有意义——缺一个就等于半条通道。
-	 */
+
 	consult?: {
 		consultParent(selfId: string, questions: UiQuestion[], signal?: AbortSignal): Promise<unknown>;
 		answerConsult(
@@ -110,10 +97,8 @@ export function createSubagentToolHost(input: SubagentHostInput): SubagentToolHo
 	const parentIdOf = (snapshot: SubagentSnapshot): string | undefined =>
 		snapshot.executionId ? (snapshot.parentExecutionId ?? snapshot.parentId) : snapshot.parentId;
 
-	/** 命令面按对话 id 说话（老树 `subagentCurrentId` 同口径）：工具传下来的是执行身份，先归一。 */
 	const convIdOf = (id: string): string => input.snapshots.get(id)?.convId ?? id;
 
-	/** 身份互认：相等，或一方是另一方的别名（进程内 id ↔ session uuid）。 */
 	const sameId = (a: string | undefined, b: string | undefined): boolean => {
 		if (a === b) return true;
 		if (!a || !b || typeof input.aliasesOf !== "function") return false;
@@ -146,11 +131,6 @@ export function createSubagentToolHost(input: SubagentHostInput): SubagentToolHo
 		};
 	};
 
-	/**
-	 * 没实现的成员**一律不出现**（不是"存在但拒绝"）：叶子工具的守卫都写成
-	 * `if (!host.xxx) throw new Error("… is unavailable.")`，缺席才会走到那条诚实的错误上；
-	 * 桩存在等于把守卫废掉，错误拖到调用深处才炸（issue #1050）。
-	 */
 	return {
 		spawnSubagent: (
 			prompt,
@@ -223,14 +203,13 @@ export function createSubagentToolHost(input: SubagentHostInput): SubagentToolHo
 			: {}),
 		...(input.dismiss ? { dismissSubagent: (convId, opts) => input.dismiss!(convIdOf(convId), opts) } : {}),
 		handoffSubagent: async (fromRunId, toRunId, payload) => {
-			// 协作通道没接：如实说「不可用」，不假装成功（这是工具契约里的必填成员）。
+
 			if (!input.handoff) throw new Error("Handoff is unavailable: this host has no collaboration channel.");
 			return input.handoff(fromRunId, toRunId, payload);
 		},
 	};
 }
 
-/** 账本的四个出口里 `settled` 就是工具侧的「有变化」，其余两个同名直译。 */
 function wakeReasonOf(result: SettleWaitResult): SettleWakeReason {
 	return result.reason === "settled" ? "changed" : result.reason;
 }

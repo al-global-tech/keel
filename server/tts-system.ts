@@ -10,7 +10,7 @@ export function runAudioProcess(
 ): Promise<Buffer> {
 	const abortSignal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]);
 	return new Promise((resolve, reject) => {
-		// 音频是二进制流（不能走 runProcess 的文本缓冲）：用常驻单源的 raw 流 + stop() 收场。
+
 		const { child, stop } = spawnChildPiped({ cmd: command, args });
 		const onAbort = () => {
 			void stop({ graceMs: 500, timeoutMs: 2000 });

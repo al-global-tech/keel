@@ -1,11 +1,3 @@
-/**
- * 通用引擎（claude / codex / agy / opencode / dsh / durable …）的跨席位共享会话视图。
- *
- * 与 pi 引擎的 `SharedViewerRegistry` 同一模型：对话留在宿主席位（owner `UniversalSession`）
- * 不迁移所有权；观众只是附着到目标对话上，拿到带 `sharedConversation` 标记的实时快照，
- * 写入消息由本模块路由回宿主对话（不切宿主活动对话）。出帧闸复用 `SnapshotChannel`：
- * 每个观众一条独立基线，宿主状态变化按各自 rev 推全量 / 增量。
- */
 import type { ClientMessage, QuestionAnswer, ServerMessage, UiState } from "../../shared/protocol.js";
 import type { DispatchSession } from "../engine-service.js";
 import { buildSnapshotProduct, SnapshotChannel } from "../snapshot-channel.js";
@@ -19,7 +11,7 @@ export interface SharedSeatView {
 	conversationId: string;
 	readOnly: boolean;
 	send: FrameSender;
-	/** 观众自己这条投递流的版本号（只增不减；与宿主席位的 rev 无关）。 */
+
 	rev: number;
 	channel: SnapshotChannel;
 }
@@ -34,12 +26,11 @@ function errorText(error: unknown): string {
 
 export class SharedSeatViews {
 	private readonly viewers = new Map<string, SharedSeatView>();
-	/** 每条连接的共享帧出口（优先 `sendShared`，没有就退回普通 send）。 */
+
 	private readonly senders = new Map<string, FrameSender>();
 
 	constructor(private readonly deps: SharedSeatViewsDeps) {}
 
-	/** 记录某客户端的帧出口；若它正开着共享视图，换到新出口并补一帧全量。 */
 	bindSender(clientId: string, send: FrameSender): void {
 		if (!clientId) return;
 		this.senders.set(clientId, send);
@@ -82,7 +73,6 @@ export class SharedSeatViews {
 		return true;
 	}
 
-	/** 用该客户端已登记的出口附着（`navigate_question` / 控制权交接等没有显式 send 的路径）。 */
 	attach(viewerId: string, ownerId: string, convId: string, options?: { readOnly?: boolean }): boolean {
 		const send = this.viewers.get(viewerId)?.send ?? this.senders.get(viewerId);
 		if (!send) return false;
@@ -121,7 +111,6 @@ export class SharedSeatViews {
 		return { conversationId: entry.conversationId, owner, ownerClientId: entry.ownerId };
 	}
 
-	/** 宿主席位的一次广播 / 出帧信号：刷新附着在它上面的共享视图，并转发交互帧与流式增量。 */
 	onOwnerSignal(ownerId: string, msg: ServerMessage | null): void {
 		if (this.viewers.size === 0) return;
 		if (msg === null || msg.type === "snapshot" || msg.type === "snapshot_delta") {
@@ -173,7 +162,6 @@ export class SharedSeatViews {
 		return entry ? this.deliver(entry, msg) : false;
 	}
 
-	/** 给某个客户端发一帧（有共享出口走共享出口，否则退回登记过的普通出口）。 */
 	sendClient(clientId: string, msg: ServerMessage): boolean {
 		const entry = this.viewers.get(clientId);
 		if (entry) return this.deliver(entry, msg);
@@ -186,7 +174,6 @@ export class SharedSeatViews {
 		}
 	}
 
-	/** 观众消息路由回宿主对话（不切宿主活动对话）。返回 `false` = 不归共享视图处理。 */
 	dispatch(viewerId: string, msg: ClientMessage): boolean {
 		const entry = this.viewers.get(viewerId);
 		if (!entry) return false;

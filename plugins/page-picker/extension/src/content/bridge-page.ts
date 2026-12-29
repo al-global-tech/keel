@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 export interface BridgePageApi {
 	version: number;
 	self: string;
@@ -81,11 +79,9 @@ export function installBridgePage(options?: {
 		return String(raw).replace(/\r/g, "").trim();
 	};
 
-	/** 口令框的值一律不出页面：查询/点击/取 HTML 都按同一口径脱敏（与桌面原生 `browser/automation/page-operation.ts` 对齐）。 */
 	const isPassword = (node: Element): boolean =>
 		node.tagName.toLowerCase() === "input" && (node as HTMLInputElement).type.toLowerCase() === "password";
 
-	/** 取 HTML 前先克隆并清空口令框的 value，避免 `<input type=password value="...">` 被带出去。 */
 	const outerHtmlMasked = (node: Element | null): string => {
 		if (!node) return "";
 		const clone = node.cloneNode(true) as Element;

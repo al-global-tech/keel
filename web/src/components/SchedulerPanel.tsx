@@ -36,10 +36,7 @@ interface SchedulerPanelProps {
 	tasks: SchedulerTaskView[];
 	cwd: string;
 	models: UiVisionBridgeModel[];
-	/**
-	 * 设置面板所在页面「此刻打开的对话」：只用于「绑定到当前对话」这个显式改绑入口。
-	 * 缺省（只读视图 / 拿不到转录）就不给这个入口——没地址的改绑只会制造新的串台。
-	 */
+
 	activeConversation?: { conversationId: string; sessionFile: string };
 }
 
@@ -51,7 +48,6 @@ const CRON_PRESETS: { value: string; key: string }[] = [
 	{ value: "0 9 * * 1", key: "schedulerPresetMonday" },
 ];
 
-/** cron 时区候选（IANA）：留空 = 跟随服务器本地时区。任务已有但不在表里的时区会单独补一项。 */
 const TIMEZONE_CHOICES = [
 	"UTC",
 	"Asia/Shanghai",
@@ -147,15 +143,15 @@ export interface Draft {
 	thinkingLevel: string;
 	botId: string;
 	catchUp: boolean;
-	/** 每次运行都新建一条对话（默认关闭 = 有就复用、没有就新建）。 */
+
 	newConversationPerRun: boolean;
-	/** 只触发一次（触发成功后自删；「立即运行」是彩排，不消费）。 */
+
 	oneShot: boolean;
-	/** cron 时区（IANA）；空串 = 跟随服务器本地时区。 */
+
 	timezone: string;
-	/** 材料指针：工作区相对路径（相对 cwd），每次执行时由服务端归一 + 清单化。 */
+
 	materials: string[];
-	/** 用哪个引擎跑（缺省 pi）。 */
+
 	engine: string;
 }
 
@@ -232,8 +228,7 @@ export function taskInputFromDraft(draft: Draft): SchedulerTaskInput {
 				? draft.cron.trim()
 				: String(Math.max(1, Math.floor(Number(draft.intervalMinutes) || 0)) * 60000),
 		prompt: draft.prompt.trim(),
-		// 面板自己管的字段一律**显式**给值（`""` = 清空）：服务端是 patch 语义，「没给 = 不改」，
-		// 省略会让「清空 Bot / 模型」变成静默无效。画布任务没有这三个字段（模型归节点）。
+
 		...(draft.target === "conversation"
 			? {
 					model: draft.model.trim(),
@@ -242,11 +237,10 @@ export function taskInputFromDraft(draft: Draft): SchedulerTaskInput {
 				}
 			: {}),
 		newConversationPerRun: draft.newConversationPerRun,
-		// 一次性与 cron 时区都是**排期**的一部分（与目标无关），面板一律显式给值：
-		// 服务端是 patch 语义，「没给 = 不改」，省略会让「取消单次 / 清空时区」静默失效。
+
 		oneShot: draft.oneShot,
 		timezone: draft.timezone.trim(),
-		// 空数组 = 清空材料（服务端 patch：省略 = 不改）。
+
 		materials: draft.materials.map((ref) => ref.trim()).filter(Boolean),
 		engine: draft.engine.trim() || "pi",
 		catchUp: draft.catchUp ? "once" : "skip",
@@ -274,10 +268,6 @@ function formatTime(ts: number | null): string {
 	}
 }
 
-/**
- * 这次运行能不能打开对应对话：有 convId（活会话 / 可只读共享）或有 sessionFile
- * （服务重启、对话被回收后按历史会话打开）就给出入口。
- */
 export function viewableRun(task: SchedulerTaskView): SchedulerRunInfo | null {
 	if ((task.target ?? (task.graphId ? "canvas" : "conversation")) !== "conversation") return null;
 	return task.history.find((h) => Boolean(h.conversationId || h.sessionFile)) ?? null;
@@ -292,12 +282,6 @@ export function runOpenMessage(taskId: string, run: SchedulerRunInfo) {
 	};
 }
 
-/**
- * 「绑定到当前对话」这条消息该不该给、带什么（空 = 不给入口）。
- *
- * 只接对话型、非「每次新建」的任务，且当前对话确实不是它已在用的那一份：
- * 其余情况点了也只会得到一条「没有可改绑的任务」的回执。
- */
 export function rebindMessage(
 	task: SchedulerTaskView,
 	active: { conversationId: string; sessionFile: string } | null | undefined,
@@ -319,12 +303,11 @@ export function rebindMessage(
 export function SchedulerPanel({ tasks, cwd, models, activeConversation }: SchedulerPanelProps) {
 	const t = useT();
 	const projects = useAppField("projects") ?? [];
-	// 可选执行引擎：pi 恒在（默认），其余按宿主的引擎状态列出来（未安装的也能选，运行时如实报错）。
+
 	const engineStatuses = useEngineStatuses();
 	const engineIds = ["pi", ...engineStatuses.map((e) => e.id).filter((id) => id !== "pi")];
 	const [draft, setDraft] = useState<Draft | null>(null);
-	// 编辑弹窗自己也是叠栈里的一层：面板住在设置弹窗里，弹窗还得再往上开目录选择器，
-	// 写死 z-index 只能二选一（要么压住设置、要么被选择器压住）。
+
 	const draftZIndex = useOverlayZIndex(Boolean(draft));
 	const [pathPickerOpen, setPathPickerOpen] = useState(false);
 	const [isNew, setIsNew] = useState(false);

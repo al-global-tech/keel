@@ -20,7 +20,6 @@ export {
 	type TranscriptHeader,
 };
 
-/** 时间 / id 注入（可选）：不传就是系统时钟与随机 id。 */
 export interface TranscriptIoOptions {
 	readonly clock?: Clock;
 	readonly ids?: IdFactory;
@@ -30,7 +29,6 @@ function resolveIo(options: TranscriptIoOptions): { clock: Clock; ids: IdFactory
 	return { clock: options.clock ?? systemClock, ids: options.ids ?? systemIds };
 }
 
-/** 消息条目在**本实现**里的体：keel 的 `CoreMessage`（信封形状来自契约包）。 */
 export type TranscriptMessageEntry = SchemaMessageEntry<CoreMessage>;
 export type TranscriptEntry = TranscriptMessageEntry | TranscriptCompactionEntry | TranscriptCustomEntry;
 
@@ -67,9 +65,6 @@ export interface TranscriptLease {
 	release(): void;
 }
 
-/**
- * 进程级转录写入租约表：同一转录文件同一时刻至多一个活跃写者，防止多会话/多客户端并发写坏同一文件。
- */
 export class TranscriptLeaseRegistry {
 	private readonly holders = new Map<string, string>();
 
@@ -130,19 +125,6 @@ function parseHeader(rawLine: string, filePath: string): TranscriptHeader {
 	return parsed as TranscriptHeader;
 }
 
-/**
- * 树形 JSONL 转录（参考 Pi 的追加写树结构，内置版本门禁、写入租约、无损分叉与内存转正）：
- * - 每条条目挂在 `parentId` 上，当前活跃分支由 `leafId` 指向；
- * - 压缩节点（`compaction`）追加在树上，不破坏历史；恢复上下文时自动从最近压缩点拼接摘要 + 尾消息。
- */
-/**
- * 转录端口：`AgentSession` 只需要这几件事（读当前分支 / 追加消息、压缩、自定义条目）。
- * 有了它，换存储（内存、keel-native、其它引擎的历史导入）不用动运行时。
- *
- * `fork` 是**可选能力**：分叉是宿主可见能力（侧栏"从这轮分叉"），留在具体实现里会让"换存储
- * 就悄悄失去分叉"。所以它进端口，但保持可选：不能分叉的实现显式缺席，调用方据此降级（返回空）。
- * 落盘与租约仍是实现细节（`options` 只露 `sessionId`）。
- */
 export interface TranscriptStore {
 	readonly sessionId: string;
 	getEntries(): readonly TranscriptEntry[];
@@ -151,12 +133,9 @@ export interface TranscriptStore {
 	appendMessage(message: CoreMessage): Promise<TranscriptMessageEntry>;
 	appendCompaction(summary: string, keepFromId: string | null): Promise<TranscriptCompactionEntry>;
 	appendCustom(customType: string, data: unknown): Promise<TranscriptCustomEntry>;
-	/**
-	 * 把 `leafId` 那条分支写进一份新存储并返回它。`sessionId` 是**期望的新会话 id**：
-	 * 文件名由 id 推出（`<id>.jsonl`），实现若自行铸 id 会产生"文件与头部 id 不一致"的断头。
-	 */
+
 	fork?(leafId: string, targetFile: string, options?: { readonly sessionId?: string }): Promise<TranscriptStore>;
-	/** 可选：带租约的实现在这里释放写租约（内存实现没有）。 */
+
 	release?(): void;
 }
 export class Transcript implements TranscriptStore {
@@ -207,7 +186,7 @@ export class Transcript implements TranscriptStore {
 	): Promise<Transcript> {
 		const abs = resolve(filePath);
 		const io = resolveIo(options);
-		// 没有租约表就不该消耗 id：id 是引擎产出的确定性资源，白拿一个会让日志对不上。
+
 		const lease = options.leases ? options.leases.claim(abs, options.owner ?? io.ids.next()) : null;
 		const header: TranscriptHeader = {
 			type: "header",
@@ -250,11 +229,11 @@ export class Transcript implements TranscriptStore {
 		if (lines.length === 0) {
 			throw new UnsupportedTranscriptVersionError(abs, "empty");
 		}
-		// 版本门禁优先于租约与写入：看不懂的版本直接拒读，一个字节都不改。
+
 		const header = parseHeader(lines[0]!, abs);
 
 		const io = resolveIo(options);
-		// 没有租约表就不该消耗 id：id 是引擎产出的确定性资源，白拿一个会让日志对不上。
+
 		const lease = options.leases ? options.leases.claim(abs, options.owner ?? io.ids.next()) : null;
 
 		const transcript = new Transcript(header, abs, lease, io);
@@ -283,7 +262,6 @@ export class Transcript implements TranscriptStore {
 		return this.entries;
 	}
 
-	/** 沿着 `leafId → root` 返回当前分支上的完整条目路径（根在前，叶在后）。 */
 	getBranchPath(targetLeafId: string | null = this.leafId): TranscriptEntry[] {
 		const path: TranscriptEntry[] = [];
 		const seen = new Set<string>();
@@ -300,10 +278,6 @@ export class Transcript implements TranscriptStore {
 		return path;
 	}
 
-	/**
-	 * 从当前分支重建喂给模型的消息数组：**唯一实现是 `projectMessages`（重放单源）**——
-	 * 实时会话与离线重放走同一条路，恢复 / 分叉才不会和跑起来的样子分家。
-	 */
 	getActiveMessages(): CoreMessage[] {
 		return projectMessages(this.getBranchPath());
 	}
@@ -346,7 +320,6 @@ export class Transcript implements TranscriptStore {
 		return entry;
 	}
 
-	/** 内存临时会话转正落盘：把全部条目一次性写入目标文件并获取租约。 */
 	async persistTo(
 		targetFile: string,
 		options: { leases?: TranscriptLeaseRegistry; owner?: string } = {},
@@ -369,9 +342,6 @@ export class Transcript implements TranscriptStore {
 		}
 	}
 
-	/**
-	 * 事务性分叉：只拷贝 `root → leafId` 这条路径写进一份全新 `.jsonl`，原文件一个字节不动。
-	 */
 	async fork(
 		leafId: string,
 		targetFile: string,
@@ -389,7 +359,7 @@ export class Transcript implements TranscriptStore {
 		const header: TranscriptHeader = {
 			type: "header",
 			schemaVersion: TRANSCRIPT_SCHEMA_VERSION,
-			// 调用方给了 id 就必须用：文件名由 id 推出（`<id>.jsonl`），回落内部 id 会让「按 id 续聊」找不到文件。
+
 			sessionId: options.sessionId ?? this.ids.next(),
 			...(this.header.cwd ? { cwd: this.header.cwd } : {}),
 			...(this.filePath ? { parentSession: this.filePath } : {}),

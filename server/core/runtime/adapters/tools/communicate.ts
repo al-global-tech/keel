@@ -15,7 +15,6 @@ export const COMMUNICATION_ACTIONS = [
 	"escalate",
 ] as const satisfies readonly CommunicationAction[];
 
-/** Per-action signature: the only place that documents parameters, so every field stays prose-free. */
 export const COMMUNICATION_ACTION_SIGNATURE =
 	"read | send(to,message) | request(to,message) | reply(requestId,message) | escalate(requestId)";
 
@@ -25,11 +24,6 @@ function badArgument(detail: string): Error {
 	return new Error(`Invalid communicate arguments: ${detail}`);
 }
 
-/**
- * Validates types and clamps numeric bounds here instead of in the exported JSON schema.
- * Structured `questions`/`answers` are legacy-only: they are forwarded untouched and validated
- * downstream; text-only calls are wrapped in `conversation-communication.ts`.
- */
 function readArguments(params: unknown): { action: CommunicationAction; args: CommunicationArgs } {
 	if (!params || typeof params !== "object" || Array.isArray(params)) throw badArgument("/: expected an object");
 	const record = params as Record<string, unknown>;

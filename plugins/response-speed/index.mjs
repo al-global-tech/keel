@@ -3,11 +3,6 @@ const MAX_CONVERSATIONS = 100;
 const STORAGE_KEY = "records_by_conv";
 const LEGACY_STORAGE_KEY = "records";
 
-/**
- * 格式化耗时毫秒
- * @param {number} ms 毫秒数
- * @returns {string}
- */
 export function formatDuration(ms) {
 	if (ms === null || ms === undefined || typeof ms !== "number") return "--";
 	const n = Number(ms);
@@ -23,12 +18,6 @@ export function formatDuration(ms) {
 	return `${(n / 60000).toFixed(1).replace(/\.0$/, "")}m`;
 }
 
-/**
- * 格式化紧凑纯数值响应速度（以秒为基准，如 12.7、14.3、0.5 等，无记录为 --）
- * 用于底栏极简指标展示，如 "12.7/14.3"
- * @param {number|null} ms 毫秒数
- * @returns {string}
- */
 export function formatCompactDuration(ms) {
 	if (ms === null || ms === undefined || typeof ms !== "number") return "--";
 	const n = Number(ms);
@@ -38,10 +27,6 @@ export function formatCompactDuration(ms) {
 	return s.replace(/\.0$/, "");
 }
 
-/**
- * 计算响应速度统计数据
- * @param {Array<{ latencyMs: number, timestamp?: number, model?: string }>} records
- */
 export function calcStats(records) {
 	const list = Array.isArray(records)
 		? records.filter((r) => r && typeof r.latencyMs === "number" && Number.isFinite(r.latencyMs) && r.latencyMs > 0)

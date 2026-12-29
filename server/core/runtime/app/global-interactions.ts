@@ -26,7 +26,6 @@ function isRelayedInteractionFrame(msg: ServerMessage): msg is RelayedInteractio
 	);
 }
 
-/** 汇总所有无人值守/共享执行客户端（plugin:/scheduler:/canvas:/device-task-*）当前的待决问答与审批。 */
 export function collectGlobalInteractions(
 	deps: GlobalInteractionsDeps,
 	excludeOwnerId?: string,
@@ -66,13 +65,11 @@ export function collectGlobalInteractions(
 	return { type: "global_interactions", questions, approvals };
 }
 
-/** 连接期 / 重连时把当前全局待决问答与审批推送给浏览器端。 */
 export function sendGlobalInteractionsTo(deps: GlobalInteractionsDeps, viewerId: string): void {
 	if (isUnattendedClientId(viewerId)) return;
 	deps.deliverTo(viewerId, collectGlobalInteractions(deps));
 }
 
-/** 无人值守客户端退出或清理时，向全部在线浏览器端同步最新全局汇总。 */
 export function broadcastGlobalInteractions(deps: GlobalInteractionsDeps, excludeOwnerId?: string): void {
 	const summary = collectGlobalInteractions(deps, excludeOwnerId);
 	for (const viewerId of deps.runtimes.keys()) {
@@ -81,7 +78,6 @@ export function broadcastGlobalInteractions(deps: GlobalInteractionsDeps, exclud
 	}
 }
 
-/** 转发无人值守客户端的即时交互帧（带 owner + global:true），并广播权威 global_interactions 汇总。 */
 export function relayUnattendedInteractionFrame(
 	deps: GlobalInteractionsDeps,
 	ownerId: string,
@@ -105,7 +101,6 @@ export function relayUnattendedInteractionFrame(
 	}
 }
 
-/** 清理运行时前结算该客户端名下所有仍悬而未决的问答与审批，避免 Promise 永久挂起。 */
 export function settleClientWaiters(askWaiter?: AskUserWaiter, approvalWaiter?: ApprovalWaiter): void {
 	if (askWaiter) {
 		for (const convId of new Set(askWaiter.list().map((q) => q.conversationId))) {
@@ -115,7 +110,6 @@ export function settleClientWaiters(askWaiter?: AskUserWaiter, approvalWaiter?: 
 	approvalWaiter?.settleAll("deny", "会话已关闭");
 }
 
-/** 按可选 owner 将全局工具审批回包路由到对应的审批等待方。 */
 export function resolveGlobalToolApproval(
 	approvalWaiters: ReadonlyMap<string, ApprovalWaiter>,
 	id: string,

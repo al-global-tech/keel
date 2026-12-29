@@ -17,8 +17,6 @@ import { formatDuration, formatTimeFull, resolveThinkingTimeRange } from "../too
 
 const MAX_PREVIEW_LEN = 300;
 
-// Header words the model writes itself; matched against reply content, never rendered, so they stay
-// verbatim in every UI language (data).
 function stripLeadingGenericHeader(thinking: string): string {
 	const lines = thinking.split("\n");
 	let startIdx = 0;
@@ -149,7 +147,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 			(endTimestamp !== undefined && startTimestamp !== undefined ? endTimestamp - startTimestamp : undefined),
 	);
 	const displayDuration = timeRange.durationMs !== undefined ? formatDuration(timeRange.durationMs) : "";
-	// 流式思考：用本地 tick 显示已用时长（开始时间来自父消息 timestamp）
+
 	const [nowTick, setNowTick] = useState(() => Date.now());
 	useEffect(() => {
 		if (!activeStream || timeRange.start === undefined) return;
@@ -177,7 +175,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 	settledStatusRef.current = settledStatus;
 	const rawThinkingRef = useRef(thinking);
 	rawThinkingRef.current = thinking;
-	// 本实例用过的 thinkingId：流式消息落地成持久消息时 message.id 会换壳
+
 	const thinkingIdsRef = useRef<Set<string>>(new Set<string>());
 	if (thinkingId) thinkingIdsRef.current.add(thinkingId);
 
@@ -190,8 +188,6 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 		});
 	};
 
-	// 思考弹窗打开后跟随流式增量。只接管属于自己这条思考的弹窗：
-	// 1) id 相同；2) 同一实例自己换过壳的旧 id；3) 同一条思考的续写（弹窗内容是自己内容的前缀）。
 	useEffect(() => {
 		if (!thinkingId) return;
 		const cur = getToolInspectorState();
@@ -219,7 +215,6 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 		t,
 	]);
 
-	// 折叠 / 虚拟化 / 换壳把本实例卸载时，别让弹窗永远停在「思考中」
 	useEffect(() => {
 		return () => {
 			const cur = getToolInspectorState();

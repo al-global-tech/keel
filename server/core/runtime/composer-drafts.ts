@@ -6,19 +6,12 @@ import type { ComposerDraftValue } from "../../../shared/composer-draft.js";
 import type { QueuedPromptAttachment } from "../../../shared/protocol-attachments.js";
 
 export const DRAFT_TEXT_MAX = 20_000;
-/** 一条草稿最多带多少条附件引用（与队列同口径：只存引用，不存字节）。 */
+
 export const DRAFT_ATTACHMENTS_MAX = 64;
-/** 附件引用的 JSON 上限：引用是小对象，超过说明塞进了内联字节，直接丢弃而不是撑坏草稿库。 */
+
 export const DRAFT_ATTACHMENTS_JSON_MAX = 32_768;
 export const DRAFT_TTL_MS = 30 * 24 * 3600 * 1000;
 
-/**
- * 一条草稿 = 文字 + 附件引用，和一个输入框里的内容一一对应。
- *
- * 附件只留引用（路径 / 内容地址 hash / 区间 / 引用文本），内联 base64 一律不进这里：
- * 草稿库是「用户还没发出去的东西」，必须小到能随手写、随手读；图片本体归内容寻址附件库
- * （`attachment-store`，落 `dataDir/attachments`），与队列撤回/重投用的是同一份引用形状。
- */
 export interface ComposerDraft {
 	text: string;
 	attachments: QueuedPromptAttachment[];
@@ -26,7 +19,6 @@ export interface ComposerDraft {
 	updatedAt: number;
 }
 
-/** 对外（快照 / 恢复）的草稿形状：没有 `updatedAt`，`attachments` 恒为数组。 */
 export type { ComposerDraftValue };
 
 export function sessionIdFromTranscriptPath(p: string): string | undefined {
@@ -58,7 +50,6 @@ function str(value: unknown): string | undefined {
 	return typeof value === "string" && value ? value : undefined;
 }
 
-/** 单条附件引用：只收已知字段，内联字节（`imageData` / `fileData`）一律丢掉。 */
 function normalizeDraftAttachment(raw: unknown): QueuedPromptAttachment | undefined {
 	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
 	const o = raw as Record<string, unknown>;
@@ -96,13 +87,12 @@ function normalizeDraftAttachment(raw: unknown): QueuedPromptAttachment | undefi
 			...(str(quote.sessionId) ? { sessionId: str(quote.sessionId) } : {}),
 		};
 	}
-	// 一条哪都指不到的引用恢复出来只会是空 chip：宁可不存。
+
 	const addressable = Boolean(out.attachmentHash || out.path || out.quote || out.terminalId || out.conversationId);
 	if (!addressable) return undefined;
 	return out;
 }
 
-/** 附件引用的唯一归一化口：去内联字节、只留白名单字段、限条数与 JSON 体积。 */
 export function normalizeDraftAttachments(input: unknown): QueuedPromptAttachment[] {
 	if (!Array.isArray(input)) return [];
 	const out: QueuedPromptAttachment[] = [];
@@ -110,7 +100,7 @@ export function normalizeDraftAttachments(input: unknown): QueuedPromptAttachmen
 		if (out.length >= DRAFT_ATTACHMENTS_MAX) break;
 		const item = normalizeDraftAttachment(raw);
 		if (!item) continue;
-		// 逐条加体积闸：单条引用超过整体上限时没必要再吞别的。
+
 		if (JSON.stringify([...out, item]).length > DRAFT_ATTACHMENTS_JSON_MAX) break;
 		out.push(item);
 	}
@@ -127,7 +117,6 @@ function toDraftValue(d: ComposerDraft): ComposerDraftValue {
 	return { text: d.text, attachments: d.attachments, ts: d.ts };
 }
 
-/** 库里读回来的 `attachments` 列：永远是坏数据可以容忍的 JSON（认不出就当没有）。 */
 function parseStoredAttachments(raw: string | null | undefined): QueuedPromptAttachment[] {
 	if (!raw) return [];
 	try {
@@ -160,7 +149,7 @@ function openDraftsDb(dbPath: string): DatabaseSync {
 			attachments TEXT NOT NULL DEFAULT '[]'
 		);
 	`);
-	// 0.134 之前的库没有 attachments 列：就地补列（老行默认 `[]`，文字草稿照旧可读）。
+
 	const columns = db.prepare("PRAGMA table_info(composer_drafts)").all() as Array<{ name?: unknown }>;
 	if (!columns.some((c) => c.name === "attachments")) {
 		db.exec("ALTER TABLE composer_drafts ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]'");
@@ -171,7 +160,7 @@ function openDraftsDb(dbPath: string): DatabaseSync {
 interface DraftFileState {
 	cache: Record<string, ComposerDraft> | null;
 	clearedAt: Map<string, number>;
-	/** 同一库只允许一条串行写链（多个 store 实例共用这份 state）。 */
+
 	chain: Promise<unknown>;
 }
 const draftFiles = new Map<string, DraftFileState>();
@@ -317,14 +306,12 @@ export class ComposerDraftsStore {
 		});
 	}
 
-	/** 同步读内存镜像：快照构建等同步路径用（不触发磁盘读）。 */
 	peek(sessionId: string): ComposerDraftValue | undefined {
 		if (!sessionId) return undefined;
 		const d = this.state.cache?.[sessionId];
 		return d ? toDraftValue(d) : undefined;
 	}
 
-	/** 构造即预加载：`peek()` 在加载完成前返回空，避免首屏快照等待磁盘。 */
 	warm(): void {
 		void this.load().catch(() => {});
 	}
@@ -335,10 +322,6 @@ export class ComposerDraftsStore {
 		return d ? toDraftValue(d) : undefined;
 	}
 
-	/**
-	 * 写一条草稿：文字与附件是同一条记录、同一个 ts。两边都空才算删（只有附件也要存）。
-	 * 附件在这里再过一道 `normalizeDraftAttachments`：线上来的内联 base64 一律不落库。
-	 */
 	async save(sessionId: string, text: string, ts: number, attachments: unknown = []): Promise<void> {
 		if (!sessionId || !Number.isFinite(ts)) return;
 		const cut = this.state.clearedAt.get(sessionId);

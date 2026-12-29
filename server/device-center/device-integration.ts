@@ -41,7 +41,6 @@ import {
 	runPublicationGit,
 } from "./local-publication.js";
 
-/** 隔离 git 的输出上限（与旧 exec 的 maxBuffer 一致）。 */
 const ISOLATED_GIT_MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DIFF_BYTES = 64 * 1024;
 
@@ -263,7 +262,7 @@ async function getVerifiedEmptyHooksDir(dataDir: string): Promise<string> {
 
 export async function verifyNoExternalDrivers(repoRoot: string, dataDir: string): Promise<void> {
 	const env = await buildIsolatedEnv(dataDir);
-	// 非零退出（退出码 1 = 没有任何匹配）与其它失败一律放过，只有真的配了自定义 driver 才拒。
+
 	const result = await runGit(
 		["config", "--get-regexp", "^(merge\\..*\\.driver|filter\\..*\\.(clean|smudge|process)|diff\\..*\\.command)$"],
 		{ cwd: repoRoot, timeoutMs: 5_000, cleanEnv: true, env },
@@ -295,7 +294,7 @@ export async function validateBranchName(cwd: string, branch: string): Promise<s
 	if (!trimmed || trimmed.startsWith("-")) {
 		throw new Error("Invalid branch name");
 	}
-	// check-ref-format 只看格式：非零退出即非法（旧实现靠 execFile 抛错判定）。
+
 	const check = await runGit(["check-ref-format", "--branch", trimmed], { cwd, timeoutMs: 5_000 });
 	if (!check.ok) throw new Error(`Invalid branch format: ${trimmed}`);
 	return trimmed;
@@ -310,7 +309,7 @@ export async function runIsolatedGit(
 ): Promise<{ stdout: string; stderr: string }> {
 	const emptyHooks = await getVerifiedEmptyHooksDir(dataDir);
 	const env = await buildIsolatedEnv(dataDir);
-	// 隔离硬化的 `-c` 交给单源展开（quotepath 由 runGit 默认注入）；env 只走 buildIsolatedEnv 的底（cleanEnv）。
+
 	const result = await runGit(args, {
 		cwd,
 		timeoutMs,

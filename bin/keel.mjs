@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-// 第一行 import：装上「Windows 不弹控制台」进程级开关（git/npm/tar/powershell 一律不再新建控制台窗口）。
-// 单一实现见 shared/hide-console-windows.ts，这里是它的编译产物搬运件。
+
 import "./lib/hide-console-windows.mjs";
 import { spawn, spawnSync } from "node:child_process";
-// shell / PowerShell 引号单源在 server/shell-quote.ts（生成件 bin/lib/shell-quote.mjs）。
+
 import { shellQuotePowerShell as psQuote, shellQuotePosix as shQuote } from "./lib/shell-quote.mjs";
 import { legacyDataDir, resolveDefaultDataDir } from "./lib/data-dir.mjs";
-// 数据目录单实例锁（单一实现 shared/instance-lock.ts，镜像件 bin/lib/instance-lock.mjs）：
-// CLI 与内核用同一套判据回答「这份数据目录里是不是已经有活内核」。
+
 import { findRunningKernel } from "./lib/instance-lock.mjs";
 import { migrateLegacyEnv, migrateLegacyServiceScripts } from "./lib/env-compat.mjs";
 migrateLegacyEnv();
@@ -263,8 +261,7 @@ function run(cmd, args, { ignoreError = false, silent = false } = {}) {
 		windowsHide: true,
 		stdio: silent ? ["inherit", "ignore", "ignore"] : "inherit",
 	});
-	// 失败必须出声：这里以前直接 process.exit()，在 GUI / 受限进程里表现为「什么都没发生」。
-	// 只打前三个 token（不带整段 /d 值），并给出可操作的下一步。
+
 	if (!ignoreError && (res.status !== 0 || res.error)) {
 		const detail = res.error ? `${res.error.code ?? ""} ${res.error.message}`.trim() : `退出码 ${res.status}`;
 		console.error(`✖ 命令执行失败：${cmd} ${args.slice(0, 3).join(" ")}（${detail}）`);
@@ -420,8 +417,7 @@ function resolveStartOptions(argv) {
 		}
 		opts.cwd = cwd;
 	}
-	// 前台启动没给目录也没给 --cwd：就是「就在这里跑」（服务端只认 --cwd / 上次打开的项目，
-	// 不再读环境变量里的默认目录），所以在这里把用户意图落成 --cwd。
+
 	if (opts.cwd === undefined) opts.cwd = process.cwd();
 	return opts;
 }
@@ -489,19 +485,10 @@ function resolveCliAuthToken(opts) {
 	return loadStoredFileToken(dataDir);
 }
 
-/** 浏览器打开用的本机地址（带已存的访问密钥）。 */
 function localAccessUrl(port, token) {
 	return `http://localhost:${port}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
 }
 
-/**
- * 这份数据目录已经有一个活内核 → 直接把它给用户（打印地址 + 开浏览器），不再拉起第二个。
- *
- * 单实例锁负责拒绝，这里负责把用户接回已有的那一个：锁里记着 pid 与端口，端口真的在答
- * `/api/health` 才算数（与桌面壳 adoptLockedKernel 同一份判据）。必须在桌面服务安装之前问，
- * 否则注定 FATAL 的启动还会先弹一个 UAC 提权框。
- * 显式要了别的端口时不接管 —— 用户显然想另起一份，让内核把冲突原因说清楚。
- */
 async function adoptRunningKernel(opts) {
 	const running = await findRunningKernel(resolveDefaultDataDir({ explicit: opts.dataDir }));
 	if (!running?.url) return false;
@@ -772,15 +759,6 @@ function winShortcutPs1Path(name) {
 	return join(winServiceDir(), `${name}-shortcut.ps1`);
 }
 
-/**
- * 一个服务名下**所有**会写 pid 文件的启动脚本：`server install` 的看门狗（`<name>.ps1`）与
- * 桌面快捷方式的外壳（`<name>-shortcut.ps1`）。
- *
- * 两处都写的是**外壳自己的** `$PID`（见 `buildWinStartPs1` / `buildWinShortcutPs1`），所以要判断
- * 「某个 pid 是不是本服务的」就必须认这两份脚本。以前只认 `winPs1Path(name)`，而
- * `pi-web-ui-shortcut.ps1` 并不包含 `pi-web-ui.ps1` 这段字符串，快捷方式拉起的服务永远判成
- * 「无法核实」→ `keel stop` 跳过强杀，只能靠端口猜（issue #1078）。
- */
 function winServiceScriptPaths(name) {
 	return [winPs1Path(name), winShortcutPs1Path(name)];
 }
@@ -1149,8 +1127,7 @@ function buildWinStartPs1(env, cwd, logPath, pidPath) {
 		"    Start-Sleep 10",
 		"  }",
 		"} finally {",
-		// 只删自己的 pid 文件：以前无条件删，两个看门狗并存时后死的那个会把活着的那个的记录抹掉，
-		// `server status`/`stop` 从此找不到服务（实测 2026-11-21）。与 `releaseKernelLock` 同一语义。
+
 		`  if ((Test-Path ${psQuote(pidPath)}) -and (((Get-Content ${psQuote(pidPath)} -Raw) -replace '\\s', '') -eq [string]$PID)) { Remove-Item ${psQuote(pidPath)} -ErrorAction SilentlyContinue }`,
 		"}",
 		"",
@@ -1201,13 +1178,6 @@ function isWinServiceProcess(pid, name) {
 	return name !== undefined && winServiceScriptPaths(name).some((script) => commandLine.includes(script));
 }
 
-/**
- * 停掉正持有这份数据目录的内核（本地 sidecar、旧版安装、别的 CLI 拉的那份都算）。
- *
- * 为什么需要：`server install` 以前只管写配置并起新进程，已有内核持着 `<dataDir>/kernel.lock`
- * 与端口时，新内核会被单实例锁拒绝 → 看门狗每 10s 空转，而老内核继续不动（用户以为"装完了"）。
- * 锁文件是唯一事实源，所以只杀"这份数据目录的持有者"，不会误伤别的 dataDir 的内核。
- */
 function stopKernelHoldingDataDir(dataDir) {
 	if (!dataDir) return;
 	const lockPath = join(dataDir, "kernel.lock");
@@ -1219,7 +1189,7 @@ function stopKernelHoldingDataDir(dataDir) {
 	}
 	const pid = Number(holder?.pid);
 	if (!Number.isInteger(pid) || pid <= 0 || !pidAlive(pid)) {
-		// 陈旧锁：直接清掉，让新内核能拿到。
+
 		try {
 			rmSync(lockPath, { force: true });
 		} catch {}
@@ -1241,11 +1211,6 @@ function stopKernelHoldingDataDir(dataDir) {
 	}
 }
 
-/**
- * 停掉遗留的看门狗：pid 文件丢了也要能停（按本服务的启动脚本匹配命令行，连子树一起杀）。
- * 判据与 `isWinServiceProcess` 同源（`winServiceScriptPaths`）：快捷方式的外壳也是本服务的一份，
- * 漏掉它 `stop` 之后 `restart` 会让两份外壳抢同一份数据目录。
- */
 function stopStrayWindowsWatchdogs(name) {
 	const where = winServiceScriptPaths(name)
 		.map((script) => `$_.CommandLine -like ${psQuote(`*${script}*`)}`)
@@ -1646,9 +1611,7 @@ function installWindows(opts) {
 		return;
 	}
 	mkdirSync(dirname(ps1Path), { recursive: true });
-	// 幂等：先停掉**这份数据目录的持有者**（本地 sidecar / 旧内核）与遗留看门狗，再写配置并拉起。
-	// 不停就会留下两个看门狗抢同一份数据目录：被拒的那个每 10s 空转一次，
-	// 而且它退出时会顺手删掉活着的那个的 pid 文件（实机 2026-11-21）。
+
 	if (!dataDir) stopKernelHoldingDataDir(legacyDataDir());
 	stopKernelHoldingDataDir(dataDir ?? resolveDefaultDataDir());
 	stopWinInstance(name);
@@ -1758,10 +1721,6 @@ function controlCommand(opts, cmd) {
 	});
 }
 
-/**
- * 端口上正在监听的 PID（macOS / Linux 用 lsof，Windows 用 netstat）。
- * 只在「控制 socket 够不着、但端口确实有人」时当兜底用（issue #1038）。
- */
 function listeningPidsOnPort(port) {
 	const value = Number(port);
 	if (!Number.isInteger(value) || value <= 0) return [];
@@ -1779,7 +1738,6 @@ function listeningPidsOnPort(port) {
 	return [...pids];
 }
 
-/** 端口上的 HTTP 服务是不是 keel（/api/health 认身份）——不是自己的端口绝不杀。 */
 function probeKeelHealth(port, timeoutMs = 1500) {
 	return new Promise((resolvePromise) => {
 		const req = httpGet({ host: "127.0.0.1", port: Number(port), path: "/api/health", timeout: timeoutMs }, (res) => {
@@ -1823,27 +1781,19 @@ async function waitUntilStopped(port, pid, timeoutMs) {
 	return false;
 }
 
-/**
- * 停掉「正在跑的那个实例」——不看它是谁拉起来的（前台 `keel start` / 桌面快捷方式 / 系统服务）。
- *
- * 判定顺序（先礼后兵）：
- * 1. 控制 socket：实例自述 pid 并自己走正常 shutdown 收场（落盘、杀子进程树、释放端口）；
- * 2. 端口兜底：socket 够不着时按端口找持有者，**先拿 /api/health 认身份**，认不出就不动手；
- * 3. 都不是：如实回报「没有运行中的实例」，不再谎报「已停止」。
- */
 async function stopRunningInstance(opts) {
 	const port = Number(resolvedServicePort(opts));
 	const live = await controlCommand(opts, "status");
 	const livePid = live && live.ok && Number.isInteger(live.pid) ? live.pid : undefined;
 	if (live && live.ok) {
 		const ack = await controlCommand(opts, "stop");
-		// 老内核不认 stop（回 ok:false）就别干等：直接进端口兜底
+
 		const patience = ack && ack.ok ? 15_000 : 2_000;
 		if (await waitUntilStopped(port, livePid, patience)) return { how: "instance", pid: livePid, port };
 	}
 	const pids = listeningPidsOnPort(port).filter((p) => p !== process.pid);
 	if (pids.length === 0) {
-		// 端口空着、socket 也不应答：真的没在跑（也可能 lsof 缺失，下面靠 health 兜）。
+
 		const health = await probeKeelHealth(port);
 		if (health) return { how: "unresolvable", port };
 		return { how: "none", port };
@@ -1857,7 +1807,6 @@ async function stopRunningInstance(opts) {
 	return { how: "failed", port, pids };
 }
 
-/** 「到底停没停」只有一处裁定的**出口**：把真实结果原样说给人，不再一律打印「已停止」。 */
 function reportStopResult(name, res, { quietNone = false } = {}) {
 	switch (res.how) {
 		case "instance":
@@ -1896,7 +1845,7 @@ function reportStopResult(name, res, { quietNone = false } = {}) {
 			);
 			return false;
 		default:
-			// 服务托管那步已经停过了：别再补一句「没有运行中的实例」误导人
+
 			if (!quietNone)
 				console.log(
 					ZH
@@ -2054,14 +2003,6 @@ async function setQuiesce(opts, on) {
 	);
 }
 
-/**
- * 服务生命周期控制（status/start/restart/stop）的唯一实现。
- *
- * 两个语义必须分开（issue #1038）：
- * - **系统服务**（launchd / systemd / Windows 登录自启）= 「以后要不要开机自启」；
- * - **运行中实例**（前台 `keel start` / 桌面快捷方式 / 服务拉起）= 「现在这个进程」。
- * 旧实现把 stop 等同于「停服务」，于是前台起的实例根本停不下来，却还打印「已停止」。
- */
 async function controlService(action, opts) {
 	const name = serviceName(opts);
 
@@ -2154,7 +2095,7 @@ async function controlService(action, opts) {
 				});
 				if (isDefaultServiceName(name)) uninstallLegacyLaunchd();
 			}
-			// 先摘掉 launchd 托管（KeepAlive 会复活进程），再让实例自己收场。
+
 			const res = await stopRunningInstance(opts);
 			const stopped = reportStopResult(name, res, { quietNone: jobLoaded });
 			if (jobLoaded)
@@ -2326,9 +2267,9 @@ async function controlService(action, opts) {
 					ignoreError: true,
 					silent: true,
 				});
-			// 1) 先让实例自己走正常 shutdown（前台 / 快捷方式拉起的实例根本没有 watchdog 可停）
+
 			const res = await stopRunningInstance(opts);
-			// 2) Windows 特有残留：看门狗脚本、pid 文件、端口占用
+
 			const win = stopWinInstance(name, stopPort);
 			const stopped = reportStopResult(name, res, { quietNone: installed || legacy });
 			if (!win.stopped)
@@ -4393,7 +4334,7 @@ async function main() {
 	checkNodeVersion();
 	const argv = process.argv.slice(2);
 	if (argv.length === 0) {
-		// 无参数 = 在当前目录前台启动（服务端只认 --cwd / 上次打开的项目）
+
 		await startForeground({ cwd: process.cwd() });
 		return;
 	}

@@ -1,18 +1,3 @@
-/**
- * global-loader.ts — 通用全局环境动态解析与穿透加载器（Universal Global Package Loader）。
- *
- * 背景与架构意义：
- * 在 Node.js ESM 规范中，裸模块说明符（如 import("foo")）仅支持沿当前项目的祖先链
- * 回溯 node_modules，无法跨盘符或跨目录直接发现用户通过全局安装（npm i -g、pnpm add -g、
- * fnm、nvm、volta、bun 等）的包。
- *
- * 本模块作为宿主级基础服务，提供一站式的：
- * 1. 全版本管理器与包管理器全局目录自动嗅探（fnm / nvm / pnpm / volta / bun / npm）；
- * 2. 物理定位任意包根路径与包版本元数据（findPackageRoot / probeGlobalPackage）；
- * 3. 严格遵循 package.json 的 exports 条件导出规范解析入口文件；
- * 4. 基于 file:// URL 协议跨环境穿透动态导入 ESM 模块（dynamicImportGlobalPackage）。
- */
-
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
@@ -400,7 +385,7 @@ export async function dynamicImportGlobalPackage<T = any>(packageName: string, s
 		const mod = await import(/* webpackIgnore: true */ specifier as string);
 		if (mod) return mod as T;
 	} catch {
-		/* fall through to global physical loader */
+
 	}
 
 	const entryFile = resolvePackageEntryFile(packageName, subpath);

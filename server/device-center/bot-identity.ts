@@ -3,16 +3,6 @@ import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { writeAtomic } from "../atomic-file.js";
 
-/**
- * Bot 身份变更台账（`bot-agents/<id>/identity/changes.jsonl`）。
- *
- * 记的是"它是什么"发生了变化：`systemPrompt` / `tools` / `name`，带前后 hash。
- * 三条纪律：
- *   1. 只追加、截断保留最近 200 条，便于回溯而不无限增长；
- *   2. 每天最多 10 次（人改与模型自改同算），挡住失控的自改循环；
- *   3. 没有实际变化就不写，避免噪声淹没真正的变更。
- */
-
 export const IDENTITY_CHANGES_PER_DAY = 10;
 export const IDENTITY_CHANGES_KEEP = 200;
 

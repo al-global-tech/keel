@@ -1,13 +1,3 @@
-// #885 T1：扩展统一清单（只读聚合，不改运行时）
-// 三类来源：
-//  - cli：Pi CLI SDK 内置扩展（getSdkBuiltinExtensionFactories）
-//  - webui：WebUI 插件（PluginManager.list → UiPluginInfo）
-//  - external：MCP 服务器（global + project，listAllMcpServers）
-// 统一 shape：{ name, source, enabled, version?, description?, error?, health?, toolCount? }
-// 失败只记录 error 原文，不抛错、不触发重装、不写运行时。
-// 健康探测为只读：直接用 listMcpServers 已有 status/error/tools，不新建连接、不 reload；
-// 可选 probeMcp 亦只读（失败只记 entry.error，不抛）。
-
 import type { UiExtensionInventoryHealth, UiMcpServer } from "../shared/protocol.js";
 import type { UiExtensionInventoryEntry, UiExtensionInventorySource } from "../shared/protocol.js";
 
@@ -47,14 +37,11 @@ export interface ExtensionInventoryInput {
 }
 
 function isCliSwitchable(builtin: SdkBuiltinInput): boolean {
-	// SDK 内置隐藏扩展（codemode / tool-search 等）不可单独启停：
-	// settings-service 用 isInternalExtension 直接豁免 disabledExtensions。
-	// 这里显式标记，前端按钮置灰 + 说明原因，绝不静默跳过（T3）。
+
 	if (builtin.hidden) return false;
 	return true;
 }
 
-/** #885 健康聚合（纯函数，只读）：status/error/enabled → health。 */
 export function resolveMcpHealth(s: Pick<McpServerInput, "enabled" | "status" | "error">): {
 	health: UiExtensionInventoryHealth;
 	error?: string;
@@ -111,7 +98,7 @@ export function buildExtensionInventory(input: ExtensionInventoryInput): UiExten
 	for (const s of input.mcpServers ?? []) {
 		const rawName = String((s as { name?: unknown }).name ?? "").trim();
 		if (!rawName) continue;
-		// 配置缺失的错误行（readMcpConfigFile 把 path 当 name 推入）同样透出，error 原文保留。
+
 		const scope = s.scope === "project" ? "project" : "global";
 		const { health, error: healthError } = resolveMcpHealth(s);
 		const toolCount = Array.isArray(s.tools) ? s.tools.length : undefined;
@@ -129,7 +116,6 @@ export function buildExtensionInventory(input: ExtensionInventoryInput): UiExten
 		});
 	}
 
-	// 稳定排序：来源 cli → webui → external，同组按 name 排序，保证快照可比。
 	const order: Record<UiExtensionInventorySource, number> = { cli: 0, webui: 1, external: 2 };
 	out.sort((a, b) => order[a.source] - order[b.source] || a.name.localeCompare(b.name));
 	return out;
@@ -141,15 +127,10 @@ export interface ExtensionInventoryDeps {
 	getPlugins: () => Promise<WebuiPluginInput[]> | WebuiPluginInput[];
 	getDisabledPlugins: () => readonly string[] | Promise<readonly string[]>;
 	getMcpServers: () => Promise<McpServerInput[]> | McpServerInput[];
-	/**
-	 * #885 只读 connect probe（可选）：对单个 MCP 条目做非变更检查，
-	 * 返回要合并的局部字段；抛错只记 entry.error，不抛到外层、不触发重装。
-	 * 生产默认不传（直接用 listMcpServers 的 status/error/tools，已经是 bridge 连接结果）。
-	 */
+
 	probeMcp?: (server: McpServerInput) => Promise<Partial<McpServerInput> | void> | Partial<McpServerInput> | void;
 }
 
-/** 只读采集：每类来源独立 try/catch，失败只在条目里记 error，不抛错（T1/T4）。 */
 export async function collectExtensionInventory(
 	deps: ExtensionInventoryDeps,
 ): Promise<{ entries: UiExtensionInventoryEntry[]; errors: string[] }> {
@@ -193,7 +174,6 @@ export async function collectExtensionInventory(
 		mcpServers = [];
 	}
 
-	// #885 只读 probe：逐条 try/catch，失败只记该条 error，不抛错（connect probe 只读）。
 	if (typeof deps.probeMcp === "function" && mcpServers.length > 0) {
 		const probed: McpServerInput[] = [];
 		for (const s of mcpServers) {
@@ -218,8 +198,7 @@ export async function collectExtensionInventory(
 		disabledPlugins,
 		mcpServers: mcpServers as McpServerInput[],
 	});
-	// 来源整体加载失败时追加一条 error 占位，保证“坏了不知道找谁”可定位（T4）。
-	// 标题由前端 ExtensionInventory 按语言渲染，这里不再挂中文文案（服务端字符串必须是纯英文）。
+
 	for (const e of errors) {
 		const [source] = e.split(":");
 		const src = source.trim() === "cli" ? "cli" : source.trim() === "webui" ? "webui" : "external";
@@ -234,7 +213,6 @@ export async function collectExtensionInventory(
 	return { entries, errors };
 }
 
-/** UiMcpServer → McpServerInput 适配（透传 error/status/tools 原文，只读）。 */
 export function mcpServersToInput(servers: UiMcpServer[]): McpServerInput[] {
 	return (servers ?? []).map((s) => ({
 		name: s.name,

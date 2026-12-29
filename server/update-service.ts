@@ -17,18 +17,13 @@ import {
 	type UpdateItem,
 } from "./update-check.js";
 
-/** 更新中心的整体缓存窗口（与 `ClientSession.UPDATE_ALL_CACHE_MS` 同口径）。 */
 export const UPDATE_ALL_CACHE_MS = 30 * 60_000;
 
 interface UpdateCheckerBaseOptions {
 	agentDir: string;
-	/** 插件根目录解析基准；空串时跳过插件更新检查。 */
+
 	dataDir: string;
-	/**
-	 * **keel 自身（运行时）版本**：`update_status.current` 与 webui 行的 `current`。
-	 * npm `latest` 比的是它，所以这里绝不能再塞 pi SDK 的版本（issue #1095：两者混用后
-	 * `1.7.0 >= 0.129.0` 恒成立，0.x 的后续更新永远不提示）。
-	 */
+
 	getAppVersion(): string;
 	getCwd(): string;
 	getLang(): ServerLang;
@@ -37,16 +32,11 @@ interface UpdateCheckerBaseOptions {
 	now?: () => number;
 }
 
-/**
- * 通道与版本源的绑定：`pi-core` 通道（组件更新）与 `piSdk` 拆分读的是**pi SDK 运行版本**，
- * 与 webui 行的 keel 版本是两个维度。开 `includePiCore` 就必须显式交 `getSdkVersion`，
- * 类型上不给「拿 keel 版本顶替 SDK 版本」的机会。
- */
 type UpdateCheckerChannelOptions =
 	| {
-			/** pi 引擎检测 `pi-core` 通道与 `piSdk` 拆分；非 pi 引擎（claude / codex / agy）传 `false`。 */
+
 			includePiCore: true;
-			/** **pi SDK 运行版本**（`piSdk.running` / 捆绑判定 / 版本拆分），不是 keel 版本。 */
+
 			getSdkVersion(): string;
 	  }
 	| { includePiCore?: false; getSdkVersion?(): string };
@@ -54,7 +44,7 @@ type UpdateCheckerChannelOptions =
 export type UpdateCheckerOptions = UpdateCheckerBaseOptions & UpdateCheckerChannelOptions;
 
 export interface UpdateChecker {
-	/** `id` 给了就只查这一个插件，并把结果并进上一次的全量结果里（设置页单个插件「检查更新」）。 */
+
 	checkPluginUpdates(manual?: boolean, id?: string): Promise<void>;
 	checkUpdate(): Promise<void>;
 	checkUpdatesAll(force?: boolean): Promise<void>;
@@ -91,10 +81,6 @@ function toPluginUpdateItems(updates: PluginUpdateInfo[]): UpdateItem[] {
 	}));
 }
 
-/**
- * 统一的更新检查服务（pi 核心适配器与通用引擎 `UniversalSession` 共用同一份单源实现）：
- * 负责 npm 主包更新检查、插件更新扫描与全量组件更新矩阵（含缓存）。
- */
 export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecker {
 	const fetcher = options.fetcher ?? defaultFetcher;
 	const now = options.now ?? (() => Date.now());
@@ -168,8 +154,7 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 				);
 				let list = mapPluginUpdates(updates);
 				if (targetId) {
-					// 单个插件的结果并进上一份列表：一帧 `plugin_updates` 始终是「全部插件的当前结论」，
-					// 前端不用做合并，也不会把其它插件的更新徒抹掉。
+
 					const merged = new Map(lastPluginUpdates.map((p) => [p.id, p] as const));
 					for (const p of list) merged.set(p.id, p);
 					list = [...merged.values()];
@@ -178,7 +163,7 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 				options.emit({ type: "plugin_updates", updates: list });
 				if (!targetId) notifyNewBuiltinUpdates(list, manual);
 			} catch (err) {
-				// 无论成败都回一帧：前端靠它收起「检查中」（失败时保持上一份结果不变）。
+
 				options.emit({ type: "plugin_updates", updates: lastPluginUpdates });
 				if (!manual) return;
 				const message = err instanceof Error ? err.message : String(err);
@@ -206,7 +191,7 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 		},
 
 		async checkUpdatesAll(force = false): Promise<void> {
-			// webui 行比的是 keel 自身版本；`piSdk` 那三格比的是 pi SDK 运行版本（issue #1095）。
+
 			const current = options.getAppVersion();
 			const piSdk = options.includePiCore
 				? (() => {
@@ -238,7 +223,7 @@ export function createUpdateChecker(options: UpdateCheckerOptions): UpdateChecke
 						resolveNpmRegistry(options.agentDir),
 					);
 				} catch (err) {
-					// npm / 引擎这一半抛错不能连坐插件：插件那半照常查、照常上屏。
+
 					items = [
 						{
 							name: WEBUI_PACKAGE,

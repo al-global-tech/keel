@@ -1,4 +1,3 @@
-/** 插件激活效果栈：可回滚副作用的登记、移除与整体释放；不依赖其它插件模块。 */
 export interface PluginEffect {
 	label: string;
 	dispose: () => void;

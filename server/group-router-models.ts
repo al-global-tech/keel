@@ -7,9 +7,6 @@ export interface GroupRouterModelDirectory {
 	listGroupRouterModels(signal: AbortSignal): Promise<ModelInfo[]>;
 }
 
-/**
- * 群组路由模型目录：按需初始化并缓存 `ModelRuntime`，供设备中心与群组路由查询可用模型。
- */
 export function createGroupRouterModelDirectory(
 	resolveAgentDir: () => string = () => process.env.PI_CODING_AGENT_DIR ?? getAgentDir(),
 ): GroupRouterModelDirectory {

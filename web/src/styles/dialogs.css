@@ -921,7 +921,6 @@
 	user-select: none;
 }
 
-/* 问卷条目单行收着：不换行 + 省略号，全文靠 title 悬浮看 */
 .question-option .set-row-name {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -1192,7 +1191,6 @@
 		padding: 4px 10px;
 	}
 
-	/* 手机端无 hover，不能靠 title 悬浮看全文：选项标题与说明必须完整换行展示 */
 	.dialog-inline .set-row.question-option {
 		padding: 8px 10px;
 		min-height: 40px;

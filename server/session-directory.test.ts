@@ -37,7 +37,6 @@ function conv(id: string, over: Partial<UniversalConversation> = {}): UniversalC
 	};
 }
 
-/** 写一份 pi 转录（`.jsonl`）：header + 一条 user 消息。 */
 function writePiTranscript(file: string, id: string, cwd: string, text: string, ts = 1_700_000_000_000): void {
 	const header = {
 		type: "session",
@@ -92,7 +91,7 @@ describe("SessionDirectory（跨引擎冷启动目录，无落盘 index.json）"
 		const { sessions, hasMore } = await directory.listSessions("/repo/app");
 		expect(hasMore).toBe(false);
 		expect(sessions.map((s) => `${s.engine}:${s.sessionId}`).sort()).toEqual([`claude:uconv-1`, `pi:${piId}`].sort());
-		// 别的项目的会话不会串进来
+
 		expect(sessions.some((s) => s.sessionId === "uconv-other")).toBe(false);
 	});
 
@@ -195,7 +194,6 @@ describe("SessionDirectory（跨引擎冷启动目录，无落盘 index.json）"
 		expect(directory.findRunningConversation("sess-uuid", "pi")?.conv.title).toBe("历史行");
 		expect(directory.findRunningConversation("sess-uuid", "claude")).toBeUndefined();
 
-		// 传入 project 时，后续同一项目的 session_rows 会清理已删除的行
 		directory.noteSessionRows("pi", [], "/repo/app");
 		expect(directory.findRunningConversation("sess-uuid", "pi")).toBeUndefined();
 	});
@@ -280,7 +278,7 @@ describe("SessionFrameView · 会话行（session_rows 跨引擎聚合）", () =
 		const merged = view.mergedSessionRows("/repo/app/");
 		expect(merged?.rows.map((r) => `${r.key.engine}:${r.key.id}`)).toEqual(["pi:p2", "codex:c1", "pi:p1", "codex:p1"]);
 		expect(merged?.hasMore).toBe(true);
-		// 再发一帧没有 hasMore 的 pi 帧：codex 的 hasMore 仍在
+
 		view.recordSessionRows("pi", "/repo/app", [row("pi", "p1")], undefined);
 		expect(view.mergedSessionRows("/repo/app")?.hasMore).toBe(true);
 		view.recordSessionRows("codex", "/repo/app", [row("codex", "c1")], undefined);
@@ -343,19 +341,17 @@ describe("SessionFrameView · 会话行（session_rows 跨引擎聚合）", () =
 		const child = row("codex", "subconv-1", {
 			lineage: { parent: parentKey, depth: 1, childCount: 0 },
 		});
-		// 父行在本项目：保留子行并计入父行 childCount
+
 		view.recordSessionRows("pi", "/repo/app", [row("pi", "01a2-parent", { lineage: { depth: 0, childCount: 0 } })]);
 		view.recordSessionRows("codex", "/repo/app", [child]);
 		const merged = view.mergedSessionRows("/repo/app")!;
 		expect(merged.rows.map((r) => r.key.id).sort()).toEqual(["01a2-parent", "subconv-1"]);
 		expect(merged.rows.find((r) => r.key.id === "01a2-parent")?.lineage?.childCount).toBe(1);
 
-		// 同一个子代理被别的项目帧塞进来（cwd 不属于那里、父行不在那里）：丢掉，不抢归属
 		view.recordSessionRows("codex", "/repo/other", [child]);
 		const other = view.mergedSessionRows("/repo/other")!;
 		expect(other.rows).toEqual([]);
 
-		// 分页只给了子代理行（父行尚未入本页帧）：cwd 属于本项目时不误杀
 		const view2 = new SessionFrameView(["pi", "codex"]);
 		view2.recordSessionRows("codex", "/repo/app", [child]);
 		expect(view2.mergedSessionRows("/repo/app")?.rows.map((r) => r.key.id)).toEqual(["subconv-1"]);
@@ -364,7 +360,7 @@ describe("SessionFrameView · 会话行（session_rows 跨引擎聚合）", () =
 	it("子行归到父行所在项目：cwd 是别的目录但父行在本项目时，项目字段跟父行走", () => {
 		const view = new SessionFrameView(["pi", "codex"]);
 		const parentKey = { engine: "pi" as const, id: "01a2-parent" };
-		// 子会话 cwd 在别的项目（worktree / 派生目录），注入时保留自己的 project
+
 		const child = row("codex", "subconv-1", {
 			project: "/repo/other",
 			lineage: { parent: parentKey, depth: 1, childCount: 0 },
@@ -373,7 +369,7 @@ describe("SessionFrameView · 会话行（session_rows 跨引擎聚合）", () =
 		view.recordSessionRows("codex", "/repo/app", [child]);
 		const merged = view.mergedSessionRows("/repo/app")!;
 		expect(merged.rows.find((r) => r.key.id === "subconv-1")?.project).toBe("/repo/app");
-		// 与子会话 cwd 无关的第三个项目里父行不在：子行丢掉，不抢归属
+
 		view.recordSessionRows("codex", "/repo/third", [child]);
 		expect(view.mergedSessionRows("/repo/third")?.rows).toEqual([]);
 	});

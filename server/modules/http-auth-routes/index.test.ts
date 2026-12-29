@@ -103,7 +103,7 @@ describe("http-auth-routes", () => {
 		expect(routes.has("GET /setup")).toBe(true);
 		expect(routes.has("GET /api/setup/status")).toBe(true);
 		expect(routes.has("POST /api/setup/save")).toBe(true);
-		expect(routes.get(`POST ${AUTH_LOGIN_PATH}`)?.length).toBe(2); // urlencoded 中间件 + 处理器
+		expect(routes.get(`POST ${AUTH_LOGIN_PATH}`)?.length).toBe(2);
 	});
 
 	it("/api/setup/status 回显当前口令与监听信息", () => {

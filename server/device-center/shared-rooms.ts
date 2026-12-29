@@ -163,10 +163,6 @@ async function proxyShared(
 	}
 }
 
-/**
- * 显式共享群组接口：成员含其他设备时走配对远端 Hub，全本机继续走既有本地 `rooms`。
- * 新增而不改旧链路，`local-first` 系列守卫不受影响。
- */
 export function installSharedRoomRoutes(app: Express, ctx: SharedCtx) {
 	app.get("/api/device-center/shared-bots", (req, res) => void proxyShared(ctx, req, res, "bots", "GET", undefined));
 	app.get("/api/device-center/shared-rooms", (req, res) => void proxyShared(ctx, req, res, "rooms", "GET", undefined));
@@ -195,7 +191,7 @@ export function installSharedRoomRoutes(app: Express, ctx: SharedCtx) {
 			);
 		});
 	}
-	// 共享群聊的消息/任务/事件等子路径：原样透传到远端同名房间接口。
+
 	app.all("/api/device-center/shared-rooms/:id/*splat", (req, res) => {
 		const splat = String((req.params as unknown as Record<string, string | string[] | undefined>).splat ?? "");
 		if (splat.includes("..") || splat.includes("//"))
@@ -212,7 +208,7 @@ export function installSharedRoomRoutes(app: Express, ctx: SharedCtx) {
 		}
 		void proxyShared(ctx, req, res, suffix, req.method, body);
 	});
-	// 共享房间事件流（SSE）：透传远端文本流，与本地 rooms/:id/events 语义一致。
+
 	app.get("/api/device-center/shared-rooms/:id/events", async (req, res) => {
 		try {
 			await ctx.ensureReady();

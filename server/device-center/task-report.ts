@@ -90,7 +90,6 @@ function chunkIndexFromName(name: string): number | null {
 	return match ? Number(match[1]) : null;
 }
 
-/** 每 attempt 的增量账本：只记字节数，重建时 stat 一次，不再为计数反复读全部 chunk 内容。 */
 interface ChunkLedger {
 	bytesByIndex: Map<number, number>;
 	totalBytes: number;
@@ -135,7 +134,6 @@ export function createTaskReportStore(baseDir: string, role: "hub" | "device" = 
 	const ledgers = new Map<string, ChunkLedger>();
 	const locks = new Map<string, Promise<unknown>>();
 
-	/** 同一 attempt 的上传串行化：账本 read-modify-write 与收齐发布不再互相踩踏。 */
 	function withAttemptLock<T>(key: string, run: () => Promise<T>): Promise<T> {
 		const previous = locks.get(key) ?? Promise.resolve();
 		const result = previous.then(run, run);
@@ -258,10 +256,6 @@ export function createTaskReportStore(baseDir: string, role: "hub" | "device" = 
 			return meta;
 		},
 
-		/**
-		 * 分片上报的唯一入口。按 attempt 串行化，字节账本增量维护，收齐时按 index 顺序流式校验并原子发布，
-		 * 全程非阻塞 I/O——不再每片把已收到的 chunk 全量重读两遍（issue #966）。
-		 */
 		async appendReportChunk(
 			input: TaskReportChunkInput,
 			roomId: string,
@@ -427,7 +421,7 @@ export function createTaskReportStore(baseDir: string, role: "hub" | "device" = 
 					...(fullHash ? { sha256: fullHash } : {}),
 				};
 				await writeJsonAtomic(join(dir, "report-meta.json"), meta);
-				// 已收齐的 attempt 不再需要账本；重复片到来时从磁盘重建一次即可，避免内存随历史任务增长。
+
 				if (complete) ledgers.delete(dir);
 				return meta;
 			});

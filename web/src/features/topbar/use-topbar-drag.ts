@@ -23,9 +23,6 @@ interface UseTopbarDragParams {
 const dragKids = (flow: HTMLElement): HTMLElement[] =>
 	Array.from(flow.children).filter((el) => !el.classList.contains("tb-spacer")) as HTMLElement[];
 
-/**
- * 处理顶栏条目的指针拖拽重排（桌面拖拽与触屏长按）及松手瞬间的误触点击抑制。
- */
 export function useTopbarDrag({ chat, uiPrimary, flowRef, keptVisualRef, dragTagKey }: UseTopbarDragParams) {
 	const dragIdRef = useRef<string | null>(null);
 	const dropHintRef = useRef<{ id: string; before: boolean } | null>(null);

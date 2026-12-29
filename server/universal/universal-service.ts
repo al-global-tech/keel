@@ -1,10 +1,3 @@
-/**
- * 通用引擎（claude / codex / agy / opencode …）的 EngineService 实现。
- *
- * 席位脚手架（attach / detach / 静默 / 接管 / 插件钩子 / 状态投影）全在
- * `engine-seat-service.ts`（与 durable 共用一份）；这里只声明本引擎的两个差异：
- * 引擎 id 与「造驱动」的方式（默认给 Mock，供测试与无 CLI 环境）。
- */
 import { DEFAULT_UNIVERSAL_CAPABILITIES } from "../engine-capabilities.js";
 import type { ClientStateStore } from "../client-state.js";
 import type { BackgroundTaskService } from "../background-task-service.js";

@@ -3,7 +3,6 @@ import type { SettingsTab } from "./types";
 import type { SettingsTabDef } from "./use-settings-nav";
 import { GROUP_KEYS, TAB_GROUPS } from "./use-settings-nav";
 
-/** 设置面板左侧极简文字导航栏：含独立「最近修改」入口与功能域分组。 */
 export function SettingsNavRail({
 	railRef,
 	tabSearchQuery,

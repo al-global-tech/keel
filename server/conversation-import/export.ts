@@ -1,11 +1,3 @@
-/**
- * 导出对话为**中性文本**（Markdown / 中性 JSONL）：导入的反向操作，与导入同住一个目录。
- *
- * 为什么不写各引擎的原生格式：那是逆向它们的私有存储（sqlite / 私有 jsonl），版本一变就坏；
- * 需求其实是"把这段历史带走/贴进另一个引擎"，Markdown 与中性 JSONL 就够。
- *
- * 边界：纯函数，不读盘、不认识引擎；工具调用与结果**文本化**（可读优先，不追求逐字节还原）。
- */
 import type { UiMessage } from "../../shared/protocol.js";
 
 export interface ExportableConversation {
@@ -41,7 +33,6 @@ const ROLE_LABEL: Record<string, string> = {
 	system: "系统",
 };
 
-/** 角色标签跟着语言走：导出件是给人看的。 */
 function roleLabel(role: string, lang: "zh" | "en"): string {
 	const zh: Record<string, string> = {
 		user: "用户",
@@ -84,10 +75,6 @@ export function renderConversationMarkdown(conversation: ExportableConversation,
 	return `${lines.join("\n").trim()}\n`;
 }
 
-/**
- * 中性 JSONL：一行一条消息，字段与宿主无关（`role` / `text` / `timestamp` / `toolCallId` / `customType`）。
- * 给"程序间搬运"用：任何引擎都能读，且不假装是某家的原生格式。
- */
 export function renderConversationJsonl(conversation: ExportableConversation): string {
 	return (
 		conversation.messages
@@ -105,12 +92,6 @@ export function renderConversationJsonl(conversation: ExportableConversation): s
 	);
 }
 
-/**
- * 中性 JSONL → 消息（导出的反函数）：一行一条，字段就是 `renderConversationJsonl` 写的那几个。
- *
- * 用途：把「带走的历史」再搬回来（剪贴板 / 文件 / 另一台机器），不依赖任何引擎的存储。
- * 容错与导入一致：坏行跳过（截断的尾巴不该让整份历史读不出来），未知 role 也跳过。
- */
 export function parseNeutralJsonl(text: string, prefix = "neutral"): UiMessage[] {
 	const messages: UiMessage[] = [];
 	const known = new Set(["user", "assistant", "toolResult", "compactionSummary", "system"]);
@@ -139,7 +120,6 @@ export function parseNeutralJsonl(text: string, prefix = "neutral"): UiMessage[]
 	return messages;
 }
 
-/** Markdown 导出件的角色标题（中英都认，导出时按语言二选一）。 */
 const MD_ROLE_BY_LABEL: Record<string, string> = {
 	用户: "user",
 	User: "user",
@@ -153,12 +133,6 @@ const MD_ROLE_BY_LABEL: Record<string, string> = {
 	System: "system",
 };
 
-/**
- * Markdown 导出件 → 消息（`renderConversationMarkdown` 的反函数）。
- *
- * 只认自己产出的形状（`## 角色` 分段）；围栏代码块里的 `## ` 不当分段（工具块里就有）。
- * 未知角色标题按助手处理并在正文前保留标题文字——宁可多一段上下文，也不悄悄丢内容。
- */
 export function parseConversationMarkdown(text: string, prefix = "md"): UiMessage[] {
 	const lines = String(text ?? "").split(/\r?\n/);
 	const messages: UiMessage[] = [];
@@ -187,7 +161,7 @@ export function parseConversationMarkdown(text: string, prefix = "md"): UiMessag
 			if (!MD_ROLE_BY_LABEL[label]) buffer.push(`## ${label}`);
 			continue;
 		}
-		// 标题（`# `）与元信息引用块不进消息。
+
 		if (!role) continue;
 		buffer.push(line);
 	}
@@ -195,10 +169,6 @@ export function parseConversationMarkdown(text: string, prefix = "md"): UiMessag
 	return messages;
 }
 
-/**
- * 自动识别导出件格式：首行 `# ` 标题 = Markdown，否则按中性 JSONL 读。
- * 文件选择器只拿得到字节，不该逼用户再选一次格式。
- */
 export function parseExportedTranscript(text: string, prefix = "import"): UiMessage[] {
 	const first = String(text ?? "")
 		.split(/\r?\n/)

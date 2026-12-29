@@ -258,7 +258,7 @@ export function registerFileTransferRoutes(
 				handle = undefined;
 				await safeDestination(dir, name);
 				controller.signal.throwIfAborted();
-				// 独占发布（已存在 → EEXIST/409）；硬链接不可用的文件系统自动降级为排他复制。
+
 				await publishFileExclusive(temp!, dest);
 			}
 			res.json({ name });

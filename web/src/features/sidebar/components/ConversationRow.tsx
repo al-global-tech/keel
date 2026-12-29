@@ -131,7 +131,7 @@ export function ConversationRow({
 	runningRowEntries,
 }: ConversationRowProps) {
 	const t = useT();
-	// 行事实的读取口径单源（`session-row-view`）：组件只说「事实」，不管它在协议的哪个嵌套字段里。
+
 	const v = rowView(c);
 	const convSessionKey = normalizeSessionPathKey(v.address || v.sessionId || v.id);
 	const cliActivity = v.nativeCli?.status?.lastActivityAt ?? v.nativeCli?.status?.updatedAt;
@@ -154,17 +154,16 @@ export function ConversationRow({
 		const engineGlyph = v.engine ?? (channelKey || isPlugin ? "pi" : undefined);
 		const isShared = false;
 		const isSubagentRow = Boolean(v.isSubagent);
-		// 子代理行点开看它所属的父对话（共享视图）；对话状态仍在宿主运行态里。
+
 		const subagentParentId = isSubagentRow ? (rowParentId(c) ?? undefined) : undefined;
 		const sharedConvId = (subagentParentId ?? elseConvId) as string | undefined;
-		// 任何端都可以附着到别处托管的对话上（共享视图：可直接看、可直接继续聊，不迁移所有权）。
-		// 统一可点击：只要有转录文件路径、稳定会话 id 或可共享定位的持有方 id，就允许直接打开（不再按「主设备/只读」锁死）。
+
 		const rowFile = v.address || "";
 		const rowStableSessionId = v.sessionId && !v.sessionId.startsWith("elsewhere:") ? v.sessionId : "";
-		// 统一可点击：只要有转录路径、稳定会话 id 或可共享定位的持有方 id，就允许打开（不再按「主设备」锁死）。
+
 		const canClick = Boolean(rowFile || rowStableSessionId || (elseOwner && (isScheduler ? elseConvId : sharedConvId)));
 		const active = sharedConversationOwner === elseOwner && activeConversationId === elseConvId;
-		// 事实先采集，优先级由 `row-status` 单源裁定（这一族与运行/历史行共用同一张表）。
+
 		const elseFacts: RowActivityFacts = {
 			streaming: Boolean(v.isStreaming || hasStreaming),
 			completionPending: Boolean(v.completionPending),
@@ -196,7 +195,7 @@ export function ConversationRow({
 			{ fork: Boolean(v.forkFrom || false), scheduler: isScheduler },
 			t,
 		);
-		// 跨端行的状态判据（与其余两族共用 `row-status` 的优先级表）：渲染统一走 `RowStatusIndicator`。
+
 		const elseStatusKind: RowStatusKind | undefined = rowStatusOf({ ...elseFacts, unread: isUnread });
 		const elseStatusTitle =
 			elseStatusKind === "question"
@@ -271,7 +270,7 @@ export function ConversationRow({
 										});
 										return;
 									}
-									// 可写共享视图：附着到宿主对话上看实时快照并可直接发送；所有权不迁移。
+
 									panelSend({
 										type: "open_shared_conversation",
 										owner: elseOwner as string,
@@ -440,7 +439,7 @@ export function ConversationRow({
 	const isCliRunning = cliState === "busy";
 	const isCliWaiting = cliState === "waiting";
 	const isCliExited = cliState === "ended";
-	// 事实先采集，优先级由 `row-status` 单源裁定。
+
 	const rowFacts: RowActivityFacts = {
 		streaming: Boolean(v.isStreaming || hasStreaming),
 		completionPending: Boolean(v.completionPending),
@@ -468,7 +467,7 @@ export function ConversationRow({
 		},
 		t,
 	);
-	// 状态角标**只由 `row-status` 排一次优先级**；渲染统一走 `RowStatusIndicator`。
+
 	const statusKind: RowStatusKind | undefined = rowStatusOf({ ...rowFacts, unread: isUnread });
 	const statusTitle =
 		statusKind === "question"
@@ -495,8 +494,7 @@ export function ConversationRow({
 				aria-current={active ? "true" : undefined}
 				data-lp-nav=""
 				onClick={() => {
-					// 正在改这一行的名字时不接受「点行 = 切会话」（另一族行 `HistoryRows` 同口径）；
-					// 其它行照常响应，否则改一个名字就把整棵左栏的点击冻住。
+
 					if (renaming === `conv:${v.id}`) return;
 					clearConversationUnread(v.id);
 					if (v.sessionId) clearConversationUnread(v.sessionId);
@@ -667,7 +665,7 @@ export function ConversationRow({
 				const nFinished = finishedSubagentCount(conversations, v.id);
 				const nRunning = countRunningSubagentDescendants(conversations, v.id);
 				const nAll = countScopeSubagents(conversations, v.id);
-				// 子代理会话不该被「移出运行列表」（它本来就不在运行列表里）：× 是直接删除转录。
+
 				if (v.subagentChild && nAll === 0 && !v.isStreaming) {
 					return delButton(
 						key,

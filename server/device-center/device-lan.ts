@@ -450,7 +450,7 @@ async function probeDeviceConnection(
 ): Promise<DeviceLanConnection | null> {
 	const now = Date.now();
 	if (!validGrant(grant, options.allowLoopback === true, now) || options.signal?.aborted) return null;
-	// The issuing device and the controller each enforce the 30-minute lifetime on their own clock.
+
 	const expiresAt = Math.min(grant.expiresAt, now + TTL);
 	const timeout = options.timeoutMs ?? 800;
 	if (!Number.isFinite(timeout) || timeout <= 0 || timeout > 30_000) return null;

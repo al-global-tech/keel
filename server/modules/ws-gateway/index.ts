@@ -1,9 +1,3 @@
-/**
- * WebSocket 网关：浏览器连接的握手、鉴权、消息分发与断开清理。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。依赖由组合根注入；
- * `WsGatewayDeps` 暂定义在组合根，之后分组收敛。let 变量一律以 getter 注入。
- */
 import { WebSocket } from "ws";
 import type { ClientMessage, EngineId, EngineStatus, ServerMessage } from "../../../shared/protocol.js";
 import type { DispatchSession, EngineService } from "../../core/runtime/engine-service.js";
@@ -42,7 +36,6 @@ import type { SessionDirectory } from "../../session-directory.js";
 import type { UiServiceInfo } from "../../../shared/protocol.js";
 import type { LaunchOrigin } from "../../core/runtime/launch-origin.js";
 
-/** 装配面：有状态实例与请求判据全部来自组合根。 */
 export interface WsGatewayDeps {
 	wss: WebSocketServer;
 	httpServer: HttpServer;
@@ -210,11 +203,7 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 		let attachGen = 0;
 		let snapshotRetryTimer: ReturnType<typeof setTimeout> | null = null;
 		let clientCwd = CWD;
-		/**
-		 * attach 收尾已经对新 sink 整包推过一次（新 sink 没有基线 → 必然全量），
-		 * 所以握手期间排队进来的裸 `get_state` 其答案已经在同一条有序 socket 上，
-		 * 再答一遍就是同一份状态发两次（issue #965）。带 rev 的请求照常应答：它会走增量。
-		 */
+
 		const answeredByAttach = (m: ClientMessage): boolean => m.type === "get_state" && m.rev === undefined;
 		const drainPending = (): void => {
 			for (const m of pending.drain()) if (!answeredByAttach(m)) dispatch(m);
@@ -227,7 +216,6 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 			} catch {}
 		});
 
-		/** 返回 false = 这一帧没发出去（背压），调用方（出帧闸）不该把它记成已送达。 */
 		const sendRaw = (msg: ServerMessage): boolean => {
 			if (closed || ws.readyState !== WebSocket.OPEN) return false;
 			if (
@@ -246,8 +234,7 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 				}
 				return false;
 			}
-			// 工具流式输出也是「累积全文 + mode:replace」，慢客户端不控就等于无界写内存；
-			// 丢掉一帧增量不影响最终一致：工具结束时的那次快照带着完整结果。
+
 			if (msg.type === "tool_delta" && ws.bufferedAmount > TOOL_DELTA_BACKPRESSURE_BYTES) return false;
 			const wire = serializeShared(msg);
 			if (msg.type === "snapshot") lastSnapshotBytes = wire.length * 2;
@@ -261,21 +248,15 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 
 		const windowTap = new MessageWindowTap(sendRaw, readMessageWindowConfig(process.env));
 		let lastSentPluginsSig = "";
-		/**
-		 * 本连接的投递入口。返回 false = 这一帧没送到（视图切换过滤 / 背压），
-		 * 出帧闸据此不把它记成已送达（issue #965）。
-		 */
+
 		const send = (msg: ServerMessage): boolean | void => {
 			if (msg.type === "plugins") {
-				// `epoch` 只随重载/授权递增，ui.update/patch/settings 推送不会改 epoch；
-				// 按 epoch+负载快照去重，避免把运行时 UI 更新（如底栏徽标刷新）误吞掉。
+
 				const sig = `${msg.epoch}:${JSON.stringify(msg.plugins)}`;
 				if (sig === lastSentPluginsSig) return true;
 				lastSentPluginsSig = sig;
 			}
-			// 共享视图期间本页只认共享对话的帧：本地运行时的快照/流式帧一律丢弃。
-			// 共享快照带 `sharedConversation` 标记（owner + conversationId 对得上才算），避免不同 runtime
-			// 恰好重名（如都叫 `c-1`）的本地快照混进来。
+
 			const sharedTarget = clientId ? service.sharedConversationTarget?.(clientId) : undefined;
 			const sharedMark =
 				(msg.type === "snapshot" || msg.type === "snapshot_delta") && msg.state
@@ -325,7 +306,7 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 
 		const removePluginSender = pluginMgr.addSender(
 			(msg) => {
-				// Task sockets receive only their executor/session events. Global plugin
+
 				if (!clientId || clientId.startsWith("device-task-")) return;
 				send(msg);
 			},
@@ -383,7 +364,7 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 			if (!clientId) return;
 
 			if (broker) {
-				// 切引擎时把共享视图关掉：残留的共享视图会让帧过滤器把新引擎的快照判成「非共享帧」丢掉。
+
 				service.closeSharedConversation?.(clientId);
 				const prevEngine = broker.getActiveEngine();
 				if (prevEngine === targetEngine && !broker.isCliOverlayActive()) {
@@ -450,8 +431,7 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 						nextSvc.detach(cid, send);
 						return;
 					}
-					// 这条路径（device-task 连接的引擎热切）不走 broker，没人会调 setEngineActive；
-					// 不激活的话 universal 引擎的活动空白对话永远不入列。
+
 					newCs.setEngineActive?.(true);
 					nextSvc.applyPluginCommandCatalog();
 					newCs.flushSnapshot();
@@ -937,7 +917,6 @@ export function mountWsGateway(deps: WsGatewayDeps): { heartbeatTimer: NodeJS.Ti
 	return { heartbeatTimer: startHeartbeat(wss, broadcastBackpressureMaxBytes) };
 }
 
-/** createForwarder 的装配面：直接引用网关自己的依赖声明，避免复制类型。 */
 export type ForwardDeps = Pick<
 	WsGatewayDeps,
 	| "CWD"

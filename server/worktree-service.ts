@@ -180,11 +180,6 @@ export interface CreateWorktreeOptions {
 	commit?: string;
 }
 
-/**
- * #973：`switch` / `create(switchTo)` 只能落到**已注册的 git worktree**。
- * 切 cwd 会把整个会话的写入边界一起搬走（`workspace-write-never` 的「工作区」就是 cwd），
- * 所以参数来自工具调用时必须先过这道归属校验：不是 git 仓库、或目标不在 `git worktree list` 里一律拒绝。
- */
 export async function assertRegisteredWorktree(cwd: string, target: string, lang?: () => ServerLang): Promise<void> {
 	const l = lang?.() ?? "en";
 	const inside = await isInsideGitRepo(cwd);

@@ -38,7 +38,7 @@ export interface ReadDirToolOptions {
 
 interface ReadDirInput {
 	path?: string;
-	/** 静默兼容：部分客户端仍发 file_path，导出 schema 不再声明它。 */
+
 	file_path?: string;
 	offset?: number;
 	limit?: number;
@@ -65,7 +65,6 @@ export function prepareReadArguments(raw: unknown): Static<typeof readDirSchema>
 const DIR_DESCRIPTION_NOTE =
 	"Also accepts a directory path: its entries are listed instead of contents (one per line, directories suffixed with '/'); `limit` then caps entries and `offset` is ignored.";
 
-/** `read` 的主描述（目录能力与截断规则都在这一句里）。 */
 const READ_DESCRIPTION =
 	"Read file text/image or list directory entries ('/' suffix). Truncated to 2000 lines/50KB; use offset/limit to paginate.";
 

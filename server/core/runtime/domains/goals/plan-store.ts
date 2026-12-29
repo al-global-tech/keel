@@ -15,16 +15,11 @@ function readStepContent(step: unknown): string {
 }
 
 export interface PlanStoreOptions {
-	/** `plans.json` 的落点（宿主 `stateStore.dataDir` 下）；缺省 = 只存内存。 */
+
 	file?: string;
 	now?(): number;
 }
 
-/**
- * 计划状态的唯一所有者（老树 `PlanManager` 的口径照搬，只换掉「会话绑定」的入口）：
- * 键是**会话 id**（`c-1` 这类对话 id 跨重启就没了，只做本进程的别名），
- * `plans.json` 是可重建的缓存投影，落盘走串行队列、不阻塞事件循环。
- */
 export class PlanStore {
 	private readonly writer: SerializedJsonWriter | undefined;
 	private readonly now: () => number;
@@ -42,7 +37,7 @@ export class PlanStore {
 		try {
 			raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
 		} catch {
-			// 没有 / 读不动 / 不是 JSON：都当空缓存（投影可重建，不值得让进程起不来）。
+
 			return;
 		}
 		for (const [key, value] of Object.entries(raw)) {
@@ -52,10 +47,6 @@ export class PlanStore {
 		}
 	}
 
-	/**
-	 * 写盘快照：只有「认得会话 id」的计划才落盘（对话 id 是进程内别名，写进去就是垃圾）。
-	 * `write()` 排队即返回：这份文件是缓存，丢一次能从下一轮的帧重建。
-	 */
 	private save(): void {
 		if (!this.writer) return;
 		const snapshot: Record<string, PlanState> = {};
@@ -63,7 +54,6 @@ export class PlanStore {
 		this.writer.write(snapshot);
 	}
 
-	/** 等排队中的写入落定（测试 / 关停用）。 */
 	async flush(): Promise<void> {
 		await this.writer?.flush();
 	}
@@ -86,7 +76,6 @@ export class PlanStore {
 		return plan ?? null;
 	}
 
-	/** 整份替换（面板 `plan_update` 与工具链共用）：归一化后 `activeStepId` 缺省取第一个在跑的步骤。 */
 	setPlan(
 		conversationId: string,
 		steps: PlanStep[],
@@ -165,7 +154,7 @@ export class PlanStore {
 		};
 		const steps = [...current.steps];
 		steps[index] = next;
-		// 状态换了就跟一次焦点：在跑 = 接棒；离开焦点 = 往后找第一个还没完成的。
+
 		let activeStepId = current.activeStepId;
 		if (patch.status === "in_progress") activeStepId = stepId;
 		else if (current.activeStepId === stepId && patch.status) {
@@ -216,13 +205,11 @@ export class PlanStore {
 		});
 	}
 
-	/** 工具上下文里的那份人读摘要（老树 `describePlan` 逐字同形）：格式单源在 `formatPlanSummary`。 */
 	describePlan(conversationId: string, sessionId?: string): string {
 		return formatPlanSummary(this.getPlan(conversationId, sessionId));
 	}
 }
 
-/** 计划的唯一人读格式（工具回执、上下文摘要共用；`null`/空计划一律 "No active plan."）。 */
 export function formatPlanSummary(plan: PlanState | null): string {
 	if (!plan || (plan.steps.length === 0 && !plan.markdown)) return "No active plan.";
 	if (plan.steps.length === 0 && plan.markdown) return plan.markdown;

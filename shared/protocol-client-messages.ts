@@ -1,7 +1,3 @@
-/**
- * Web → 宿主 的客户端消息协议（ClientMessage 联合）。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 import type { NativeCliInheritModel } from "./engine-catalog.js";
 import type { QueuedPromptAttachment } from "./protocol-attachments.js";
 import type { SchedulerTaskInput } from "./protocol-scheduler.js";
@@ -84,7 +80,7 @@ export type ClientMessage =
 			sessionId: string;
 			text: string;
 			ts: number;
-			/** 未发送的附件：与 text 一起存、一起恢复（只允许引用，内联字节在服务端被丢弃）。 */
+
 			attachments?: QueuedPromptAttachment[];
 	  }
 	| {
@@ -164,10 +160,7 @@ export type ClientMessage =
 	| { type: "abort_bash"; conversationId?: string }
 	| { type: "retry_last" }
 	| { type: "kill_background_server"; taskId?: string }
-	/**
-	 * 清掉一条**已结束**的后台任务记录（面板上的「清除」）：不杀进程（早就没了），只是不再回看。
-	 * 运行中的行走 `kill_background_server` —— 两件事语义不同，别合并成一个消息。
-	 */
+
 	| { type: "forget_bg_job"; taskId: string }
 	| { type: "kill_background_servers" }
 	| { type: "list_bg_servers" }
@@ -197,11 +190,11 @@ export type ClientMessage =
 			ephemeral?: boolean;
 			requestId?: string;
 			independent?: boolean;
-			/** 指定新建对话使用的引擎；缺省沿用当前活动引擎。 */
+
 			engine?: EngineId;
-			/** 目标工作目录：服务端先切到该目录并核验，再建会话；切不过去就不建（`ok:false`）。 */
+
 			cwd?: string;
-			/** 私聊：把会话绑定到本机这个 Bot（普通对话 + Bot 身份；群聊仍走房间与 @ 路由）。 */
+
 			botId?: string;
 	  }
 	| {
@@ -212,20 +205,13 @@ export type ClientMessage =
 			title?: string;
 	  }
 	| {
-			/**
-			 * 私聊入口（左栏「智能体」点一行）：默认回到这个 Bot 的**同一个**对话。
-			 * 默认依次找到内存里开着的私聊 → 磁盘上它最近一次的转录 → 都没有才新建；
-			 * `fresh: true` = 开一条新的（用户按住想要「清空对话」），旧转录保留。
-			 */
+
 			type: "open_bot_chat";
 			botId: string;
 			fresh?: boolean;
 	  }
 	| { type: "open_shared_conversation"; owner: string; id: string; readOnly?: boolean }
-	/**
-	 * 打开某次定时任务运行的对话：先按「活会话」只读共享打开（持有方还在、能看实时状态），
-	 * 否则按 sessionFile 打开历史会话（服务重启后仍然可看）。
-	 */
+
 	| {
 			type: "open_scheduled_conversation";
 			taskId: string;
@@ -251,21 +237,21 @@ export type ClientMessage =
 			conversationId?: string;
 			restoreWorkspace?: boolean;
 	  }
-	/** 会话树（`/tree`）：读树是只读现算；回复恒为一帧 `session_tree`。 */
+
 	| { type: "get_session_tree"; conversationId?: string; filter?: SessionTreeFilter }
-	/** 会话树跳转：回复 `session_tree` 且带 `result`（`ok` 决定界面关不关面板）。 */
+
 	| {
 			type: "navigate_session_tree";
 			entryId: string;
 			conversationId?: string;
 			summarize?: boolean;
-			/** 分支总结的自定义提示词（追加在默认总结提示词后，与 pi 的 `navigateTree({ customInstructions })` 同口径）。 */
+
 			customInstructions?: string;
 			label?: string;
-			/** 回执里那份视图的过滤口径（不传 = `default`）；客户端不必再发一次读树。 */
+
 			filter?: SessionTreeFilter;
 	  }
-	/** `rev`：客户端手上那份快照的 rev。对得上就只补增量，对不上才重发全量（issue #965）。 */
+
 	| { type: "get_state"; rev?: number }
 	| { type: "get_tool_info"; name: string }
 	| { type: "get_tool_prompt"; name: string }
@@ -276,7 +262,7 @@ export type ClientMessage =
 			sessionId?: string;
 			independent?: boolean;
 			engine?: EngineId;
-			/** 转录 header 读不出归属目录时，用户明确选定的目录（#1241）。 */
+
 			cwd?: string;
 	  }
 	| { type: "switch_conversation"; id: string; engine?: EngineId }
@@ -308,7 +294,7 @@ export type ClientMessage =
 	| { type: "tui_overlay_cancel"; id: number }
 	| { type: "check_update" }
 	| { type: "check_updates_all"; force?: true }
-	| { type: "check_plugin_updates"; /** 只查这一个插件（缺省 = 全部插件） */ id?: string }
+	| { type: "check_plugin_updates";  id?: string }
 	| { type: "restart_service" }
 	| { type: "switch_engine"; engine: EngineId; handoff?: boolean }
 	| { type: "check_engines"; force?: boolean }
@@ -370,9 +356,9 @@ export type ClientMessage =
 			maxRounds: number;
 			locked: boolean;
 			execModel?: string;
-			/** 材料指针（工作区相对路径 / 绝对路径 / URI）；见 design/2026-11-23-material-spec-contract.md */
+
 			materials?: string[];
-			/** 粘贴图等无路径材料：服务端落盘后再并入 materials（契约 R1 的唯一出口） */
+
 			materialBlobs?: MaterialBlob[];
 	  }
 	| { type: "clear_goal" }
@@ -727,10 +713,7 @@ export type ClientMessage =
 	| { type: "schedule_delete"; id: string }
 	| { type: "schedule_run"; id: string }
 	| { type: "schedule_toggle"; id: string; enabled: boolean }
-	/**
-	 * 用户显式改绑：把报告改投到「此刻打开的这条对话」。
-	 * `sessionFile` 必填（寻址只认持久身份）；`conversationId` 只在运行时还知道时带上。
-	 */
+
 	| { type: "schedule_rebind"; id: string; conversationId?: string; sessionFile: string }
 	| { type: "get_compacted_messages"; compactionMessageId: string; conversationId?: string }
 	| {

@@ -27,7 +27,7 @@ export function readUpgradeJob(path) {
 	try {
 		text = readFileSyncRetry(path);
 	} catch (error) {
-		// 没有任务文件是正常情况；但 EPERM/EBUSY 这类瞬时占用已被 readFileSyncRetry 退避过，不再兜。
+
 		if (error?.code === "ENOENT") return undefined;
 		throw error;
 	}
@@ -42,7 +42,7 @@ export function readUpgradeJob(path) {
 	return job;
 }
 export function writeUpgradeJob(path, job) {
-	// Windows 杀毒/索引器会短暂占用刚写完的文件，rename 报 EPERM/EBUSY 是瞬时状态：走 atomic-file 的退避重试。
+
 	writeAtomicFileSync(path, `${JSON.stringify(job, null, 2)}\n`, {
 		nonce: `${process.pid}.${randomUUID()}`,
 		mode: 0o600,
@@ -56,7 +56,7 @@ function planForJob(job) {
 		throw new Error("Invalid Hub service configuration path in upgrade job");
 	const config = resolve(job.serviceConfigPath);
 	const root = dirname(config);
-	// Native workers inherit the service manager's environment, not the submitting CLI's HOME/APPDATA.
+
 	const plan = hubServicePlan(
 		process.platform === "win32" ? { env: { ...env, APPDATA: dirname(root) } } : { env, home: dirname(dirname(root)) },
 	);
@@ -194,8 +194,7 @@ export async function launchUpgradeJob(
 				if (launch.target) {
 					await run(launch.file, ["bootout", launch.target], { timeout: 30_000 });
 				} else if (launch.task) {
-					// Windows 分支没有 launch.target：Register-ScheduledTask 成功但 Start/worker
-					// 没起来时，worker 不会执行 cleanupUpgradeWorker，计划任务会永久残留。
+
 					await run("schtasks.exe", ["/Delete", "/TN", launch.task, "/F"], { timeout: 10_000 });
 				}
 			} catch {}
@@ -292,7 +291,7 @@ export async function queryWindowsHubTcp(settings, { run = execute, timeout = 10
 	const quote = (s) => `'${s.replace(/'/g, "''")}'`;
 	try {
 		if (signal?.aborted) throw new Error("Cancelled");
-		// CIM returns an empty array for no matches and throws on provider/query failures.
+
 		const output = await run(
 			"powershell.exe",
 			[
@@ -475,7 +474,7 @@ export async function runUpgradeJob(
 		changed = true;
 		await restart(settings, signal);
 		const health = await wait(settings, { version: candidate.version, fromBootId: job.fromBootId, probe });
-		// 新版本已经探活成功：从这一刻起任何异常都不允许再触发回滚（见 catch 里的 verifiedHealthy 分支）。
+
 		verifiedHealthy = true;
 		try {
 			retainWorkingReleases(plan, candidate, previousFile);
@@ -485,16 +484,14 @@ export async function runUpgradeJob(
 		try {
 			update({ state: "succeeded", phase: "completed", version: health.version, bootId: health.bootId });
 		} catch (ledgerError) {
-			// 成功路径的记账写失败（Windows 撞杀毒/服务句柄 EPERM）只降级记日志——
-			// 让它抛出去会落进回滚分支，把刚验证健康的新版服务换回旧版。
+
 			log(`Hub upgraded, but state write deferred (${ledgerError?.message ?? ledgerError})`);
 		}
 		log(`Hub upgraded to ${health.version}`);
 		return job;
 	} catch (error) {
 		let reason = error instanceof Error ? error.message : String(error);
-		// 回滚是「把旧服务救回来」，而给任务文件记状态只是记账。记账写不进去（Windows 上 rename 撞上杀毒/服务
-		// 句柄就是 EPERM）绝不能把回滚本身拖掉：先恢复服务，元数据一律降级为尽力而为。
+
 		const record = (patch) => {
 			try {
 				update(patch);
@@ -503,7 +500,7 @@ export async function runUpgradeJob(
 			}
 		};
 		if (verifiedHealthy) {
-			// 升级已被探活验证：此时无论是记账还是收尾出错，都不该把健康的新版回滚掉。
+
 			record({ state: "succeeded", phase: "completed", error: undefined });
 			log(`Hub upgrade verified healthy; skipping rollback after late failure: ${reason}`);
 			throw new Error(reason);

@@ -3,7 +3,6 @@ import type { McpExposure, McpScope, UiMcpServer } from "../../types";
 
 export type McpMarketCategoryFilter = "all" | "cn" | "marketplace" | "community" | "official";
 
-/** Selectable server default exposure: empty string removes the field (pi codemode default). */
 export type McpExposureChoice = "" | Exclude<McpExposure, "codemode">;
 
 export interface McpOAuthLoginState {

@@ -17,11 +17,11 @@ import { CHANNEL_CUSTOM_TYPE, parseChannelMarker } from "./channel-marker.js";
 
 export interface SessionListInfo extends SessionInfo {
 	nativeCli?: NativeCliConfig;
-	/** 渠道插件 ID（`keel/channel` 转录标记）：渠道会话历史行显示 QQ 等标签。 */
+
 	channel?: string;
-	/** 最后一条用户消息的时刻（左栏排序的「用户创作时间」）；没有用户消息时缺省。 */
+
 	editedAt?: number;
-	/** 子代理家谱（子会话转录里的 `keel/subagent-link`）：历史行也带父子边。 */
+
 	subagentParentSessionFile?: string;
 	subagentParentSessionId?: string;
 	subagentDepth?: number;
@@ -43,16 +43,16 @@ export interface SessionListScanState {
 	name?: string;
 	nativeCli?: NativeCliConfig;
 	channel?: string;
-	/** 子代理家谱（`keel/subagent-link`）；没有时缺省。 */
+
 	subagentLink?: SubagentLink;
-	/** 父会话的子代理登记（`keel/subagent-child`，兼容旧数据的导入源）：已删（removed）的从表里去掉。 */
+
 	subagentChildren?: SubagentChildRecord[];
 	parentSessionPath?: string;
 	headerTime: number;
 	firstMessage: string;
 	messageCount: number;
 	lastActivityTime: number;
-	/** 最后一条**用户**消息的时刻（左栏排序用的「用户创作时间」）。旧索引里可能没有。 */
+
 	lastUserMessageTime?: number;
 }
 
@@ -157,15 +157,14 @@ function applyLine(line: Buffer, st: Fields): void {
 			delete st.nativeCli;
 		}
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_LINK_CUSTOM_TYPE) {
-		// 子代理家谱（`keel/subagent-link`）：父子边是落盘事实，扫描时读回来给历史行/重开用。
+
 		const link = parseSubagentLink(rec.data);
 		if (link) st.subagentLink = link;
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_UNLINK_CUSTOM_TYPE) {
-		// 脱离父子关系（append-only 墓碑）：最后一次写入者胜——清掉家谱，历史行不再当子代理。
+
 		delete st.subagentLink;
 	} else if (rec.type === "custom" && rec.customType === SUBAGENT_CHILD_CUSTOM_TYPE) {
-		// 旧数据里的父会话登记表（`keel/subagent-child`）：**只当导入源**（家族补全时把旧子会话捞回来），
-		// 不再写新条目、也不再当子代理计数——父子边只认子会话自己的 `keel/subagent-link`。
+
 		const child = parseSubagentChildRecord(rec.data);
 		if (child) {
 			const list = Array.isArray(st.subagentChildren) ? st.subagentChildren : (st.subagentChildren = []);
@@ -183,7 +182,7 @@ function applyLine(line: Buffer, st: Fields): void {
 		if (msg && typeof msg === "object") {
 			if (typeof msg.timestamp === "number") {
 				st.lastActivityTime = Math.max(st.lastActivityTime, msg.timestamp);
-				// `assistant` / `toolResult` 是引擎自己的输出，不是用户编辑（见 `edited-at.ts`）。
+
 				if (msg.role === "user") st.lastUserMessageTime = Math.max(st.lastUserMessageTime ?? 0, msg.timestamp);
 			}
 			if (!st.firstMessage && msg.role === "user") {
@@ -216,8 +215,7 @@ async function readSig(fh: fsPromises.FileHandle, position: number, length: numb
 function toInfo(filePath: string, fileMtime: number, f: Fields): SessionListInfo | null {
 	if (!f.id) return null;
 	const modified = f.lastActivityTime > 0 ? f.lastActivityTime : f.headerTime > 0 ? f.headerTime : fileMtime;
-	// 引擎会把「首条用户消息的头部」当会话名，而 turn-prefix 引擎的首条消息以宿主注入横幅开头：
-	// 那种名字不是标题、横幅也不是用户说的话，投影时一律按注入内容处理（扫描状态仍留原文，可重算）。
+
 	const firstMessage = cleanTranscriptUserText(f.firstMessage);
 	return {
 		path: filePath,
@@ -243,7 +241,6 @@ function toInfo(filePath: string, fileMtime: number, f: Fields): SessionListInfo
 	};
 }
 
-/** 由（可能是从磁盘索引里读回来的）扫描状态还原列表元信息；`toInfo` 的对外版本。 */
 export function sessionListInfoFromScan(
 	filePath: string,
 	fileMtime: number,

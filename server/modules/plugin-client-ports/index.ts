@@ -1,9 +1,3 @@
-/**
- * 插件客户端能力端口：把引擎的 pluginClient 适配到 PluginManager 的
- * conversationLister / Searcher / Writer / modelLister / runSteerer / runAborter / llmProvider。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。引擎实例在组合根里是 `let`，用 getter 注入。
- */
 import type { EngineService } from "../../engine-service.js";
 import type { PluginManager } from "../../plugins.js";
 import type { EngineId } from "../../../shared/protocol.js";

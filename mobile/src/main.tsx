@@ -35,11 +35,7 @@ import "./styles.css";
 const onboardingRoot = createRoot(document.getElementById("root")!);
 const settingsRoot = createRoot(document.getElementById("mobile-settings")!);
 const native = Capacitor.isNativePlatform();
-/**
- * 原生壳默认把状态栏盖在 WebView 上（overlaysWebView），而 Android WebView 的
- * env(safe-area-inset-top) 拿不到真实高度 —— 这里用原生 StatusBar 读出来写进 CSS 变量，
- * 让页面让出安全区（消费方：web/src/styles.css 的 --safe-top）。
- */
+
 function applySafeAreaInsets(): void {
 	if (!native) return;
 	document.documentElement.classList.add("pi-native");
@@ -49,7 +45,7 @@ function applySafeAreaInsets(): void {
 				document.documentElement.style.setProperty("--pi-safe-top", `${Math.max(0, Math.round(info.height || 0))}px`),
 			)
 			.catch(() => {
-				/* 读不到就保持 0，宁可少让也不报错 */
+
 			});
 	};
 	write();
@@ -243,8 +239,7 @@ async function connect(input: ConnectionInput): Promise<void> {
 }
 
 async function enterConnection(connection: SavedConnection, options: { minted?: boolean } = {}): Promise<void> {
-	// 本机引擎凭据每次启动重新铸币（minted per boot）：保存值不可复用，重试必须重走 ensure 流程；
-	// 但 connect() 刚铸出来的凭据不能再回 connect —— 那是自己调自己。
+
 	if (connection.mode === "local" && !options.minted) {
 		await connect({ mode: "local" });
 		return;
@@ -341,17 +336,12 @@ async function startSharedUi(connection: MobileConnection): Promise<void> {
 	installLifecycle();
 }
 
-/**
- * 把“返回”交给 Web UI 自己消费：它用捕获阶段的 Escape 栈做 LIFO 关闭，
- * 关掉一层时会 preventDefault，我们就知道这一按已经被接住，不该再最小化。
- */
 function pressBack(): boolean {
 	const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 	document.dispatchEvent(event);
 	return event.defaultPrevented;
 }
 
-/** 服务端 `phone_request` 的落地端：把 op 映射到无障碍插件，结果原样回给 web 层的桥。 */
 function installPhoneBridge(): void {
 	if (!native) return;
 	const num = (value: unknown): number | undefined =>
@@ -442,7 +432,7 @@ function installLifecycle(): void {
 	if (native) {
 		let refreshing: Promise<void> | null = null;
 		const resume = () => {
-			// Capabilities expire; renew them through the authenticated hub, never retain one as a saved password.
+
 			if (activeConnection?.mode === "hub" && Date.now() - capabilityCreatedAt > 7.5 * 60 * 60 * 1000) {
 				window.location.reload();
 				return;
@@ -462,10 +452,7 @@ function installLifecycle(): void {
 		});
 		if (Capacitor.getPlatform() === "android")
 			void NativeApp.addListener("backButton", () => {
-				// 逐层退出：手机设置面板 → Web UI 最上层浮层/抽屉 → 最小化。
-				// Web UI 只写 replaceState（同步 hash），没有 history 条目，所以 canGoBack 恒为 false，
-				// 不能拿它当“有没有上一层”。改成让 UI 的 Escape 栈自己消费：它有捕获阶段监听与 LIFO 语义，
-				// 关掉一层时会 preventDefault，我们就知道该停下。
+
 				if (settingsOpen) {
 					closeSettings();
 					return;
@@ -501,7 +488,7 @@ async function boot(): Promise<void> {
 			if (credentials) {
 				saved = restoreConnection(credentials);
 				if (saved.mode === "local") {
-					// Engine credentials are minted per boot; re-run the ensure flow instead of reusing them.
+
 					await connect({ mode: "local" });
 				} else {
 					await enterConnection(saved);

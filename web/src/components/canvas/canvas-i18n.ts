@@ -1,14 +1,12 @@
 import { zh, type Translate } from "../../i18n";
 import { isCanvasMessage } from "../../../../shared/canvas-runtime-messages.js";
 
-/** Translate only structured system messages; user and model text stays verbatim. */
 export function formatCanvasMessage(message: unknown, fallback: string | undefined, t: Translate): string {
 	return isCanvasMessage(message) && Object.hasOwn(zh, message.key)
 		? t(message.key as keyof typeof zh, message.vars)
 		: (fallback ?? "");
 }
 
-/** Wire enum values remain stable; only their UI labels are translated. */
 export function getEdgeTypeLabels(t: Translate) {
 	return {
 		handoff: t("canvas.edges.type.handoff"),

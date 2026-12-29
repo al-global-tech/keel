@@ -1,6 +1,3 @@
-/**
- * 跨端问答定位：不再迁移对话所有权，改为把目标端附着到持有方对话的共享视图。
- */
 import { describe, expect, it, vi } from "vitest";
 import { navigateQuestion, type TakeoverDeps } from "./engine-takeover.js";
 
@@ -56,7 +53,7 @@ describe("navigateQuestion 共享视图附着", () => {
 		expect(h.attachShared).toHaveBeenCalledWith("browser-1", "plugin:qq:acct", "c-qq");
 		expect(h.notices.at(-1)).toMatchObject({ clientId: "browser-1" });
 		expect(h.notices.at(-1)?.text).toContain("共享视图");
-		// 对话仍在宿主 runtime 的注册表里
+
 		expect(h.owner.registry.get("c-qq")).toBe(h.ownerConv);
 	});
 

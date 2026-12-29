@@ -6,7 +6,7 @@ import { appSend } from "../app-globals";
 
 interface PluginViewProps {
 	entry: LoadedPluginView;
-	/** 挂载面：工作区面板 or 宿主弹窗（弹窗面由宿主出遮罩/叠层，插件只画面板） */
+
 	surface?: "view" | "modal";
 }
 

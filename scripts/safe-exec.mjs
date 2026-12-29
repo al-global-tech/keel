@@ -1,14 +1,5 @@
 #!/usr/bin/env node
-// safe-exec：跨平台防卡死命令执行器（AI / CI / 人工终端共用）。
-// 治的是五类真实挂死，不是"看起来卡"：
-//   1) 等 stdin（交互确认 / pager / REPL）→ 子进程 stdin 直接给空设备（读到 EOF，永不阻塞）
-//   2) 不退出（watch / dev server / 死循环）→ 总时长硬超时 + 杀整棵进程树（复用 server/process-utils.ts 的 killPidTree）
-//   3) 静默卡死（等锁 / 等网络 / 阻塞在孙进程）→ --idle-timeout 空闲看门狗；--detach 后由守护进程每秒自巡检，
-//      不依赖调用方是否来轮询（调用方崩了也照样到点清场）
-//   4) 输出淹没上下文 → 原始输出先落盘，只回显尾部 N 行，分析时再按需 grep / read
-//   5) 跨平台轮询差异（sleep / NUL / $? / 负 PID）→ --wait 内置等待 + --status --json 增量日志，
-//      全在 Node 里算，不拼 `&&`、不写 `sleep`、不依赖任何 shell 语法
-// 与 pi bash 工具的 timeout 参数同语义，区别是可脚本化、可在 CI 与人工终端复用。
+
 import { spawn } from "node:child_process";
 import {
 	closeSync,
@@ -34,7 +25,7 @@ const EXIT_TIMEOUT = 124;
 const EXIT_ENOENT = 127;
 const EXIT_USAGE = 2;
 const TIMEOUT_GRACE_MS = 8000;
-// 子进程已 exit 但孙进程继承了 stdout/stderr 写端时，close 可能永不到来：给 1.5s 排空窗口后强拆管道。
+
 const PIPE_DRAIN_GRACE_MS = 1500;
 const RENAME_RETRY_ATTEMPTS = 20;
 const RENAME_RETRY_WAIT_MS = 5;
@@ -43,7 +34,7 @@ const WAIT_POLL_MS = 300;
 const START_PUBLISH_WAIT_MS = 3000;
 const MAX_INLINE_OUTPUT = 4000;
 const READ_WINDOW = 256 * 1024;
-// 终态：写完 state 文件后不再变，--wait 见到就返回。
+
 const TERMINAL_STATUS = new Set(["SUCCESS", "FAILED", "TIMEOUT", "IDLE_TIMEOUT", "KILLED", "ENOENT", "ABORTED"]);
 const STATUS_HEAD = {
 	SUCCESS: "OK",
@@ -164,7 +155,7 @@ function parseArgv(argv) {
 	if (!Number.isFinite(opts.idleTimeoutSec) || opts.idleTimeoutSec < 0) fail("--idle-timeout 必须是非负数字（秒）");
 	if (!Number.isFinite(opts.tail) || opts.tail < 0) fail("--tail 必须是非负数字（行）");
 	if (!Number.isFinite(opts.waitSec) || opts.waitSec < 0) fail("--wait-sec 必须是非负数字（秒）");
-	// `--shell` 的取值是「整行命令」；写成 auto 说明本想选解释器，直接点破，别让它以 127 收场。
+
 	if (opts.shell === "auto" || opts.shell === "bash" || opts.shell === "sh") {
 		fail(`--shell 的取值是整行命令，不是解释器；选解释器请用 --shell-bin ${opts.shell}`);
 	}
@@ -191,7 +182,6 @@ function defaultLogPath(opts) {
 	return join(LOG_DIR, `${stamp}-${slug(opts.label ?? describe(opts))}.log`);
 }
 
-// 非交互净化：CI 关掉进度条/watch 提示，PAGER 关掉分页器，npm 关掉审计与通知。
 function cleanEnv() {
 	return {
 		...process.env,
@@ -219,15 +209,11 @@ function quoteWinArg(arg) {
 }
 
 function shellSpawn(file, args, cwd) {
-	// cmd.exe 不认 `/` 与相对路径：含分隔符的先还原成反斜杠绝对路径，裸名交给 PATH。
+
 	const executable = /[\\/]/.test(file) ? resolve(cwd, file).replace(/\//g, "\\") : file;
 	return { file: [quoteWinArg(executable), ...args.map(quoteWinArg)].join(" "), args: [], shell: true };
 }
 
-/**
- * Windows 上 `npx` / `npm` / `pnpm` / `yarn` 都是 `.cmd` 垫片，不经 shell 直 spawn 必 ENOENT。
- * 只有命中 `.cmd`/`.bat` 才改走 cmd.exe，其余保持直连 spawn（避开引号地狱）。
- */
 function resolveSpawnTarget(command, args, cwd) {
 	if (process.platform !== "win32") return { file: command, args };
 	if (WIN_SHELL_SHIM.test(command)) return shellSpawn(command, args, cwd);
@@ -244,13 +230,12 @@ function resolveSpawnTarget(command, args, cwd) {
 	return { file: command, args };
 }
 
-/** `--shell auto`：Win 下优先真 Git Bash（`cd /e/xxx` 这类 POSIX 路径才认得），Unix 用 bash。 */
 function pickAutoShell() {
 	if (process.platform !== "win32") return existsSync("/bin/bash") ? "/bin/bash" : "sh";
 	const candidates = [
 		process.env.SAFE_EXEC_SHELL,
 		process.env.SHELL,
-		// MSYS2 / Git Bash 会注入 EXEPATH=Git 安装根目录：装在非 C 盘（Scoop 等）也能命中真 bash。
+
 		process.env.EXEPATH && join(process.env.EXEPATH, "bin", "bash.exe"),
 		process.env.EXEPATH && join(process.env.EXEPATH, "usr", "bin", "bash.exe"),
 		"C:\\Program Files\\Git\\bin\\bash.exe",
@@ -269,7 +254,7 @@ function shellTarget(shellBin, command) {
 	if (/powershell|pwsh/i.test(shell))
 		return { file: shell, args: ["-NoProfile", "-NonInteractive", "-Command", command] };
 	if (process.platform !== "win32" || BASH_LIKE_SHELL.test(shell)) return { file: shell, args: ["-c", command] };
-	// Windows cmd.exe：整行交给 cmd 自己的引号规则（等价于 shell:true，但不吃 PowerShell 语法）。
+
 	return { file: command, args: [], shell: true };
 }
 
@@ -281,8 +266,7 @@ async function killTree(pid) {
 		);
 		await cachedKillTree(pid);
 	} catch (error) {
-		// 单源在 server/process-utils.ts（Win: taskkill /T /F，Posix: kill(-pgid)）。
-		// 走到这里说明本机 Node 无法加载 .ts（< 22.18）：退化为单进程 SIGKILL，并明确告警，别默默降级。
+
 		console.error(`[safe-exec] 无法加载进程树杀手（${error?.message ?? error}），降级为单进程 SIGKILL`);
 		try {
 			process.kill(pid, "SIGKILL");
@@ -322,11 +306,6 @@ function formatBytes(bytes) {
 	return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// ---------------------------------------------------------------------------
-// 磁盘状态：job 规格（.pid，一次性写入）/ state（终态，原子替换）/ cursor（增量游标）
-// Windows 上目标文件正被读句柄打开时 rename 会 EPERM/EBUSY，所以替换失败要有直接覆写兜底。
-// ---------------------------------------------------------------------------
-// 同步短睡：rename 撞 Windows 读句柄时，无退避的几次自旋 <1ms 根本等不到句柄释放。
 const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
 function sleepSync(ms) {
 	Atomics.wait(SLEEP_BUFFER, 0, 0, ms);
@@ -343,11 +322,11 @@ function writeJsonAtomic(file, data) {
 			return;
 		} catch (error) {
 			if (error?.code !== "EPERM" && error?.code !== "EBUSY" && error?.code !== "EACCES") break;
-			// 5ms × 20 ≈ 100ms，足以熬过一次 readFileSync 的句柄占用（正常 <0.5ms）。
+
 			sleepSync(RENAME_RETRY_WAIT_MS);
 		}
 	}
-	// 极端情况才走到这：直写会把文件瞬时截成 0 字节，读侧靠退避重读兜底（总比丢掉终态强）。
+
 	try {
 		writeFileSync(file, body);
 	} finally {
@@ -368,7 +347,7 @@ function readJsonTolerant(file) {
 		try {
 			return JSON.parse(raw);
 		} catch {
-			// 撞上直写兜底的瞬时 0 字节/半个 JSON，退避后重读。
+
 			sleepSync(2);
 		}
 	}
@@ -400,19 +379,16 @@ function isAlive(pid) {
 		process.kill(pid, 0);
 		return true;
 	} catch (error) {
-		// EPERM = 进程存在但没权限发信号，仍然是活的。
+
 		return error?.code === "EPERM";
 	}
 }
 
 function sleep(ms) {
-	// 跨平台等待只在 Node 里做：Win 的 timeout / PowerShell 的 Start-Sleep / POSIX 的 sleep 语义各不相同。
+
 	return new Promise((done) => setTimeout(done, ms));
 }
 
-// ---------------------------------------------------------------------------
-// 守护内核：前台与后台托管共用同一条路径，保证"能跑通"和"能托管"行为一致。
-// ---------------------------------------------------------------------------
 function buildSpec(opts) {
 	const command = describe(opts);
 	if (!command) fail(`缺少要执行的命令\n${USAGE}`);
@@ -440,20 +416,15 @@ function spawnForSpec(spec) {
 	return spawn(target.file, target.args, {
 		cwd: spec.cwd,
 		env: cleanEnv(),
-		// stdin 接地：交互确认、pager、REPL 一律读到 EOF，从根上消灭"等输入"的挂死。
+
 		stdio: ["ignore", "pipe", "pipe"],
-		// Posix 上建进程组，让 killPidTree 的 kill(-pid) 能一次带走整棵树；Windows 靠 taskkill /T 穿透。
+
 		detached: process.platform !== "win32",
 		windowsHide: true,
 		shell: target.shell === true,
 	});
 }
 
-/**
- * 跑一条命令并全程看管：落盘、总时长、空闲、强杀、终态。
- * hooks.onSpawn(pid) 让守护进程把真子进程 PID 发布出去（后续 --kill 靠它定位进程组）。
- * hooks.finalStatus(draft) 让调用方把人杀（.kill 标记）归因为 KILLED 而不是 FAILED。
- */
 function supervise(spec, hooks = {}) {
 	mkdirSync(dirname(spec.log), { recursive: true });
 	const out = createWriteStream(spec.log, { flags: "a" });
@@ -515,7 +486,7 @@ function supervise(spec, hooks = {}) {
 				resolved = true;
 				resolveExit(final);
 			};
-			// 日志句柄出错时 end 回调可能不来：兜底 1.5s 且保持 ref，保证终态一定写得下去。
+
 			setTimeout(done, 1500);
 			try {
 				out.end(done);
@@ -555,7 +526,7 @@ function supervise(spec, hooks = {}) {
 
 		const armGrace = () => {
 			graceTimer ??= setTimeout(() => {
-				// 宽限到点还没死透（D 状态 / 驱动挂起 / taskkill 卡住）：不能谎报“已结束”，否则 AI 会撞车重跑。
+
 				const orphanAlive = Boolean(child?.pid) && isAlive(child.pid);
 				settle({
 					status: orphanAlive ? "ABORTED" : (killed?.status ?? "TIMEOUT"),
@@ -579,7 +550,6 @@ function supervise(spec, hooks = {}) {
 			void killTree(child.pid);
 		};
 
-		// 后台自巡检：不靠调用方来轮询，到点自己清场。
 		watchdog = setInterval(() => {
 			const now = Date.now();
 			const idleMs = now - lastOutputAt;
@@ -614,8 +584,6 @@ function supervise(spec, hooks = {}) {
 			});
 		};
 
-		// close 要等 stdout/stderr 的写端全部关闭；孙进程继承了写端时它会永不到来。
-		// 所以 exit（进程本体已死）先到就开排空窗口，窗口内 close 不来则强拆管道自行结算。
 		child.once("exit", (code, signal) => {
 			pipeTimer = setTimeout(() => {
 				pipesForced = true;
@@ -700,10 +668,6 @@ async function runForeground(opts) {
 	process.exit(code);
 }
 
-// ---------------------------------------------------------------------------
-// 后台托管：父进程立即返回，真正看管交给 detached 的 --supervise 守护进程。
-// 父进程不持有日志句柄（Windows 上正是这步会把 EBUSY / 退出挂住带进来）。
-// ---------------------------------------------------------------------------
 function startDetached(opts) {
 	const spec = { ...buildSpec(opts) };
 	const jobPath = `${spec.log.replace(/\.log$/, "")}.pid`;
@@ -713,7 +677,7 @@ function startDetached(opts) {
 	const previousPid = Number(previous?.supervisorPid ?? previous?.pid ?? 0) || 0;
 	const previousState = readJsonTolerant(statePathFor(jobPath));
 	const previousChildPid = Number(previousState?.childPid ?? 0) || 0;
-	// 看护中 / 守护进程死了但子进程还活着（ABORTED）都算占用：直接开新 job 会和旧进程抢产物目录或端口。
+
 	const occupied =
 		(isAlive(previousPid) && !TERMINAL_STATUS.has(previousState?.status)) ||
 		(previousState?.status === "ABORTED" && isAlive(previousChildPid));
@@ -722,14 +686,14 @@ function startDetached(opts) {
 			`job 文件已被存活进程占用：${jobPath} pid=${previousPid || previousChildPid}\n先 --kill ${jobPath}，或换一个 --log 路径`,
 		);
 	}
-	// 清掉上一轮残留：旧终态 / 旧游标 / 旧强杀标记都会误导新任务。
+
 	for (const stale of [statePathFor(jobPath), cursorPathFor(jobPath), killPathFor(jobPath)])
 		rmSync(stale, { force: true });
 	mkdirSync(dirname(spec.log), { recursive: true });
 	writeJsonAtomic(jobPath, { ...spec, supervisorPid: null });
 
 	const child = spawn(process.execPath, [SELF, "--supervise", jobPath], {
-		// detached 才有独立进程组/会话：父进程退出、AI 轮询结束都不会带走守护进程。
+
 		detached: true,
 		stdio: "ignore",
 		cwd: opts.cwd,
@@ -768,9 +732,6 @@ function startDetached(opts) {
 	console.log(`[safe-exec] 终止：node ${REL_SCRIPT} --kill "${jobPath}"`);
 }
 
-// ---------------------------------------------------------------------------
-// 查询：状态判定 / 增量日志
-// ---------------------------------------------------------------------------
 function readNewOutput(jobPath, logPath, { advance }) {
 	const cursorPath = cursorPathFor(jobPath);
 	let offset = 0;
@@ -813,7 +774,7 @@ function writeCursor(cursorPath, size) {
 function deriveStatus(state, supervisorPid, childPid) {
 	if (state?.status && TERMINAL_STATUS.has(state.status)) return state.status;
 	if (isAlive(supervisorPid)) return "RUNNING";
-	// 守护进程死了但子进程还在：看门狗已失效，必须让调用方知道该 --kill。
+
 	if (isAlive(childPid)) return "ABORTED";
 	return "UNKNOWN";
 }
@@ -848,7 +809,7 @@ function buildSnapshot(jobPath, { consume }) {
 		idleTimeoutSec: spec.idleTimeoutSec ?? 0,
 		logBytes,
 		elapsedSec: Math.max(0, Math.round((now - startedAtMs) / 1000)),
-		// 日志没更新不代表程序没在跑：idleSec 只看"最后一次输出"，和进程存活分开看。
+
 		idleSec: Math.max(0, Math.round((now - Math.max(mtimeMs, startedAtMs)) / 1000)),
 	};
 	if (TERMINAL_STATUS.has(status)) {
@@ -856,7 +817,7 @@ function buildSnapshot(jobPath, { consume }) {
 		snapshot.signal = state?.signal ?? null;
 		snapshot.reason = state?.reason ?? null;
 		snapshot.durSec = state?.durSec ?? snapshot.elapsedSec;
-		// 终态后不再“活着累计”：耗时锁在真实运行时长，idle 概念失效就不再输出。
+
 		if (Number.isFinite(snapshot.durSec)) snapshot.elapsedSec = Math.round(snapshot.durSec);
 		delete snapshot.idleSec;
 		if (state?.orphanAlive) snapshot.orphanAlive = true;
@@ -867,7 +828,7 @@ function buildSnapshot(jobPath, { consume }) {
 		snapshot.newOutput = fresh.text;
 		if (fresh.truncated) snapshot.newOutputTruncated = true;
 	} else {
-		// --status 是只读观测者：算出「自上次 --wait 以来的增量」但不能推进游标，否则会偷走主循环的输出。
+
 		const fresh = readNewOutput(jobPath, log, { advance: false });
 		snapshot.newOutput = fresh.text;
 		if (fresh.truncated) snapshot.newOutputTruncated = true;
@@ -915,7 +876,6 @@ function showStatus(opts) {
 	if (!running) console.log(`[safe-exec] 任务已结束，可删 ${jobPath} / ${statePathFor(jobPath)}`);
 }
 
-/** --wait：跨平台等待，任务提前结束立刻返回；到点则返回这段时间的增量输出。 */
 async function waitJob(opts) {
 	const jobPath = resolveJobPath(opts.wait);
 	const deadline = Date.now() + opts.waitSec * 1000;
@@ -943,9 +903,6 @@ async function waitJob(opts) {
 	else if (snapshot.tip) console.log(`[safe-exec] 注意：${snapshot.tip}`);
 }
 
-// ---------------------------------------------------------------------------
-// 终止：先杀子进程树（Posix 的 -pid 只对进程组组长有效），再收守护进程
-// ---------------------------------------------------------------------------
 async function waitForTerminal(statePath, timeoutMs) {
 	const deadline = Date.now() + timeoutMs;
 	for (;;) {
@@ -961,21 +918,21 @@ async function killJob(opts) {
 	const spec = readJsonTolerant(jobPath) ?? {};
 	const statePath = statePathFor(jobPath);
 	const state = readJsonTolerant(statePath);
-	// ABORTED 且子进程还活着 = 看门狗没杀干净，不属「已结束」，必须继续执行清理。
+
 	const orphanPending = state?.status === "ABORTED" && isAlive(Number(state?.childPid ?? 0));
 	if (state?.status && TERMINAL_STATUS.has(state.status) && !orphanPending) {
 		console.log(`[safe-exec] 任务已结束 state=${state.status}（无需强杀）job=${jobPath}`);
 		return;
 	}
 	const supervisorPid = Number(spec.supervisorPid ?? spec.pid ?? 0) || 0;
-	// 先落地人工终止意图：守护进程据此把 SIGKILL 归因为 KILLED 而不是 FAILED。
+
 	try {
 		writeFileSync(killPathFor(jobPath), String(Date.now()));
 	} catch {}
 
 	let childPid = Number(state?.childPid ?? 0) || 0;
 	if (!childPid && isAlive(supervisorPid)) {
-		// 刚 --detach 的瞬间子 PID 还没发布：等它，别对着空 PID 干瞪眼。
+
 		const deadline = Date.now() + START_PUBLISH_WAIT_MS;
 		while (!childPid && Date.now() < deadline) {
 			await sleep(100);
@@ -1004,9 +961,6 @@ async function killJob(opts) {
 	);
 }
 
-// ---------------------------------------------------------------------------
-// 守护进程入口（内部）：读 job 规格 → 看管 → 写终态 → 退出
-// ---------------------------------------------------------------------------
 async function runSupervisor(jobPath) {
 	const spec = readJsonTolerant(jobPath);
 	if (!spec?.command) fail(`--supervise 读不到 job 规格：${jobPath}`);
@@ -1020,7 +974,7 @@ async function runSupervisor(jobPath) {
 		if (childPid) void killTree(childPid);
 		else process.exit(0);
 	};
-	// 被 kill/SIGTERM 时先摘掉子进程树再走，不留孤儿（Windows 上 taskkill /T 会一并带走）。
+
 	process.once("SIGTERM", stop);
 	process.once("SIGINT", stop);
 
@@ -1035,7 +989,7 @@ async function runSupervisor(jobPath) {
 				updatedAtMs: Date.now(),
 			});
 		},
-		// 归因优先级：自然成功 > 看门狗 > 人工 --kill。否则看门狗刚触发的一瞬被 --kill 覆盖成 KILLED，会丢掉「超时」这个关键线索。
+
 		finalStatus: (draft) => {
 			if (draft.status === "SUCCESS" || draft.watchdog) return draft.status;
 			return existsSync(killPath) ? "KILLED" : draft.status;
@@ -1045,7 +999,7 @@ async function runSupervisor(jobPath) {
 	const killed = result.status === "KILLED";
 	writeJsonAtomic(statePath, {
 		status: result.status,
-		// 人杀的统一记 -1：Windows 上 taskkill 常把退出码变成 1，照抄会看不出是强杀。
+
 		exitCode: killed ? -1 : result.exitCode,
 		signal: result.signal,
 		reason: killed ? (result.reason ?? "terminated by --kill") : result.reason,

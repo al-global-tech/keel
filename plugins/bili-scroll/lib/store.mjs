@@ -1,12 +1,3 @@
-/**
- * 插件唯一状态库：sqlite（node:sqlite，宿主 Node >= 22 自带）。
- *
- * 设计约束：
- * - 只有这一个写入点，duty / ask / taste / delivery 都从这里读写，避免状态再散落在 md/json 文件里。
- * - 迁移用 PRAGMA user_version，升级只加表加列，不删数据。
- * - FTS5 可选：不可用时自动降级为 LIKE 检索，插件仍能跑。
- * - 任何方法抛错都不应该让插件挂掉：调用方（index.mjs）统一 try/catch 后进入降级模式。
- */
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -113,11 +104,10 @@ CREATE TABLE IF NOT EXISTS asks (
 );
 `;
 
-/** FTS 里只放可当证据的正文；简介/AI 总结不入索引，避免被当成"看过了"。 */
 const EVIDENCE_KINDS = new Set(["subtitle", "asr", "ocr"]);
 
 export class BiliStore {
-	/** @param {string} dir 插件数据目录（bili.sqlite 所在目录） */
+
 	constructor(dir) {
 		mkdirSync(dir, { recursive: true });
 		this.dir = dir;
@@ -169,7 +159,6 @@ export class BiliStore {
 		} catch {}
 	}
 
-	/** 简单事务包装；回调抛错就回滚。 */
 	tx(fn) {
 		this.db.exec("BEGIN");
 		try {
@@ -183,8 +172,6 @@ export class BiliStore {
 			throw err;
 		}
 	}
-
-	// ── meta / kv ──────────────────────────────────────────────
 
 	kvGet(k, fallback = null) {
 		try {
@@ -202,8 +189,6 @@ export class BiliStore {
 				.run(String(k), JSON.stringify(v));
 		} catch {}
 	}
-
-	// ── videos / seen ─────────────────────────────────────────
 
 	upsertVideo(v) {
 		if (!v?.bvid) return;
@@ -274,7 +259,6 @@ export class BiliStore {
 		}
 	}
 
-	/** 一次性把老 seen.md 判重表并入库；失败不阻塞启动。 */
 	importSeenMd(file) {
 		if (!existsSync(file) || this.kvGet("seen_md_imported")) return 0;
 		let text = "";
@@ -303,8 +287,6 @@ export class BiliStore {
 		this.kvSet("seen_md_imported", true);
 		return rows.length;
 	}
-
-	// ── segments ──────────────────────────────────────────────
 
 	replaceSegments(bvid, segments, { lang = null } = {}) {
 		const id = String(bvid);
@@ -376,10 +358,6 @@ export class BiliStore {
 		return parts.map((p) => `"${p.replace(/"/g, '""')}"`).join(" OR ");
 	}
 
-	/**
-	 * 分段检索。命中不足 3 字的中文词时 FTS trigram 不可用，退回 LIKE。
-	 * @returns {{bvid:string,t0:number|null,t1:number|null,text:string,kind:string,evidence:boolean}[]}
-	 */
 	searchSegments(query, { limit = 8, bvid = null, includeSummary = false } = {}) {
 		const q = String(query || "").trim();
 		if (!q) return [];
@@ -421,8 +399,6 @@ export class BiliStore {
 			evidence: EVIDENCE_KINDS.has(r.kind),
 		}));
 	}
-
-	// ── signals / picks ───────────────────────────────────────
 
 	addSignal({ kind, topic = null, bvid = null, mid = null, weight = null, reason = "", origin = "unknown" }) {
 		try {
@@ -482,7 +458,6 @@ export class BiliStore {
 		}
 	}
 
-	/** 被你明确正反馈过的视频标题，用于"和你收藏的《X》像"这类解释。 */
 	signaledTexts({ kinds = ["like", "deep", "fav", "pin"], limit = 60 } = {}) {
 		try {
 			const holes = kinds.map(() => "?").join(",");
@@ -499,7 +474,6 @@ export class BiliStore {
 		}
 	}
 
-	/** 近 N 天精选 + 视频标题，作为"已知内容"去重的原料。 */
 	knownTexts({ days = 45, limit = 160 } = {}) {
 		try {
 			const rows = this.db
@@ -513,8 +487,6 @@ export class BiliStore {
 			return [];
 		}
 	}
-
-	// ── deliveries ────────────────────────────────────────────
 
 	createDelivery({ id, kind, bvid = "", uid = 0, text = "", meta = null, day = dayKey() }) {
 		const now = Date.now();
@@ -576,7 +548,6 @@ export class BiliStore {
 		}
 	}
 
-	/** 速报私信里提过的某条视频（meta.items[].bvid 命中），含投递状态与时间。 */
 	dmDigestsMentioning(bvid = "") {
 		try {
 			return this.db
@@ -605,8 +576,6 @@ export class BiliStore {
 			return null;
 		}
 	}
-
-	// ── asks ──────────────────────────────────────────────────
 
 	saveAsk({ id, intent, plan, shortlist = [], answer = "", state = "done" }) {
 		try {
@@ -651,7 +620,6 @@ export class BiliStore {
 		}
 	}
 
-	/** 定期清理：信号/投递/问答有寿命，切片与精选保留（它们是判据的原料）。 */
 	prune({ signalsDays = 400, deliveriesDays = 180, asksDays = 180, picksDays = 365 } = {}) {
 		const cut = (d) => Date.now() - d * DAY_MS;
 		try {
@@ -661,8 +629,6 @@ export class BiliStore {
 			this.db.prepare("DELETE FROM picks WHERE created_at < ?").run(cut(picksDays));
 		} catch {}
 	}
-
-	// ── stats ─────────────────────────────────────────────────
 
 	stats() {
 		const one = (sql, ...args) => {

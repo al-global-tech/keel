@@ -1095,7 +1095,7 @@
 	padding: 0;
 	border: 0;
 	margin: 0;
-	/* 只剩一个抽屉（新建 / 编辑弹窗）：不能留一块空卡片背景。 */
+
 	background: transparent;
 }
 .dc-bots.is-solo > .dg-heading,
@@ -1255,7 +1255,6 @@
 	box-shadow: 0 18px 44px -14px #000c;
 }
 
-/* ---------- 设备面板（桌面浮层 / 手机抽屉共用的内容体） ---------- */
 .dp-panel {
 	display: flex;
 	flex-direction: column;
@@ -1551,7 +1550,7 @@
 	height: 13px;
 	color: var(--text-dim);
 }
-/* 手机抽屉底部的备注条（长按 / ⋯ → 备注 触发） */
+
 .dp-editbar {
 	display: flex;
 	align-items: center;
@@ -1599,7 +1598,6 @@
 	opacity: 1;
 }
 
-/* ---------- 手机抽屉容器 ---------- */
 .dp-sheet-layer {
 	position: fixed;
 	inset: 0;
@@ -1647,7 +1645,6 @@
 	background: var(--border);
 }
 
-/* 触控布局：行 56px、触控块 44px、显示设备 ID 次行、隐去 chevron */
 @media (max-width: 640px), (pointer: coarse) {
 	.dp-panel {
 		font-size: var(--fs-13);

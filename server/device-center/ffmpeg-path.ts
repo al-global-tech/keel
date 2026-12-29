@@ -5,15 +5,6 @@ import { toUnpackedPath } from "../asar-paths.js";
 
 let cached: { path?: string } | undefined;
 
-/**
- * Locate the ffmpeg binary used by the H.264 desktop backend.
- *
- * Order: explicit `PI_DESKTOP_FFMPEG` (absolute path only) → bundled
- * `bin/ffmpeg/<platform>-<arch>/ffmpeg(.exe)` → bare `ffmpeg` on PATH.
- *
- * Bundled binaries are not committed (see scripts/fetch-ffmpeg.mjs): the desktop
- * release workflow downloads them so installed apps never depend on the user's PATH.
- */
 export function resolveFfmpeg(env: NodeJS.ProcessEnv = process.env): string | undefined {
 	if (cached) return cached.path;
 	cached = {};
@@ -28,8 +19,7 @@ export function resolveFfmpeg(env: NodeJS.ProcessEnv = process.env): string | un
 	for (const root of [resolve(dir, "../../bin/ffmpeg"), resolve(dir, "../../../bin/ffmpeg")]) {
 		const path = join(root, key, name);
 		if (existsSync(path)) {
-			// asar 内可读但不可执行：spawn/execFile 必须走 app.asar.unpacked 下的副本。
-			// 存在性探测仍用原路径（查找顺序/回退逻辑不变），只映射最终交出去的路径。
+
 			cached.path = toUnpackedPath(path);
 			return cached.path;
 		}
@@ -38,7 +28,6 @@ export function resolveFfmpeg(env: NodeJS.ProcessEnv = process.env): string | un
 	return undefined;
 }
 
-/** Test hook: forget the resolved binary (env or bundle changes between tests). */
 export function resetFfmpegCache() {
 	cached = undefined;
 }

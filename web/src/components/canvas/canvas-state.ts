@@ -174,7 +174,6 @@ export class CanvasDraftState {
 	}
 }
 
-/** Validate before replacing anything. Reject dangling edges, duplicate IDs and unsupported DAGs. */
 export function parseGraphImport(raw: string, reset = true, t: Translate = (key) => key): CanvasGraph {
 	const ROLE_METAS = getRoleMetas(t);
 	const IN_PORT_DEFS = getInPortDefs(t);

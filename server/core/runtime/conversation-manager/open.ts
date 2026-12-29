@@ -1,6 +1,3 @@
-/**
- * 统一打开决策器（§2.3）：本地切 / 共享附着 / 过户三分支，只返回回执不发帧。
- */
 import type { OpenSessionCommand, SessionCommandErrorCode, SessionKey } from "../../../../shared/session.js";
 import type { OpenPorts, OpenSessionOutcome, ResolvedOpenTarget } from "./types.js";
 
@@ -26,7 +23,6 @@ function failure(
 	};
 }
 
-/** openShared 失败是否允许回退 openLocal：仅当目标本端可直接切，且非明确权限/能力错误。 */
 function canFallbackToLocal(target: ResolvedOpenTarget, code?: SessionCommandErrorCode): boolean {
 	if (code === "forbidden_channel" || code === "engine_unsupported" || code === "session_not_found") return false;
 	return target.ownedHere || target.ownedByCurrentClient;
@@ -115,7 +111,6 @@ export function createSessionOpener(ports: OpenPorts) {
 			if (mode === "takeover") return runTakeover(cmd, target);
 			if (mode === "shared") return runShared(cmd, target);
 
-			// auto：自己持有优先本地（不被 elsewhere 误导）
 			if (target.ownedByCurrentClient) {
 				return runLocal(cmd, target, "local");
 			}

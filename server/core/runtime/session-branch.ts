@@ -38,6 +38,10 @@ function parseEntryTimestamp(ts?: unknown): number {
 	return 0;
 }
 
+function isProgressEntry(node: AnySessionEntry | undefined): boolean {
+	return node?.type === "message" || node?.type === "compaction" || node?.type === "branch_summary";
+}
+
 export function findBranchCandidates(entries: AnySessionEntry[]): BranchCandidate[] {
 	const validEntries: AnySessionEntry[] = [];
 	const byId = new Map<string, AnySessionEntry>();
@@ -96,8 +100,8 @@ export function findBranchCandidates(entries: AnySessionEntry[]): BranchCandidat
 		let lastMessageTimestamp = 0;
 
 		for (const node of path) {
-			if (node.type === "message") {
-				messageCount += 1;
+			if (node.type === "message") messageCount += 1;
+			if (isProgressEntry(node)) {
 				const ts = timestampOf(node);
 				if (ts > lastMessageTimestamp) {
 					lastMessageTimestamp = ts;
@@ -159,9 +163,7 @@ export function selectBestSessionLeaf(
 	}
 
 	const sorted = [...candidates].sort((a, b) => {
-		// 活跃分支 = 用户**最后真正聊过**的那条：先比最后一条消息的时间，再比消息数。
-		// 反过来（先比消息数）会把 fork 前更长的老分支判成主分支，把 fork 之后继续写的新对话
-		// 挤到侧枝，于是每次打开都把文件重写成「停在 fork 点」（#953）。
+
 		if (b.lastMessageTimestamp !== a.lastMessageTimestamp) return b.lastMessageTimestamp - a.lastMessageTimestamp;
 		if (b.messageCount !== a.messageCount) return b.messageCount - a.messageCount;
 		if (b.totalEntries !== a.totalEntries) return b.totalEntries - a.totalEntries;
@@ -208,16 +210,14 @@ export function selectBestSessionLeaf(
 
 	let currentMessagesAfterLca = 0;
 	for (const id of currentEntriesAfterLca) {
-		const node = byId.get(id);
-		if (node?.type === "message") currentMessagesAfterLca += 1;
+		if (isProgressEntry(byId.get(id))) currentMessagesAfterLca += 1;
 	}
 
 	const lcaIndexBest = lca ? bestCandidate.pathIds.indexOf(lca) : -1;
 	const bestEntriesAfterLca = lcaIndexBest >= 0 ? bestCandidate.pathIds.slice(lcaIndexBest + 1) : [];
 	let bestMessagesAfterLca = 0;
 	for (const id of bestEntriesAfterLca) {
-		const node = byId.get(id);
-		if (node?.type === "message") bestMessagesAfterLca += 1;
+		if (isProgressEntry(byId.get(id))) bestMessagesAfterLca += 1;
 	}
 
 	if (currentMessagesAfterLca === 0 && bestMessagesAfterLca > 0) {
@@ -229,8 +229,6 @@ export function selectBestSessionLeaf(
 		};
 	}
 
-	// 当前尾巴不是最新的那条消息所在的分支 → 切过去（这才是用户续写的那一支）。
-	// 只有时间戳都缺失（老文件 / 无 timestamp 的条目）时才退回按消息数判断。
 	if (bestCandidate.lastMessageTimestamp > currentCandidate.lastMessageTimestamp) {
 		return {
 			bestLeafId: bestCandidate.leafId,
@@ -262,11 +260,11 @@ export function selectBestSessionLeaf(
 
 export function calibrateSessionLeaf(sessionManager: {
 	getEntries(): AnySessionEntry[];
-	/** 管理器认得的叶指针；不提供 = 这份管理器不支持校准（跳过，不算失败）。 */
+
 	getLeafId?(): string | null;
 	branch(id: string): void;
 }): { changed: boolean; calibratedLeafId?: string; previousLeafId?: string | null; reason?: string } {
-	// 校准只是**纠偏**：管理器没有叶指针 API 就跳过。绝不能因为一次诊断把「打开会话」弄成失败。
+
 	if (typeof sessionManager.getLeafId !== "function") return { changed: false, reason: "no-leaf-api" };
 	try {
 		const entries = sessionManager.getEntries();

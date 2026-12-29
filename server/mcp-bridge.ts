@@ -50,11 +50,11 @@ export interface McpServerSpec {
 	protocolVersion?: string;
 	enabled?: boolean;
 	description?: string;
-	/** 服务器默认的工具暴露方式，缺省 `codemode`（与 pi 同口径）。 */
+
 	exposure?: McpExposure;
-	/** 单个工具的暴露方式，覆盖 `exposure`：exact 名优先，其次书写顺序第一个命中的 `*` 模式。 */
+
 	toolExposure?: Record<string, McpExposure>;
-	/** 是否信任该 MCP 服务器工具自报的 `annotations.readOnlyHint`（缺省 false）。 */
+
 	trustReadOnly?: boolean;
 }
 
@@ -119,10 +119,6 @@ export class McpClient {
 		this.log = log ?? (() => {});
 	}
 
-	/**
-	 * 只换配置投影：`exposure` / `toolExposure` 这类字段不改变连接，热加载时就地刷新，
-	 * 免得为了改一个曝光方式重启服务器进程。
-	 */
 	updateSpec(spec: McpServerSpec): void {
 		this.spec = spec;
 	}
@@ -180,7 +176,7 @@ export class McpClient {
 				spawnedEnv[k] = expandEnvVars(v);
 			}
 		}
-		// 命令解析由 spawnChild 出口自己做（解析 env 与启动 env 同一套），这里只负责接流与握手。
+
 		let spawned: ReturnType<typeof spawnChildPiped>;
 		try {
 			spawned = spawnChildPiped({
@@ -196,16 +192,15 @@ export class McpClient {
 		const child = spawned.child;
 		this.child = child;
 		this.childStop = spawned.stop;
-		// 先挂 'error' 再判翻译结果：出口在翻译失败时仍会原样起一次（失败语义不变），
-		// 那个 doomed 子进程的 ENOENT 如果没有监听器，就会变成进程级未捕获异常。
+
 		child.stdin.on("error", () => {});
 		child.on("error", (err) => {
-			// spawn 失败不会有 exit 事件：留着 child 会让后续调用误以为「进程还在」，一路等到超时
+
 			if (this.child === child) this.child = null;
 			this.rejectAll(new Error(this.launchFailure(command, spawned.spec.resolutionError ?? err.message)));
 		});
 		this.log(`[mcp:${this.name}] starting: ${[spawned.spec.file, ...spawned.spec.args].join(" ")}`);
-		// 翻译失败（找不到命令 / 不支持的形态）：立刻用解析原因报错，别让用户等 initialize 超时。
+
 		if (spawned.spec.resolutionError) {
 			this.stopChild();
 			this.child = null;
@@ -307,8 +302,7 @@ export class McpClient {
 			this.starting = null;
 		});
 		await this.starting;
-		// 懒重启（子进程退出 / HTTP 会话失效）后工具表可能变了：通知桥重新聚合，
-		// 否则界面与工具白名单会一直停留在进程崩溃前的那份快照上。
+
 		this.onToolsChanged?.();
 	}
 
@@ -377,7 +371,7 @@ export class McpClient {
 			throw new Error(msg);
 		}
 		if (res?.structuredContent !== undefined) {
-			// 图片块不能因 structuredContent 存在而丢失：同时返回文本（结构化 JSON）与图片块。
+
 			const imgBlocks: McpToolResultBlock[] = (res.content ?? [])
 				.filter((c) => c && c.type === "image" && typeof c.data === "string" && c.data)
 				.map((c) => ({ type: "image" as const, data: c.data as string, mimeType: c.mimeType?.trim() || "image/png" }));
@@ -823,7 +817,6 @@ export class McpClient {
 		if (child) this.stopChild();
 	}
 
-	/** 关停子进程：整棵树收口到单源 `stop()`；**发起后不等**（退出由 `exit` 事件收场）。 */
 	private stopChild(): void {
 		const stop = this.childStop;
 		this.childStop = null;
@@ -881,7 +874,6 @@ export class McpClient {
 		}
 	}
 
-	/** 解析 / spawn 失败统一带上 Windows 上批处理 shim 的常见处置，错误会进 getServerStatus 显示在界面上。 */
 	private launchFailure(command: string, detail: string): string {
 		return `[mcp:${this.name}] ${describeCommandLaunchFailure(command, detail)}`;
 	}
@@ -907,24 +899,18 @@ export interface McpToolDefinition {
 	};
 }
 
-/** pi 接受的 MCP 工具暴露方式（与 SDK 的 `McpExposure` 同口径）。 */
 const MCP_EXPOSURES: readonly string[] = ["codemode", "deferred", "direct", "hidden"];
-/** 旧写法：`codemode-deferred` 归一成 `codemode`（pi 读取配置时也这么做）。 */
+
 const MCP_EXPOSURE_ALIASES: Record<string, McpExposure> = { "codemode-deferred": "codemode" };
 
 export type { McpExposure };
 
-/**
- * 归一化一个 exposure 取值：别名换成现名，其余非法值返回 `undefined`。
- * 旧 `mcp.json` 里写坏的值一律忽略，不因此让整个服务器条目失效。
- */
 export function normalizeMcpExposure(value: unknown): McpExposure | undefined {
 	if (typeof value !== "string") return undefined;
 	const resolved = MCP_EXPOSURE_ALIASES[value] ?? value;
 	return MCP_EXPOSURES.includes(resolved) ? (resolved as McpExposure) : undefined;
 }
 
-/** `toolExposure` 的一项：`*` 匹配任意字符，其余字符按字面匹配（与 pi 的工具名模式同口径）。 */
 function toolPatternRegExp(pattern: string): RegExp {
 	const source = pattern
 		.split("*")
@@ -933,12 +919,10 @@ function toolPatternRegExp(pattern: string): RegExp {
 	return new RegExp(`^${source}$`);
 }
 
-/** 服务器工具命名空间：`mcp__<server>`，服务器名里的 `-` 换成 `_`（与 pi 生成的工具名一致）。 */
 export function mcpToolNamespace(server: string): string {
 	return `mcp__${server.replace(/-/g, "_")}`;
 }
 
-/** 单个工具的 exposure：exact 名优先，其次书写顺序第一个命中的 `*` 模式，最后服务器默认 `codemode`。 */
 export function resolveMcpToolExposure(spec: McpServerSpec, toolName: string): McpExposure {
 	const overrides = spec.toolExposure ?? {};
 	const exact = overrides[toolName];
@@ -949,10 +933,6 @@ export function resolveMcpToolExposure(spec: McpServerSpec, toolName: string): M
 	return spec.exposure ?? "codemode";
 }
 
-/**
- * 工具注册元数据：命名、namespace、exposure 的唯一来源。
- * 少了 namespace / exposure，SDK 只能把 MCP 工具当 `direct` 内联声明进上下文。
- */
 export function mcpToolRegistration(
 	serverName: string,
 	spec: McpServerSpec,
@@ -1005,7 +985,6 @@ export function parseMcpConfig(text: string): { servers: Record<string, McpServe
 	return { servers };
 }
 
-/** 逐个条目归一化 `toolExposure`：写坏的那一条只丢掉自己，其余（含书写顺序）照原样留下。 */
 function parseToolExposureMap(value: unknown): Record<string, McpExposure> | undefined {
 	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
 	const out: Record<string, McpExposure> = {};
@@ -1046,7 +1025,6 @@ export function mcpServerSnapshot(spec: McpServerSpec): Record<string, unknown> 
 	};
 }
 
-/** 连接参数（不含 exposure / toolExposure）：只影响工具注册、不影响连接的差异不该重启子进程。 */
 function connectionSnapshot(spec: McpServerSpec): string {
 	const snapshot = mcpServerSnapshot(spec);
 	delete snapshot.exposure;
@@ -1108,12 +1086,9 @@ export interface McpReloadSummary {
 
 export interface McpClientOptions {
 	agentDir?: string;
-	/**
-	 * 命令翻译的额外注入点（单测用 `resolveExecutable` / `autoDetect:false` 钉死 shim 查找）。
-	 * `env` / `cwd` 不在里面：解析一律用子进程自己的环境（与启动同一套）。
-	 */
+
 	resolveOptions?: Omit<CommandSpawnOptions, "env" | "cwd">;
-	/** 写进转录的占位 / 兜底错误文案的语言；缺省中文。 */
+
 	lang?: () => string;
 }
 
@@ -1123,7 +1098,7 @@ export interface McpBridgeOptions {
 	allowedServers?: readonly string[];
 	specOverride?: { name: string; spec: McpServerSpec }[];
 	onToolsChanged?: () => void;
-	/** 写进转录的工具结果占位文案的语言；缺省按中文（旧行为）。 */
+
 	lang?: () => string;
 }
 
@@ -1170,7 +1145,7 @@ export class McpBridge {
 			return {
 				status: "running",
 				...(this.serverErrors.has(name) ? { error: this.serverErrors.get(name), usingPreviousConfig: true } : {}),
-				// 对外一律用注册名（`mcp__<server>__<tool>`）：那才是模型实际要调用的名字（issue #941）。
+
 				tools: client
 					.getTools()
 					.map((t) => ({ name: mcpToolRegistration(name, client.spec, t.name).name, description: t.description })),

@@ -60,7 +60,6 @@
 		resize: vertical;
 	}
 
-	/* 「记入我的 CLI」：整行一个checkbox，别跟着上面的字段变成竖排。 */
 	.native-cli-create-body .native-cli-create-remember label {
 		flex-direction: row;
 		align-items: center;

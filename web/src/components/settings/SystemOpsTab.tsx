@@ -10,7 +10,6 @@ type SystemOpsSlice = Pick<
 	"chatUploadMaxMb" | "workspaceUploadMaxMb" | "folderUploadMaxMb" | "devNoCache" | "autoReload"
 >;
 
-/** 扩展与运维：上传大小限制、开发调试开关、文件管理器与登录会话。 */
 export function SystemOpsTab({
 	settings,
 	onPatch,

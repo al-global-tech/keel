@@ -9,27 +9,11 @@ import { errorText, isNetworkError, makeProvider, readJson } from "./util.mjs";
 
 const PER_PROVIDER_TIMEOUT_MS = 30_000;
 
-/**
- * @typedef {object} CollectContext
- * @property {any} host 插件宿主（只用 net.fetch / secrets / log）
- * @property {Record<string, unknown>} settings getSettings() 的结果
- * @property {string} home 用户主目录
- */
-
-/**
- * @param {Record<string, unknown>} settings
- * @param {string} key
- */
 function flag(settings, key) {
 	const value = settings?.[key];
 	return value === undefined ? true : value !== false && value !== "false";
 }
 
-/**
- * 从一个 pi provider 条目里挖出 API Key（形状随版本变化：{key} / {apiKey} / {keys:[{name,apiKey}], activeKeyName}）。
- * @param {any} entry
- * @returns {string}
- */
 function keyFromPiEntry(entry) {
 	if (typeof entry === "string") return entry.trim();
 	if (!entry || typeof entry !== "object") return "";
@@ -46,13 +30,6 @@ function keyFromPiEntry(entry) {
 	return "";
 }
 
-/**
- * DeepSeek Key 的取值顺序：设置里填的（含加密机密）→ 环境变量 → 本机 pi 已存的 provider 凭据。
- * 目标是「用户本机登录/配置过就不用再填」。
- * @param {any} host
- * @param {Record<string, unknown>} settings
- * @param {string} home
- */
 function resolveDeepSeekKey(host, settings, home) {
 	const direct = settings?.deepseekKey;
 	if (typeof direct === "string" && direct.trim()) return direct.trim();
@@ -60,7 +37,7 @@ function resolveDeepSeekKey(host, settings, home) {
 		const secret = host.secrets?.get?.("setting:deepseekKey");
 		if (typeof secret === "string" && secret.trim()) return secret.trim();
 	} catch {
-		/* secrets 不可用就往下走 */
+
 	}
 	const env = process.env.DEEPSEEK_API_KEY;
 	if (typeof env === "string" && env.trim()) return env.trim();
@@ -76,14 +53,6 @@ function resolveDeepSeekKey(host, settings, home) {
 	return "";
 }
 
-/**
- * 单个 provider 超时兜底：厂商接口卡住不该拖垮整张看板。
- * 30s 是留给「刷新 token + 两跳域名回落 + 查档位」串起来用的；单请求各自另有更短的超时。
- * @template T
- * @param {Promise<T>} promise
- * @param {string} id
- * @returns {Promise<T>}
- */
 function withTimeout(promise, id) {
 	return new Promise((resolve, reject) => {
 		const timer = setTimeout(() => reject(new Error(`${id} 查询超时`)), PER_PROVIDER_TIMEOUT_MS);
@@ -100,11 +69,6 @@ function withTimeout(promise, id) {
 	});
 }
 
-/**
- * 四个额度来源 → 采集器。与 `badge.mjs` 的 MODEL_RULES 一一对应：
- * 模型认出哪家，就只查哪家（见 collectActive）。
- * @type {Array<{ id: string, name: string, setting: string, kind: "balance" | "subscription", run: (ctx: CollectContext) => Promise<any> }>}
- */
 const SOURCES = [
 	{
 		id: claude.ID,
@@ -124,7 +88,7 @@ const SOURCES = [
 		id: deepseek.ID,
 		name: deepseek.NAME,
 		setting: "deepseekEnabled",
-		// 余额型：没有订阅窗口，数字随一次请求就变 —— 缓存该短得多（见 index.mjs 的 TTL 分档）
+
 		kind: "balance",
 		run: ({ host, settings, home }) => deepseek.collect({ host, apiKey: resolveDeepSeekKey(host, settings, home) }),
 	},
@@ -132,7 +96,7 @@ const SOURCES = [
 		id: opencode.ID,
 		name: opencode.NAME,
 		setting: "opencodeEnabled",
-		// 聚合登录态：只读本机 auth.json，不出网 —— 缓存沿用订阅档（见 index.mjs 的 TTL 分档）
+
 		kind: "subscription",
 		run: ({ host, settings, home }) => opencode.collect({ host, settings, home }),
 	},
@@ -140,34 +104,21 @@ const SOURCES = [
 		id: agy.ID,
 		name: agy.NAME,
 		setting: "agyEnabled",
-		// 订阅型：读 agy 的 Google 登录态，走 Cloud Code 接口拿周期窗口
+
 		kind: "subscription",
 		run: ({ host, home }) => agy.collect({ host, home }),
 	},
 ];
 
-/**
- * 这家是不是「余额型」来源（只有 DeepSeek）。TTL 分档与卡片形态都看它。
- * @param {string} id
- */
 export function isBalanceSource(id) {
 	const wanted = String(id ?? "").trim();
 	return SOURCES.some((entry) => entry.id === wanted && entry.kind === "balance");
 }
 
-/** 空快照：认不出当前供应商时底栏整段隐藏，不做无谓出网。 */
 function emptySnapshot() {
 	return { providers: [], updatedAt: new Date().toISOString() };
 }
 
-/**
- * 采集**当前供应商**的额度 —— 底栏、看板、AI 工具共用这一份数据。
- *
- * 只查当前那一家是刻意的：底栏每 60s 轮询一次，为「其它三家」出网既慢又容易撞厂商限流，
- * 而用户真正要看的永远是当前模型对应的那家。开关（`*Enabled`）关掉即视为没有这个来源。
- *
- * @param {CollectContext & { id: string }} ctx
- */
 export async function collectActive({ host, settings, home = homedir(), id }) {
 	const wanted = String(id ?? "").trim();
 	const source = SOURCES.find((entry) => entry.id === wanted);
@@ -189,10 +140,6 @@ export async function collectActive({ host, settings, home = homedir(), id }) {
 	return { providers: [provider], updatedAt: new Date().toISOString() };
 }
 
-/**
- * 给 AI 读的纯文本摘要（只有当前供应商）。
- * @param {any} snapshot
- */
 export function toText(snapshot) {
 	const lines = [];
 	const providers = Array.isArray(snapshot?.providers) ? snapshot.providers : [];

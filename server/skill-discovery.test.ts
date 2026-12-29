@@ -60,7 +60,7 @@ describe("discoverDiskSkills", () => {
 		try {
 			symlinkSync(target, join(skillsRoot, "file-skill.md"), "file");
 		} catch {
-			// Windows 无开发者模式 / 权限时无法创建文件符号链接，跳过而不是失败。
+
 			context.skip();
 			return;
 		}

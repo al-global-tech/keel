@@ -9,7 +9,7 @@ export interface CronParts {
 	dom: number[];
 	month: number[];
 	dow: number[];
-	/** 归一化后的 5 字段表达式（供 croner O(1) 跳算使用）。 */
+
 	spec?: string;
 }
 
@@ -146,7 +146,7 @@ export function nextCronFire(parts: CronParts, fromMs: number, timezone?: string
 			paused: true,
 			...(tz ? { timezone: tz } : {}),
 		});
-		// 保持「严格下一分钟起算」语义：对齐到当前分钟末尾再让 croner 跳算。
+
 		const anchor = Math.floor(base / 60000) * 60000 + 59999;
 		const next = job.nextRun(new Date(anchor));
 		return next ? next.getTime() : null;
@@ -171,16 +171,10 @@ export interface PersistentScheduleRecord {
 	createdAt: number;
 }
 
-/** 状态目录里的持久任务表（代码目录可重建，定时任务的 lastRun 不能丢） */
 export function scheduleFile(stateDir: string): string {
 	return join(stateDir, "schedules.json");
 }
 
-/**
- * `host.schedule()` 是同步 API（返回 `off`），保存只能排队：同文件有序、不阻塞，
- * 并保留「已登记未落盘」视图，让紧跟 `save()` 的 `load()` 不会读到旧表。
- * 关停与测试用 `flushScheduleRecords()` 等落定。
- */
 const writers = new Map<string, SerializedJsonWriter>();
 const queuedRecords = new Map<string, Record<string, PersistentScheduleRecord>>();
 
@@ -193,7 +187,6 @@ function writerFor(file: string): SerializedJsonWriter {
 	return writer;
 }
 
-/** 等排队中的任务表写落地。 */
 export async function flushScheduleRecords(stateDir?: string): Promise<void> {
 	const files = stateDir ? [scheduleFile(stateDir)] : [...writers.keys()];
 	await Promise.all(files.map((file) => writers.get(file)?.flush() ?? Promise.resolve()));

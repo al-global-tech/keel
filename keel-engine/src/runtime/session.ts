@@ -11,7 +11,6 @@ import { runTurnLoop, type TurnEvent, type TurnLoopResult } from "./turn-loop.js
 
 export type { SessionPhase };
 
-/** 投递类型（与投递门的 `DeliveryKind` 同一份）。 */
 export type SubmitMode = DeliveryKind;
 
 export class SessionRetiredError extends Error {
@@ -31,20 +30,20 @@ export interface SessionContextSettings {
 }
 
 export interface SessionRetrySettings {
-	/** 模型请求瞬时失败（429 / 超时 / 5xx…）的每步重试次数；0 = 不重试。 */
+
 	readonly maxRetries?: number;
-	/** 退避时长注入（仅测试用，缺省走 `modelRetryDelayMs`）。 */
+
 	readonly delayMs?: (retryIndex: number) => number;
 }
 
 export interface SessionOptions {
-	/** 时间 / id 注入（重放可复现）；不传就是系统时钟与随机 id。 */
+
 	readonly clock?: Clock;
 	readonly ids?: IdFactory;
 	readonly id?: string;
 	readonly cwd?: string;
 	readonly host: PluginHost;
-	/** 可选父作用域（如子代理会话从父会话 ctx 派生，随父级自动级联释放）。 */
+
 	readonly parentCtx?: PluginContext;
 	readonly model: ModelRef;
 	readonly thinkingLevel?: ThinkingLevel;
@@ -52,11 +51,11 @@ export interface SessionOptions {
 	readonly transcript?: TranscriptStore;
 	readonly initialMessages?: readonly CoreMessage[];
 	readonly maxSteps?: number;
-	/** 上下文溢出时是否自动调用 compactor 压缩并重试一次（默认 true）。 */
+
 	readonly autoCompactOnOverflow?: boolean;
-	/** 动态读取软上限与自定义压缩指令（如宿主设置页实时修改）。 */
+
 	readonly getContextSettings?: () => SessionContextSettings;
-	/** 动态读取重试设置（同上；未给即不重试）。 */
+
 	readonly getRetrySettings?: () => SessionRetrySettings | undefined;
 }
 
@@ -66,15 +65,6 @@ interface PendingIntent {
 	readonly reject: (error: unknown) => void;
 }
 
-/**
- * 原生多会话状态机：
- * - 唯一入站出口 `submit()`：按相位决定立即执行、steer、followUp、压缩期排队或 fail-closed 拒收；
- * - 可选挂载 `Transcript`：自动持久化消息与压缩节点，关闭时自动释放写入租约；
- * - 溢出自动压缩：检测到 `overflow` 且存在 `compactor` 服务时进入 `compacting` 压缩并有界重试一次；
- * - 模型瞬时失败：按 `getRetrySettings()` 的重试次数交给 TurnLoop 退避重试（不进上下文）；
- * - 动态热切 `setModel()` / `setPolicy()`：下一轮即刻生效，不重建会话；
- * - 退役门禁 `dispose()`：幂等、先置位再中断，杜绝晚到喂轮。
- */
 export class AgentSession {
 	readonly id: string;
 	readonly cwd?: string;
@@ -97,7 +87,7 @@ export class AgentSession {
 	private policy: ToolPolicy;
 	private phase: SessionPhase = "idle";
 	private activeAbort: AbortController | null = null;
-	/** 转录端口（子代理 / 重放要在外部读同一份日志；宿主也可据此做导出）。 */
+
 	get transcriptStore(): TranscriptStore | undefined {
 		return this.transcript;
 	}
@@ -161,7 +151,6 @@ export class AgentSession {
 		this.policy = policy;
 	}
 
-	/** 动态将 deferred 工具提升进当前会话的活跃集（供 tool_search 等插件调用）。 */
 	promoteTools(names: readonly string[]): void {
 		const merged = new Set([...(this.policy.promoted ?? []), ...names]);
 		this.policy = { ...this.policy, promoted: [...merged] };
@@ -174,10 +163,6 @@ export class AgentSession {
 		};
 	}
 
-	/**
-	 * 唯一喂轮出口：先问投递门（`deliveryMode`）要结论，再按结论执行。
-	 * 判据只有一份，新增一条入站路径不需要、也不允许自己再判一次“现在能不能投”。
-	 */
 	submit(input: string | readonly CoreContentBlock[], mode: SubmitMode = "prompt"): Promise<TurnLoopResult> {
 		const verdict = deliveryMode(this.phase, mode);
 		if (verdict === "reject") return Promise.reject(new SessionRetiredError(this.id));
@@ -204,7 +189,6 @@ export class AgentSession {
 		return this.startTurn(userMsg);
 	}
 
-	/** 压缩门禁：进入 compacting 相位期间新入站意图自动排队，压缩结束后单一排空点放行。 */
 	async compact(compactor: (messages: readonly CoreMessage[]) => Promise<readonly CoreMessage[]>): Promise<void> {
 		if (this.phase === "retiring" || this.phase === "retired") {
 			throw new SessionRetiredError(this.id);
@@ -225,7 +209,6 @@ export class AgentSession {
 		}
 	}
 
-	/** 使用微内核注册的 `compactor` 服务执行一次标准压缩并落盘压缩节点。 */
 	async compactNow(): Promise<string> {
 		const compactor = this.host.get("compactor");
 		let summary = "";
@@ -272,7 +255,7 @@ export class AgentSession {
 		try {
 			await this.activeRun;
 		} catch {
-			// Ignore errors from aborted active run during teardown.
+
 		}
 
 		await this.ctx.dispose();
@@ -390,7 +373,7 @@ export class AgentSession {
 			let result = await runOnce();
 
 			if (result.overflow && !abort.signal.aborted && compactor) {
-				// 移除溢出的失败回复，进入 compacting 相位压缩历史，然后有界重试一次。
+
 				if (result.finalMessage && this.messages[this.messages.length - 1] === result.finalMessage) {
 					this.messages.pop();
 				}

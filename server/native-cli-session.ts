@@ -39,15 +39,15 @@ export interface NativeCliSessionCapabilities {
 	events: "hooks" | "process";
 }
 export interface NativeCliSessionLaunch {
-	/** Launch-only copy. Never persist its internal hook flags as the descriptor. */
+
 	config: NativeCliConfig;
 	env?: NodeJS.ProcessEnv;
 	ref: NativeCliSessionRef;
 	capabilities: NativeCliSessionCapabilities;
 	start(): () => void;
-	/** Drain the final official events before a natural process exit is disposed. */
+
 	flush(): Promise<void>;
-	/** Stops observation, retaining transcripts and scripts referenced by live tmux processes. */
+
 	dispose(): Promise<void>;
 }
 export interface NativeCliSessionContext {
@@ -55,9 +55,9 @@ export interface NativeCliSessionContext {
 	dataDir: string;
 	service?: RemoteSshService;
 	signal?: AbortSignal;
-	/** Last committed raw spool cursor, which can differ from a semantic event ID. */
+
 	lastEventId?: string;
-	/** Observe an existing process without preparing or modifying its CLI launch. */
+
 	observeOnly?: boolean;
 	onEvent(event: NativeCliSessionEvent): void;
 }
@@ -137,7 +137,6 @@ async function boundedRead(file: string, limit: number): Promise<string> {
 	}
 }
 
-/** Only the binding owner may choose key/cwd/preset; no cwd-based "latest" search is used here. */
 export async function prepareNativeCliSessionLaunch(
 	config: NativeCliConfig,
 	inputRef: NativeCliSessionRef,
@@ -196,8 +195,7 @@ export async function prepareNativeCliSessionLaunch(
 				((await lstat(directory)).isSymbolicLink() || (await lstat(eventsDirectory)).isSymbolicLink())
 			)
 				throw new Error("Native CLI observer directory must not be a symlink");
-			// Legacy per-session directory plus the shared dispatcher spool: a conversation keeps the
-			// events written before the switch, and both sources are merged by event id.
+
 			const entries: Array<{ dir: string; name: string }> = [];
 			for (const dir of spoolDirectory ? [eventsDirectory, spoolDirectory] : [eventsDirectory]) {
 				let names: string[];
@@ -239,14 +237,12 @@ export async function prepareNativeCliSessionLaunch(
 			} catch (error) {
 				if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 			}
-			// 本地分支与远端语义对齐（原子替换），且不吃 Windows 瞬时占用的 EPERM。
+
 			await writeAtomic(file, content, { mode: 0o600 });
 		}
 		return file.replace(/\\/g, "/");
 	};
 
-	// One dispatcher serves every engine: the CLI inherits KEEL_NATIVE_CLI_KEY, so a single shared
-	// hook config routes each conversation into its own spool no matter how the engine is configured.
 	let hookEnv: NodeJS.ProcessEnv | undefined;
 	let dispatcherScript: string | null = null;
 	let spoolDirectory: string | undefined;
@@ -363,7 +359,7 @@ export async function prepareNativeCliSessionLaunch(
 			if (persisted) ref.nativeId = id;
 			launchOptions.push(persisted ? "--resume" : "--session-id", id!);
 		}
-		// A second --settings flag would replace the user's explicit settings argument.
+
 		if (!flag(optionArgs, ["--settings", "--disable-hooks", "--bare"])) {
 			if (dispatcherScript) {
 				launchOptions.push(
@@ -425,9 +421,7 @@ export async function prepareNativeCliSessionLaunch(
 		} else {
 			let current = path.resolve(ctx.cwd);
 			for (let depth = 0; depth < 32; depth++) {
-				// `$CODEX_HOME`（默认 `~/.codex`）已经扫过；再把 home 及以上当项目配置会让行为取决于
-				// 工作区位置——Windows 的 %TEMP% 就在用户目录里，会误把真实用户的全局 hooks 当“项目声明”
-				// 从而跳过我们注入的 hook（本地红、Linux CI 绿的那种假红）。
+
 				if (current === home) break;
 				configFiles.push(join(current, ".codex", "config.toml"));
 				const parent = path.dirname(current);
@@ -485,16 +479,16 @@ export async function prepareNativeCliSessionLaunch(
 			}
 		} else if (id) {
 			if (!UUID.test(id)) throw new Error("Invalid bound Codex session ID");
-			// Official resume handles an absent exact ID with an error, never --last.
+
 			args.unshift("resume", id);
 		}
 		if (dispatcherScript) {
-			// Codex never runs an untrusted hook in automation; we ship the command ourselves.
+
 			launchOptions.push("--dangerously-bypass-hook-trust");
 			const hookArgs = codexHookConfigArgs(nativeCliHookCommand("codex", process.execPath, dispatcherScript));
 			for (let index = 0; index + 1 < hookArgs.length; index += 2) {
 				const event = /^hooks\.([A-Za-z0-9_]+)=/.exec(hookArgs[index + 1])?.[1];
-				// A user declaration wins: injecting over it would replace (not merge) their hook.
+
 				if (!event || conflicts.has(event)) continue;
 				launchOptions.push(hookArgs[index], hookArgs[index + 1]);
 				acceptsEvents = true;
@@ -533,7 +527,7 @@ export async function prepareNativeCliSessionLaunch(
 				capabilities.events = "hooks";
 				acceptsEvents = true;
 			} catch {
-				// An unwritable home must not block the launch; fall back to process-only observation.
+
 				capabilities.events = "process";
 			}
 		}
@@ -582,7 +576,7 @@ export async function prepareNativeCliSessionLaunch(
 			if (stopped || disposed || ctx.signal?.aborted || generation !== run) return;
 			for (const event of events) {
 				if (seen.has(event.eventId)) continue;
-				// Child agents can inherit hooks. Only an official root SessionStart may switch identity.
+
 				if (event.nativeId && observedId && event.nativeId !== observedId && event.type !== "session") {
 					seen.add(event.eventId);
 					continue;

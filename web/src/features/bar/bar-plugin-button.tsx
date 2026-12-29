@@ -17,14 +17,13 @@ export function resolvePluginBarButton(params: {
 
 	if (entry.kind === "view") {
 		const target = entry.view ?? "";
-		// 声明了 `opens` 的入口不是标签页：点击交给 onUiAction 去开弹窗，不切视图。
+
 		const isModalLauncher = Boolean((entry.opens ?? "").trim());
 		const isActive = !isModalLauncher && view === target;
 		const pluginList = plugins ?? chat.plugins ?? [];
 		const meta = pluginList.find((p) => `plugin:${p.id}` === entry.source);
 		const isBroken = Boolean(meta?.error);
-		// 图标元素自己带 `bar-item-icon`（与宿主条目同形）。多包一层 span 会被
-		// `.chip > span:not(...plugin-icon-svg)` 之类「藏文字只留图标」的规则一起藏掉。
+
 		const iconNode: ReactNode = hostEntryIcon(
 			{ icon: entry.icon || meta?.icon, iconSvg: entry.iconSvg || meta?.iconSvg },
 			"bar-item-icon",

@@ -13,11 +13,9 @@ type BufferedOutput = { data: string; reset: boolean };
 
 export type TerminalLinkState = "open" | "reconnecting";
 
-// 初始为「未连接」：首个 ws.onopen 必须触发一次状态变更，终端才能补挂载。
 let linkState: TerminalLinkState = "reconnecting";
 const linkListeners = new Set<(state: TerminalLinkState) => void>();
 
-/** WS 链路的当前状态：终端据此排队输入并在断线时提示「重连中」。 */
 export function terminalLinkState(): TerminalLinkState {
 	return linkState;
 }
@@ -61,8 +59,7 @@ export function makeTerminalBridge() {
 			if (reset) {
 				if (!writer.reset) return;
 				writer.reset();
-				// 历史重放只负责「画」：里面的查询早就有过回话，再答一次就会被 PTY 当成按键
-				// 打进命令行（ConPTY 只认第一条回话，多出来的就是 `1;2c`）。
+
 				writer.write(stripTerminalQueryRequests(data));
 				return;
 			}

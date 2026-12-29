@@ -199,12 +199,11 @@ export class ClaimStore {
 
 	list(cwd: string, now = Date.now()): Claim[] {
 		const key = cwdKey(cwd);
-		// 读侧的过期清理改不了真相的内容（过期的本来就该消失）：排队写即可，不阻塞。
+
 		if (this.sweepTable(key, now)) this.queueSave();
 		return (this.tables.get(key) ?? []).map((c) => ({ ...c }));
 	}
 
-	/** 只做内存清理，返回「内存被改过」，由调用方按同步/异步路径决定怎么落盘。 */
 	private sweepTable(key: string, now: number): boolean {
 		const table = this.tables.get(key);
 		if (!table || table.length === 0) return false;
@@ -309,7 +308,6 @@ export class ClaimStore {
 		}
 	}
 
-	/** 真值落盘：等到写完才返回（失败静默，与原契约一致）。 */
 	private save(): Promise<void> {
 		const snapshot = new Map<string, Claim[]>();
 		for (const [k, list] of this.tables) {
@@ -328,7 +326,6 @@ export class ClaimStore {
 		return chained;
 	}
 
-	/** 读侧触发的清理：排队写，不等待。 */
 	private queueSave(): void {
 		void this.save();
 	}

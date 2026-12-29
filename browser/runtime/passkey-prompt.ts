@@ -1,10 +1,3 @@
-/**
- * passkey 的本地确认窗口（无边框小窗，出现 → 转一圈 → “已通过” → 自己关掉）。
- *
- * 这是在补 **Electron 没有平台生物识别实现** 这件事的体感：真正的 Windows Hello 做不到，
- * 所以这里明说是「本地确认」，并在 0.9 秒后自动通过——不做假指纹、也不假装做了生物识别。
- * 窗口内容全内联、`data:` URL 加载、无 preload、无 node，只能看不能做别的。
- */
 export const PASSKEY_PROMPT_MS = 900;
 
 export interface PasskeyPromptText {
@@ -29,7 +22,6 @@ export function passkeyPromptText(language: string): PasskeyPromptText {
 	return language.toLowerCase().startsWith("zh") ? ZH : EN;
 }
 
-/** 生成小窗的 HTML（纯字符串，方便单测断言“有没有明说是本地确认”）。 */
 export function passkeyPromptHtml(language: string): string {
 	const text = passkeyPromptText(language);
 	const escape = (value: string): string =>

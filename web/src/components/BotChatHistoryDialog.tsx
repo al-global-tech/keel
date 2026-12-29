@@ -5,14 +5,6 @@ import { useT } from "../i18n";
 import { useEscapeKey } from "../shortcut-stack";
 import { useOverlayZIndex } from "../overlay-stack";
 
-/**
- * 一个 Bot 的历史私聊。
- *
- * 点 Bot 行默认只回到最近一份（这是「同一个私聊」的语义）；右键「新开对话」之后，
- * 旧记录仍在 `bot-sessions/<botId>/` 里，这个面板把它们列出来。打开走既有的
- * `switch_session`（服务端会按转录锚点重建 Bot 绑定），不是另造一条通道。
- */
-
 type SessionRow = {
 	path: string;
 	title?: string;

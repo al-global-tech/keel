@@ -82,7 +82,6 @@ export interface MarkerStateForSettings {
 	markers: import("../shared/protocol.js").UiMarkerInfo[];
 }
 
-/** Directory entry files whose own name says nothing about the extension. */
 const EXTENSION_ENTRY_FILE_NAMES = new Set([
 	"index.ts",
 	"index.js",
@@ -92,17 +91,6 @@ const EXTENSION_ENTRY_FILE_NAMES = new Set([
 	"index.cjs",
 ]);
 
-/**
- * Label for an extension in the settings list.
- *
- * Package installs carry their spec (`npm:cc-safety-net`, `git:host/repo`), which is
- * already the name a user recognises. Everything else is discovered from disk, and a
- * directory extension resolves to its entry file, so `basename()` alone would list every
- * such extension as `index.ts`. Fall back to the containing directory in that case; a
- * single-file extension keeps its own file name.
- *
- * `sourceInfo.path` is an absolute path, so this stays platform-neutral on win32 too.
- */
 export function extensionDisplayName(extension: {
 	path: string;
 	sourceInfo?: { origin?: string; source?: string; path?: string } | undefined;
@@ -113,7 +101,7 @@ export function extensionDisplayName(extension: {
 	const fileName = basename(path);
 	if (EXTENSION_ENTRY_FILE_NAMES.has(fileName)) {
 		const directoryName = basename(dirname(path));
-		// A bare file name yields "." on POSIX; nothing to walk up to.
+
 		if (directoryName && directoryName !== ".") return directoryName;
 	}
 	return fileName;
@@ -139,9 +127,9 @@ export interface SettingsHost {
 	applyRetryOverrides: () => void;
 	applyQueueModes?: () => void;
 	applyCompactionOverrides: () => void;
-	/** 会话打开时的压缩正文补丁（`installCompactionInstructions`）：正文单源 + 自动压缩让位。 */
+
 	installCompactionPatch?: (session: unknown, hooks: CompactionPatchHooks) => void;
-	/** 一次压缩的保留范围（`compact_context` 的 `keepRecentTokens`）；`undefined` = 还原。 */
+
 	applyCompactionBoundary?: (session: unknown, keepRecentTokens?: number) => void;
 	applyCodemodeOverrides?: () => void;
 	applySessionOverrides?: () => void;
@@ -465,8 +453,7 @@ export class SettingsService {
 				if (!this.extensionStillOnDisk(id)) continue;
 				this.knownExtensions.set(id, {
 					id,
-					// Disabled extensions never come back from the loader, so this is the only row a
-					// user can see them in — and the one they need to recognise to re-enable them.
+
 					name: extensionDisplayName({ path: id }),
 					path: "",
 					enabled: false,
@@ -486,12 +473,6 @@ export class SettingsService {
 		this.knownExtensions.clear();
 	}
 
-	/**
-	 * 子代理模板（生效值）：设置帧与 `conversation` 工具读同一份投影。
-	 *
-	 * `securityMode` 下发的是**生效值**：模板从未声明权限时也要看得见启发式的真实结果，
-	 * 否则用户以为「常规」、实际按名字被当成 readonly。
-	 */
 	subagentTemplateViews(): UiSubagentTemplate[] {
 		return this.templates.list().map((t) => ({
 			...localizeTemplate(t, this.host.getLocale?.()),

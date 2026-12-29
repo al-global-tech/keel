@@ -23,10 +23,6 @@ export interface AskUserPluginOptions {
 	) => Promise<{ readonly answers: Record<string, string | string[]>; readonly cancelled?: boolean }>;
 }
 
-/**
- * 交互问卷插件（`ask_user_question`）：
- * 允许模型在不确定需求或存在多个设计分支时向用户发起结构化提问。
- */
 export function createAskUserPlugin(options: AskUserPluginOptions): PluginDef {
 	return {
 		id: "plugin-ask-user",

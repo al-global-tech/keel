@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 export function normalizeTerminalCommand(code: string): string {
 	const trimmed = code.trim();
 	if (!trimmed) return "";

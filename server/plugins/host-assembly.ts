@@ -1,4 +1,3 @@
-/** 单插件激活编排（组合根）：预检 → 工作区/宿主装配 → 模块加载与登记 → 回滚；具体职责在 activation-preflight / activation-host。 */
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Request, Response } from "express";

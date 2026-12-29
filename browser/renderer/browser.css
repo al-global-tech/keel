@@ -1,8 +1,3 @@
-/* ==========================================================================
-   AI Browser Design System (Imported from E:\ai-browser)
-   Industrial-grade modern aesthetic, slate/dark base, vibrant accent & pill components
-   ========================================================================== */
-
 :root {
 	color-scheme: dark;
 	--pb-bg: #16171a;
@@ -69,7 +64,6 @@ html[data-theme="light"] {
 	--pb-border-subtle: rgba(0, 0, 0, 0.09);
 }
 
-/* AI Browser 极简高质感微滚动条 (From E:\ai-browser\src\scrollbar.css) */
 ::-webkit-scrollbar {
 	width: 4px;
 	height: 4px;
@@ -95,9 +89,7 @@ body {
 	margin: 0;
 	width: 100%;
 	min-height: 100%;
-	/* 首帧底色：脚本还没给 body 加 pb-* 类之前，页面也不能是浏览器默认的白色（那就是白闪本身）。
-	   深色是 `:root` 的默认值，浅色主题由 applySettings 写的 data-theme 接上；
-	   主进程侧的同一块颜色在 `browser/runtime/palette.ts`，两处由单测对齐守住。 */
+
 	background: var(--pb-bg-main);
 }
 
@@ -125,8 +117,6 @@ body.pb-shell {
 	background: transparent;
 }
 
-/* 面板浮层视图（panel.html）：视图本身就盖在页面之上，所以这里不铺遮罩、不留边距，
-   面板直接铺满自己那块矩形；页面在矩形之外照常可见、可点 */
 body.pb-panel-layer {
 	height: 100vh;
 	overflow: hidden;
@@ -156,8 +146,7 @@ html[data-theme="light"] body.pb-internal {
 
 .pb-shell [hidden],
 .pb-internal [hidden],
-/* 面板浮层视图（panel.html）是第三套根：漏了它，`.pb-form{display:flex}` 这类规则会把
-   `hidden=true` 的表单照样画出来（TOTP 的「添加」表单就栽在这） */
+
 body.pb-panel-layer [hidden] {
 	display: none;
 }
@@ -292,7 +281,6 @@ body.pb-panel-layer [hidden] {
 	box-shadow: 0 0 10px rgba(91, 140, 255, 0.2);
 }
 
-/* Chrome 外壳与顶栏布局 (两行，共 80px；页面视图从 y=80 开始，见 desktop/browser-policy.ts) */
 .pb-chrome {
 	position: fixed;
 	top: 0;
@@ -306,7 +294,7 @@ body.pb-panel-layer [hidden] {
 }
 
 .pb-chrome-row {
-	/* 右上角控制组的唯一尺寸来源 */
+
 	--pb-ctl-size: 26px;
 	--pb-ctl-radius: 7px;
 	--pb-ctl-gap: 4px;
@@ -322,21 +310,16 @@ body.pb-panel-layer [hidden] {
 .pb-tab-row {
 	background: var(--pb-header-bg, #1c1d21);
 	height: 40px;
-	/* 整行不做窗口拖拽区：标签、新建、工具按钮全都嵌在这 40px 里，靠子元素 no-drag「挖洞」
-	   在原生命中测试里不可靠 —— 分栏模式会把 .pb-chrome 用内联 left/width 移位，移位后洞里洞外
-	   一旦不同步，整条工具栏就变成拖拽区，表现是标签/加号点不动、点一下像按在标题栏上。
-	   唯一拖拽区交给 .pb-drag-area（空白条）。 */
+
 	-webkit-app-region: no-drag;
 	padding-right: var(--pb-ctl-gap);
 	border-bottom: 1px solid var(--pb-line, #2a2c33);
 }
 
-/* macOS 红黄绿按钮由 Electron 原生绘制在左上角；浏览器模式（顶栏贴左）且非全屏时让出横向空间 */
 body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	padding-left: 78px;
 }
 
-/* 第二行：固定工具栏（导航 + 页面动作 + 工具入口）。不随站点漂、不被页面压住、位置永不变 */
 .pb-tool-row {
 	background: var(--pb-header-bg, #1c1d21);
 	height: 40px;
@@ -354,12 +337,10 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	min-width: 0;
 }
 
-/* 右侧入口（验证器 / 扩展 / 设置）靠右对齐：左手操作区与右手入口区分开 */
 .pb-tool-group-end {
 	margin-left: auto;
 }
 
-/* 组间一条竖分隔：三组按钮不靠“看得见的空白”去区分（窄窗口也不会扥到一起） */
 .pb-tool-group + .pb-tool-group:not(.pb-tool-group-end)::before,
 .pb-tool-group + .pb-tool-group-end::before {
 	content: "";
@@ -394,10 +375,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	margin-right: 6px;
 }
 
-/* Agent 启动占位：agent / 分栏模式下 Agent 未就绪时盖住它在的区域
-   注意：占位层绝对不能声明 -webkit-app-region: drag。它盖住整窗/半窗，
-   一旦成为窗口拖拽区，Electron 在窗口重新激活前不会重算该区域，
-   表现就是“整个界面可拖动、点不动任何东西”。 */
 .pb-boot {
 	position: fixed;
 	top: 0;
@@ -450,7 +427,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	display: inline-flex;
 }
 
-/* 缺内核时的修复按钮组：三个按钮一行，窄窗口换行；[hidden] 必须能压过上面的 display:inline-flex */
 .pb-boot-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -466,12 +442,10 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	display: none;
 }
 
-/* 退出按钮不归修复组（任何失败态都得有），同样要让 [hidden] 压过 display:inline-flex */
 .pb-boot > .pb-boot-action[hidden] {
 	display: none;
 }
 
-/* 多标签栏 */
 .pb-tabs {
 	display: flex;
 	align-items: center;
@@ -612,12 +586,10 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	align-self: stretch;
 	flex: 1;
 	min-width: 10px;
-	/* 整窗唯一的拖拽区：标签与右侧按钮之间那块空白。
-	   不把整行设成 drag，就不再依赖 no-drag 挖洞，工具栏按钮永远不会被拖拽吞掉。 */
+
 	-webkit-app-region: drag;
 }
 
-/* 模式切换器药丸 */
 .pb-modes {
 	display: flex;
 	flex: 0 0 auto;
@@ -649,8 +621,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	font-weight: 500;
 }
 
-/* 右上角控制组：模式切换 / 搜索 / 最小化 / 最大化 / 关闭
-   五个按钮共用一套尺寸、圆角、间距与图标大小，避免窗口控制比工具按钮大一圈 */
 .pb-window-controls {
 	display: inline-flex;
 	align-items: center;
@@ -706,7 +676,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	transform: scale(0.94);
 }
 
-/* 置顶：未置顶是斜侬的空心图钉，置顶后转正 + 实体填充 + 强调色底，切换有过渡 */
 .pb-window-controls .pb-win-btn.pb-win-pin svg {
 	transform: rotate(-32deg) scale(0.94);
 	transition:
@@ -722,7 +691,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	transform: rotate(0deg) scale(1);
 }
 
-/* 扩展入口的「已启用」计数徽标（0 个时不显示）；按钮本身是定位参照 */
 .pb-tool-btn {
 	position: relative;
 }
@@ -743,8 +711,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 扩展动作（electron-chrome-extensions 的 <browser-action-list>）：
-   库自己在 shadow DOM 里画图标与徽标，这里只把它对齐到工具栏的控制尺寸与间距 */
 .pb-tool-items {
 	display: inline-flex;
 	align-items: center;
@@ -759,7 +725,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	gap: 2px;
 }
 
-/* 没有已启用扩展时不占位（否则工具栏会多一段 5px 的空白） */
 .pb-action-list:empty {
 	display: none;
 }
@@ -820,7 +785,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 极简搜索浮层 (From E:\ai-browser\src\search.html) */
 .pb-search-overlay {
 	position: fixed;
 	inset: 0;
@@ -945,7 +909,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 导航与地址栏行 */
 .pb-nav-row {
 	background: var(--pb-bg);
 	border-bottom: 1px solid var(--pb-line);
@@ -1016,7 +979,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	color: var(--red-text, #ef4444);
 }
 
-/* 中间可拖拽分栏线 (Direct Draggable Split Divider) */
 .pb-split-divider {
 	position: fixed;
 	top: 0;
@@ -1094,7 +1056,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	user-select: none !important;
 }
 
-/* 顶栏加载进度条 (From E:\ai-browser\src\index.html) */
 .pb-progress-bar-wrap {
 	position: absolute;
 	bottom: 0;
@@ -1150,7 +1111,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	animation: pb-spin 1.3s linear infinite;
 }
 
-/* 提示条 (Toast - From E:\ai-browser\src\dock.js) */
 .pb-toast {
 	position: fixed;
 	z-index: 100;
@@ -1204,7 +1164,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	flex: 0 0 auto;
 }
 
-/* 面板浮层默认位置：外壳现在有两行（标签页 + 工具栏，共 80px），旧值 48px 会被工具栏遮住 */
 .pb-dialog {
 	position: fixed;
 	inset: 88px 14px 14px auto;
@@ -1243,7 +1202,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	max-height: calc(100dvh - 40px);
 }
 
-/* 小浮层（扩展面板）：高矮跟着列表走，不铺满整块屏幕 */
 .pb-dialog-compact {
 	inset: 88px 14px auto auto;
 	width: min(360px, calc(100vw - 28px));
@@ -1272,8 +1230,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	padding: 14px 8px;
 }
 
-/* 浮层视图里的面板：位置与尺寸由宿主给定（视图矩形 = 面板矩形），
-   这里只把dialog 铺满视图，并让高度跟着内容走、超出时内部滚动 */
 .pb-panel-layer .pb-dialog-layer {
 	position: fixed;
 	top: 0;
@@ -1288,8 +1244,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	box-shadow: none;
 }
 
-/* 扩展面板在浮层里同样贴内容，但要按视图高度封顶（拿 `100dvh` 而不是 `calc(100dvh - 60px)`：
-   减常数会让「视图尺寸 → 面板尺寸 → 视图尺寸」每轮缩一截，收敛不下来） */
 .pb-panel-layer .pb-dialog-compact.pb-dialog-layer {
 	width: 100vw;
 	max-height: min(560px, 100dvh);
@@ -1347,7 +1301,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	gap: 12px;
 }
 
-/* 新标签页 / 主题编码框：等宽、可纵向拉高，正文不自动换行（HTML / CSS 看结构比看折行重要） */
 .pb-design {
 	display: flex;
 	flex-direction: column;
@@ -1545,7 +1498,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	padding: 8px;
 }
 
-/* 设置面板：页面脚本列表 */
 .pb-script-item {
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -1596,7 +1548,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	overflow-wrap: anywhere;
 }
 
-/* 扩展面板：Chrome 扩展菜单的语义——一行一个扩展，点整行就开它自己的页面（行尾菜单管启停/重载/移除） */
 .pb-extension-item {
 	flex-wrap: nowrap;
 	gap: 2px;
@@ -1622,7 +1573,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	text-align: left;
 }
 
-/* 名字会很长（描述性 manifest 名），只占一行，超出省略号；整行高度因此是固定的 */
 .pb-extension-name {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -1639,7 +1589,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	color: var(--pb-fg-dim);
 }
 
-/* 停用的扩展不消失，只是变淡（点行不会开页面） */
 .pb-extension-off .pb-extension-name {
 	color: var(--pb-fg-dim);
 	font-weight: 400;
@@ -1655,7 +1604,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	flex: 0 0 24px;
 }
 
-/* 安装入口放底部：面板的主体是「已装的扩展」，不是安装表单；行多到要滚时它钉在底部 */
 .pb-extension-install {
 	display: flex;
 	gap: 6px;
@@ -1673,9 +1621,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	font-size: 12px;
 }
 
-/* ==========================================================================
-   新标签页：方案 4 一体化胶囊流 (Unified Search & Capsule Flow)
-   ========================================================================== */
 .pb-start {
 	max-width: 860px;
 	margin: auto;
@@ -1729,7 +1674,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 居中一体化工作区容器 */
 .unified-container {
 	width: 100%;
 	max-width: 680px;
@@ -1763,7 +1707,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	margin-top: 8px;
 }
 
-/* 核心一体化搜索条 (胶囊型) */
 .unified-bar {
 	width: 100%;
 	background: #14161d;
@@ -1805,7 +1748,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	font-size: 14px;
 }
 
-/* 搜索引擎选择切换按钮 (搜索框内最左侧) */
 .unified-engine-wrapper {
 	position: relative;
 	display: flex;
@@ -1863,7 +1805,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	transform: rotate(180deg);
 }
 
-/* 搜索引擎下拉选择气泡菜单 */
 .unified-engine-menu {
 	position: absolute;
 	top: calc(100% + 10px);
@@ -1924,7 +1865,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 搜索提交按钮 (放大镜 / 箭头圆角按钮) */
 .unified-submit {
 	border: 0;
 	color: var(--accent-contrast, #ffffff);
@@ -1952,7 +1892,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	height: 15px;
 }
 
-/* 方案 4：首页导航 = 书签树（文件夹 + 收藏），像文件管理器一样一层层进 */
 .unified-nav {
 	display: flex;
 	flex-direction: column;
@@ -1974,7 +1913,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	color: var(--pb-fg-dim);
 }
 
-/* 面包屑只放名字，过长就省略：一屏里再长的文件夹名也不能把搜索条顶变形 */
 .unified-crumb,
 .unified-crumb-current {
 	max-width: 220px;
@@ -2008,19 +1946,17 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 }
 
 .unified-nav-grid {
-	/* 弹性行 + 固定格宽：每行各自居中，只有一格的那行也不会歪到左边 */
+
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
 	align-content: flex-start;
 	gap: 8px;
 	width: 100%;
-	/* 不限制高度：收藏有多少就铺多少，不再套一层小滚动窗口。
-	   页面本身可纵向滚动（.pb-start 的 min-height + body 滚动），时钟与搜索条就在最上面。 */
+
 	padding: 2px;
 }
 
-/* 书签的站点图标（站点自己的 /favicon.ico）：和首字母方块同一尺寸，加载不到就换回字母 */
 .unified-tile-favicon {
 	width: 18px;
 	height: 18px;
@@ -2069,7 +2005,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	pointer-events: none;
 }
 
-/* 文件夹用强调色 + 文件夹图形：一眼区分「能进」和「点开就是网页」 */
 .unified-tile-folder .unified-tile-icon {
 	background: rgba(91, 140, 255, 0.16);
 	color: var(--pb-accent);
@@ -2125,7 +2060,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	display: none;
 }
 
-/* 底部极简快捷键提示 */
 .unified-footer {
 	margin-top: auto;
 	padding-top: 16px;
@@ -2134,7 +2068,6 @@ body.pb-mac:not(.pb-fullscreen) .pb-chrome-flush-left .pb-tab-row {
 	color: var(--pb-fg-muted);
 }
 
-/* 浅色主题适配 */
 html[data-theme="light"] .unified-bar {
 	background: #ffffff;
 	border-color: rgba(0, 0, 0, 0.1);
@@ -2191,7 +2124,6 @@ html[data-theme="light"] .unified-crumb:hover {
 	color: #1c1e24;
 }
 
-/* 核心功能入口卡片 */
 .pb-entry-points {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2383,9 +2315,6 @@ html[data-theme="light"] .unified-crumb:hover {
 	color: var(--pb-fg-dim);
 }
 
-/* ==========================================================================
-   通用多媒体与文档画布 (From E:\ai-browser\src\workspace.html & office.html)
-   ========================================================================== */
 .pb-workspace {
 	display: flex;
 	flex-direction: column;
@@ -2660,7 +2589,6 @@ html[data-theme="light"] .unified-crumb:hover {
 	border-radius: 10px;
 }
 
-/* 响应式断点适配 */
 @media (max-width: 800px) {
 	.pb-start {
 		padding: 18px 22px;
@@ -2793,13 +2721,6 @@ html[data-theme="light"] .unified-crumb:hover {
 	}
 }
 
-/* ---- 凭据保险库面板（browser/renderer/vault.ts） ----
-
-   一个面板两个标签（密码 / TOTP），共用一套「顶部图标工具条 + 先选中再操作」：
-   动作只在标题栏那一行，按钮纯图标 + `data-tip` 悬浮提示；条目里唯一可点的是右侧
-   「验证码 / 密码」，点它 = 复制（密码则是揭示）。 */
-
-/* 标题栏的动作槽：一行里排成「标题 — 图标工具条 — 关闭」 */
 .pb-dialog-actions {
 	display: flex;
 	align-items: center;
@@ -2823,7 +2744,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	margin: 0 5px;
 	background: var(--pb-border-subtle);
 }
-/* 悬浮提示：图标按钮不用原生 title，避免和这层气泡叠出两个提示 */
+
 .pb-vault-tool {
 	position: relative;
 }
@@ -2848,7 +2769,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	transition: opacity 0.12s ease 0.07s;
 	z-index: 5;
 }
-/* 最右的两个图标贴右对齐，免得气泡被浮层圆角裁掉 */
+
 .pb-vault-tool[data-tip-end]::after {
 	left: auto;
 	right: -2px;
@@ -2862,7 +2783,6 @@ html[data-theme="light"] .unified-crumb:hover {
 	opacity: 0;
 }
 
-/* 密码 / TOTP 分段标签（下划线式，和 C 版设计稿一致） */
 .pb-vault-tabs {
 	display: flex;
 	gap: 2px;
@@ -2916,7 +2836,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	gap: 1px;
 	margin: 2px 0 10px;
 }
-/* 两行栅格：① 名称+徽标 / 右侧主值（验证码或密码，跨两行）② 账号 · 站点 · 进度 · 秒数 */
+
 .pb-vault-item {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
@@ -2959,7 +2879,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	font-size: 13px;
 	font-weight: 600;
 }
-/* 命中当前标签页的站点徽标（列表顶端那条） */
+
 .pb-vault-site {
 	flex: none;
 	padding: 1px 6px;
@@ -2970,7 +2890,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	font-weight: 600;
 	letter-spacing: 0.02em;
 }
-/* 行右侧的主值：TOTP 是验证码，密码是圆点/明文 */
+
 .pb-vault-main {
 	grid-column: 2;
 	grid-row: 1 / span 2;
@@ -2995,7 +2915,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	font-size: 15px;
 	letter-spacing: 0.12em;
 }
-/* 明文的形态：字距收回、字号降一档，一眼能看出「现在是明文」 */
+
 .pb-vault-revealed {
 	font-size: 13px;
 	letter-spacing: 0;
@@ -3036,7 +2956,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	border-radius: 999px;
 	background: currentColor;
 }
-/* 与当前标签页同源：圆点跟着强调色亮起来（对齐设计稿的「命中」提示） */
+
 .pb-vault-origin-hit {
 	color: var(--pb-accent);
 }
@@ -3084,7 +3004,7 @@ html[data-theme="light"] .unified-crumb:hover {
 	font-size: 11px;
 	resize: vertical;
 }
-/* 行内表单（添加 / 改名）的按钮行 */
+
 .pb-vault-form-actions {
 	display: flex;
 	width: 100%;
@@ -3101,16 +3021,10 @@ html[data-theme="light"] .unified-crumb:hover {
 	outline-offset: 1px;
 }
 
-/* ---- 标签高亮填满槽位（宽度方向） ----
-   原来 `.pb-tabs` 用 gap: 3px 分隔标签：hover / active 的高亮只覆盖 `.pb-tab` 自身，
-   两块高亮之间露出 3px 栏底色，看起来"高亮比 tab 窄一圈"。
-   改成：缝隙归零（内边距从容器挪到激活按钮，内容位置不变），标签之间用一条 1px 竖线分隔；
-   高亮那块与它右邻的竖线一起隐藏，于是相邻高亮贴合、整条槽位都亮，且整块区域都可点击。 */
 .pb-tabs {
 	gap: 0;
 }
 
-/* 内边距从容器挪到激活按钮上：整块高亮区域都可点击（原来左右各 4–6px 的死区点了没反应） */
 .pb-tab {
 	padding: 0;
 }

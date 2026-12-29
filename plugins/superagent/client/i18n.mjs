@@ -1,6 +1,5 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/** 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现。 */
 export const DICT = {
 	zh: {
 		loading: "正在加载外部渠道…",

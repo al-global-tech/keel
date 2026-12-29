@@ -1,24 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 
-/**
- * 第三方扩展兼容层（第二层）。
- *
- * 第一层是 `electron-chrome-extensions`（见 `desktop/browser-host.ts`）：它把 tabs/windows/
- * contextMenus/action/commands/permissions/notifications/cookies/webNavigation 这些语义接到
- * 宿主自己的标签与窗口上，所以大部分扩展不再需要打补丁。
- *
- * 但那一层也不碰 storage，Electron 又只实现了 15 个命名空间：`chrome.storage.sync` 没有同步后端
- * （set 直接报 "sync is not available in this instance of Chrome"），`chrome.fontSettings` 与
- * `tabs.captureVisibleTab/duplicate/move/highlight/discard` 也还是空的。依赖它们的扩展
- * （例如 Dark Reader 4.9.133 早先版本的 `chrome.windows.onRemoved`）一启动就在 background
- * service worker 里抛错：SW 死掉 → 界面永久 loading、内容脚本拿不到配置。
- *
- * 这份 shim 只补第一层也没盖的缺口，并且**不再假装成功**：调不通的接口回调 undefined 并打一条
- * 可检索的警告，而不是返回 []/true 让扩展以为成功。已有实现一律不动。只写
- * **我们自己的 crx 解包目录**，用户自己选「加载已解压扩展」的目录一个字节都不改。
- */
-
 export const COMPAT_VERSION = 3;
 export const COMPAT_SCRIPT_FILE = "__pi-compat.js";
 export const COMPAT_SW_FILE = "__pi-sw.js";
@@ -26,7 +8,6 @@ export const COMPAT_MARKER_FILE = "__pi-compat.json";
 
 const HTML_TAG = `\t\t<script src="/${COMPAT_SCRIPT_FILE}"></script>`;
 
-/** 只补「Electron 没实现」的 API：存在的一律保留。 */
 export const COMPAT_SCRIPT = String.raw`// pi-web-ui extension compatibility shim (auto-generated, do not edit)
 // 分工：chrome.tabs/windows/contextMenus/action/commands/permissions/notifications/cookies/
 // webNavigation 由 electron-chrome-extensions 真正实现（走宿主回调和网页标签），这里一律不碰；
@@ -157,7 +138,6 @@ const COMPAT_SW_MODULE = `// pi-web-ui extension compatibility shim entry (auto-
 const object = (value: unknown): Record<string, unknown> =>
 	value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-/** manifest 里声明的扩展页面（弹窗/选项页），兼容层要能进这些页面。 */
 export function compatPages(manifest: unknown): string[] {
 	const record = object(manifest);
 	const pages: string[] = [];
@@ -171,7 +151,6 @@ export function compatPages(manifest: unknown): string[] {
 	return [...new Set(pages.filter((page) => /\.html?$/i.test(page)))];
 }
 
-/** 纯函数：把兼容层挂到 manifest 上（返回新对象，不改入参）。 */
 export function withCompatManifest(manifest: unknown): Record<string, unknown> {
 	const patched = JSON.parse(JSON.stringify(object(manifest))) as Record<string, unknown>;
 	const background = object(patched.background);
@@ -187,14 +166,13 @@ export function withCompatManifest(manifest: unknown): Record<string, unknown> {
 	patched.content_scripts = contentScripts.map((entry) => {
 		const script = object(entry);
 		const files = Array.isArray(script.js) ? script.js.filter((item): item is string => typeof item === "string") : [];
-		// world: "MAIN" 的脚本跑在页面主世界，那里本来就没有 chrome.*，不能塞进去
+
 		if (!files.length || script.world === "MAIN" || files.includes(COMPAT_SCRIPT_FILE)) return entry;
 		return { ...script, js: [COMPAT_SCRIPT_FILE, ...files] };
 	});
 	return patched;
 }
 
-/** 纯函数：往扩展页面的 HTML 里插一行 shim（已插过就原样返回）。 */
 export function withCompatHtml(html: string): string {
 	if (html.includes(`/${COMPAT_SCRIPT_FILE}`)) return html;
 	const head = html.match(/<head[^>]*>/i);
@@ -207,7 +185,7 @@ export function withCompatHtml(html: string): string {
 		const insertAt = htmlTag.index + htmlTag[0].length;
 		return `${html.slice(0, insertAt)}\n${HTML_TAG}\n${html.slice(insertAt)}`;
 	}
-	// 极简页面（没有 <html>/<head>，浏览器会自己补）：插在 doctype 之后、文档最前面，落在隐式 head 里
+
 	const doctype = html.match(/<!doctype[^>]*>/i);
 	const insertAt = doctype?.index !== undefined ? doctype.index + doctype[0].length : 0;
 	return `${html.slice(0, insertAt)}\n${HTML_TAG}\n${html.slice(insertAt)}`;
@@ -219,10 +197,6 @@ const exists = async (path: string): Promise<boolean> =>
 		() => false,
 	);
 
-/**
- * 给一个扩展目录挂兼容层（幂等）。返回是否改动过磁盘文件。
- * 只在「我们自己解包的 crx 目录」上调用：用户手动选的解压目录属于用户，不能改。
- */
 export async function applyExtensionCompat(dir: string): Promise<boolean> {
 	const root = resolve(dir);
 	const manifestPath = join(root, "manifest.json");
@@ -263,12 +237,11 @@ export async function applyExtensionCompat(dir: string): Promise<boolean> {
 		JSON.stringify({ version: COMPAT_VERSION, shim: COMPAT_SCRIPT_FILE }, null, 1),
 		"utf8",
 	);
-	// manifest.original.json 的存在只是给人看；目录里是否已有兼容层按 marker 判断
+
 	await mkdir(dirname(join(root, COMPAT_SCRIPT_FILE)), { recursive: true });
 	return true;
 }
 
-/** 目录里标记的兼容层版本（缺失或读不动就是 0）。 */
 export async function compatVersionOf(dir: string): Promise<number> {
 	const raw = await readFile(join(resolve(dir), COMPAT_MARKER_FILE), "utf8").catch(() => "");
 	if (!raw) return 0;
@@ -280,7 +253,6 @@ export async function compatVersionOf(dir: string): Promise<number> {
 	}
 }
 
-/** 目录是不是在给定根目录里（用于区分「我们的 crx 目录」和用户自己的解压目录）。 */
 export function isInside(root: string, dir: string): boolean {
 	const inside = relative(resolve(root), resolve(dir));
 	return !!inside && !inside.startsWith("..") && !inside.startsWith("/") && !inside.startsWith("\\");

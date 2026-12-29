@@ -66,8 +66,7 @@ export async function saveSetupConfig(
 		(typeof body.allowHosts === "string" && norm(body.allowHosts) !== current.allowHosts.join(",")) ||
 		(typeof body.allowOrigins === "string" && norm(body.allowOrigins) !== current.allowOrigins.join(","));
 	try {
-		// 落盘可能是异步的（`saveServerFileConfig` 已改成 `writeAtomic`）：**失败必须在这里等到**，
-		// 否则会把新口令当作已生效发布出去（事务性就此消失）。
+
 		await save(next);
 	} catch (err) {
 		return { ok: false, status: 500, error: `写入配置失败：${err instanceof Error ? err.message : String(err)}` };

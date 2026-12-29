@@ -1,9 +1,3 @@
-/**
- * 投影前的规范化：把一份规范记录整理成「目标引擎能吃」的样子，并如实记账。
- *
- * 这里只做四件事（都在 `dropped` 里留痕）：能力裁剪、工具配对修复、有界截断、时间单调。
- * 任何一步都不许静默——用户必须能知道「这次转换丢了什么」。
- */
 import { LIMITS, emptyDropped, type Block, type DroppedCount, type MessageRecord } from "./types.js";
 import type { EngineCapability } from "./types.js";
 
@@ -20,7 +14,6 @@ function isToolResultBlock(block: Block): block is Extract<Block, { type: "toolR
 	return block.type === "toolResult" && typeof (block as { callId?: unknown }).callId === "string";
 }
 
-/** 重放必须严格递增：同毫秒并列会让引擎按时间排序打乱轮次。 */
 export function ensureMonotonic(messages: readonly MessageRecord[]): MessageRecord[] {
 	let last = 0;
 	return messages.map((message) => {
@@ -30,7 +23,6 @@ export function ensureMonotonic(messages: readonly MessageRecord[]): MessageReco
 	});
 }
 
-/** 目标引擎不支持某些块 → 丢并计数。工具调用/结果同进同出，避免留下孤儿。 */
 export function dropUnsupported(
 	messages: readonly MessageRecord[],
 	blocks: EngineCapability["blocks"],
@@ -71,12 +63,6 @@ export function dropUnsupported(
 	return { messages: out, dropped };
 }
 
-/**
- * 工具调用/结果成对：孤儿结果丢弃、孤儿调用补桩。
- *
- * 不成对不是洁癖问题——Claude / OpenAI 一方收到无主的 `tool_result` 会直接拒载整轮，
- * 收到永远等不到结果的 `tool_use` 会在下次调用时报错。
- */
 export function repairToolPairs(messages: readonly MessageRecord[]): NormalizeResult {
 	const dropped = emptyDropped();
 	const called = new Set<string>();
@@ -121,7 +107,6 @@ export function repairToolPairs(messages: readonly MessageRecord[]): NormalizeRe
 	return { messages: out, dropped };
 }
 
-/** 有界：单条工具结果截断、图片数据外置（不把 base64 写进 transcript）、消息总数封顶。 */
 export function capContent(messages: readonly MessageRecord[]): NormalizeResult {
 	const dropped = emptyDropped();
 	const capped: MessageRecord[] = [];
@@ -129,7 +114,7 @@ export function capContent(messages: readonly MessageRecord[]): NormalizeResult 
 		const blocks: Block[] = [];
 		for (const block of message.blocks) {
 			if (block.type === "image" && (block as { dataUrl?: unknown }).dataUrl !== undefined) {
-				// 图片数据本身不落 transcript：只留 mime 与「这里原本有图」。
+
 				const { mimeType } = block as { mimeType?: string };
 				dropped.images += 1;
 				blocks.push({ type: "image", ...(mimeType ? { mimeType } : {}) });
@@ -160,7 +145,6 @@ function mergeDropped(into: DroppedCount, from: DroppedCount): void {
 	into.images += from.images;
 }
 
-/** 一次投影前的完整整理：能力裁剪 → 配对修复 → 有界 → 单调。 */
 export function prepareForTarget(
 	messages: readonly MessageRecord[],
 	capabilities: EngineCapability["blocks"],

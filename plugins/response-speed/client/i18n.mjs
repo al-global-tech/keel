@@ -1,19 +1,13 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 响应速度看板自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 评级
+
 		ratingExcellent: "极速",
 		ratingGood: "良好",
 		ratingFair: "一般",
 		ratingSlow: "偏慢",
 
-		// 看板
 		modalTitle: "AI 响应速度统计看板（当前对话）",
 		closeLabel: "关闭",
 		cardLatest: "最新请求响应速度 (最新)",
@@ -33,13 +27,12 @@ export const DICT = {
 		confirmReset: "确定要清空当前对话的 AI 响应速度统计记录吗？",
 	},
 	"zh-TW": {
-		// 評級
+
 		ratingExcellent: "極速",
 		ratingGood: "良好",
 		ratingFair: "一般",
 		ratingSlow: "偏慢",
 
-		// 看板
 		modalTitle: "AI 回應速度統計看板（目前對話）",
 		closeLabel: "關閉",
 		cardLatest: "最新請求回應速度 (最新)",
@@ -59,13 +52,12 @@ export const DICT = {
 		confirmReset: "確定要清空目前對話的 AI 回應速度統計記錄嗎？",
 	},
 	en: {
-		// Ratings
+
 		ratingExcellent: "Excellent",
 		ratingGood: "Good",
 		ratingFair: "Fair",
 		ratingSlow: "Slow",
 
-		// Dashboard
 		modalTitle: "AI Response Speed (Current Conversation)",
 		closeLabel: "Close",
 		cardLatest: "Latest request (latest)",
@@ -86,12 +78,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * Matrix 工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Matrix (去中心化) 机器人工作台",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -31,7 +25,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// 快捷发送消息卡
 		sendCardTitle: "📤 快捷向 Matrix 房间发送消息",
 		targetRoomLabel: "目标 Room ID (!xxx:server.org):",
 		targetRoomPlaceholder: "如：!abcdef:matrix.org (留空使用默认房间)",
@@ -43,7 +36,6 @@ export const DICT = {
 		sendSuccess: "✅ Matrix 消息发送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "🔮 Matrix 机器人凭证配置",
 		homeserverLabel: "Homeserver URL (例如 https://matrix.org 或私有服务器):",
 		accessTokenLabel: "Access Token (加密存储):",
@@ -72,7 +64,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密保存，留空保持)",
 		accessTokenEmptyPlaceholder: "填入 Access Token",
 		pickDirTitle: "选择 Matrix 机器人执行项目根目录",
@@ -83,11 +74,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Matrix (去中心化) 機器人工作臺",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -107,7 +97,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// 快捷发送消息卡
 		sendCardTitle: "📤 快捷向 Matrix 房間傳送訊息",
 		targetRoomLabel: "目標 Room ID (!xxx:server.org):",
 		targetRoomPlaceholder: "如：!abcdef:matrix.org (留空使用預設房間)",
@@ -119,7 +108,6 @@ export const DICT = {
 		sendSuccess: "✅ Matrix 訊息傳送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "🔮 Matrix 機器人憑證配置",
 		homeserverLabel: "Homeserver URL (例如 https://matrix.org 或私有伺服器):",
 		accessTokenLabel: "Access Token (加密儲存):",
@@ -148,7 +136,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密儲存，留空保持)",
 		accessTokenEmptyPlaceholder: "填入 Access Token",
 		pickDirTitle: "選擇 Matrix 機器人執行專案根目錄",
@@ -159,11 +146,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "Matrix (decentralized) bot workbench",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -183,7 +169,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Quick send card
 		sendCardTitle: "📤 Quick send to a Matrix room",
 		targetRoomLabel: "Target Room ID (!xxx:server.org):",
 		targetRoomPlaceholder: "e.g. !abcdef:matrix.org (blank uses the default room)",
@@ -195,7 +180,6 @@ export const DICT = {
 		sendSuccess: "✅ Matrix message sent!",
 		sendFailed: "Send failed: {error}",
 
-		// Credentials modal
 		settingsTitle: "🔮 Matrix bot credentials",
 		homeserverLabel: "Homeserver URL (e.g. https://matrix.org or a private server):",
 		accessTokenLabel: "Access Token (stored encrypted):",
@@ -224,7 +208,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save config",
 
-		// Credential placeholders and modal notices
 		secretStoredPlaceholder: "●●●●●● (stored encrypted; leave blank to keep)",
 		accessTokenEmptyPlaceholder: "Enter the Access Token",
 		pickDirTitle: "Choose the project root for the Matrix bot",
@@ -236,12 +219,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

@@ -15,11 +15,11 @@ export interface FileStateSnapshot {
 }
 
 export interface FileStatePort extends StatePort {
-	/** 不再受理写入（读仍可用）；已受理的写入照旧落盘，可用 `flush` 等它们。 */
+
 	close(): void;
-	/** 等本实例已受理的写入全部落盘。落盘失败在这里抛（`write` 同步抛的是拒写）。 */
+
 	flush(): Promise<void>;
-	/** 磁盘判态 + 本 namespace 的可读键（裸键、排序）。 */
+
 	snapshot(): FileStateSnapshot;
 }
 
@@ -29,10 +29,6 @@ function isEntryMap(value: unknown): value is Entries {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * 同一文件上的写入必须串行：每个写者都要「读整份 → 只替换自己 namespace 那一段 → 写回」，
- * 两次「读整份」交错就会互相抹掉对方刚写的新键。
- */
 const fileChains = new Map<string, Promise<void>>();
 
 function enqueueWrite(file: string, task: () => Promise<void>): Promise<void> {
@@ -50,13 +46,6 @@ function enqueueWrite(file: string, task: () => Promise<void>): Promise<void> {
 	return result;
 }
 
-/**
- * `StatePort` 的落盘实现：一个 namespace 一段前缀键（内部真键 `$namespace:$key`），对外只见裸键。
- *
- * 读服务内存副本（设置域「落盘后同一回合再读」必须看到新值），落盘只经 `versioned-doc`；
- * 认不出的文件（`foreign` / `damaged`）一律只读，`write` 当场抛 `StorageBlockedError`，绝不写回。
- * 同一 namespace 只允许一个写者（内存即该段的权威），其它 namespace 的键在落盘时按盘上原样保留。
- */
 export function createFileStatePort(options: FileStatePortOptions): FileStatePort {
 	const { file, namespace } = options;
 	const prefix = `${namespace}:`;
@@ -95,7 +84,7 @@ export function createFileStatePort(options: FileStatePortOptions): FileStatePor
 
 	function write(key: string, value: unknown): void {
 		if (closed) throw new Error(`state port 已关闭（${namespace}），拒绝写入`);
-		// 判态在同步段完成：认不出就当场抛，调用方拿到的就是 versioned-doc 的原始 StorageBlockedError。
+
 		doc.assertWritable();
 		if (value === undefined) entries.delete(key);
 		else entries.set(key, value);

@@ -30,9 +30,6 @@ interface UseRemoteSshBrowserParams {
 	onClose: () => void;
 }
 
-/**
- * 管理远程 SSH 工作区连接、主机指纹信任、远端目录浏览及新建目录逻辑。
- */
 export function useRemoteSshBrowser({
 	activeTab,
 	currentCwd,

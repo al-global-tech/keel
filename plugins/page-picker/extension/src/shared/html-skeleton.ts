@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { collapse, truncate } from "./text.js";
 
 const VOID_TAGS = new Set([

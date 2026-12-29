@@ -1,4 +1,3 @@
-/** 随包插件同步：把安装包内置插件物化/升级到插件目录；只依赖传入的宿主视图，不反向依赖事件面。 */
 import { cpSync, existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { UiPluginCatalogEntry } from "../../shared/protocol.js";
@@ -8,9 +7,8 @@ import { readManifestVersion } from "../plugin-settings-store.js";
 import { ID_RE } from "../plugin-ui.js";
 import { compareVersions, ensureBackup } from "../plugin-updater.js";
 
-/** 随包同步需要的最小宿主视图（由入口装配）。 */
 export interface BuiltinSyncHost {
-	/** 随包插件目录清单文件（未配置时跳过同步）。 */
+
 	readonly builtinCatalogPath: string | undefined;
 	readonly dataDir: string;
 	readonly pluginsDir: string;

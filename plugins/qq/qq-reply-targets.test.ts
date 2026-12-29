@@ -12,10 +12,9 @@ describe("ReplyTargetStore", () => {
 		expect(store.resolve({ msgId: "m2" })?.target.msgId).toBe("m2");
 		expect(store.resolve({ scopeKey: "group:g1" })?.target.msgId).toBe("m2");
 
-		// 超出 maxEntries 时淘汰最早的 m1
 		store.record("group:g1", { groupOpenid: "g1", msgId: "m3" });
 		store.record("group:g1", { groupOpenid: "g1", msgId: "m4" });
-		expect(store.resolve({ msgId: "m1" })).not.toBeNull(); // 回退到唯一活跃作用域最新消息 m4
+		expect(store.resolve({ msgId: "m1" })).not.toBeNull();
 		expect(store.byMsgId.has("m1")).toBe(false);
 		expect(store.byMsgId.has("m4")).toBe(true);
 	});
@@ -63,14 +62,13 @@ describe("QQ 群聊多消息插队与主动回复兜底降级", () => {
 		await bridge.driveAuthor("user-a", "【张三 | msg_id:msg-2】顺便查下天气", t2);
 		await bridge.driveAuthor("user-b", "【李四 | msg_id:msg-3】我也问个问题", t3);
 
-		// 没有拒绝提示（不再发「当前会话仍在执行」）
 		expect(reply).not.toHaveBeenCalled();
-		// 3 条消息全部送到宿主：首条带 delivery，后续两条不覆盖 delivery（直接 steer）
+
 		expect(chatCalls).toHaveLength(3);
 		expect(chatCalls[0].delivery).toBeDefined();
 		expect(chatCalls[1].delivery).toBeUndefined();
 		expect(chatCalls[2].delivery).toBeUndefined();
-		// 3 条 msgId 均已登记，可供 qq_reply 分别引用回复
+
 		expect(bridge.replyTargets.resolve({ msgId: "msg-1" })?.target.msgId).toBe("msg-1");
 		expect(bridge.replyTargets.resolve({ msgId: "msg-2" })?.target.msgId).toBe("msg-2");
 		expect(bridge.replyTargets.resolve({ msgId: "msg-3" })?.target.msgId).toBe("msg-3");
@@ -111,7 +109,6 @@ describe("QQ 群聊多消息插队与主动回复兜底降级", () => {
 		});
 		expect(reply).not.toHaveBeenCalled();
 
-		// 下一轮失败时仍照实报失败
 		await bridge.driveAuthor("user-a", "再来", { ...t1, msgId: "msg-2" });
 		bridge.replyTargets.markReplied("group:g1");
 		await bridge.sendDeliveryItem({
@@ -166,7 +163,6 @@ describe("QQ 群聊多消息插队与主动回复兜底降级", () => {
 		bridge.groupTitle = vi.fn(async () => "测试群");
 		bridge.groupSpeakerLabel = vi.fn(async (_t: any, data: any) => data.author?.nick || "群友");
 
-		// 第 1 条：群友闲聊 -> 判定不接入 -> 不调用 host.chat，但进上下文缓冲
 		await bridge.onInboundMessage(
 			{
 				id: "m-chat-1",
@@ -180,7 +176,6 @@ describe("QQ 群聊多消息插队与主动回复兜底降级", () => {
 		expect(bridge.replyTargets.peekContext("group:g1")).toHaveLength(1);
 		expect(bridge.replyTargets.resolve({ msgId: "m-chat-1" })?.target.msgId).toBe("m-chat-1");
 
-		// 第 2 条：需要接入 -> 把第 1 条缓冲上下文一并带入 host.chat 并清空缓冲
 		await bridge.onInboundMessage(
 			{
 				id: "m-chat-2",
@@ -218,15 +213,12 @@ describe("QQ 群聊多消息插队与主动回复兜底降级", () => {
 		expect(chatCalls[0].cwd).toBe("/workspace/proj-a");
 		expect(chatCalls[0].sessionId).toBeUndefined();
 
-		// 清掉 pendingRuns，模拟第一轮结束
 		bridge.pendingRuns.clear();
 
-		// 同一项目内第二条：复用旧 sessionId
 		await bridge.driveAuthor("u1", "继续在项目A问", { ...dmTarget, msgId: "m2" });
 		expect(chatCalls[1].sessionId).toBe("/workspace/proj-a/s-1.jsonl");
 		bridge.pendingRuns.clear();
 
-		// 用户修改 QQ 项目位置到 proj-b：不能再续开 proj-a 的 sessionId
 		curWorkspace = "/workspace/proj-b";
 		await bridge.driveAuthor("u1", "在项目B问", { ...dmTarget, msgId: "m3" });
 		expect(chatCalls[2].cwd).toBe("/workspace/proj-b");

@@ -96,7 +96,7 @@ export const NATIVE_COMMANDS: {
 	{ name: "reload", description: "重新加载扩展、技能与模板", descriptionEn: "Reload extensions, skills & templates" },
 	{ name: "help", description: "显示全部命令", descriptionEn: "Show all commands" },
 	{ name: "copy", description: "复制上一条助手回复", descriptionEn: "Copy last assistant reply" },
-	// `/tree` 在网页端拦截（面板是客户端的事）；这里只入命令表，让它进菜单与 /help。
+
 	{
 		name: "tree",
 		description: "查看会话树，跳转到任意一轮",
@@ -139,7 +139,7 @@ export class SlashCommandsService {
 		const commands = this.buildNativeCommands();
 		const seen = new Set<string>(commands.map((c) => c.name));
 		const nativeCount = commands.length;
-		// 收集失败不再静默（#1056）：每一段独立 try，一段失败不牵连其它段；失败汇总成一条 warning。
+
 		const failures: string[] = [];
 		const guard = async (label: string, collect: () => void | Promise<void>): Promise<void> => {
 			try {
@@ -221,7 +221,7 @@ export class SlashCommandsService {
 	async push(): Promise<void> {
 		const { commands, failures } = await this.collectCommands();
 		this.host.emit({ type: "slash_commands", commands });
-		// 同一组失败只提示一次（push 会被反复触发），恢复后清零以便下次再报。
+
 		const signature = failures.join("\n");
 		if (failures.length > 0 && signature !== this.lastCollectFailure) {
 			this.host.emit({
@@ -416,7 +416,7 @@ export class SlashCommandsService {
 				};
 				const token = args.trim().toLowerCase();
 				const validList = supported && supported.length > 0 ? supported : [...THINKING_LEVELS];
-				// 宿主声明的档位一律放行（例如模型扩展提供的 persistent）；本地化别名仍映射到标准档位。
+
 				const level = ALIAS[token] ?? validList.find((v) => v.toLowerCase() === token);
 				if (!level || !validList.includes(level)) {
 					const avail = validList.join(" / ");
@@ -497,7 +497,7 @@ export class SlashCommandsService {
 			case "copy":
 				return true;
 			case "tree":
-				// 网页端在提交前就拦截了它（面板在客户端）；这里接住只是不让它漏进模型。
+
 				return true;
 			default:
 				if (this.host.execExtensionCommand) {

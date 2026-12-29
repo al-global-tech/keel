@@ -1,40 +1,31 @@
-/**
- * TOTP（RFC 6238）纯逻辑：Base32 解码、HOTP/TOTP 计算、`otpauth://` 解析与校验。
- *
- * 这里只放**不碰 Electron / 不碰磁盘**的东西，便于单测。机密（secret）只在主进程里存在：
- * 渲染层拿到的一律是 `PublicTotpEntry`（`publicTotp` 投影，无 secret），要 6 位码就发
- * `totp.code { id }` 让主进程算——和 `provider headers 不下发浏览器` 同一条口径。
- */
 import { createHmac, randomUUID } from "node:crypto";
 
 export const TOTP_ALGORITHMS = ["SHA1", "SHA256", "SHA512"] as const;
 export type TotpAlgorithm = (typeof TOTP_ALGORITHMS)[number];
 
-/** 一条 TOTP 记录（机密形态，只在主进程内出现；落盘时 secret 换成 `enc:`）。 */
 export interface TotpEntry {
 	id: string;
-	/** 用户可改的展示名；默认取 `issuer:account`。 */
+
 	label: string;
 	issuer: string;
 	account: string;
-	/** Base32（大写、无空格无填充），机密。 */
+
 	secret: string;
 	algorithm: TotpAlgorithm;
 	digits: number;
 	period: number;
-	/** 扫码时的页面 origin（`https://github.com`），用于按站点自动匹配；空串=不绑定。 */
+
 	origin: string;
 	createdAt: number;
-	/** 排序权重，越小越靠前。 */
+
 	order: number;
 }
 
-/** 发给渲染层的形态：与 `TotpEntry` 相比**没有 secret**。 */
 export type PublicTotpEntry = Omit<TotpEntry, "secret">;
 
 export interface TotpCode {
 	code: string;
-	/** 当前时间窗剩余毫秒。 */
+
 	remainingMs: number;
 	period: number;
 }
@@ -42,7 +33,6 @@ export interface TotpCode {
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const DEFAULTS = { algorithm: "SHA1" as TotpAlgorithm, digits: 6, period: 30 };
 
-/** Base32（RFC 4648，无填充要求）解码；大小写与空格/`-` 容错。 */
 export function base32Decode(input: string): Buffer {
 	const clean = String(input ?? "")
 		.replace(/[\s-]/g, "")
@@ -66,10 +56,9 @@ export function base32Decode(input: string): Buffer {
 	return Buffer.from(bytes);
 }
 
-/** RFC 4226 HOTP：counter 个时间窗的第 N 个动态码。 */
 export function hotp(secret: Buffer, counter: number, digits: number, algorithm: TotpAlgorithm): string {
 	const message = Buffer.alloc(8);
-	// 计数器是 64 位大端；JS number 在 2^53 内精确，超出由 BigInt 兜住
+
 	message.writeBigUInt64BE(BigInt(counter));
 	const digest = createHmac(algorithm.toLowerCase(), secret).update(message).digest();
 	const offset = digest[digest.length - 1] & 0x0f;
@@ -81,7 +70,6 @@ export function hotp(secret: Buffer, counter: number, digits: number, algorithm:
 	return String(binary % 10 ** digits).padStart(digits, "0");
 }
 
-/** 按当前时间算码（`now` 为毫秒时间戳，便于单测固定时间）。 */
 export function totpCode(
 	entry: Pick<TotpEntry, "secret" | "algorithm" | "digits" | "period">,
 	now = Date.now(),
@@ -127,7 +115,6 @@ function normalizeSecret(value: string): string {
 	return clean;
 }
 
-/** origin 只接受 http(s) 的 `scheme://host[:port]`，其他一律视为不绑定。 */
 export function normalizeOrigin(value: unknown): string {
 	if (typeof value !== "string" || !value.trim()) return "";
 	try {
@@ -148,7 +135,6 @@ export interface OtpauthDraft {
 	label: string;
 }
 
-/** 解析 `otpauth://totp/Issuer:account?...`（也接受整段扫码文本，前后空白/换行容错）。 */
 export function parseOtpauth(value: unknown): OtpauthDraft {
 	const raw = String(value ?? "").trim();
 	if (!raw) throw new Error("Empty QR code");
@@ -163,7 +149,7 @@ export function parseOtpauth(value: unknown): OtpauthDraft {
 	if (type !== "totp") throw new Error("Only time-based (totp) codes are supported");
 	const secret = normalizeSecret(url.searchParams.get("secret") ?? "");
 	const label = decodeURIComponent(url.pathname.replace(/^\/+/, "")).trim();
-	// 标签形如 `Issuer:account`；冒号可能被编码成 %3A，也可能整段只有 account
+
 	const split = label.indexOf(":");
 	const labelIssuer = split > 0 ? label.slice(0, split).trim() : "";
 	const account = (split > 0 ? label.slice(split + 1) : label).trim();
@@ -179,7 +165,6 @@ export function parseOtpauth(value: unknown): OtpauthDraft {
 	};
 }
 
-/** 由扫码结果 / 手工 URI 建一条新记录。 */
 export function createTotpEntry(
 	uri: string,
 	options: { origin?: string; order?: number; now?: number } = {},
@@ -200,7 +185,6 @@ export function createTotpEntry(
 	};
 }
 
-/** 校验并归一化（磁盘数据、IPC 入参都过这里）。 */
 export function normalizeTotpEntry(value: unknown): TotpEntry {
 	if (!value || typeof value !== "object") throw new Error("Invalid TOTP entry");
 	const item = value as Record<string, unknown>;
@@ -229,14 +213,13 @@ export function normalizeTotpEntries(value: unknown): TotpEntry[] {
 	if (value === undefined || value === null) return [];
 	if (!Array.isArray(value)) throw new Error("Invalid TOTP data");
 	const entries = value.map(normalizeTotpEntry);
-	// 按 order 稳定排序，order 相同的保持写入顺序
+
 	return entries
 		.map((entry, index) => ({ entry, index }))
 		.sort((a, b) => a.entry.order - b.entry.order || a.index - b.index)
 		.map(({ entry }) => entry);
 }
 
-/** 投影成不含机密的形态（发给渲染层 / 日志）。 */
 export function publicTotp(entry: TotpEntry): PublicTotpEntry {
 	const { secret: _secret, ...rest } = entry;
 	return rest;
@@ -249,7 +232,6 @@ export function sortTotpEntries(entries: TotpEntry[]): TotpEntry[] {
 		.map((entry, order) => (entry.order === order ? entry : { ...entry, order }));
 }
 
-/** 按 id 顺序重排（面板上移/下移、拖动排序都走这里）。 */
 export function reorderTotpEntries(entries: TotpEntry[], ids: unknown): TotpEntry[] {
 	const wanted = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
 	const byId = new Map(entries.map((entry) => [entry.id, entry]));
@@ -260,18 +242,16 @@ export function reorderTotpEntries(entries: TotpEntry[], ids: unknown): TotpEntr
 		next.push(entry);
 		byId.delete(id);
 	}
-	// 未列出的（别的窗口刚加的）排在后面，不丢数据
+
 	for (const entry of sortTotpEntries([...byId.values()])) next.push(entry);
 	return next.map((entry, order) => (entry.order === order ? entry : { ...entry, order }));
 }
 
-/** 该记录是否绑定到当前页面 origin。 */
 export function totpMatchesUrl(entry: Pick<TotpEntry, "origin">, url: string): boolean {
 	if (!entry.origin) return false;
 	return normalizeOrigin(url) === entry.origin;
 }
 
-/** 导出成 otpauth:// URI（面板的「导出 / 迁移」用，唯一会带出 secret 的出口）。 */
 export function toOtpauthUri(entry: TotpEntry): string {
 	const label = [entry.issuer, entry.account].filter(Boolean).join(":");
 	const url = new URL(`otpauth://totp/${encodeURIComponent(label || entry.label)}`);

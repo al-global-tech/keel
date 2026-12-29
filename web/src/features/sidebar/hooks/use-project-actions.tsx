@@ -16,7 +16,6 @@ import type { UiSlotEntry } from "../../../ui-slots";
 import { normalizeSessionPathKey } from "../../../use-chat";
 import { isEditableTarget } from "../model";
 
-/** 管理左栏项目名称/环境解析、树键盘导航、项目右键菜单、确认删除按钮、分区标题与空白双击新建。 */
 export function useProjectActions({
 	effectiveProjects,
 	expandedProjects,
@@ -194,7 +193,7 @@ export function useProjectActions({
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `projectDisplayName` 读 `renameOverrides`：
-		// 少写它就是「改名后重开菜单还是旧名」（插件拿到的 `target.label` 也跟着旧）。
+
 		[uiContextProject, panelSend, t, setConfirmDel, setRenameDraft, setRenaming, renameOverrides],
 	);
 	const openProjectMenu = useCallback(

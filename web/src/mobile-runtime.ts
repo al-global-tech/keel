@@ -25,7 +25,7 @@ export interface MobileDeviceAdapter {
 
 export interface MobileRuntimeConfig {
 	serverUrl: string;
-	/** Kept in memory; the shell owns secure persistence. */
+
 	token: string;
 	pushAdapter?: MobilePushAdapter;
 	deviceAdapter?: MobileDeviceAdapter;
@@ -78,7 +78,6 @@ export function isMobileRuntime(): boolean {
 	return runtime !== null;
 }
 
-/** Match the configured service origin and path boundary, including WebSockets. */
 export function isMobileServerUrl(input: string | URL): boolean {
 	if (!runtime) return false;
 	try {
@@ -97,7 +96,6 @@ export function isMobileServerUrl(input: string | URL): boolean {
 	}
 }
 
-/** Only service fetches receive the bearer token. Redirects cannot forward it elsewhere. */
 export function configureMobileRuntime(config: MobileRuntimeConfig): void {
 	const base = new URL(config.serverUrl.trim());
 	if (

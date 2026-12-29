@@ -1,18 +1,3 @@
-/**
- * pi 引擎对话的导入适配器（`server/conversation-import` 的第六个来源）。
- *
- * 为什么 pi 也算「外部引擎」：它把会话写在自己的目录（`<agentDir>/sessions` 下按项目分桶，
- * 每份一个 jsonl，schema v3），与 keel-native 是两套格式。所以「导入」= 换适配器，不是复制自己。
- *
- * 解析器就住在本文件：pi 的格式属于**宿主侧知识**，keel 引擎不该认识它（曾经做过一个
- * `TranscriptStore` 形状的只读适配器，那是给「keel 就地续写 pi 会话」用的；那条产品路径被
- * 导入管线取代后已删除，见 P30）。
- *
- * 容忍度：坏尾行跳过（pi 正在写时最后一行可能不完整）；版本不认识 → 整份跳过；
- * `system` 提示词不进消息流（那是当时的现场，不是对话内容）。
- *
- * 边界：只读。原文件不动；`driverSessionId` 记 pi 的会话 id，方便回查来源。
- */
 import { open, readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -21,13 +6,8 @@ import { cleanImportedUserText, ImportedMessages, argumentsText } from "../messa
 import { summarize, toMillis } from "../jsonl.js";
 import type { ImportSessionMeta, ImportSource } from "../../../shared/conversation-import-types.js";
 
-/** pi 的会话 schema 版本；不认识就不导（宁可少一份，也不把半懂的格式塞进对话）。 */
 const SUPPORTED_PI_SCHEMA = 3;
 
-/**
- * pi 会话根：`PI_CODING_AGENT_SESSION_DIR` 优先（与 `server/core/runtime/session-search.ts` 同口径），
- * 否则用默认布局 `~/.pi/agent/sessions`。
- */
 export function piSessionsDir(): string {
 	const override = process.env.PI_CODING_AGENT_SESSION_DIR?.trim();
 	return override || join(homedir(), ".pi", "agent", "sessions");
@@ -51,7 +31,6 @@ export class UnsupportedPiSessionError extends Error {
 	}
 }
 
-/** 逐行解析（坏行跳过）并校验头部：返回会话 id、cwd 与全部记录。 */
 function parsePiSession(text: string): { sessionId: string; cwd?: string; records: PiRecord[] } {
 	const records: PiRecord[] = [];
 	for (const line of text.split(/\r?\n/)) {
@@ -60,7 +39,7 @@ function parsePiSession(text: string): { sessionId: string; cwd?: string; record
 			const record = JSON.parse(line) as PiRecord;
 			if (record && typeof record === "object") records.push(record);
 		} catch {
-			// 坏尾行（被截断的追加）跳过：不该让整份历史读不出来。
+
 		}
 	}
 	const header = records.find((record) => record.type === "session");
@@ -85,13 +64,8 @@ function textBlocks(content: unknown): string[] {
 	});
 }
 
-/** 列表扫描的读取上限：够拿到头部 + 首条用户消息，不必读完整份。 */
 const LIST_HEAD_BYTES = 64 * 1024;
 
-/**
- * 只读文件头（有界）：列表扫描用它。
- * 整行读取——截断点落在行中间时把最后半行丢掉，避免把半条消息解析成 `cwd`/标题。
- */
 async function readHead(file: string, limit = LIST_HEAD_BYTES): Promise<string> {
 	const handle = await open(file, "r");
 	try {
@@ -106,12 +80,6 @@ async function readHead(file: string, limit = LIST_HEAD_BYTES): Promise<string> 
 	}
 }
 
-/**
- * 会话文件按「项目目录」分桶：`sessions/--D--repo--/<ISO 时间戳>_<id>.jsonl`。
- *
- * 只列名字、不 stat：pi 的文件名前缀就是 ISO 时间戳，按名字倒序 = 最近优先。
- * （之前对每个文件 stat + 读头部，几千份历史时列表要 2.5s；mtime 只在我们真要返回候选时才取。）
- */
 async function listPiFiles(): Promise<string[]> {
 	const root = piSessionsDir();
 	const files: string[] = [];
@@ -136,7 +104,6 @@ async function listPiFiles(): Promise<string[]> {
 	return files.sort((a, b) => b.localeCompare(a));
 }
 
-/** 文件名里的会话 id 兜底（`<时间戳>_<id>.jsonl`），仅当头部缺 id 时用。 */
 function idFromFileName(file: string): string {
 	const base = file.split(/[\\/]/).pop() ?? "";
 	return base.replace(/\.jsonl$/, "").replace(/^[^_]*_/, "");
@@ -152,7 +119,7 @@ export const piImportSource: ImportSource = {
 	async list(limit: number): Promise<ImportSessionMeta[]> {
 		const out: ImportSessionMeta[] = [];
 		let attempts = 0;
-		// 空会话 / 不可读的文件可能很多：最多尝试 limit 的若干倍，避免"扫不出一屏"。
+
 		for (const file of await listPiFiles()) {
 			if (out.length >= limit || attempts >= limit * 8) break;
 			attempts += 1;
@@ -166,10 +133,10 @@ export const piImportSource: ImportSource = {
 			try {
 				parsed = parsePiSession(text);
 			} catch {
-				// 版本不认识 / 头部缺失：跳过这一份，不影响其它候选。
+
 				continue;
 			}
-			// 没有 cwd 的会话不导入：keel 的对话必须能落到一个工作区。
+
 			if (!parsed.cwd) continue;
 			let firstUserText = "";
 			let createdAt = 0;
@@ -209,7 +176,7 @@ export const piImportSource: ImportSource = {
 			const timestamp = toMillis(record.timestamp) || toMillis(message.timestamp);
 			const role = String(message.role ?? "");
 			if (role === "user") {
-				// 注入片段（AGENTS.md / system-reminder）由 `userText` 统一清洗掉。
+
 				messages.userText(textBlocks(message.content), timestamp);
 				continue;
 			}

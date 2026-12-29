@@ -10,18 +10,13 @@ import {
 	type PageCallResult,
 } from "./browser-page-tool.js";
 import { BROWSER_DESIGN_TOOL_NAME } from "../shared/tool-catalog.js";
-/**
- * `kind` 的取值。单源在 `browser/contracts.ts`（渲染层与主进程共用），但 server 的 tsconfig rootDir
- * 不包含 `browser/`，所以这里就地登记一份，由 `tests/unit/browser-design-tool.test.ts` 钉住两边一致。
- */
+
 export const BROWSER_DESIGN_TOOL_KINDS = ["newtab", "theme"] as const;
 
-/** 工具侧的五个动作：与 `design.*` 页面调用一一对应。 */
 export const BROWSER_DESIGN_TOOL_ACTIONS = ["status", "get", "save", "reset", "preview"] as const;
 
 export const BROWSER_DESIGN_ACTION_SIGNATURE = "status | get(kind?) | save(kind,content) | reset(kind) | preview(kind)";
 
-/** `get` 回给模型的正文字数上限：再长就让模型自己 `read` 那个文件，别把上下文撑爆。 */
 const MAX_INLINE_CONTENT = 24_000;
 
 const DESIGN_ARG_KEYS = ["kind", "content"] as const;
@@ -44,7 +39,6 @@ export function formatBrowserDesignError(action: string, error: string, lang = "
 	return formatBrowserToolError(lang, BROWSER_DESIGN_TOOL_NAME, action, error, hint);
 }
 
-/** `get` 把「状态 + 正文」摆开说：正文太长就截断并指向磁盘路径。 */
 export function formatBrowserDesignResult(action: string, result: unknown): string {
 	if (action !== "get") return formatPageCallResult(result);
 	const document = result as { status?: unknown; content?: unknown; starter?: unknown };
@@ -136,7 +130,7 @@ export function makeBrowserDesignTool(
 				{
 					op: `design.${action}`,
 					args: collectBrowserDesignArgs(p),
-					// 预览要等页面加载完再截图，给它宽一点的余量
+
 					timeoutMs: normalizePageCallTimeoutMs(action === "preview" ? 60000 : undefined),
 				},
 				{ aborted: signal?.aborted },

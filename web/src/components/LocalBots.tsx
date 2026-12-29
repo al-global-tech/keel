@@ -47,7 +47,7 @@ const blank = (cwd = ""): Omit<Bot, "id" | "revision"> => ({
 	mcpServers: [],
 	enabled: true,
 });
-// 与左栏「智能体」区对称：设备中心是管理入口，Bot 行上的「私聊」只负责跳回对话入口。
+
 async function request<T = any>(path: string, signal: AbortSignal, body?: object): Promise<T> {
 	return await requestJson<T>(`/api/device-center/${path}`, { signal, ...(body ? { body } : {}) });
 }
@@ -60,12 +60,12 @@ export function LocalBots({
 	onCancel,
 }: {
 	createOnly?: boolean;
-	/** 新建时预填的工作目录（当前项目）：不填会退回服务端默认工作区。 */
+
 	initialCwd?: string;
-	/** 编辑模式：直接打开这个 Bot 的编辑器（左栏右键「编辑 Bot」就地弹窗）。 */
+
 	editBot?: Bot;
 	onCreated?: (bot: Bot, synced: boolean) => void;
-	/** 保存 / 删除完成后的收尾：编辑弹窗据此关掉自己。 */
+
 	onFinished?: () => void;
 	onCancel?: () => void;
 }) {
@@ -90,7 +90,7 @@ export function LocalBots({
 	const [importing, setImporting] = useState(false);
 	const importInput = useRef<HTMLInputElement | null>(null);
 	const controller = useRef<AbortController | null>(null);
-	// 就地弹窗形态（`BotCreateDialog` / `BotEditDialog` 复用本编辑器）：只渲染编辑器，不渲染列表。
+
 	const solo = createOnly;
 	const baseCwd = useRef("");
 	const drawer = useRef<HTMLDialogElement>(null);
@@ -110,7 +110,7 @@ export function LocalBots({
 			previousFocus?.focus();
 		};
 	}, [drawerOpen]);
-	// 卡片的列表只在常驻模式拉：弹窗里不需要，也不应因为列表接口失败拖住编辑器。
+
 	useEffect(() => {
 		if (solo) return;
 		const current = new AbortController();
@@ -125,14 +125,14 @@ export function LocalBots({
 			});
 		return () => current.abort();
 	}, [solo]);
-	// 卸载时中止还没回来的保存请求（列表请求由上面的 effect 自己管）。
+
 	useEffect(() => () => controller.current?.abort(), []);
 	const importBundle = async (file: File) => {
 		setImporting(true);
 		setError("");
 		try {
 			const result = await importBotBundle(file);
-			// 回执带上服务端真实写入/跳过的条数：同一迁移包重复导入时能看出“其实没新增”。
+
 			setNotice(
 				t("agentBotsImportReceipt", {
 					name: result.name,
@@ -211,9 +211,9 @@ export function LocalBots({
 			setModelOpen(false);
 			setNotice(data.synced === false ? t("localBotSyncFailed") : t("localBotSaved"));
 			if (!remove) onCreated?.(data.bot, data.synced !== false);
-			// 编辑弹窗（`editBot`）保存/删除后就地关掉，不留一个已提交的空对话框。
+
 			onFinished?.();
-			// 左栏「智能体」区据此重新拉取：Bot 增删改后无需刷新页面就能直接对话。
+
 			window.dispatchEvent(new CustomEvent("pi-web-ui:device-bots-changed"));
 		} catch (cause) {
 			if (!current.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));

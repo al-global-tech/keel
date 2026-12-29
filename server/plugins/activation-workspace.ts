@@ -1,4 +1,3 @@
-/** 插件激活的工作区文件边界：授权根判断 + WorkspaceFS/跨目录 FS 适配；不反向依赖激活编排。 */
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { assertInsideRoots, isInsideRoots } from "../path-boundary.js";
@@ -102,7 +101,7 @@ export function createActivationWorkspace(
 						.filter((s) => s.length > 0)
 						.join("/");
 					if (e.isDirectory()) {
-						// 目录符号链接指到授权范围外：不进去（读写同一条线）。
+
 						if (e.isSymbolicLink() && !isInsideRoots(abs, roots)) continue;
 						if (re.test(rel) || re.test(`${rel}/`)) out.push(abs);
 						stack.push(abs);

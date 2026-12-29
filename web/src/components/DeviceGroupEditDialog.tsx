@@ -32,11 +32,6 @@ async function api<T>(path: string, signal: AbortSignal, body?: object): Promise
 	});
 }
 
-/**
- * 独立编辑弹窗（像新建群组一样，不跳设备中心）。
- * 编辑自带管理成员：名称 + 成员一次保存。
- * 保存规则：成员全是本机 → 存本机；含其他设备 → 经设备中心存为共享群组。
- */
 export function DeviceGroupEditDialog({
 	roomId,
 	onClose,
@@ -150,7 +145,7 @@ export function DeviceGroupEditDialog({
 				onSaved?.(nextId);
 				onClose();
 			} else {
-				// 跨本机/共享迁移：新作用域建群 + 删除旧群（历史不保留）。
+
 				const created = await api<{ room: RoomDetail }>(prefix, controller.signal, {
 					name,
 					botIds: selected,

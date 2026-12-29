@@ -12,7 +12,6 @@ import type { UiSlotEntry } from "../../../ui-slots";
 import { UiEntryMenuAnchor } from "../../../ui-entry-menu";
 import { isEditableTarget, type SessionMenuTarget } from "../model";
 
-/** 管理左栏会话/历史/跨端行的右键菜单、二次确认强制关闭、置顶/持久化/重命名与内嵌 UI 插槽条目渲染。 */
 export function useSessionMenu({
 	uiContextSession,
 	quickAskReferenceMenus,
@@ -54,9 +53,9 @@ export function useSessionMenu({
 	setRenameDraft: Dispatch<SetStateAction<string>>;
 	setRenaming: Dispatch<SetStateAction<string | null>>;
 	onUiAction?: (item: UiSlotEntry, value?: string, target?: { id: string; kind?: string; label?: string }) => void;
-	/** 交接给其它引擎：交给 LeftPanel 打开悬浮菜单（菜单项只在有活对话时出现）。 */
+
 	onHandoff?: (conversationId: string, anchor: { x: number; y: number }) => void;
-	/** 当前会话的引擎：universal 的摘要不带 `engine`，导出处需要回落。 */
+
 	sessionEngine?: string;
 	sharedConversation?: {
 		owner: string;
@@ -119,7 +118,7 @@ export function useSessionMenu({
 						!sharedConversation.readOnly &&
 						(!sharedConversation.controller || !clientId || sharedConversation.controller === clientId),
 					);
-					// 过户已退化为轻量控制权交接：任何别处托管的对话都可交接（不迁移会话）；当前端已持控时隐藏。
+
 					return isElsewhere && takeId && target.owner && !isScheduler && !alreadyControlled
 						? entry
 						: { ...entry, hidden: true };
@@ -189,7 +188,7 @@ export function useSessionMenu({
 					return scopeId ? entry : { ...entry, hidden: true };
 				}
 				if (entry.id === "host:conv-handoff") {
-					// 只有「活着的 universal 对话」能交接：历史行只是文件，交给谁都没有可续的会话。
+
 					return scopeId ? entry : { ...entry, hidden: true };
 				}
 				if (entry.id === "host:conv-quote")
@@ -287,8 +286,7 @@ export function useSessionMenu({
 				}
 				if (scopeId) {
 					const cur = conversations.find((c) => rowId(c) === scopeId);
-					// 统一后行 id 是会话行账 id，不是 conv registry 句柄；pin_conversation 按 registry 查会拒。
-					// 走 session_command pin：pi 按转录文件落盘，universal 按 convId 落盘，归属 cwd 一致。
+
 					if (cur?.key) {
 						panelSend({ type: "session_command", key: cur.key, op: "pin", pinned: !cur.pinned });
 					} else {
@@ -356,7 +354,7 @@ export function useSessionMenu({
 						lang,
 						download: "1",
 					});
-					// 同源下载：浏览器按服务端的 Content-Disposition 落盘。
+
 					const link = document.createElement("a");
 					link.href = `/api/conversation-export?${query.toString()}`;
 					link.rel = "noopener";
@@ -374,19 +372,19 @@ export function useSessionMenu({
 						try {
 							const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "zh";
 							const query = new URLSearchParams({
-								// universal 的摘要不带 engine：回落到当前会话的引擎，否则服务端会当缺参数拒掉。
+
 								engine: conv.key.engine ?? sessionEngine ?? "",
 								cwd: conv.project ?? "",
 								id,
 								format: "md",
 								lang,
 							});
-							// 导出是 text/markdown：`requestJson` 会走 `response.json()` 然后吞掉失败，必须自己取 text。
+
 							const response = await apiFetch(`/api/conversation-export?${query.toString()}`);
 							if (!response.ok) return;
 							await copyText(await response.text());
 						} catch {
-							// 导出失败不打断左栏：网络或剪贴板被环境禁止时用户可重试。
+
 						}
 					})();
 				}
@@ -469,7 +467,7 @@ export function useSessionMenu({
 					const label = entry.label || entry.id;
 					const tip = entry.hint || label;
 					if (entry.kind === "divider") return <span key={key} className="lp-slot-divider" aria-hidden="true" />;
-					// 左栏这些行内条目也是插槽条目：右键即「隐藏」（锚点不生成盒子，不扰动行布局）。
+
 					if (entry.kind === "badge")
 						return (
 							<UiEntryMenuAnchor key={key} entry={entry}>

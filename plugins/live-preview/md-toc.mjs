@@ -146,12 +146,6 @@ function slugOf(label) {
 	return s || "section";
 }
 
-/**
- * 给一份已生成的 markdown HTML 加上标题 id 与左侧导航。
- * 找不到注入锚点（或标题不足 2 个）时原样返回。
- * @param {string} html renderMarkdown() 的产物
- * @returns {string}
- */
 export function enhanceMarkdownHtml(html) {
 	const src = String(html ?? "");
 	if (!src) return src;

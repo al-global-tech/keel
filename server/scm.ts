@@ -38,9 +38,6 @@ export interface ScmStatusData {
 	stats: Record<string, [number, number]>;
 }
 
-/**
- * 本地 git 失败 → 本地化错误：保持旧的 `exec` 分支语义（spawn 失败 / 超时 / stderr 首行 / 兜底文案）。
- */
 function gitError(result: RunGitResult, l: ServerLang): Error {
 	if (result.spawnError) {
 		return /ENOENT/.test(result.spawnError)
@@ -73,8 +70,7 @@ async function git(cwd: string, args: string[], lang?: () => ServerLang): Promis
 		}
 		return res.stdout;
 	}
-	// 默认 15s / 16MB，与旧的本地常量一致；quotepath 由 runGit 统一注入。
-	// trim:false —— 旧 `exec` 分支返回原样 stdout（调用方自己按行解析），不要在这里多剪一刀。
+
 	const result = await runGit(args, { cwd, trim: false });
 	if (result.ok) return result.stdout;
 	throw gitError(result, l);

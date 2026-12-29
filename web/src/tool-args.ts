@@ -36,32 +36,20 @@ function normalizeToolName(name: string): string {
 		.replace(/[\s_-]+/g, "");
 }
 
-/** Whether `name` is a shell/command execution tool (Pi `bash` or Codex/ACP equivalents). */
 export function isShellToolName(name: string): boolean {
 	return SHELL_TOOL_NAMES.has(normalizeToolName(name));
 }
 
-/**
- * Codex/ACP adapters sometimes leave name empty and promote the command title into the tool name.
- * Treat that shape as a shell invocation when the title is exactly the parsed command, so it uses the
- * compact terminal renderer instead of dumping the full argument JSON into chat.
- */
 export function isShellToolInvocation(name: string, argumentsText?: string, hints?: ToolArgHints): boolean {
 	if (isShellToolName(name)) return true;
 	const command = (hints ?? toolArgHints(argumentsText)).command?.trim();
 	return Boolean(command && name.trim() === command);
 }
 
-/** Keeps malformed adapter titles out of the compact tool header while preserving the raw name for routing. */
 export function resolveToolDisplayName(name: string, argumentsText?: string, hints?: ToolArgHints): string {
 	return isShellToolInvocation(name, argumentsText, hints) && !isShellToolName(name) ? "exec_command" : name;
 }
 
-/**
- * 工具卡是否需要渲染参数区：判定单源在 `server/core/runtime/tool-args-text.ts`
- * （生产者 `formatToolArgumentsText` 与消费者 `hasToolArgumentsText` 成对，才不会再长出
- * 「落盘 `{}`、渲染又当没参数」的分裂）。
- */
 export { hasToolArgumentsText } from "../../shared/tool-args-text.js";
 
 export interface ToolArgHints {
@@ -158,7 +146,7 @@ export function resolveToolHeadline(args: {
 				className: "toolcall-skill",
 			};
 		}
-		// 已下线的派单工具：只为渲染历史转录里已有的卡片保留（新对话不会再有这个工具）。
+
 		case "delegate_task": {
 			if (!hints.agent) return null;
 			return {
@@ -208,7 +196,7 @@ export function resolveToolHeadline(args: {
 			if (!bg) return null;
 			return { text: bg, title: bg, prefix: "\u25c9 ", className: "toolcall-query" };
 		}
-		// keel 自己的后台工具：`{action, jobId}`，标题就显示「动作 + 目标任务」。
+
 		case "bg_task": {
 			const bg = parseBgTaskAction(argumentsText);
 			if (!bg) return null;
@@ -498,7 +486,6 @@ function parseBgTaskId(argsText?: string): string | null {
 	return cleanShort(o.name, 40);
 }
 
-/** `bg_task({action, jobId})` → `list` / `status mx4ebvd502`。 */
 function parseBgTaskAction(argsText?: string): string | null {
 	const o = safeJsonObj(argsText);
 	if (!o) return null;

@@ -61,11 +61,6 @@ export function estimateMessageChars(m: UiMessage): number {
 	return n;
 }
 
-/**
- * 前端聚类会跳过 `toolResult` / `system`；窗口起点若正好落在这些消息上，
- * 首屏可能一条可渲染消息都没有（issue #1070 的极端形态：整页都是 toolResult）。
- * 起点回退到最近的一条可渲染消息，让窗口至少带出它的正文。
- */
 function alignWindowStart(messages: readonly UiMessage[], start: number): number {
 	if (messages.length === 0) return 0;
 	let i = Math.min(Math.max(0, start), messages.length - 1);
@@ -98,7 +93,6 @@ export function pickWindowStart(
 	return alignWindowStart(messages, start);
 }
 
-/** 一次基线演进的结果：先算出来，帧真送出去了再落盘（见 `accept`）。 */
 interface WindowPlan {
 	start: number;
 	generation: string;
@@ -145,12 +139,6 @@ export class MessageWindowTap {
 		return this.cfg.windowSize > 0;
 	}
 
-	/**
-	 * 返回 false = 这一帧没送到 socket（背压），调用方可据此不更新「已送达」基线。
-	 *
-	 * 窗口基线只在**真正送出去之后**才提交：丢了一帧却不回滚，基线就会跑在客户端前面，
-	 * 下一次补发的 `appended` 会被重复追加进 `entry.full`（historyTotal / 翻页锚点跟着错）。
-	 */
 	accept(msg: ServerMessage): boolean | void {
 		if (!this.enabled) {
 			return this.send(msg);

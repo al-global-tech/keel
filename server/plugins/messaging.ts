@@ -1,4 +1,3 @@
-/** 插件消息通道：发送者登记、消息/日志下行、通知广播与状态推送去重；只依赖 PluginManager 的最小视图。 */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +8,7 @@ import { ID_RE } from "../plugin-ui.js";
 import type { Sender } from "./contracts.js";
 
 export const MESSAGE_TIMEOUT_MS = 30_000;
-/** 消息通道所需的 PluginManager 视图。 */
+
 export interface PluginMessagingHost {
 	readonly senders: Set<Sender>;
 	readonly lastPluginData: WeakMap<Sender, Map<string, string>>;
@@ -93,7 +92,7 @@ export async function maybeConsentNotice(
 			`插件「${info.name}」已激活（${prev ? "能力清单变更" : "首次安装"}；声明能力：${list}）——请确认来源可信`,
 			`Plugin "${info.nameEn || info.name}" activated (${prev ? "capability list changed" : "first install"}; declared: ${list}) — verify the source is trusted`,
 		);
-		// 激活不阻塞，但 dispose() 必须等标记落盘，避免清理目录时仍在写入。
+
 		await commitJsonQueued(markerFile, { v: 1, key, perms });
 	} catch (err) {
 		console.error(`[plugin:${info.id}] consent notice failed:`, err);
@@ -118,7 +117,7 @@ export function broadcast(host: PluginMessagingHost, pluginId: string, payload: 
 			continue;
 		}
 		seen.set(pluginId, fingerprint);
-		// 插件数量多但活跃的少：只保留最近推过的几个，别让「每连接 × 每插件」无限长。
+
 		if (seen.size > PLUGIN_DATA_DEDUPE_TRACKED) {
 			const oldest = seen.keys().next().value;
 			if (oldest !== undefined && oldest !== pluginId) seen.delete(oldest);
@@ -148,7 +147,7 @@ export async function pushToAll(host: PluginMessagingHost): Promise<void> {
 const PLUGIN_DATA_DEDUPE_MAX_BYTES = 8 * 1024 * 1024;
 const PLUGIN_DATA_HASH_THRESHOLD = 4096;
 export const PLUGIN_DATA_DEDUPE_TRACKED = 64;
-/** 状态推送的内容指纹；`null` = 不参与抑制（循环引用 / 过大）：短载荷存序列化结果，大载荷存 SHA-256 摘要。 */
+
 export function pluginDataFingerprint(payload: unknown): string | null {
 	try {
 		const json = JSON.stringify(payload) ?? "";

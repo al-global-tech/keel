@@ -26,7 +26,7 @@ interface ContextMenuProps {
 
 export function ContextMenu({ onAction }: ContextMenuProps): JSX.Element | null {
 	const menu = useContextMenu();
-	// 菜单永远盖在当前打开的那层之上（弹出的东西只能压住已开着的，不能反被压住）
+
 	const overlayZIndex = useOverlayZIndex(!!menu);
 
 	const items = useMemo(() => (menu ? contextMenuItems(menu.entries) : []), [menu]);

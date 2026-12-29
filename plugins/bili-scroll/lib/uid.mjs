@@ -31,7 +31,6 @@ function writeCache(stateDir, obj) {
 	} catch {}
 }
 
-/** @returns {Promise<number>} 0 = 没查到 */
 export async function resolveUid(stateDir, name, log = () => {}) {
 	const q = String(name || "")
 		.trim()

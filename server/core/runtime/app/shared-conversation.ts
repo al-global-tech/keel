@@ -12,7 +12,7 @@ export interface SharedViewerEntry {
 	conversationId: string;
 	readOnly: boolean;
 	send: FrameSender;
-	/** 观众自己这条投递流的版本号（只增不减；与宿主运行时活动对话的 rev 无关）。 */
+
 	rev: number;
 }
 
@@ -25,17 +25,9 @@ function sharedOf(viewer: Pick<SharedViewerEntry, "ownerId" | "conversationId" |
 	};
 }
 
-/**
- * 多端共享会话注册表：一个对话托管在某个服务端运行态（owner）里，任何端都可以附着成
- * 只读/可写观众；所有观众共享同一份宿主快照与同一把「活跃运行 / 输入控制」锁。
- *
- * - 打开（open）只是登记并推一帧初始快照：**不迁移对话、不改所有权**；
- * - 宿主状态有变（refreshOwner）就按每个观众自己的基线推差异（各自的 rev / 消息序列）；
- * - 观众发来的输入由 `shared-conversation-dispatch.ts` 路由回宿主运行时，不另开写者。
- */
 export class SharedViewerRegistry {
 	private readonly viewers = new Map<string, SharedViewerEntry>();
-	/** 观众各自一份基线：转发也是「一个 sink 只会收到它还不持有的内容」。 */
+
 	private readonly channels = new WeakMap<FrameSender, SnapshotChannel>();
 
 	get size(): number {
@@ -55,14 +47,14 @@ export class SharedViewerRegistry {
 		options?: { readOnly?: boolean },
 	): boolean {
 		const ownerRt = runtimes.get(ownerId);
-		// 兼容客户端传稳定 sessionId（UUID）而非持有方局部 convId（如 c-2）：先在持有方已打开会话里按 UUID 定位。
+
 		const conv =
 			ownerRt?.registry.get(convId) ??
 			(ownerRt && !/^c-\d+$/.test(convId)
 				? ownerRt.registry.list().find((item) => item.meta.sessionFile?.includes(convId))
 				: undefined);
 		if (!ownerRt || !conv) return false;
-		// 默认可写共享：只有显式要求 readOnly:true（如专门预览）才锁输入。
+
 		const readOnly = options?.readOnly === true;
 		const resolvedConvId = conv.id;
 		const prev = this.viewers.get(viewerId);
@@ -75,12 +67,11 @@ export class SharedViewerRegistry {
 			rev: prev && prev.ownerId === ownerId && prev.conversationId === convId ? prev.rev : 0,
 		};
 		this.viewers.set(viewerId, entry);
-		// 初始帧强制全量：观众手上此时还没有这条对话的基线。
+
 		this.pushEntry(entry, ownerRt, { force: true });
 		return true;
 	}
 
-	/** 宿主 runtime 被孤儿认领换了 clientId：附着在它上面的观众跟着改键，共享视图不断线。 */
 	remapOwner(fromOwnerId: string, toOwnerId: string): void {
 		if (fromOwnerId === toOwnerId) return;
 		for (const entry of this.viewers.values()) {
@@ -88,11 +79,10 @@ export class SharedViewerRegistry {
 		}
 	}
 
-	/** 解除某个观众的共享视图（客户端切回自己的对话 / 断开时调用）。 */
 	close(viewerId: string, runtimes: ReadonlyMap<string, ClientRuntime>): void {
 		const entry = this.viewers.get(viewerId);
 		if (!this.viewers.delete(viewerId)) return;
-		// 基线跟观众走：同一条 `send` 再开一次共享时不能继承上一段的进度。
+
 		if (entry) this.channels.delete(entry.send);
 		runtimes.get(viewerId)?.publisher.flush({ forceFull: true });
 	}
@@ -126,7 +116,6 @@ export class SharedViewerRegistry {
 		};
 	}
 
-	/** 宿主运行时出了一帧快照（或任一状态变更触发 flush）：把附着在它上面的所有观众按各自基线刷新。 */
 	refreshOwner(ownerId: string, runtimes: ReadonlyMap<string, ClientRuntime>, options: { force?: boolean } = {}): void {
 		if (this.viewers.size === 0) return;
 		const ownerRt = runtimes.get(ownerId);
@@ -141,7 +130,6 @@ export class SharedViewerRegistry {
 		}
 	}
 
-	/** 观众重连换了帧出口（同一 clientId 刷新/重连）：把既有共享视图的帧改投新连接并补一帧全量。 */
 	rebindSender(viewerId: string, send: FrameSender, runtimes: ReadonlyMap<string, ClientRuntime>): boolean {
 		const entry = this.viewers.get(viewerId);
 		if (!entry) return false;
@@ -152,7 +140,6 @@ export class SharedViewerRegistry {
 		return this.refreshViewer(viewerId, runtimes, { force: true });
 	}
 
-	/** 单推某个观众的当前快照（`get_state` / 控制权交接后立即刷新）。 */
 	refreshViewer(
 		viewerId: string,
 		runtimes: ReadonlyMap<string, ClientRuntime>,
@@ -166,7 +153,6 @@ export class SharedViewerRegistry {
 		return true;
 	}
 
-	/** 宿主运行时产出的全局帧（如 notice）也发给附着在它上面的所有观众。 */
 	broadcastToOwnerViewers(ownerId: string, msg: ServerMessage, exceptViewerId?: string): void {
 		for (const [viewerId, entry] of this.viewers) {
 			if (entry.ownerId !== ownerId || viewerId === exceptViewerId) continue;
@@ -174,10 +160,6 @@ export class SharedViewerRegistry {
 		}
 	}
 
-	/**
-	 * 宿主运行时的交互帧（待答问卷 / 工具审批）也转给对应的共享观众：
-	 * 观众可像宿主自己的页面一样作答，答案按 owner/global 回到同一个等待方。
-	 */
 	relayOwnerInteraction(ownerId: string, msg: ServerMessage): void {
 		if (
 			msg.type !== "tool_approval_pending" &&
@@ -194,7 +176,6 @@ export class SharedViewerRegistry {
 		}
 	}
 
-	/** 向观众推一帧（notice 等非快照帧直接透传）。 */
 	sendFrame(viewerId: string, msg: ServerMessage): boolean {
 		const entry = this.viewers.get(viewerId);
 		if (!entry) return false;
@@ -205,10 +186,6 @@ export class SharedViewerRegistry {
 		}
 	}
 
-	/**
-	 * 轻量控制权交接：把观众升级为可写、其余不动；若当前有活跃运行且允许抢占，先让当前轮中止
-	 * （让出写锁），随后观众即可直接发送（发送本身就是等锁/抢占）。
-	 */
 	async handoff(
 		viewerId: string,
 		ownerId: string,
@@ -222,12 +199,12 @@ export class SharedViewerRegistry {
 		const ownerRt = runtimes.get(ownerId);
 		const conv = ownerRt?.registry.get(convId);
 		if (!ownerRt || !conv) return false;
-		if (options.preempt !== false && conv.phase === "running") {
+		if (options.preempt !== false && conv.phase === "running" && conv.controller?.holder !== viewerId) {
 			const opened = ownerRt.options.sessions?.get(convId);
 			try {
 				await opened?.session.abort?.();
 			} catch {}
-			// 中止后的结算在喂轮 promise 的 finally 里：最多等一小会儿让相位回收，不把交接卡死。
+
 			await Promise.race([
 				ownerRt.turns.whenIdle(convId),
 				new Promise<void>((resolve) => {
@@ -264,7 +241,6 @@ export class SharedViewerRegistry {
 		return channel;
 	}
 
-	/** 观众 socket 抛错 / 背压 → 按「没送到」记账，基线不提交，下一帧补全量。 */
 	private deliverTo(viewer: SharedViewerEntry, message: ServerMessage): boolean {
 		try {
 			return viewer.send(message) !== false;
@@ -274,7 +250,6 @@ export class SharedViewerRegistry {
 	}
 }
 
-/** 后台/定时任务发起浏览器页内操作时，优先路由到在线且具备桥接能力的客户端，否则回退无头浏览器。 */
 export async function dispatchBackgroundPageCall(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -287,7 +262,7 @@ export async function dispatchBackgroundPageCall(
 		if ((sockets.get(cid)?.size ?? 0) === 0) continue;
 		const fn = rt.handlers().pageCall;
 		if (!fn) continue;
-		// 先以 1.5s 短超时探测在线客户端是否真的具备浏览器桥接能力（避免普通网页无扩展时干等 30s）。
+
 		const probe = await fn(
 			req.op === "status"
 				? { ...req, timeoutMs: Math.min(req.timeoutMs ?? 1500, 1500) }

@@ -1,18 +1,5 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 进程管家（pm2）面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 不进词典的字符串（数据 / 开发者向）：
- * - pm2 的应用名、脚本入口、工作目录、参数（用户与服务端产物）；
- * - pm2 的进程状态取值（`online` / `stopped` / `errored` / `offline` / `launching`），
- *   `statusTag()` 只做样式类映射，标签文本原样展示接口数据；
- * - `uptime()` 拼出的 `12s` / `3h5m` / `2d1h` 单位与 `—` 占位符（数值格式化，不是界面文案）；
- * - CLI 词汇与命令（`pm2 kill`、`npm i -g pm2`、`script` / `cwd` / `args` 等表单字段名）；
- * - 宿主注入的服务端错误文本（`/status`、`/install` 返回的 error）原样透传。
- */
 export const DICT = {
 	zh: {
 		title: "进程管家",
@@ -143,12 +130,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

@@ -195,7 +195,6 @@ export function useMcpPanel({ settings, chat }: McpServersPanelProps) {
 		const name = draft.name.trim();
 		if (!name) return;
 
-		// Pass exposure explicitly: empty string lets the server delete the field (reverting to pi's codemode default).
 		const server = { ...serializeMcpDraft(draft), exposure: draftExposure || null };
 
 		appSend({

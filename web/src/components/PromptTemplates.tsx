@@ -144,7 +144,6 @@ function isFullTemplate(s: StoredTemplate): s is StoredTemplate & { title: strin
 	return typeof s.title === "string";
 }
 
-/** 安全解析响应体：兼容纯文本响应与仅提供 `.json()` 的测试 mock。 */
 async function parseJsonBody(response: Response): Promise<{ templates?: unknown; error?: string }> {
 	if (typeof response.text === "function") {
 		const text = await response.text();
@@ -165,8 +164,6 @@ async function parseJsonBody(response: Response): Promise<{ templates?: unknown;
 	return {};
 }
 
-/** 把非 2xx 响应转成可读错误消息：优先取服务端 JSON 的 error 字段，
- *  否则带上状态码与响应体片段（截断到 120 字符），便于定位鉴权失败等场景。 */
 async function describeHttpError(response: Response): Promise<string> {
 	let body = "";
 	if (typeof response.text === "function") {
@@ -189,10 +186,8 @@ async function describeHttpError(response: Response): Promise<string> {
 	return `HTTP ${response.status}${snippet}`;
 }
 
-/** 校验并解出模板列表（先判 ok，再按响应体格式安全解析）。 */
 async function readTemplatesResponse(response: Response): Promise<StoredTemplate[]> {
-	// 401 等鉴权失败返回的是纯文本（"unauthorized: PI_WEB_TOKEN required …"），
-	// 直接 json() 会抛 SyntaxError 掩盖真实原因——先判 ok，再按内容类型安全解析。
+
 	if (!response.ok) throw new Error(await describeHttpError(response));
 	const data = await parseJsonBody(response);
 	if (!Array.isArray(data.templates)) throw new Error("Invalid prompt templates response");
@@ -632,7 +627,6 @@ function PickerModal({
 	);
 }
 
-/** 可选的模板图标：宿主图标词表名（`host-icon.tsx` 单源），渲染成 SVG，不再存 emoji。 */
 const COMMON_TEMPLATE_ICONS = [
 	"pin",
 	"rocket",
@@ -651,7 +645,6 @@ const COMMON_TEMPLATE_ICONS = [
 	"sparkles",
 ];
 
-/** 老数据里存的是 emoji（历史模板）→ 认不出就退回默认钉住。 */
 function resolveTemplateIcon(icon: string | undefined): string {
 	const s = (icon ?? "").trim();
 	return hostIconNode(s) === undefined ? "pin" : s.toLowerCase();

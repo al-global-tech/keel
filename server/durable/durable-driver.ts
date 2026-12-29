@@ -38,7 +38,6 @@ interface SharedHarnessEntry {
 	state?: SharedHarnessState;
 }
 
-/** 同进程内按 `(dataDir, cwd)` 共享单个 Durable `Harness`，避免多对话并发打开同一份 SQLite 引发 entry/conversation ID 冲突。 */
 const sharedHarnesses = new Map<string, SharedHarnessEntry>();
 
 function sharedHarnessKey(dataDir: string, cwd: string): string {

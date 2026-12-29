@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import type { MatchedRule } from "../shared/contract.js";
 import { collapse } from "../shared/text.js";
 

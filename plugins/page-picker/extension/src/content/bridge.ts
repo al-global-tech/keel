@@ -1,6 +1,3 @@
-/// <reference path="../chrome.d.ts" />
-/// <reference lib="dom" />
-
 const FLAG = "__piBridgeContent";
 const ATTR = "data-pi-bridge";
 const ARM = "page-picker:bridge-arm";

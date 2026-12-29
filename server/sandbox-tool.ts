@@ -21,7 +21,6 @@ const SANDBOX_ACTIONS = [
 
 type SandboxAction = (typeof SANDBOX_ACTIONS)[number];
 
-/** 每 action 要哪些参数，只在 `action` 字段里交代一次；字段本身不再写说明。 */
 export const SANDBOX_ACTION_SIGNATURE =
 	"list | create(mode?,sourcePath?,name?,ephemeral?,switchTo?) | diff/reset/persist/apply_to_source(sandbox?) | " +
 	"promote(targetPath,sandbox?,switchTo?) | destroy(sandbox?)";
@@ -43,13 +42,6 @@ const SandboxParameters = Type.Object({
 
 export type SandboxToolInput = Static<typeof SandboxParameters>;
 
-/**
- * 工具真正需要的沙盒能力（**窄面，不是 `SandboxManager` 本身**）。
- *
- * 只为回答一件事：工具要不要在宿主叶子之外再造一个 manager。`SandboxManager` 结构化满足
- * 这个接口，所以宿主可以直接把自己的**同一个实例**递进来（`SandboxManager` 的注册表本来就按
- * dataDir 共享），不会出现「两份实例写同一注册表」。
- */
 export interface SandboxToolStore {
 	list(): SandboxInfo[];
 	get(target: string): SandboxInfo | undefined;

@@ -9,7 +9,6 @@ import { claimWorkspaceTarget, runWorkspaceCommand, workspaceTargetStale } from 
 import { prepareNativeCliPaste, type NativeCliPasteContext } from "./native-cli.js";
 import { pickSetSettingsPayload } from "./core/runtime/domains/settings/patch.js";
 
-/** 引擎没接条目树时的空视图（帧形状仍由协议单源决定，界面照常渲染空态）。 */
 function unsupportedTreeView(
 	conversationId: string | undefined,
 	filter: SessionTreeFilter | undefined,
@@ -65,7 +64,7 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			void cs.completePath(msg.path);
 			return true;
 		case "make_dir":
-			// 新建目录并设为工作区 = 一次工作区绑定，入队保持与后续建会话/切会话的先后顺序。
+
 			if (msg.setAsCwd === true) {
 				void runWorkspaceCommand(cs, async () => {
 					try {
@@ -83,13 +82,13 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			} else void cs.makeDir(msg.path, false);
 			return true;
 		case "set_cwd":
-			// 入队（见 workspace-queue）：后续工作区命令（建会话 / 切会话）会等它落定，不会拿旧 cwd 开工。
+
 			{
 				const seq = claimWorkspaceTarget(cs);
 				void runWorkspaceCommand(cs, async () => {
 					try {
 						const customName = msg.name?.trim();
-						// 后面还有更新的 set_cwd：跳过中间工作区的整套加载，只补做改名。
+
 						if (!workspaceTargetStale(cs, seq)) await cs.setCwd(msg.path);
 						if (customName) await cs.renameProject?.(msg.path, customName);
 					} catch (err) {
@@ -116,7 +115,7 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			})();
 			return true;
 		case "create_sandbox":
-			// 沙盒创建末尾会 setCwd（工作区换到沙盒里），所以它在队列里占位，后续建会话排在它之后。
+
 			void runWorkspaceCommand(cs, async () => {
 				try {
 					await cs.createSandbox?.({
@@ -146,8 +145,7 @@ export function handleFileMessage(msg: ClientMessage, cs: DispatchSession): bool
 			void cs.diffSandbox?.(msg.path, msg.requestId);
 			return true;
 		case "apply_sandbox_to_source":
-			// 写回源项目只改源项目的文件，**不重绑工作区**（cwd 仍在沙盒里），所以不进工作区队列：
-			// 排队会把“写回的进度/错误帧”推后到后续命令之后，用户会以为没反应。
+
 			void cs.applySandboxToSource?.(msg.path, msg.expectedRevision);
 			return true;
 		case "destroy_sandbox":
@@ -199,7 +197,7 @@ export function handleScmMessage(msg: ClientMessage, cs: DispatchSession, send: 
 			void cs.refreshWorktreeInfo?.();
 			return true;
 		case "switch_worktree":
-			// 切工作树 = 换工作区，必须与 set_cwd 共用同一条队列（否则后续命令拿旧 cwd 开工）。
+
 			void runWorkspaceCommand(cs, async () => {
 				try {
 					await cs.switchWorktree?.(msg.path);
@@ -693,16 +691,15 @@ export function handleSessionLifecycleMessage(
 				acknowledge();
 				return true;
 			}
-			// 工作区绑定一律入队（顺序 = 到达顺序）：先切目录再建会话、或 client 直接声明 cwd，
-			// 都保证 newChat() 读到的是目标工作区。声明了 cwd 却切不过去就不建会话（#872）。
+
 			void runWorkspaceCommand(cs, async () => {
 				if (msg.type === "new_chat") {
 					const target = (msg.cwd ?? "").trim();
 					if (target && normalizePathKey(target) !== normalizePathKey(cs.cwd)) {
 						try {
-							await cs.setCwd(target);
+							await cs.setCwd(target, { openRecent: false });
 						} catch {
-							// 失败由下面的核验统一报：能切就是好，切不过去就不建会话、给出回执
+
 						}
 						if (normalizePathKey(target) !== normalizePathKey(cs.cwd)) {
 							send?.({
@@ -726,7 +723,7 @@ export function handleSessionLifecycleMessage(
 			);
 			return true;
 		}
-		// 私聊入口：可能切会话/工作区，同样入队列（顺序与 new_chat 一致）。
+
 		case "open_bot_chat":
 			void runWorkspaceCommand(cs, () => cs.openBotChat?.(msg.botId, { fresh: msg.fresh }));
 			return true;
@@ -751,7 +748,7 @@ export function handleSessionLifecycleMessage(
 			return true;
 		case "get_session_tree":
 			if (cs.getSessionTree) cs.getSessionTree(msg.conversationId, msg.filter);
-			// 引擎没接条目树（通用 / durable）：直接回一帧空视图，界面才不会一直转圈。
+
 			else send?.({ type: "session_tree", view: unsupportedTreeView(msg.conversationId, msg.filter) });
 			return true;
 		case "navigate_session_tree":
@@ -764,7 +761,7 @@ export function handleSessionLifecycleMessage(
 				});
 				return true;
 			}
-			// 跳转改叶指针（会话级状态）：入工作区队列，与 switch_session 等串行。
+
 			void runWorkspaceCommand(cs, () =>
 				cs.navigateSessionTree?.({
 					entryId: msg.entryId,
@@ -931,7 +928,7 @@ export function handleScheduleMessage(
 	switch (msg.type) {
 		case "schedule_list":
 			try {
-				// 读盘失败时列表必然是空的：先说清「不是没有任务」，否则用户会以为任务被删光了。
+
 				const failure = scheduler.loadFailure();
 				if (failure) send({ type: "notice", level: failure.level, text: failure.zh, textEn: failure.en });
 				send({ type: "scheduler_tasks", tasks: scheduler.list() });
@@ -945,7 +942,7 @@ export function handleScheduleMessage(
 			}
 			return true;
 		case "schedule_save":
-			// 落盘已异步（issue #966）：让出事件循环，失败仍按原协议回 notice。
+
 			void scheduler.upsert(msg.task).catch((err: unknown) => {
 				const isVal = err instanceof SchedulerValidationError;
 				send({
@@ -994,7 +991,7 @@ export function handleScheduleMessage(
 				.catch((err) => console.error("[scheduler] manual run failed:", err));
 			return true;
 		case "schedule_rebind": {
-			// 用户显式改绑（面板「绑定到当前对话」）：寻址只认持久身份，所以 sessionFile 必填。
+
 			const id = String(msg.id ?? "").trim();
 			const sessionFile = String(msg.sessionFile ?? "").trim();
 			if (!id || !sessionFile) {
@@ -1010,7 +1007,7 @@ export function handleScheduleMessage(
 				.rebind(id, {
 					...(String(msg.conversationId ?? "").trim() ? { conversationId: String(msg.conversationId).trim() } : {}),
 					sessionFile,
-					// 用户指定的就是「用户的对话」：失败时绝不自动改绑（#959 不变式）。
+
 					ownConversation: false,
 				})
 				.then((changed) => {
@@ -1056,12 +1053,12 @@ export function handleSettingsMessage(
 			cs.refreshSettings();
 			return true;
 		case "set_settings": {
-			// 同步抛错与 Promise 拒绝都要回告前端；实现可能是同步 mock（返回 undefined）
+
 			const saving = (
 				cs as unknown as { setSettings: (p: Record<string, unknown>) => Promise<void> | void }
 			).setSettings(pickSetSettingsPayload(msg as unknown as Record<string, unknown>));
 			void Promise.resolve(saving).catch((error) => {
-				// 保存失败必须回告前端：否则面板只能靠超时猜，用户永远不知道改没生效
+
 				send?.({
 					type: "notice",
 					level: "error",
@@ -1238,7 +1235,7 @@ export function handleInteractiveResponseMessage(
 				)
 			)
 				return true;
-			// 服务端已经没有 pending（工作流在点击前后被停止 / 已结算）：回一帧 resolved 让残留弹窗自愈。
+
 			send({
 				type: "tool_approval_resolved",
 				id: msg.id,
@@ -1333,7 +1330,7 @@ export function handleRemoteSshMessage(
 				try {
 					await remoteSshSvc.deleteProfile(msg.name);
 				} catch (error) {
-					// 删不掉（配置文件认不出 / 写失败）也要回执，不能静默；列表按磁盘实际情况回。
+
 					console.error("[remote-ssh] 删除 profile 未落盘:", error);
 					send({
 						type: "remote_ssh_profiles_result",

@@ -1,13 +1,3 @@
-/**
- * 引擎装配计划：把"宿主具备什么"折成 `{ base 插件, patches, 工具源, 两道门 }`。
- *
- * 为什么独立：这份计划是**纯构造、无副作用**的，且有两个消费者——真正的 host 启动，以及
- * "host 还没起时"的能力面（`resolvePlannedServices`）。以前两处共用驱动里的同一个私有方法，
- * 于是装配细节（钩子顺序、门禁拓扑）与驱动的其余状态纠缠在一起，翻一处要读全类。
- *
- * 边界：只装配，不启动、不 dispose；所有宿主侧状态都通过 `ctx` 里的取数函数**按需**读取
- * （会话、host、模型、sink 都可能在计划创建之后才出现）。
- */
 import {
 	createDelegateModeGate,
 	createHostToolSource,
@@ -48,11 +38,11 @@ export interface KeelPlanContext {
 	readonly agentDir?: string;
 	readonly dataDir?: string;
 	readonly transport?: ModelTransport;
-	/** 远程工作区：给了就换 ssh 载体（宿主 SSH 服务由 `remoteBackend` 注入）。 */
+
 	readonly remote?: RemoteSshTarget;
-	/** 沙盒工作区根（给了就换沙盒载体：IO 受限 + exec 拒绝）。 */
+
 	readonly sandboxRoot?: string;
-	/** 取数函数（不是数组）：宿主工具可能在计划创建之后才到（`setInternalTools`）。 */
+
 	readonly hostTools: () => readonly InternalMcpToolDef[];
 	readonly externalTools?: (cwd: string) => readonly KeelExternalTool[];
 	readonly planModePolicy?: HostPlanModePolicy;
@@ -60,10 +50,10 @@ export interface KeelPlanContext {
 	readonly approvalDecider?: (call: ToolCallContext) => ApprovalPreDecision;
 	readonly approvals: ApprovalBridge;
 	readonly subagents: SubagentSinkBridge;
-	/** 子代理会话的模型重试设置（与父会话同一份宿主设置）。 */
+
 	readonly retrySettings?: () => { readonly maxRetries?: number } | undefined;
 	readonly leases: TranscriptLeaseRegistry;
-	/** 下列取数函数都是**惰性**的：计划创建时这些对象可能还不存在。 */
+
 	readonly session: () => AgentSession | null;
 	readonly host: () => PluginHost | null;
 	readonly model: () => ModelRef | null;
@@ -94,8 +84,7 @@ export function buildKeelPlan(ctx: KeelPlanContext): KeelPlan {
 	const { base, patches } = buildKeelProfile({
 		cwd: ctx.cwd,
 		...(ctx.agentDir ? { agentDir: ctx.agentDir } : {}),
-		// 边界只认单源（`server/path-boundary.ts` → 「按 OS 顺序跟随链接」的 `isInsideRoots`）：
-		// 引擎只定义端口，宿主绑判定；`..` 与工作区内的链接指向区外都会在这里被拒。
+
 		pathGuard: (target) => isInsideRoots(target, [ctx.cwd]),
 		...(ctx.remote ? { remoteBackend: createRemoteBackendPlugin(ctx.remote) } : {}),
 		...(ctx.sandboxRoot && !ctx.remote
@@ -118,7 +107,7 @@ export function buildKeelPlan(ctx: KeelPlanContext): KeelPlan {
 				getHost: () => ctx.host()!,
 				getModel: () => ctx.model() ?? { provider: "pending", id: "default" },
 				getCwd: () => ctx.cwd,
-				// 子代理是一等 session：自己的转录（有 dataDir 就落盘）+ 父子边写进父日志。
+
 				transcriptFor: ({ sessionId }) =>
 					createTranscript({ dataDir: ctx.dataDir, sessionId, cwd: ctx.cwd, leases: ctx.leases }),
 				parentTranscript: () => ctx.session()?.transcriptStore,

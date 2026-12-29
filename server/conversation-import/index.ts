@@ -20,11 +20,9 @@ import {
 export { IMPORT_ENGINES, isImportEngineId } from "../../shared/conversation-import-types.js";
 export type { ImportEngineId, ImportSessionMeta, ImportSource } from "../../shared/conversation-import-types.js";
 
-/** 每次扫描/导入的候选上限：外部引擎目录可能很大，一次请求只做有界的一份。 */
 export const MAX_SCAN_SESSIONS = 200;
 export const MAX_IMPORT_PER_REQUEST = 100;
 
-/** 引擎 → 适配器。新增引擎只在这里多一行，路由与 UI 自动跟上。 */
 const SOURCES: Record<ImportEngineId, ImportSource> = {
 	claude: claudeImportSource,
 	codex: codexImportSource,
@@ -36,7 +34,7 @@ const SOURCES: Record<ImportEngineId, ImportSource> = {
 
 export interface ImportEngineInfo {
 	engine: ImportEngineId;
-	/** 本机是否存在可读的 transcript 存储。 */
+
 	available: boolean;
 }
 
@@ -47,16 +45,16 @@ export function importEngineInfos(): ImportEngineInfo[] {
 export type ImportStatus = "new" | "behind" | "same";
 
 export interface ImportCandidate extends ImportSessionMeta {
-	/** 已导入到 keel 的那条对话 id（未导入时缺省）。 */
+
 	importedId?: string;
-	/** new=还没导入；behind=引擎侧更新更晚；same=已一致。 */
+
 	status: ImportStatus;
 }
 
 export interface ScanOptions {
 	dataDir: string;
 	engine: ImportEngineId;
-	/** 只保留该目录下的会话（按路径规范化比较）；缺省表示全部项目。 */
+
 	cwd?: string;
 	limit?: number;
 }
@@ -65,7 +63,7 @@ export interface ScanResult {
 	engine: ImportEngineId;
 	available: boolean;
 	candidates: ImportCandidate[];
-	/** 扫描层面的整体问题（例如 SQLite 不可用），给 UI 直接展示。 */
+
 	warning?: string;
 }
 
@@ -74,7 +72,6 @@ function clampLimit(value: number | undefined, max: number, fallback: number): n
 	return Math.max(1, Math.min(max, Math.floor(value as number)));
 }
 
-/** 同一引擎同目录下「引擎原生会话 ID → keel 对话」的映射：导入去重的唯一判据。 */
 function existingByDriverSession(store: UniversalSessionStore, cwd: string): Map<string, UniversalConversation> {
 	const map = new Map<string, UniversalConversation>();
 	for (const conv of store.listConversations(cwd)) {
@@ -85,7 +82,7 @@ function existingByDriverSession(store: UniversalSessionStore, cwd: string): Map
 
 function statusOf(meta: ImportSessionMeta, existing: UniversalConversation | undefined): ImportStatus {
 	if (!existing) return "new";
-	// 引擎侧最后写入时间比 keel 里的更新时间更晚 → 外面续聊过，需要覆盖。
+
 	return (existing.updatedAt ?? 0) + 1000 < meta.updatedAt ? "behind" : "same";
 }
 
@@ -144,7 +141,7 @@ export interface AppliedImport {
 	id: string;
 	title: string;
 	cwd: string;
-	/** `new` = 新建；`behind` = 原地刷新；`same` = 已一致未改动。 */
+
 	status: ImportStatus;
 	messages: number;
 }
@@ -155,14 +152,6 @@ export interface ApplyImportResult {
 	failed: { externalId: string; error: string }[];
 }
 
-/**
- * 把选中的引擎会话写进 keel 的 universal 存储（`dataDir/universal-sessions/<engine>/…`）。
- *
- * 三条不可动摇的规矩：
- * 1. **只在引擎自己的 cwd 下落地**：resume 靠「同目录 + 原生会话 ID」定位转录，写到别的项目等于断链；
- * 2. **保留 `driverSessionId`**：导入后接着聊仍然走引擎原生 `--resume`（issue #1053 的做法）；
- * 3. **原地覆盖只刷新正文**：已有对话的 id / 标题 / 置顶沿用，避免导入把用户整理过的左栏重置。
- */
 export async function applyConversationImport(options: ApplyImportOptions): Promise<ApplyImportResult> {
 	const source = SOURCES[options.engine];
 	const wanted = new Set(options.externalIds.slice(0, MAX_IMPORT_PER_REQUEST));
@@ -245,15 +234,6 @@ export async function applyConversationImport(options: ApplyImportOptions): Prom
 	return result;
 }
 
-/**
- * 导出件回导（Markdown 或中性 JSONL）：文本 → 一条新对话。
- *
- * 为什么放在这里：它与「外部引擎导入」共用同一条落库路径（`UniversalSessionStore` +
- * `pendingContextRebuild`），只是来源从"某个引擎的目录"变成"一段文本"。于是
- * 「导出带走 → 在另一台机器导入回来」不需要任何引擎私有格式。
- *
- * 边界：不猜引擎——`engine` 由调用方给（客户端知道当前用哪个引擎看这条对话）。
- */
 export interface ImportNeutralOptions {
 	readonly dataDir: string;
 	readonly engine: string;
@@ -274,7 +254,7 @@ export async function importNeutralTranscript(options: ImportNeutralOptions): Pr
 	if (options.text.length > MAX_NEUTRAL_TEXT_BYTES) {
 		throw new Error(`neutral transcript is too large (> ${MAX_NEUTRAL_TEXT_BYTES} bytes)`);
 	}
-	// 自动识别：Markdown 导出件（首行 `# 标题`）与中性 JSONL 都收。
+
 	const messages = parseExportedTranscript(options.text, "neutral");
 	if (messages.length === 0) throw new Error("neutral transcript has no readable messages");
 
@@ -294,7 +274,7 @@ export async function importNeutralTranscript(options: ImportNeutralOptions): Pr
 		createdAt: messages[0]?.timestamp ?? now,
 		updatedAt: messages.at(-1)?.timestamp ?? now,
 		messages,
-		// 没有 driverSessionId：下一轮由宿主按本地消息重建上下文（与回滚后的路径同一条）。
+
 		pendingContextRebuild: true,
 	};
 	await store.saveConversation(options.cwd, conv);

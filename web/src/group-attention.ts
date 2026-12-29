@@ -29,7 +29,6 @@ export function groupAttention(conversation: GroupBotConversation): GroupAttenti
 	return review.verdict === "changes_requested" ? "changes_requested" : null;
 }
 
-/** Attention states are protocol values; the label is a fixed key lookup, never a built key. */
 export function groupAttentionKey(attention: GroupAttention): MessageKey {
 	return ATTENTION_KEYS[attention];
 }

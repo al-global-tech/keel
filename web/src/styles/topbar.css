@@ -112,10 +112,6 @@
 	--topbar-ctl-h: 28px;
 }
 
-/* 顶栏整个盒子都算拖窗区（含自身 10px 上下内边距）：只给 .topbar-flow 供拖拽时，顶栏
-	   最上面那条内边距是 no-drag，按下去什么都不发生——窗口最顶端那 4~6px 又被 Windows
-	   原生 resize 边框吃掉，两条加起来就是一条「按不动也拖不动」的死带，用户必须往下
-	   挪一点才拖得动窗口。交互条目仍由下面的 no-drag 规则逐条挖洞（与 .topbar-flow 同套路）。 */
 body.is-desktop .topbar {
 	-webkit-app-region: drag;
 	user-select: none;
@@ -125,9 +121,6 @@ body.is-desktop .topbar .tb-spacer {
 	-webkit-app-region: drag;
 }
 
-/* 整条 topbar-flow 自身可拖窗：窄分栏（手机视图）会把 .tb-spacer 收成 display: contents，
-	   没有盒子=没有拖拽区，靠 spacer 供拖拽会让整个头部拖不动窗。
-	   交互条目由下面的 no-drag 规则逐条挖洞。 */
 body.is-desktop .topbar-flow {
 	-webkit-app-region: drag;
 }
@@ -152,8 +145,6 @@ body.is-desktop .topbar .brand {
 	-webkit-app-region: no-drag;
 }
 
-/* 红黄绿按钮位置由 desktop/main.ts 的 trafficLightPosition（x:12 y:15）决定，
-	   按钮底边约在 21px，38px 是留出一点余量后的标题栏高度。 */
 body.is-desktop-mac:not(.is-desktop-fullscreen) {
 	--desktop-titlebar-h: 38px;
 }
@@ -201,7 +192,6 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	transform: scale(0.95);
 }
 
-/* 置顶：未置顶是斜侬的空心图钉，置顶后转正、实体填充 + 强调色底（切换有过渡，不靠 hover 才看出状态） */
 .win-ctrl-pin svg {
 	transform: rotate(-32deg) scale(0.94);
 	transition:
@@ -241,7 +231,7 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	flex: 1 1 auto;
 	min-width: 0;
 	flex-wrap: wrap;
-	/* 顶栏标签拖拽换位用 Pointer 事件：横向手势留给拖拽，竖向仍可滚动 */
+
 	touch-action: pan-y;
 }
 
@@ -249,7 +239,6 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	flex-shrink: 0;
 }
 
-/* 顶栏标签拖拽换位：源半透明、落点前后画一条强调线（换位本身写入 uiLayout.order） */
 .topbar-flow.tb-reordering {
 	cursor: grabbing;
 }
@@ -530,7 +519,7 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	gap: 6px;
 	flex: 0 0 auto;
 }
-/* 对话内插件任务（`pi-background-tasks`）：运行中与未清除的终态同列表，终态可逐条清除。 */
+
 .bg-task-chat {
 	display: flex;
 	flex-direction: column;
@@ -946,9 +935,7 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 .topbar [role="tab"],
 .topbar .chip,
 .topbar .tb-tab,
-/* 顶栏所有控件统一裸幽灵化（chip / tab / bar-item / 插件按钮 / 抽屉开关 / 窗口控制等）：
- * 无论插件、内置还是沙盒，常态与悬停均表现完全一致：统一高度、圆角、内边距与无边框透明底，
- * 默认文字与图标统一为白色（var(--text)）。既然有了悬浮背景色（var(--bg-elev2)），悬浮时图标文字颜色保持白色不变。 */
+
 .topbar button:not(.win-ctrl-close),
 .topbar a.chip,
 .topbar [role="button"],
@@ -1506,7 +1493,7 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	gap: 7px;
 	margin: 2px 8px 6px;
 	padding: 0 8px;
-	/* 无描边：靠浅面 + 聚焦时的强调色环分层 */
+
 	border: 0;
 	border-radius: 9px;
 	background: color-mix(in oklab, var(--text) 5%, transparent);
@@ -2058,8 +2045,6 @@ body.is-desktop-mac:not(.is-desktop-fullscreen) .topbar {
 	border-color: rgba(245, 158, 11, 0.5);
 }
 
-/* 桌面版应用内更新面板（web/src/components/DesktopUpdatePanel.tsx）：
-	   进度条 + 发布说明。说明沿用聊天 markdown 的渲染，但按下拉面板的字号重排。 */
 .ddu {
 	display: flex;
 	flex-direction: column;

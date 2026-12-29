@@ -4,7 +4,6 @@ import { SlashCommandsService, parseSlash, type SlashHost } from "./slash-comman
 import { runTurn } from "./session-turns.js";
 import type { PluginCommandDef } from "./plugins.js";
 
-/** 插件命令定义是宿主类型（`PluginCommandDef`），内核递过来的是 `unknown[]`：这里收窄一次。 */
 function pluginCommandOf(defs: readonly unknown[], name: string): PluginCommandDef | undefined {
 	for (const raw of defs) {
 		const def = raw as Partial<PluginCommandDef> | null;
@@ -15,23 +14,10 @@ function pluginCommandOf(defs: readonly unknown[], name: string): PluginCommandD
 	return undefined;
 }
 
-/**
- * 宿主侧适配器：把 `SlashCommandsService` 按 `SlashCommandsPort` 的窄面交给内核。
- *
- * 两件事都走宿主这份单源，内核不复制命令表：
- *
- * - `push()`：重算并下发 `slash_commands` 帧；
- * - `exec(text, actions)`：解析（`parseSlash`）+ 执行（`slash.exec`）逐字沿用老实现，
- *   **命中就不进模型**；命令要改的状态由内核在调用点递进来（`SlashCommandActions`）。
- *
- * 插件命令（`/probe-echo` 之类）也在这一层执行：目录本来就由宿主经 `pluginCommands` 递给内核面板，
- * 执行口径与老实现 `execPluginCommand` 逐字相同（字符串回执发一帧 info notice，抛错发 error notice）。
- */
 export function createCoreSlashCommands(sinks: SlashCommandSinks): SlashCommandsPort {
 	const session = (): AgentSession | undefined => sinks.getSession() as AgentSession | undefined;
 	const pluginDefs = (): readonly unknown[] => sinks.pluginCommands?.() ?? [];
 
-	/** `push()` 只需要只读源；交互出口给了也是空转（不制造副作用）。 */
 	const publishService = (): SlashCommandsService =>
 		new SlashCommandsService({
 			emit: (msg) => sinks.emit(msg),
@@ -46,7 +32,6 @@ export function createCoreSlashCommands(sinks: SlashCommandSinks): SlashCommands
 			refreshSessions: async () => {},
 		});
 
-	/** 执行一套命令：交互出口全部落到内核递进来的动作上（缺省 = 这条命令在该引擎上不生效）。 */
 	const execService = (actions: SlashCommandActions): SlashCommandsService =>
 		new SlashCommandsService({
 			emit: (msg) => sinks.emit(msg),

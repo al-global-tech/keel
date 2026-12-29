@@ -1,7 +1,3 @@
-/**
- * 插件 UI 槽位的静态目录：槽位规格与内建条目。
- * 从 ui-slots.ts 拆出（纯数据，无运行态）。
- */
 import type { UiAlign, UiItemKind, UiSlotCardinality, UiSlotId, UiSlotSpec } from "../../shared/protocol.js";
 import { SLOT_IDS } from "./ui-slot-entries.js";
 
@@ -60,7 +56,7 @@ export const BUILTIN_UI_ITEMS: BuiltinUiItem[] = [
 		order: 15,
 	},
 	{
-		// 智能体（Agents）分区：`isAgentsSectionShown()` 读这一条决定整块渲染与否。
+
 		id: "host:lp-agents",
 		slot: "leftpanel.sections",
 		labelKey: "agentBotsTitle",
@@ -524,7 +520,7 @@ export const BUILTIN_UI_ITEMS: BuiltinUiItem[] = [
 		labelKey: "screenshotCapture",
 		icon: "cut",
 		kind: "action",
-		// 排在附件与模板之后，输入框工具栏左侧第三个位。
+
 		order: 115,
 		align: "start",
 	},

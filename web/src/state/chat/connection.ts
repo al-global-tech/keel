@@ -50,7 +50,7 @@ export interface ConnectionDeps {
 	questionSourceRef: MutableRefObject<QuestionSource>;
 	serverRunIdRef: MutableRefObject<string | null>;
 	chatApi: MutableRefObject<{ chat: ChatState }>;
-	/** 导航 op 的唯一拥有者：帧在这里过一遍，收尾全由它判定。 */
+
 	ops: import("./navigation-ops/ops").NavigationOps;
 	dispatch: Dispatch<Action>;
 	send: (msg: ClientMessage, context?: AppSendContext) => boolean;
@@ -61,7 +61,6 @@ export interface ConnectionDeps {
 	reconnect: () => void;
 }
 
-/** 建立 WebSocket 连接并挂载消息分发、重连与心跳状态追踪。 */
 export function openChatSocket(deps: ConnectionDeps): void {
 	const {
 		t,
@@ -94,16 +93,9 @@ export function openChatSocket(deps: ConnectionDeps): void {
 	const ws = new WebSocket(wsUrl());
 	wsRef.current = ws;
 	let helloSentAt = 0;
-	/**
-	 * 活动对话不再充当帧过滤闸：每个帧自带 `conversationId`，各域与 reducer 自己按当前对话校验。
-	 * 切对话瞬间闭包里的「上一对话 id」会吞掉新对话的首批增量（甚至让内容停住），
-	 * 所以这几个兼容字段保持空实现（frames/* 仍可安全写入）。
-	 */
+
 	const currentActiveId = (): string | undefined => undefined;
 
-	/**
-	 * 帧处理器的上下文：每个连接一份。`helloSentAt` 折算成握手延迟——各域拿到的永远是这一条连接的事实。
-	 */
 	const frameCtx: FrameContext = {
 		ws,
 		wsRef,
@@ -156,13 +148,11 @@ export function openChatSocket(deps: ConnectionDeps): void {
 		} catch {
 			return;
 		}
-		// 导航 op 的唯一判据入口：在哪一帧算「到位」、哪一帧是终态、失败 notice 怎么收，
-		// 全在 `navigation-ops`，这里只负责把帧递给它（以前这份判断散在本文件的 notice / transition_progress
-		// / new_chat_result 三处）。
+
 		ops.noteFrame(msg);
-		// 帧派发只有这一个入口：每个域在自己的 `frames/*.ts` 里认领自己的帧类型。
+
 		if (!dispatchFrame(frameCtx, msg)) {
-			// 未处理的服务端消息：去抖 debug 一条，不再静默吞掉（issue #980）。
+
 			logUnknownServerMessage(msg.type);
 		}
 	};
@@ -170,9 +160,9 @@ export function openChatSocket(deps: ConnectionDeps): void {
 	ws.onclose = () => {
 		if (wsRef.current !== ws) return;
 		wsRef.current = null;
-		// 终端缓冲跨重连保留：服务端 PTY 常驻，重连后会重放输出；清空只会让回滚内容凭空消失。
+
 		setTerminalLinkState("reconnecting");
-		// 连接没了 = 在飞 op 的父 scope 不再可信：当场收尾（以前靠 20 秒兜底，或干脆留着僵尸进度条）。
+
 		ops.noteConnection(false);
 		if (!aliveRef.current) return;
 		dispatch({ type: "status", status: "closed" });

@@ -2,7 +2,6 @@ import { esc, hostApi } from "@pi-web-ui/plugin-sdk/client";
 import { CSS } from "./styles.mjs";
 import { detectLang, makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 export function resolveApiBase(url) {
@@ -12,7 +11,7 @@ export function resolveApiBase(url) {
 }
 
 const API = resolveApiBase(import.meta.url);
-// 第一列是接口入参（`filter=` / `is:` 搜索词取值），不要翻译；第二列是词典键。
+
 const FILTERS = [
 	["repository", "filterRepository"],
 	["review-requested", "filterReviewRequested"],
@@ -449,7 +448,7 @@ export function createWorkbench() {
 			root.addEventListener("change", onChange);
 			inbox.addEventListener("scroll", rememberScroll, { passive: true });
 			detail.addEventListener("scroll", rememberScroll, { passive: true });
-			// 宿主全局语言单源：首帧按 locale.current() 取词，切语言后重渲染
+
 			const rerenderOnLocale = () => {
 				if (disposed) return;
 				try {

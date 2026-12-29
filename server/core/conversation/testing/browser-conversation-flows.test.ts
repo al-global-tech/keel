@@ -44,7 +44,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 	}, 60_000);
 
 	async function ensureModelSelected(target: Page): Promise<void> {
-		// 新会话可能显示「选择模型」占位 chip；显式点选底部 Mock GPT 模型项（真实用户操作）。
+
 		const chip = target
 			.locator("button.chip:visible")
 			.filter({ hasText: /Mock GPT|选择模型/ })
@@ -89,7 +89,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			await sendViaUi("SYNC_FROM_TAB2 从标签2发送", page2);
 			await expect.poll(async () => (await page.locator("body").innerText()).includes("SYNC_OK_222")).toBe(true);
 
-			// 双标签同一瞬间各发一条：两端最终视图都必须同时包含两条 user 消息
 			mock.push([
 				{ matchLast: "RACE_ALPHA", text: "回复RACE_ALPHA_OK" },
 				{ matchLast: "RACE_BETA", text: "回复RACE_BETA_OK" },
@@ -102,7 +101,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			await expect.poll(() => hasBothInView(page), { timeout: 25_000 }).toBe(true);
 			await expect.poll(() => hasBothInView(page2), { timeout: 25_000 }).toBe(true);
 
-			// 确定性收口：等本轮回合结束后刷新标签1，两条并发消息仍都在持久化转录里（不丢）。
 			await expect
 				.poll(async () => !(await page.locator("body").innerText()).includes("工作中"), { timeout: 25_000 })
 				.toBe(true);
@@ -153,8 +151,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 	}, 90_000);
 
 	it("WS 断开并离线期间流式停止增长；恢复网络后重连快照自动补齐全部 token", async () => {
-		// 独立 context 注入 WebSocket 实例追踪：Chromium 的 offline 模拟不会中断已建立的 WS，
-		// 必须先 offline（阻止自动重连）再显式 close 页面内真实 WebSocket。
+
 		const wsCtx = await browser.newContext({ viewport: { width: 1360, height: 860 } });
 		await wsCtx.addInitScript(() => {
 			const list: WebSocket[] = [];
@@ -171,7 +168,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 		});
 		const wsPage = await openAuthedPage(wsCtx, server);
 		try {
-			// 在当前空白会话直接发送（初始 URL 无 #s=，发出后会话 id 写入 URL）
+
 			const mChip = wsPage
 				.locator("button.chip:visible")
 				.filter({ hasText: /Mock GPT|选择模型/ })
@@ -184,7 +181,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			}
 
 			mock.clear();
-			const expectedMarkers = 700; // "标记XYZ_" * 700
+			const expectedMarkers = 700;
 			mock.push([{ matchLast: "WS_DROP_RECOVERY", text: "断线恢复正文 " + "标记XYZ_".repeat(700), delayMs: 20 }]);
 
 			const ta = wsPage.locator("textarea:visible").first();
@@ -199,7 +196,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 				const socks = (window as unknown as { __e2eSockets?: WebSocket[] }).__e2eSockets ?? [];
 				for (const s of socks) if (s.readyState === WebSocket.OPEN || s.readyState === WebSocket.CONNECTING) s.close();
 			});
-			// 等所有已追踪 WebSocket 的 OPEN 连接归零（排除关闭握手期在途缓冲帧干扰）
+
 			await expect
 				.poll(() =>
 					wsPage.evaluate(() => {
@@ -211,7 +208,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			try {
 				await wsPage.waitForTimeout(500);
 				const offlineCount = await countMarkers();
-				// 断网期间流式不能完成（显著少于服务端生成的全量）
+
 				expect(offlineCount).toBeLessThan(expectedMarkers - 100);
 				await wsPage.waitForTimeout(1500);
 				expect(await countMarkers()).toBeLessThan(expectedMarkers - 100);
@@ -219,7 +216,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 				await wsCtx.setOffline(false);
 			}
 
-			// 恢复网络后自动重连，快照补齐全部内容，且最终退出「工作中」状态
 			await expect.poll(countMarkers, { timeout: 45_000 }).toBeGreaterThanOrEqual(680);
 			await expect
 				.poll(async () => !(await wsPage.locator("body").innerText()).includes("工作中"), { timeout: 20_000 })
@@ -239,7 +235,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 		]);
 		await sendViaUi("SLOW_TEXT_MAIN 触发慢文本流");
 		const ta = page.locator("textarea:visible").first();
-		// 先输入排队文本，工作态输入框右侧才会浮现「排队」分片按钮。
+
 		await ta.fill("FOLLOW_LATER 排队消息");
 		const queueBtn = page.locator('button[aria-label="排队"]:visible');
 		await expect.poll(async () => await queueBtn.count(), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -255,10 +251,10 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 		await expect
 			.poll(() => mock.requests.findIndex((r) => lastUserText(r).includes("STEER_FAST")), { timeout: 30_000 })
 			.toBeGreaterThan(0);
-		// 插队请求的末条 user 消息只包含 STEER_FAST，不把排队消息提前拼进同一条 user 文本
+
 		const steerReq = mock.requests.find((r) => lastUserText(r).includes("STEER_FAST"));
 		expect(lastUserText(steerReq!)).not.toContain("FOLLOW_LATER");
-		// 队列排空后 FOLLOW 也在后续模型请求中被处理
+
 		await expect
 			.poll(
 				() =>
@@ -291,7 +287,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			{ text: "工具与插话处理完毕 FINAL_DONE" },
 		]);
 		await sendViaUi("TOOL_SLOW_BASH 运行慢命令");
-		// 第一条 LLM 请求发出后模型返回 tool_calls，服务端进入 bash 执行窗口（6s）
+
 		await expect.poll(() => mock.requests.length, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
 		await page.waitForTimeout(800);
 		const ta = page.locator("textarea:visible").first();
@@ -329,7 +325,6 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 			.first();
 		await expect.poll(async () => await rejectBtn.count(), { timeout: 20_000 }).toBe(1);
 
-		// 审批弹窗期间工具尚未执行（没有 tool role 回执）
 		expect(mock.requests.some((r) => r.messages.some((m) => m.role === "tool"))).toBe(false);
 
 		await rejectBtn.click();
@@ -338,7 +333,7 @@ describe.runIf(ENABLED)("浏览器级会话链路（KEEL_UI_E2E=1）", () => {
 				timeout: 20_000,
 			})
 			.toBe(true);
-		// 命令被拒绝，tool 回执里带有拒绝说明而非 HEAD 移动输出
+
 		const toolMsgs = mock.requests.flatMap((r) => r.messages).filter((m) => m.role === "tool");
 		expect(toolMsgs.length).toBeGreaterThan(0);
 		expect(JSON.stringify(toolMsgs.map((m) => m.content))).not.toContain("HEAD is now at");

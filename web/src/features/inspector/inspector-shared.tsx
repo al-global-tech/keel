@@ -46,7 +46,7 @@ export function resolveInspectorStatus(
 ): {
 	isRunning: boolean;
 	badgeClass: "run" | "err" | "ok";
-	/** 状态图标：宿主词表名（渲染层画 `<HostIcon />`），不存 JSX —— 数据层只放名字。 */
+
 	statusIcon: string;
 	badgeText: string;
 	footerText: string;

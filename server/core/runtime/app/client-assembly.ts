@@ -54,7 +54,6 @@ const systemClock: ClockPort = {
 	},
 };
 
-/** `session.compact()` 的回包（SDK `CompactionResult` 的窄面）：只用来给用户报一句结果。 */
 interface CompactionOutcome {
 	tokensBefore?: number;
 	estimatedTokensAfter?: number;
@@ -72,11 +71,11 @@ export interface ClientAssemblyContext {
 	projectSource: ReturnType<typeof createProjectSource>;
 	pluginTools: PluginToolsBinder;
 	deliverTo: (clientId: string, msg: ServerMessage) => void;
-	/** 快照的旁路出口：共享会话的观众也是 sink（各自一份基线），宿主把同一份内容转给他们。 */
+
 	forwardSharedSnapshot: (clientId: string, product: SnapshotProduct, options?: SnapshotDeliveryOptions) => void;
 	runtimes: Map<string, ClientRuntime>;
 	sockets: ReadonlyMap<string, Set<FrameSender>>;
-	/** 引擎级转录所有权表：所有 client runtime 共用同一份。 */
+
 	claims: TranscriptClaims;
 	askWaiters: Map<string, AskUserWaiter>;
 	approvalWaiters?: Map<string, ReturnType<typeof createApprovalWaiter>>;
@@ -107,7 +106,7 @@ export interface ClientAssemblyContext {
 		excludeClientId?: string,
 	) =>
 		{ title: string; isStreaming: boolean; connected?: boolean; clientId: string; conversationId: string } | undefined;
-	/** 别处开着 → 把本客户端附着为共享可写视图（不迁移对话所有权）。 */
+
 	attachSharedConversation?: (
 		targetClientId: string,
 		owner: { clientId: string; conversationId: string; title: string; isStreaming: boolean },
@@ -129,7 +128,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 	let goalPort: GoalRunPort | undefined;
 
 	const deliver = (msg: ServerMessage) => ctx.deliverTo(runtime?.clientId ?? clientId, msg);
-	// 快照不走 `deliver`：判定归闸（每个 sink 一份基线），基线跟着运行时走——运行时 dispose 就一起没了。
+
 	const snapshots = new SnapshotHost(
 		() => ctx.sockets.get(runtime?.clientId ?? clientId) ?? [],
 		(id, product, options) => ctx.forwardSharedSnapshot(id, product, options),
@@ -137,13 +136,13 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 	const transport: TransportPort = {
 		send: deliver,
 		isClosed: () => !ctx.runtimes.has(runtime?.clientId ?? clientId),
-		// clientId 可能被过户重绑（`updateClientId`），所以在这里现取，不在构造期快照。
+
 		publishSnapshot: (product, options) => snapshots.publish(runtime?.clientId ?? clientId, product, options),
 	};
 
 	const terminalHost = createTerminalHost({
 		transport,
-		// 对话尚未登记时返回空串，让 managerFor(conversationId, cliCwd ?? cwd) 的显式 cwd 生效
+
 		cwdOf: (conversationId) => runtime.registry.get(conversationId)?.meta.cwd ?? "",
 		lang: () => ctx.langOf(clientId),
 		createManager: (input) => {
@@ -154,7 +153,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 	});
 
 	const chatModes = new ChatModeState();
-	// 计划缓存：写（`plan_update` handler）与读（快照投影）共用这一份，否则看板只活在帧里。
+
 	const planStore = createPlanStoreFor(stateStore.dataDir);
 	const cliConversations = new NativeCliConversations();
 	const presets = new PresetState();
@@ -186,28 +185,13 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 	ctx.askWaiters.set(clientId, askWaiter);
 	ctx.approvalWaiters?.set(clientId, approvalWaiter);
 
-	/**
-	 * 跨对话协作宿主：`communicate` 工具与子代理的 `handoff` 共用同一支（同一份地址表）。
-	 * 投递只走 `runtime.noteConversation`（唯一喂轮出口），`escalate` 走 ask 问卷。
-	 */
 	const communication = createCommunicationHost({
 		runtime: () => runtime,
 		askUser: (conversationId, questions, signal) => askWaiter.askUser(questions, signal, conversationId),
-		// 冷目标（冷恢复）：内存里没这条对话时，按运行账本 + 转录把它挂回来（子代理运行时晚绑定）。
+
 		reviveTarget: (id) => (typeof subagents?.revive === "function" ? subagents.revive(id) : Promise.resolve(undefined)),
 	});
 
-	/**
-	 * 执行排队的模型主动压缩：指令文本是宿主在工具调用时拼好的（压缩保留规范在宿主叶子），
-	 * 这里只负责「压 → 开闸 → 续接」。失败必须把门清掉，否则对话永久卡在压缩态。
-	 *
-	 * 正文单源：请求里的 `summary` 不在这里交给模型，而是留给宿主压缩补丁在 `_runDefaultCompaction`
-	 * 里取走（`takePendingCheckpoint`）——取走后 `hasManualCompaction` 为 false，说明这次压缩用的
-	 * 就是模型自写的正文，没有另发摘要请求；若自动阈值压缩抢先消费了请求，这里自然什么都不做。
-	 *
-	 * 立即 + 续接：`compact_context` 的结果带 `terminate`，这一轮在工具返回后就收口，所以这里几毫秒内
-	 * 就执行；压完把一句「继续」喂回同一对话，模型在压缩后的上下文里接着干，用户不用再说一句。
-	 */
 	const runManualCompaction = async (conversationId: string): Promise<void> => {
 		const conv = runtime.registry.get(conversationId);
 		if (!conv) return;
@@ -220,7 +204,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 			const compact = opened.session.compact;
 			if (!compact) throw new Error("this session does not support manual compaction");
 			session = opened.session;
-			// 保留范围跟着请求走：只作用于这一次压缩，`finally` 还原成设置里的值。
+
 			faces.settingsFrame?.applyCompactionBoundary?.(session, request.keepRecentTokens);
 			const result = (await compact.call(opened.session, request.instructions)) as CompactionOutcome | undefined;
 			compacted = true;
@@ -247,25 +231,19 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				textEn: `Context compaction failed: ${message}`,
 			});
 		} finally {
-			// 清请求的同时开门：成功路径不再指望 SDK 的 `compaction_end`（它没来就会永久关死）。
+
 			clearManualCompaction(conv, options.pendingCheckpoint);
 			if (session) faces.settingsFrame?.applyCompactionBoundary?.(session, undefined);
 		}
-		// 门开了才能重投压缩期攒下的用户消息：它们在的时候用户的话优先，不再自己续接。
+
 		const drained = await runtime.drainParkedPrompts(conv.id);
 		if (compacted && request.resume && !drained) resumeAfterCompaction(conv);
 	};
 
-	/**
-	 * 压缩后的自动续接：一句「继续」喂回同一对话（唯一喂轮出口）。
-	 *
-	 * 三种情况不续接：对话已退役 / 客户端已断开（没人看，别烧 token）/ 已经有一轮在跑
-	 * （用户压缩期发的消息刚被排空，它优先）。
-	 */
 	const resumeAfterCompaction = (conv: Conversation): void => {
 		const reachable = isUnattendedClientId(runtime.clientId) || (ctx.sockets.get(runtime.clientId)?.size ?? 0) > 0;
 		if (!reachable || !conv.acceptsTurns || conv.phase !== "idle") return;
-		// `visibleText` 空串：这句的话不参与自动标题（`applyPromptAutoTitle` 读它），模型正文照旧。
+
 		const text = pick(
 			ctx.langOf(runtime.clientId),
 			"（上下文已压缩）继续：按 checkpoint 的 Next Steps 接着做，不要重述已完成的步骤。",
@@ -299,12 +277,11 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		toolGuard: () => ctx.toolGuard,
 		remoteOpsOf: options.remoteOpsOf,
 		langOf: (cid) => ctx.langOf(cid),
-		// LSP：诊断查询与 `lsp` 工具定义都从宿主叶子进来（内核不 spawn 语言服务器）。
+
 		lsp: options.lsp,
-		// 定义归宿主的工具（schedule / present_files / skill）：实现全在宿主，内核只挂定义。
+
 		hostTools: options.hostTools,
-		// 跨对话协作（communicate）：投递走 runtime.noteConversation（唯一喂轮出口），
-		// escalate 走 ask 问卷；队列/限额/环检测都在内核单例里。
+
 		communication,
 		mcpProjects: options.mcpProjects,
 		bots: options.bots,
@@ -316,8 +293,6 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		onRunEvent: (ev) => ctx.onRunEvent?.(ev),
 	});
 
-	// 行内暗号执行面：宿主给了就每轮收口递一次「最后一条 assistant 原文」。
-	// 在这之前它只把说明塞进提示词、没人执行——教了却做不到，比不教更糟。
 	const markerPort = options.markers?.({
 		clientId,
 		emit: deliver,
@@ -333,9 +308,9 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		clock: systemClock,
 		transport,
 		sessions,
-		// 每轮事实端口：规则在会话注册表（开会话时算一次），这里只交出取数函数。
+
 		turnContextFor: (conversationId) => sessions.turnContextSource(conversationId),
-		// 提交面失败（压缩竞态 / 无模型 / 退役窗口）必须让用户看见：前端那条乐观气泡会消失，notice 不会。
+
 		onTurnError: (conversationId, error) => {
 			console.error(`[core] turn failed (${conversationId}):`, error);
 			if (transport.isClosed()) return;
@@ -349,8 +324,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		},
 		turnEvents: {
 			onStreamingChanged: (conversationId, streaming) => {
-				// 开跑 = 「中断后接上的一段」：被掐断（stopped）的子代理 run 重新挂回在跑，
-				// 否则一次「插话」就会让父对话先收到一条「已完成」的假回执，而它实际上还在干。
+
 				if (streaming) {
 					subagents?.reopen(conversationId, "continuation");
 					const conv = runtime.registry.get(conversationId);
@@ -358,14 +332,14 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 						try {
 							stateStore.remember(runtime.clientId, conv.meta.cwd);
 						} catch {
-							// Best effort: a state-storage failure must not interrupt the turn.
+
 						}
 						for (const peer of ctx.runtimes.values()) {
 							void peer
 								.optionalFrames()
 								?.pushProjects()
 								.catch(() => {
-									// Best effort: connected clients refresh on their next project frame.
+
 								});
 						}
 					}
@@ -374,12 +348,12 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				ctx.notifyExternalRunning(runtime.clientId);
 			},
 			onTurnSettled: (conversationId, outcome, _at, error) => {
-				// 暗号（rename / notify）在这一轮最后一条 assistant 原文上执行；文本惰性取。
+
 				markerPort?.onTurnSettled(conversationId, () => {
 					const opened = sessions.get(conversationId);
 					return opened?.session.getLastAssistantText?.() ?? "";
 				});
-				// `aborted`（用户插话 / 停止）不是完成：收口成 stopped，账本写 canceled、不发完成通知。
+
 				subagents?.settle(
 					conversationId,
 					outcome === "done" ? "done" : outcome === "aborted" ? "stopped" : "failed",
@@ -396,8 +370,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				if ((ctx.sockets.get(runtime.clientId)?.size ?? 0) === 0) {
 					ctx.onTurnSettledOffline?.(runtime.clientId, runtime);
 				}
-				// `compact_context` 排队的那次压缩在这里落地：工具在回合中间只能登记，
-				// 真压必须等这一轮收口（否则会把当前轮 abort 掉）。
+
 				void runManualCompaction(conversationId);
 			},
 		},
@@ -444,7 +417,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		scmCommitMessage: () => faces.scmCommitMessage,
 		sandbox: () => faces.sandbox,
 		stateStore: () => stateStore,
-		// 跨引擎子代理挂靠的父对话（晚绑定：subagents 在 faces 创建之后才有值）。
+
 		hasExternalSubagentChild: (() => {
 			let cache = { at: 0, set: new Set<string>() };
 			return (id: string) => {
@@ -459,7 +432,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 				return cache.set.has(id);
 			};
 		})(),
-		// 计划缓存：`plan_update` 写它、快照投影读它，必须是同一实例（见 `conversationView`）。
+
 		plans: () => planStore,
 		workspaceHost: () => faces.workspaceHost,
 		worktree: () => options.worktree?.(),
@@ -496,7 +469,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		getQueuedQuestions: () => collectQueuedQuestions(ctx.runtimes, ctx.askWaiters, runtime.clientId),
 		findRuntime: (cid) => ctx.runtimes.get(cid),
 		...(ctx.retainEvidence ? { retainEvidence: (conv) => ctx.retainEvidence!(runtime.clientId, conv) } : {}),
-		// 截断历史的定时任务取消口：宿主 `SchedulerStore.cancelUnstartedFromCalls`（#966）经这一支进域层。
+
 		...(options.cancelDiscardedSchedules
 			? { cancelDiscardedSchedules: (input) => options.cancelDiscardedSchedules!(input) }
 			: {}),
@@ -509,7 +482,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 			const actionSuggestions = markerPort?.actionsOf?.(conv.id);
 			return {
 				...conversationViewFromSession(conv, sessions.get(conv.id)?.session),
-				// `[[action:suggest:…]]` 的产物：与正文同源，每次出帧都要带上（快照整体替换 state）。
+
 				...(actionSuggestions?.length ? { actionSuggestions } : {}),
 				planMode: chatModes.planModeOf(conv.id),
 				delegateMode: chatModes.delegateModeOf(conv.id),
@@ -546,7 +519,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 	faces = createHostFaces({
 		settingsFrame: options.settingsFrame,
 		slashCommands: options.slashCommands,
-		// 附件面：宿主解析/落盘/`<file>` 旁注全在 `server/attachments.ts`，这里漏一行 = 附件静默不发。
+
 		attachments: options.attachments,
 		files: options.files,
 		plugins: options.plugins,
@@ -557,9 +530,9 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		terminalBash: options.terminalBash,
 		bots: options.bots,
 		chatMode: options.chatMode,
-		// 会话级权限预设 / 模式开关的转录面（`permission/preset`、`plan/mode` 条目）：与 `chatMode` 同一棵树。
+
 		presetTranscript: options.presetTranscript,
-		// SCM 提交信息面：**这张表就是宿主面的总闸**，漏一行 = 端口永远 undefined（`scmGenCommitMessage` 恒抛）。
+
 		scmCommitMessage: options.scmCommitMessage,
 		toolInfo: options.toolInfo,
 		quickAsk: options.quickAsk,
@@ -584,7 +557,7 @@ export function assembleClient(ctx: ClientAssemblyContext): {
 		isDisposed: () => ctx.runtimes.get(runtime.clientId) !== runtime,
 		applyChatMode: (kind, enabled, conversationId) => {
 			chatModes.setMode(kind, enabled, conversationId);
-			// 模式是门控的输入（计划模式剔写工具）：拨完开关必须重放，否则「快照说计划模式、活跃集里写工具还在」。
+
 			if (conversationId) sessions.replayToolGating(conversationId);
 		},
 		notifyMobile: (event) => void ctx.onNotificationEvent?.(event),

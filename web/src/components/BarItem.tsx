@@ -83,8 +83,7 @@ export function BarItem({
 	const quietMode = useQuietMode();
 	const bgTasks = useBgTasks(chat.state?.messages, chat.state?.conversationId);
 	const state = chat.state;
-	// 栏位条目的右键菜单（隐藏 / 换栏位 / 恢复）走全站唯一实现，layout 与插件菜单项由
-	// `UiEntryMenuProvider` 注入，不再由这里逐层传。
+
 	const openEntryMenu = useUiEntryMenu();
 
 	const cwdClickTimerRef = useRef<number | null>(null);
@@ -355,8 +354,7 @@ export function BarItem({
 			iconNode = <FiLayers className="bar-item-icon" />;
 			labelText = named(t("bgTasks"));
 			extraClasses = "chip bg-task-chip";
-			// 徽标 = 面板里能看到的条目数：常驻服务 + 运行中的插件任务 + 未清除的终态任务。
-			// 终态要用户显式清除才消失（与插件终端的 `/bg-clear` 同语义）。
+
 			const bgTaskBadge = chat.bgServers.length + bgTasks.counts.running + bgTasks.counts.finished;
 			if (bgTaskBadge > 0) {
 				badgeNode = <span className="bg-task-badge bar-item-badge">{bgTaskBadge}</span>;

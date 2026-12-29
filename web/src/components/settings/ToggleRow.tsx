@@ -1,7 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useT } from "../../i18n";
 
-/** 设置项开关行：整行高亮（开）/ 整行虚化（关），细节通过跟随悬浮提示展示。 */
 export function ToggleRow({
 	title,
 	subtitle,

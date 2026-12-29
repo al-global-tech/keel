@@ -11,7 +11,6 @@ export const NPM_DEFAULT_REGISTRY = "https://registry.npmjs.org";
 const FETCH_TIMEOUT_MS = 8_000;
 const CONCURRENCY = 5;
 
-/** 版本比较的实现在 `shared/version-compare.ts`（单源）；这里只保留既有的导出面。 */
 import { compareVersions } from "../shared/version-compare.js";
 
 export { compareVersions };
@@ -218,13 +217,6 @@ function readGitCloneNameVersion(installDir: string): { name?: string; version?:
 	}
 }
 
-/**
- * Enumerate `git:` entries from global (<agentDir>/settings.json) plus project
- * (<projectCwd>/.pi/settings.json) settings — the same two scopes pi core
- * updates. Project wins on identity collision (mirrors core dedupePackages).
- * Entries whose clone is missing are still listed (version `?`): checkAll
- * reports them as per-item errors instead of silently dropping the row.
- */
 export function listGitExtensions(
 	agentDir: string,
 	projectCwd?: string,
@@ -264,7 +256,6 @@ export function formatGitVersion(version: string, sha: string): string {
 	return version && version !== "?" ? `${version} (${short})` : short;
 }
 
-/** 本地 git 探测（rev-parse / ls-remote）：原来 10s，ls-remote 要走网络所以显式传。 */
 async function runGit(args: string[], cwd: string): Promise<string> {
 	return runGitText(args, { cwd, timeoutMs: 10_000 });
 }
@@ -370,13 +361,6 @@ function readPiCoreVersionAt(pkgPath: string): string | null {
 	return null;
 }
 
-/**
- * <binDir>/node_modules/<pkg>/package.json — the concrete layout a global npm
- * install always uses. This is the FIRST candidate because it is the only one
- * that works on Windows: npm's cmd-shim writes a regular `pi` shell script
- * (not a symlink into the package), so the realpath walk below would start
- * from <prefix> itself and never see the package one level down (issue #533).
- */
 function versionFromSiblingNodeModules(bin: string): string | null {
 	return readPiCoreVersionAt(join(dirname(bin), "node_modules", ...PI_CORE_PACKAGE.split("/"), "package.json"));
 }
@@ -427,7 +411,6 @@ function versionFromCandidate(bin: string): string | null {
 	const sym = versionFromSymlinkWalk(bin);
 	if (sym) return sym;
 
-	// 5. Global prefix layout: <binDir>/../lib/node_modules/<pkg> or <binDir>/../node_modules/<pkg>
 	const libNm = readPiCoreVersionAt(join(parent, "lib", "node_modules", ...PI_CORE_PACKAGE.split("/"), "package.json"));
 	if (libNm) return libNm;
 	const upNm = readPiCoreVersionAt(join(parent, "node_modules", ...PI_CORE_PACKAGE.split("/"), "package.json"));
@@ -436,11 +419,6 @@ function versionFromCandidate(bin: string): string | null {
 	return null;
 }
 
-/**
- * Read the pi core version from disk: resolve the `pi` bin on PATH and check standard
- * global prefix directories, selecting the highest valid version found to avoid
- * local/ancestor node_modules shadowing an updated global installation.
- */
 export function readPiCoreVersionFromDisk(env: NodeJS.ProcessEnv = process.env): string | null {
 	let bestVersion: string | null = null;
 	const updateBest = (v: string | null) => {
@@ -469,7 +447,6 @@ export function readPiCoreVersionFromDisk(env: NodeJS.ProcessEnv = process.env):
 
 	if (bestVersion) return bestVersion;
 
-	// Fallback to global prefix directories (npm global prefix, pnpm, etc.)
 	const home = env.HOME || env.USERPROFILE || "";
 	const prefix = env.npm_config_prefix || env.PREFIX;
 	const prefixDirs: string[] = [];
@@ -498,20 +475,6 @@ export function defaultProbePiCore(env: NodeJS.ProcessEnv = process.env): string
 	return version;
 }
 
-/**
- * issue #321 — detect "a newer pi is installed on this machine than the one
- * this process actually loaded". The panel's pi-core row probes the GLOBAL pi
- * CLI (what `npm i -g` updates), but the server loads its own bundled copy
- * (nested beats ancestor in Node resolution, issue #260) — so after upgrading
- * the global pi the panel reads "up to date" while conversations still run the
- * old SDK. That invisible split is exactly what #321 reports; this turns it
- * into data the UI can explain.
- *
- * Two detectors, unioned (newest wins): the CLI probe (standard global
- * install) and the ancestor-chain copies (fallback when the probe finds
- * nothing — different npm prefix, bun, …). Pure — tests inject both.
- * Returns null when nothing newer than `runningVersion` is found.
- */
 export function detectPiSdkSplit(
 	runningVersion: string,
 	probePiCore: () => string | null = defaultProbePiCore,
@@ -546,14 +509,6 @@ export function isHostProvidedPackage(name: string): boolean {
 	return name === PI_CORE_PACKAGE || name.startsWith("@earendil-works/") || name.startsWith("@mariozechner/");
 }
 
-/**
- * Build the full local target list: webui + the pi core + installed packages
- * + git-source extensions (issue #178) from global and project settings.
- * The pi core version comes from the CLI probe (injectable for tests), falling
- * back to the vendored copy under <agentDir>/npm/node_modules. Packages
- * listing the core directly or host-provided SDK peers are filtered out so the
- * pi-core row wins and host peers are not listed as updatable (issue #393).
- */
 export function collectTargets(
 	agentDir: string,
 	webuiVersion: string,
@@ -563,7 +518,7 @@ export function collectTargets(
 	const targets: LocalPackage[] = [{ name: WEBUI_PACKAGE, version: webuiVersion, kind: "webui" }];
 	if (opts?.includePiCore !== false) {
 		const coreVersion = probePiCore() ?? readVendoredPiCore(agentDir);
-		// (e.g. unreadable global install) instead of silently dropping it — an
+
 		targets.push({
 			name: PI_CORE_PACKAGE,
 			version: coreVersion ?? "unknown",
@@ -663,7 +618,7 @@ export async function fetchLatest(
 	authHeader: string | null = null,
 ): Promise<{ latest: string | null; latestPublishedAt: string | null }> {
 	const headers: Record<string, string> = {
-		// 使用 npm 精简元数据（省略所有历史 versions 与 readme），大幅降低检查体积
+
 		accept: "application/vnd.npm.install-v1+json, application/json",
 	};
 	if (authHeader) headers.authorization = authHeader;

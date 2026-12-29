@@ -2,7 +2,6 @@ import { access, lstat, mkdir, readdir, realpath } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { publishFileExclusive } from "../atomic-file.js";
 
-/** Filesystem paths belong to the authenticated machine, never to the relay. */
 export function desktopFilePaths(home: string, restricted: boolean) {
 	const within = (root: string, path: string) => {
 		const rest = relative(root, path);
@@ -66,7 +65,7 @@ export function desktopFilePaths(home: string, restricted: boolean) {
 }
 
 export type PublishedFile = { path: string; ino: number; dev: number; directory: boolean };
-/** Exclusive creation keeps existing files intact; records make a partial publication retryable. */
+
 export async function publishDesktopFiles(root: string, destination: string, published: Map<string, PublishedFile>) {
 	async function visit(source: string, parent: string, relativePath: string, renameOnConflict: boolean) {
 		const info = await lstat(source);
@@ -83,8 +82,7 @@ export async function publishDesktopFiles(root: string, destination: string, pub
 				const path = join(parent, n ? name.slice(0, name.length - extension.length) + ` (${n + 1})` + extension : name);
 				try {
 					if (info.isDirectory()) await mkdir(path);
-					// 独占发布单源（含不支持硬链接的文件系统的降级，见 issues/933）。
-					// 这里曾经自己抄一份降级码表，漏了 EACCES → Termux /data、外置存储上文件同步照样失败。
+
 					else await publishFileExclusive(source, path);
 					const created = await lstat(path);
 					saved = { path, ino: created.ino, dev: created.dev, directory: info.isDirectory() };

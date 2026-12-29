@@ -173,7 +173,6 @@ function hasAnyEcosystemFile(dir: string): boolean {
 	);
 }
 
-/** 从 cwd 就近向上找 package.json（含 scripts 的那一层），找不到返回 cwd 本身 + 空表。 */
 export function resolveProjectScripts(cwd: string): { cwd: string; scripts: Record<string, string> } {
 	const start = resolve(cwd || process.cwd());
 	let cur: string | undefined = start;
@@ -187,10 +186,6 @@ export function resolveProjectScripts(cwd: string): { cwd: string; scripts: Reco
 	return { cwd: start, scripts: {} };
 }
 
-/**
- * 构建 `project_scripts` 协议帧：保持 `scripts` 向后兼容，并在检测到非 npm 包管理器或
- * Makefile / justfile / pyproject.toml / Cargo.toml 时附带 `packageManager` 与 `extraCommands`。
- */
 export function buildProjectScriptsFrame(cwd: string): {
 	type: "project_scripts";
 	cwd: string;

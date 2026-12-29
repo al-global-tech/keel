@@ -1,9 +1,3 @@
-/**
- * 内存文件系统：把组件跑在无盘环境（单测 / 移动端本地预演）。
- *
- * 目录是**推导**出来的（任何路径的父级都算目录），所以不需要真的维护树；
- * 这样 `mkdirp` 是空操作、`listDir` 也能给出正确结果，行为与真实 fs 一致。
- */
 import type { FilePort, FileStat } from "../ports.js";
 
 interface Entry {
@@ -12,9 +6,9 @@ interface Entry {
 }
 
 export interface MemoryFiles extends FilePort {
-	/** 测试用：直接读一份内容（不存在返回 undefined）。 */
+
 	text(path: string): string | undefined;
-	/** 测试用：当前存在的所有文件路径。 */
+
 	paths(): string[];
 }
 
@@ -60,7 +54,7 @@ export function createMemoryFiles(): MemoryFiles {
 		},
 
 		async mkdirp() {
-			// 目录由路径推导，不需要物化。
+
 		},
 
 		async listDir(path) {

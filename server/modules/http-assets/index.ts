@@ -1,9 +1,3 @@
-/**
- * 资源目录 HTTP 面：主题列表 / 目录同步 / 安装卸载、主题 CSS、语言包、
- * 以及「新建目录」工具路由。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。目录与常量仍由组合根持有并注入。
- */
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Express } from "express";

@@ -1,6 +1,3 @@
-/**
- * 设备备注、别名/门户分配与网页直达代理路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import type { Express, Request, Response } from "express";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DevicePortals } from "./device-portals.js";

@@ -5,23 +5,10 @@ export const ID = "opencode";
 export const NAME = "OpenCode";
 export const NAME_EN = "OpenCode";
 
-/**
- * Go 推理 API 的公开用量端点，接受调用模型时使用的同一把 Bearer Key。
- */
 const STATUS_URL = "https://opencode.ai/inference/go/v1/usage";
 
 const PLAN_LABEL = { go: "Go", "go-plus": "Go Plus", "go-teams": "Go Teams" };
 
-/**
- * OpenCode 的 auth.json 候选位置（按优先级）：
- * 1. $OPENCODE_DATA_DIR/auth.json（显式覆盖，含 XDG 场景）
- * 2. $XDG_DATA_HOME/opencode/auth.json
- * 3. ~/.local/share/opencode/auth.json（Linux 默认）
- * 4. ~/Library/Application Support/opencode/auth.json（macOS 默认）
- * 5. %APPDATA%/opencode/auth.json（Windows 默认，home 下拼接）
- * @param {string} home
- * @returns {string[]}
- */
 function candidates(home) {
 	const list = [];
 	const envDir = String(process.env.OPENCODE_DATA_DIR ?? "").trim();
@@ -36,10 +23,6 @@ function candidates(home) {
 	return list;
 }
 
-/**
- * @param {string} home
- * @returns {{ file: string, data: Record<string, any> } | null}
- */
 function readAuth(home) {
 	for (const file of candidates(home)) {
 		const data = readJson(file);
@@ -48,12 +31,6 @@ function readAuth(home) {
 	return null;
 }
 
-/**
- * 单个条目的展示：API Key 只报存在性（不回显、不算长度），OAuth 看是否过期。
- * auth.json 形状随版本变化：{ type: "api", key } / { type: "oauth", access, refresh, expires }。
- * @param {string} id
- * @param {any} entry
- */
 function describeEntry(id, entry) {
 	if (typeof entry === "string") return entry.trim() ? "API Key 已配置" : "";
 	if (!entry || typeof entry !== "object") return "";
@@ -80,11 +57,6 @@ function describeEntry(id, entry) {
 	return "";
 }
 
-/**
- * 从一个 pi provider 条目里挖出 API Key（形状随版本变化：{key} / {apiKey} / {keys:[{name,apiKey}], activeKeyName}）。
- * @param {any} entry
- * @returns {string}
- */
 function keyFromPiEntry(entry) {
 	if (typeof entry === "string") return entry.trim();
 	if (!entry || typeof entry !== "object") return "";
@@ -101,13 +73,6 @@ function keyFromPiEntry(entry) {
 	return "";
 }
 
-/**
- * OpenCode Key 的取值顺序：设置里填的（含加密机密）→ 环境变量 → 本机 pi 已存的 provider 凭据。
- * pi 配置目录遵循 PI_CODING_AGENT_DIR，便携版与隔离部署不能回读错误的默认目录。
- * @param {any} host
- * @param {Record<string, unknown>} settings
- * @param {string} home
- */
 function resolveKey(host, settings, home) {
 	const direct = settings?.opencodeKey;
 	if (typeof direct === "string" && direct.trim()) return direct.trim();
@@ -115,7 +80,7 @@ function resolveKey(host, settings, home) {
 		const secret = host.secrets?.get?.("setting:opencodeKey");
 		if (typeof secret === "string" && secret.trim()) return secret.trim();
 	} catch {
-		/* secrets 不可用就往下走 */
+
 	}
 	const env = process.env.OPENCODE_API_KEY;
 	if (typeof env === "string" && env.trim()) return env.trim();
@@ -139,13 +104,6 @@ function resolveKey(host, settings, home) {
 	return "";
 }
 
-/**
- * 一档用量计（5 小时 / 每周 / 每月）→ 卡片窗口。
- * @param {string} id
- * @param {string} label
- * @param {string} labelEn
- * @param {any} meter
- */
 function meterWindow(id, label, labelEn, meter) {
 	if (meter?.percent === null || meter?.percent === undefined || meter?.percent === "") return null;
 	const used = Number(meter.percent);
@@ -159,9 +117,6 @@ function meterWindow(id, label, labelEn, meter) {
 	});
 }
 
-/**
- * @param {any} status
- */
 function planOf(status) {
 	const product = String(status?.product ?? "")
 		.trim()
@@ -169,13 +124,6 @@ function planOf(status) {
 	return PLAN_LABEL[product] ?? (product || "Go");
 }
 
-/**
- * OpenCode 额度 = Go 订阅的三档用量计（5 小时 / 每周 / 每月）+ 本机 auth.json 的登录态列表。
- *
- * 免费模型（Iceman Contributor Free 等）在 Go 表里是 Unlimited，不占用订阅窗口 ——
- * 卡片照样显示订阅剩余额度（这正是账号维度的数字，和当前用不用免费模型无关）。
- * @param {{ host: any, settings?: Record<string, unknown>, home: string }} ctx
- */
 export async function collect({ host, settings = {}, home }) {
 	const found = readAuth(home);
 	const extra = [];
@@ -186,11 +134,11 @@ export async function collect({ host, settings = {}, home }) {
 			if (!value) continue;
 			extra.push({ label: id, labelEn: id, value });
 		}
-		// "opencode" 条目（Zen 订阅）优先排前面
+
 		extra.sort((a, b) => (a.label === "opencode" ? -1 : b.label === "opencode" ? 1 : 0));
 	}
 	const source = found?.file ?? "";
-	/** 不出网的降级形态：只有本机登录态列表，窗口为空。 */
+
 	const localOnly = (patch = {}) => makeProvider(ID, { name: NAME, status: "ok", source, extra, ...patch });
 
 	const key = resolveKey(host, settings, home);

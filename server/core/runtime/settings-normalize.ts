@@ -37,7 +37,6 @@ export const DEFAULT_COMPACTION_PREVIEW_TURNS = 0;
 export const COMPACTION_PREVIEW_TURNS_MIN = 0;
 export const COMPACTION_PREVIEW_TURNS_MAX = 100;
 
-/** 压缩卡片下额外只读预览的轮数；0 保持官方行为，不参与真实上下文。 */
 export function normalizeCompactionPreviewTurns(v: unknown): number {
 	if (v === null || v === undefined || v === "") return DEFAULT_COMPACTION_PREVIEW_TURNS;
 	const n = Math.floor(Number(v));
@@ -153,11 +152,6 @@ export function normalizeSkillsCatalogBudget(v: unknown): number {
 	return DEFAULT_SKILLS_CATALOG_BUDGET;
 }
 
-/**
- * 延迟加载总闸的出厂默认：**开**（2026-11 产品决定，按当前维护者的工具配置定稿）。
- * 部署级可用环境变量 `KEEL_TOOL_LAZY_LOADING` 覆盖（1/true/on/yes → 开，0/false/off/no → 关），
- * 只作默认值：用户已存盘的设置优先。名单为空时开与不开等价（没有任何工具可加载）。
- */
 export const DEFAULT_TOOL_LAZY_LOADING = (() => {
 	const v = (process.env.KEEL_TOOL_LAZY_LOADING ?? "").trim().toLowerCase();
 	if (!v) return true;

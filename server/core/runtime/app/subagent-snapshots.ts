@@ -1,4 +1,3 @@
-/** 子代理快照（本地运行 + 其它客户端运行 + 跨引擎桥）：从 subagent-runtime 抽出，守住 600 行上限。 */
 import { deriveSubagentActivity } from "../subagent-activity.js";
 import { modelKeyOf } from "../domains/models/project-memory.js";
 import { isRunKind, type Conversation } from "../kernel/conversation/index.js";

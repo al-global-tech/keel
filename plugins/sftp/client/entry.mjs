@@ -11,7 +11,6 @@ function resolveApiBase(importMetaUrl) {
 
 const API = resolveApiBase(import.meta.url);
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 function fmtSize(n) {
@@ -387,7 +386,7 @@ export default {
 			const el = $(sel);
 			if (el) el.textContent = text;
 		};
-		// 宿主全局语言单源：首帧按 locale.current() 取词（makeT 内部已读），切语言后重涂静态文案
+
 		function applyStaticI18n() {
 			setText(".ttl", t("title"));
 			setText(".sub", t("subtitle"));

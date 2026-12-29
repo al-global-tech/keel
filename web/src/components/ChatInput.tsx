@@ -142,7 +142,7 @@ export const ChatInput = memo(function ChatInput({
 	const goalPlan = useGoalPlan();
 	const goalActive = Boolean(goal?.goal) || Boolean(goal?.wizard?.active);
 	const goalMode = goalModeEnabled && !groupDevices && goalCompose && !goalActive;
-	// 目标已在跑 / 关闭目标模式 / 换对话时退出撰写态与面板，否则占位符会一直挂着「输入要达成的目标…」
+
 	useEffect(() => {
 		if (goalActive || !goalModeEnabled) {
 			setGoalCompose(false);
@@ -163,7 +163,7 @@ export const ChatInput = memo(function ChatInput({
 	const { openPicker, templates } = useTemplates();
 	const commandTemplates = availableTemplateCommands(templates, slashCommands);
 	const allSlashCommands: SlashCommandInfo[] = [
-		// `/tree` 是转录条目树导航：能力位不为真（通用引擎）就不进菜单，避免点了只能看到空态。
+
 		...slashCommands.filter((c) => c.name !== "tree" || capabilities.treeFork === true),
 		...commandTemplates.map((tpl) => ({
 			name: normalizeTemplateCommand(tpl.command ?? ""),
@@ -184,7 +184,7 @@ export const ChatInput = memo(function ChatInput({
 	const attachRowRef = useRef<HTMLDivElement>(null);
 	const quickRowRef = useRef<HTMLDivElement>(null);
 	const recapRowRef = useRef<HTMLDivElement>(null);
-	// 关闭 recap 时整行不渲染；测量钩子靠这个布尔值重算 `--quick-row-h`。
+
 	const recapSettings = useRecapSettings();
 	const recapEnabled = !!recapContext && recapSettings.enabled;
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -197,7 +197,7 @@ export const ChatInput = memo(function ChatInput({
 	const groupReferences = useRef<GroupMemberReference[]>([]);
 	const groupReferenceText = useRef("");
 	const imeGuard = useImeCompositionGuard();
-	// 问卷接管输入框时，输入的文字会作为答案的补充说明随答案提交，placeholder 要跟着改口。
+
 	const questionTakesComposer = useSyncExternalStore(
 		subscribeActiveQuestionSubmit,
 		getActiveQuestionSubmitSnapshot,
@@ -285,7 +285,7 @@ export const ChatInput = memo(function ChatInput({
 	});
 	clearMenuRef.current = () => setMenu(null);
 	refreshMenusRef.current = refreshMenus;
-	// 附件 token 的按键与 sink 接线（退格整块删、chip ✕ 删正文、标注改名）：规则在 composer-tokens
+
 	const { tryDeleteToken, dropAttachmentsRemovedByEdit } = useComposerAttachmentTokens({
 		attachments,
 		text,
@@ -375,19 +375,16 @@ export const ChatInput = memo(function ChatInput({
 
 	const textRef = useRef("");
 	textRef.current = text;
-	// 一次粘贴多个文件时，后一个 token 的插入发生在 DOM 光标跟上之前：用待定光标续接，
-	// 否则第二个 token 会插到第一个前面，顺序反过来。
+
 	const pendingInsertCursorRef = useRef<{ seq: number; pos: number } | null>(null);
 	useEffect(() => {
 		if (groupDevices) return;
 		registerInsertSink((textToInsert, options) => {
-			// 只有 @ 提及才去重：同一条引用（浏览器标签页 / 终端选段）插第二次也是用户要的；
-			// 附件 token 自带配对计数（同名附件合法），也必须照插。
+
 			if (options?.dedupe !== false && shouldSkipInsertion(textRef.current, textToInsert)) return;
 			const ta = taRef.current;
 			const current = textRef.current;
-			// 正文源只有 ref：插完必须把三份镜像一起写，否则「草稿恢复」看到 textMirrorRef 还是空的，
-			// 下一帧就拿持久化的旧草稿 setText 把它盖掉（引用块只闪几十毫秒就没了）
+
 			const commitInsertion = (next: string) => {
 				textRef.current = next;
 				textMirrorRef.current = next;
@@ -412,7 +409,7 @@ export const ChatInput = memo(function ChatInput({
 			const seq = (pending?.seq ?? 0) + 1;
 			pendingInsertCursorRef.current = { seq, pos: newCursor };
 			requestAnimationFrame(() => {
-				// 这一帧里又插了新的：光标交给最后那一次，不回头。
+
 				if (pendingInsertCursorRef.current?.seq !== seq) return;
 				pendingInsertCursorRef.current = null;
 				ta.focus();
@@ -456,8 +453,6 @@ export const ChatInput = memo(function ChatInput({
 		[],
 	);
 
-	// 「引用到对话」：左栏智能体右键 → 把这个 Bot 作为 @ 目标塞进输入框。
-	// 群组房间里必须落成成员 chip（`@名字(id)`），否则 @ 不是发送目标；主对话里就是一句普通文本。
 	useEffect(
 		() =>
 			subscribeBotReference((bot) => {
@@ -494,7 +489,7 @@ export const ChatInput = memo(function ChatInput({
 	);
 	const handleTextChange = (value: string, cursor: number | null) => {
 		historyIndexRef.current = -1;
-		// 选区删除 / 剪切会把 token 整段带走：附件必须在同一次编辑里跟上
+
 		dropAttachmentsRemovedByEdit(textRef.current, value);
 		setText(value);
 		refreshMenus(value, cursor);
@@ -712,7 +707,7 @@ export const ChatInput = memo(function ChatInput({
 			}
 		}
 		if (tryDeleteToken(e)) return;
-		// Global prompt history cycling (issue #68): Up = older, Down = newer.
+
 		if (!groupDevices && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
 			if (e.ctrlKey || e.metaKey || e.altKey) return;
 			const ta = taRef.current;
@@ -805,7 +800,7 @@ export const ChatInput = memo(function ChatInput({
 		sessionReady &&
 		!sendBlock &&
 		hasSendableContent(text, attachments) &&
-		// 目标是一个字符串：目标态下光有附件不算内容（与 submit 的第一道口径一致）。
+
 		!(goalMode && !text.trim());
 
 	const pluginActions = useMemo(
@@ -1008,8 +1003,7 @@ export const ChatInput = memo(function ChatInput({
 			) : null,
 		"host:composer-send": renderActions(),
 	};
-	// 输入框工具栏的每个插槽条目都挂「右键 → 隐藏」（截图 / 模型 / 权限等），锚点不生成盒子，
-	// 手机端的 `> *` 布局规则不受影响。
+
 	const withEntryMenu = (it: import("../ui-slots").UiSlotEntry, node: ReactNode) => (
 		<UiEntryMenuAnchor key={it.id} entry={it}>
 			{node}

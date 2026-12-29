@@ -39,16 +39,6 @@ import type {
 	MemoryWriteResult,
 } from "./types.js";
 
-/**
- * 通用记忆宿主服务（Universal Memory Service）。
- *
- * 唯一写入/读取/检索入口，同时供：
- * 1. 服务端内部代码直接调用
- * 2. `plugin-sdk`（`ctx.memory`）供任意 Bot / 插件调用
- * 3. AI Agent Tool（`server/memory/tools.ts`）
- * 4. Folio 前端编辑器（`server/memory/routes.ts`）
- */
-
 const SECRET_PATTERNS: readonly RegExp[] = [
 	/\bsk-[A-Za-z0-9_-]{20,}\b/,
 	/\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
@@ -226,9 +216,6 @@ export class MemoryService {
 		return { scope, folders: rootFolder.folders, docs: rootFolder.docs, aliases: this.listAliases(caller) };
 	}
 
-	/**
-	 * 返回所有有权限的 scope 合并后的统一目录树（scope 本身作为顶层/多级文件夹，含空文件夹）。
-	 */
 	async treeAll(caller: MemoryCaller): Promise<MemoryTreeResult> {
 		const base = memoryBaseDir(this.dataDir);
 		if (!existsSync(base)) return { scope: "*", folders: [], docs: [], aliases: {} };
@@ -306,7 +293,7 @@ export class MemoryService {
 		const subParts = parts.slice(scope.split("/").length);
 		if (subParts.length > 0) {
 			const subRel = subParts.join("/");
-			// 校验子目录段合法性与路径边界
+
 			const probe = resolveMemoryDocFullPath(this.dataDir, scope, `${subRel}/__probe.md`, true);
 			await mkdir(dirname(probe.fullPath), { recursive: true });
 		} else {
@@ -344,10 +331,6 @@ export class MemoryService {
 		return { ok: true };
 	}
 
-	/**
-	 * 显示别名表（键 = 相对 `<dataDir>/memory` 的路径）。
-	 * 只影响面板上的标签，不参与定位/读写/检索；不传 `caller` 时不过滤。
-	 */
 	listAliases(caller?: MemoryCaller): MemoryAliasMap {
 		const aliases = readMemoryAliases(this.dataDir);
 		if (!caller) return aliases;
@@ -357,13 +340,12 @@ export class MemoryService {
 				assertCallerScopeAccess(caller, scopeOfMemoryPath(path));
 				visible[path] = alias;
 			} catch {
-				// 无权限的 scope 不暴露别名
+
 			}
 		}
 		return visible;
 	}
 
-	/** 设置/清除一条显示别名（`alias` 空串 = 清除）。权限校验走路径推导出的 scope。 */
 	async setAlias(input: MemoryAliasSetInput, caller: MemoryCaller): Promise<MemoryAliasMap> {
 		assertCallerScopeAccess(caller, scopeOfMemoryPath(String(input?.path ?? "")));
 		return setMemoryAlias(this.dataDir, input);
@@ -391,7 +373,7 @@ export class MemoryService {
 					assertCallerScopeAccess(caller, rel);
 					scopes.push(rel);
 				} catch {
-					// 无权限的 scope 不暴露
+
 				}
 			}
 		};
@@ -483,9 +465,6 @@ export class MemoryService {
 		});
 	}
 
-	/**
-	 * 扫描并补齐某个 scope 下外部改动或尚未建立向量索引的 `.md` 文档。
-	 */
 	async reindexScope(scopeInput: string, caller: MemoryCaller): Promise<{ synced: number; skipped: number }> {
 		const scope = normalizeMemoryScope(scopeInput);
 		assertCallerScopeAccess(caller, scope);
@@ -523,7 +502,7 @@ export class MemoryService {
 		const cleanScopes = rawScopes.map((s) => normalizeMemoryScope(s));
 		for (const scope of cleanScopes) {
 			assertCallerScopeAccess(caller, scope);
-			// 搜索前懒对齐：若磁盘上 .md 被外部修改过，自动增量补齐索引
+
 			await this.reindexScope(scope, caller);
 		}
 		return this.db.search({
@@ -544,10 +523,6 @@ export class MemoryService {
 		return this.db.stats();
 	}
 
-	/**
-	 * 供系统提示词组装同步读取的轻量自动注入块（默认关闭，需设置开启 `autoInject: true`）。
-	 * 仅读取 `global/MEMORY.md` 与当前工作区 `workspace/<slug>/MEMORY.md`，严格截断在 `maxBytes` 内。
-	 */
 	buildAutoInjectBlockSync(cwd?: string, maxBytes = 2048): string {
 		if (!this.getConfig().autoInject) return "";
 		const scopes: string[] = ["global"];
@@ -564,7 +539,7 @@ export class MemoryService {
 				if (!raw) continue;
 				sections.push(`### ${scope}/MEMORY.md\n${raw}`);
 			} catch {
-				// 单份读取失败跳过，不阻断提示词渲染
+
 			}
 		}
 		if (sections.length === 0) return "";
@@ -582,11 +557,6 @@ export class MemoryService {
 	}
 }
 
-/**
- * 进程级 `MemoryService` 单例表（按归一化 `dataDir` 索引）。
- * HTTP 路由、插件 SDK、主对话/子代理工具、外部引擎桥接与 Bot 记忆投影共用同一份实例，
- * 确保 `docQueues` 串行队列、Embedding 配置热更新与 SQLite 写入连接唯一。
- */
 const sharedMemoryServices = new Map<string, MemoryService>();
 
 export function getSharedMemoryService(dataDir: string): MemoryService {

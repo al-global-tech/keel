@@ -1,11 +1,3 @@
-// #885 统一清单展示：健康 + 搜索过滤（纯前端，不过滤即全量）
-// 文案走 i18n（core 模块），挂在设置页 extensions tab 顶部。
-// - 来源徽标：CLI / WebUI / 外部，启用状态，健康状态（在线/异常/离线/已停用/未知），描述
-// - 统一启停：WebUI 走 disabledPlugins；CLI 走 disabledExtensions（内置隐藏置灰+说明原因）；MCP 走 toggle_mcp_server
-// - 错误详情：展示 error 原文 + 刷新按钮（extensions_reload / plugins_reload / reload_mcp），无需重装
-// - 搜索过滤：文本匹配 name/description/error/version；来源筛选 cli/webui/外部/异常（纯前端 useMemo）
-// - 防覆盖小字：继承只读、Web 专属可写、覆盖须显式可逆
-
 import { useMemo, useState } from "react";
 import { useT, type Translate } from "../i18n";
 import type { UiExtensionInventoryEntry } from "../types";

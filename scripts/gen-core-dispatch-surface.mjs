@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-/**
- * 从 `server/core/runtime/engine-service.ts` 的 `export interface DispatchSession` 生成 `server/core/runtime/adapters/wire/dispatch-surface.ts`：
- * 新树照这份清单逐个接入，接口改动后跑一次即可，禁止手抄成员名。
- * 用法：`node scripts/gen-core-dispatch-surface.mjs`（写文件）· `--check`（只校验现有文件是否过期）
- */
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +12,6 @@ const HEADER = "// 生成物，勿手改：node scripts/gen-core-dispatch-surfac
 const MODIFIERS = new Set(["readonly", "public", "private", "protected", "static", "override", "declare"]);
 const IDENT = /[A-Za-z_$][\w$]*/y;
 
-/** 把注释与字符串字面量抹成空格（保留偏移与换行），后面的括号配平就不会被 `{` `(` `;` 干扰。 */
 function maskNonCode(text) {
 	const out = text.split("");
 	const blank = (from, to) => {

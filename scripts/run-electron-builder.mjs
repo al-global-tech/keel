@@ -1,14 +1,5 @@
 #!/usr/bin/env node
-/**
- * electron-builder 包装器：带上 Electron / electron-builder 二进制镜像环境变量再拉起 CLI。
- *
- * 用途：本地与便携版打包都要从 npmmirror 拉 Electron zip（含 `SHASUMS256.txt` 校验）和
- * NSIS/winCodeSign 等二进制；此前靠仓库根 `.npmrc` 的自定义键借 npm 透传环境变量，
- * npm 11 会为此告警、npm 12 起失效（详见 `scripts/lib/electron-mirror.mjs`）。
- * 现在只有真正发起下载的这一层设置环境变量，`npm run` / `npm install` 不再碰自定义配置。
- *
- * 用法：`node scripts/run-electron-builder.mjs <electron-builder 参数>`，参数原样透传。
- */
+
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -18,11 +9,6 @@ import { withElectronMirror } from "./lib/electron-mirror.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * 解析本次 electron-builder 的输出目录（优先读取 CLI 参数与配置文件中的 `directories.output`，默认 `<repo>/release`）。
- * @param {string[]} args
- * @param {string} [cwd]
- */
 export function resolveElectronBuilderOutputDir(args, cwd = repoRoot) {
 	let cliOutput = null;
 	let configFile = null;
@@ -52,18 +38,13 @@ export function resolveElectronBuilderOutputDir(args, cwd = repoRoot) {
 					return resolve(cwd, match[1].trim());
 				}
 			} catch {
-				// 配置读取失败时回退到默认 release 目录
+
 			}
 		}
 	}
 	return resolve(cwd, "release");
 }
 
-/**
- * Windows 下若输出目录继承了 Low Mandatory Level，NSIS 生成的临时桩程序在执行提取卸载器时会因
- * 强制完整性控制报错 3221225794 (0xC0000142)；打包前自动将输出目录及已有产物提升为 Medium 完整性。
- * @param {string} outputDir
- */
 function ensureMediumIntegrityOnWindows(outputDir) {
 	if (process.platform !== "win32") return;
 	try {

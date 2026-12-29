@@ -79,10 +79,10 @@ interface TopBarProps {
 		select?: (id: string) => void;
 	};
 	view: ViewName;
-	/** 终端 / 源码管理是开关式面板：高亮跟着"开着没有"走，不再只看当前 view。 */
+
 	termOpen?: boolean;
 	gitOpen?: boolean;
-	/** 工作树浮层开着没有（它不再是一个 view）。 */
+
 	worktreesOpen?: boolean;
 	onViewChange: (view: ViewName, opts?: { skipAutoCreate?: boolean }) => void;
 	plugins: {
@@ -104,7 +104,7 @@ interface TopBarProps {
 	onOpenSettings: () => void;
 	onManagePlugins: () => void;
 	onOpenBgTasks: () => void;
-	/** Open the global search panel (sessions / projects / workspace files). */
+
 	onOpenGlobalSearch: () => void;
 	onOpenMemory?: () => void;
 	themes: {
@@ -123,7 +123,7 @@ interface TopBarProps {
 	zenMode?: boolean;
 	onToggleZenMode?: () => void;
 	onOpenSandboxModal?: () => void;
-	/** 打开项目选择器：由 App 持有单实例，顶栏 / 停靠栏 / cwd chip 共用。 */
+
 	onOpenProjectPicker: () => void;
 	isProjectPickerOpen?: boolean;
 }
@@ -159,7 +159,7 @@ export function TopBar({
 	isProjectPickerOpen = false,
 }: TopBarProps) {
 	const { locale, setLocale, t, packs } = useI18n();
-	// 安静模式的快捷开关（issue #956）：与 zen mode 同形的一键 flip-flop，偏好走 quiet-mode.ts 单源。
+
 	const quietMode = useQuietMode();
 	const bgTasks = useBgTasks(chat.state?.messages, chat.state?.conversationId);
 	const [topbarMenuOpen, setTopbarMenuOpen] = useState(false);
@@ -177,11 +177,7 @@ export function TopBar({
 	}, []);
 	const moreBtnRef = useRef<HTMLButtonElement>(null);
 	const tabOn = (tab: string) => !chat.tabs || tab === "chat" || chat.tabs.includes(tab);
-	/**
-	 * 是否显示「对话」回退标签。聊天区一直是中间那一块，终端 / 源码管理只是面板打开
-	 * （再点一次同一个按钮就收起），所以这两个抽屉下不需要一个"回对话"的标签；
-	 * canvas / 设备 / 插件页才是真的换页，那时候要留一个回来（工作树是浮层，聊天区没被顶掉）。
-	 */
+
 	const chatTabVisible = view !== "chat" && view !== "native-cli" && view !== "terminal" && view !== "git";
 	const pinnedOverflowItems = [...(uiOverflow ?? [])].filter(
 		(it) => !(it.source === "host" && it.id === "host:brand") && !isPluginViewItem(it),
@@ -686,7 +682,7 @@ export function TopBar({
 				<span className="chip-sub">v{appVersion ?? chat.update?.current ?? "…"}</span>
 			</span>
 		) : (
-			// 弹窗只渲染一次（在本组件末尾）；这里只负责 chip 与 badge，且两者与弹窗同源。
+
 			<div className="dropdown right fit">
 				<button
 					type="button"

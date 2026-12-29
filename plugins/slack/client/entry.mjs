@@ -1,12 +1,9 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 import { DICT } from "./i18n.mjs";
 
-// Panel copy: language resolution/fallback/interpolation lives in the SDK;
-// this view only picks words by the current host locale.
 const i18n = createPluginI18n(DICT);
 const t = (key, vars) => i18n.t(key, vars);
 
-/** Snapshot typed drafts so a locale re-render does not eat them. */
 function snapshotDrafts(root) {
 	const snap = {};
 	for (const node of root.querySelectorAll("input, textarea, select")) {
@@ -17,7 +14,6 @@ function snapshotDrafts(root) {
 	return snap;
 }
 
-/** Restore drafts captured by snapshotDrafts. */
 function restoreDrafts(root, snap) {
 	for (const node of root.querySelectorAll("input, textarea, select")) {
 		const key = node.className;

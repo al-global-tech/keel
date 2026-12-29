@@ -1,5 +1,3 @@
-/** 工具 / 思考条目的起止时间与时长推导（纯函数，前后端复用思路一致）。 */
-
 export function formatDuration(ms?: number): string {
 	if (ms === undefined || ms < 0 || !Number.isFinite(ms)) return "";
 	if (ms < 1000) return `${Math.round(ms)}ms`;
@@ -15,7 +13,6 @@ function pad2(n: number): string {
 	return String(n).padStart(2, "0");
 }
 
-/** 时间戳 -> 本地时间。跨天带上月-日，当天只显示时:分:秒。 */
 export function formatTimeFull(ts?: number): string {
 	if (ts === undefined || !Number.isFinite(ts) || ts <= 0) return "";
 	const d = new Date(ts);
@@ -33,7 +30,6 @@ export interface ResolvedTimeRange {
 	durationMs?: number;
 }
 
-/** 工具执行：end = result.timestamp，start = end - duration。 */
 export function resolveToolTimeRange(
 	resultTimestamp?: number,
 	durationMs?: number,
@@ -52,7 +48,6 @@ export function resolveToolTimeRange(
 	return { start, end, durationMs: dur };
 }
 
-/** 思考：start = 助手消息 timestamp（请求开始），end = start + durationMs。 */
 export function resolveThinkingTimeRange(messageTimestamp?: number, messageDurationMs?: number): ResolvedTimeRange {
 	const start =
 		typeof messageTimestamp === "number" && Number.isFinite(messageTimestamp) ? messageTimestamp : undefined;

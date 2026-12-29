@@ -2,7 +2,6 @@ import type { MutableRefObject, ReactNode } from "react";
 import { useT } from "../../i18n";
 import { FieldRow } from "./FieldRow";
 
-/** 提示词覆盖编辑器（追加/替换模式 + 失焦提交）。 */
 export function PromptOverrideEditor({
 	mode,
 	onModeChange,

@@ -1,4 +1,3 @@
-/** 插件事件面：运行时事件与对话快照分发、工具/命令/标记登记、UI 运行时、诊断日志与面板推送；只依赖传入的宿主视图。 */
 import type {
 	BgServer,
 	PluginPanelGroup,
@@ -36,7 +35,7 @@ import {
 	type Sender,
 } from "./contracts.js";
 import { pushRuntimeDiag } from "./plugin-diagnostics.js";
-/** 事件面需要的最小宿主视图（由入口装配，标量用访问器保持实时语义）。 */
+
 export interface PluginEventsHost {
 	readonly statsHandlers: Set<(s: PluginStats) => void>;
 	readonly streamingHandlers: Set<(ev: { conversationId?: string; delta: string }) => void>;
@@ -122,7 +121,7 @@ export function waitRunEnd(
 	timeoutMs: number,
 	runId?: string,
 ): Promise<boolean> {
-	if (!runId) return Promise.resolve(false); // 只按 runId 认领：c-N 是每客户端句柄，跨客户端匹配会撞号
+	if (!runId) return Promise.resolve(false);
 	return new Promise<boolean>((resolve) => {
 		const entry = {
 			conversationId,
@@ -290,7 +289,7 @@ export function removeUiItem(host: PluginEventsHost, pluginId: string, itemId: s
 	rt.removed.add(itemId);
 }
 export function isInsideWorkspace(host: PluginEventsHost, abs: string): boolean {
-	// 边界判定单源（server/path-boundary.ts）：目标与根都过 realpath，链接指到区外 = 区外。
+
 	return isInsideRoots(abs, [host.cwdValue, ...host.workspaceRoots]);
 }
 export function uiOf(host: PluginEventsHost, pluginId: string): UiPluginUi | undefined {

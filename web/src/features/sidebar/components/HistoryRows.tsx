@@ -47,7 +47,7 @@ export interface HistorySessionRowProps {
 	delButton: (key: string, title: string, confirmTitle: string, onConfirm: () => void) => ReactNode;
 	renderInlineEntries: (entries: UiSlotEntry[] | undefined, cls: string) => ReactNode;
 	historyRowEntries: UiSlotEntry[];
-	/** 折叠 / 展开这条历史会话名下的子代理（与运行行共用同一份折叠状态）。 */
+
 	toggleSubagents: (id: string) => void;
 	collapsedSubagents: Set<string>;
 }
@@ -78,7 +78,7 @@ export function HistorySessionRow({
 	collapsedSubagents,
 }: HistorySessionRowProps) {
 	const t = useT();
-	// 行事实的读取口径单源（`session-row-view`）。
+
 	const v = rowView(s);
 	const displayTitle = v.displayName || v.firstMessage?.trim();
 	const defaultTitle = displayTitle && displayTitle.length > 0 ? displayTitle : t("emptyChat");
@@ -106,7 +106,7 @@ export function HistorySessionRow({
 	const isCliRunning = cliState === "busy";
 	const isCliWaiting = cliState === "waiting";
 	const isCliExited = cliState === "ended";
-	// 事实先采集，优先级由 `row-status` 单源裁定（与运行/跨端行共用同一张表）。
+
 	const rowFacts: RowActivityFacts = {
 		switching,
 		streaming: Boolean(runInfo?.isStreaming),
@@ -140,7 +140,7 @@ export function HistorySessionRow({
 	const sessionKey = normPath || normalizeSessionPathKey(v.sessionId) || v.address;
 	const botId = rv?.botId;
 	const botName = rv?.botName;
-	// 状态角标**只由 `row-status` 排一次优先级**；渲染统一走 `RowStatusIndicator`。
+
 	const statusKind: RowStatusKind | undefined = rowStatusOf({ ...rowFacts, unread: isUnread });
 	const statusTitle =
 		statusKind === "question"
@@ -169,8 +169,7 @@ export function HistorySessionRow({
 				aria-current={active ? "true" : undefined}
 				data-lp-nav=""
 				onClick={() => {
-					// 只挡「正在改这一行」，不是「任意一行在改名就全网不响应」：
-					// 以前拿全局 `renaming` 当模式位，改一个名字期间所有历史行都点不动（死点击）。
+
 					if (renaming === v.address || switching) return;
 					clearConversationUnread(v.address);
 					if (v.sessionId) clearConversationUnread(v.sessionId);
@@ -283,7 +282,7 @@ export function HistorySessionRow({
 					<FiEdit2 />
 				</button>
 			)}
-			{/* 删除只在「真的没人在跑」时给：`completionPending`（排队/收尾）也算在跑。 */}
+			{}
 			{!(isStreaming || rowFacts.completionPending) &&
 				delButton(`sess:${v.address}`, t("deleteSession"), t("deleteSessionConfirm"), () => {
 					panelSend({

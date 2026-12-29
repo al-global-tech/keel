@@ -20,10 +20,6 @@ function inlineBytes(att: PromptAttachment): { buffer: Buffer; mimeType: string 
 	};
 }
 
-/**
- * 线上首次上传仍可携带内联 base64，但进入附件端口后立刻落到内容寻址存储。
- * 返回给当前轮和队列的只有哈希引用，后续撤回、重投与多附件处理共用这一份。
- */
 async function normalizeAttachments(
 	attachments: readonly PromptAttachment[],
 	settings: AttachmentContext["settings"],
@@ -105,12 +101,7 @@ async function queuedImagesOf(
 	}
 	return { images: queuedImages, attachments: queuedAttachments };
 }
-/**
- * 宿主侧适配器：把附件叶子产出的 custom messages 规范化为当前轮可直接投递的正文与图片。
- *
- * 路径归一、引用区间、终端引用和视觉桥仍在 `server/attachments.ts`。内联上传先落 CAS，
- * 内核只拿当前轮图片与无 base64 的队列引用。
- */
+
 export function createCoreAttachments(): AttachmentsPort {
 	return {
 		prepare: async (ctx, attachments) => {

@@ -1,9 +1,3 @@
-/**
- * 画布协议：节点角色/状态、图、边、运行、日志与画布卡片。
- *
- * 统一出口仍是 `protocol.ts`（server 与 web 一律从那里 type-only 导入）；
- * 画布这一整块单独成文件，是为了让 `protocol.ts` 停在行数预算内（core-boundaries 守卫）。
- */
 export type CanvasEngineId = "pi" | "dsh" | "codex" | "claude" | "agy" | "opencode" | "durable";
 
 export type CanvasNodeRole =
@@ -181,7 +175,6 @@ export type CanvasEdgeType =
 export type CanvasNodeLogKind =
 	"prompt" | "text" | "tool" | "error" | "steer" | "handoff" | "review" | "system" | "done";
 
-/** Localize server-owned Canvas messages at the viewing client; keep text as a legacy fallback. */
 export interface CanvasMessage {
 	key: string;
 	vars?: Record<string, string | number>;
@@ -211,7 +204,7 @@ export interface CanvasNode {
 	useWorktree: boolean;
 	systemPromptOverride?: string;
 	instruction?: string;
-	/** 节点材料指针（工作区相对路径）；渲染给执行者的清单由 server/material.ts 单源生成 */
+
 	materials?: string[];
 	config?: Record<string, string | number | boolean | undefined>;
 	status: CanvasNodeStatus;

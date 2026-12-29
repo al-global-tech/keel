@@ -3,15 +3,10 @@ import { BUILTIN_TOOL_DESCRIPTIONS } from "../../../server/core/contracts/tool-d
 import { textResult } from "../runtime/tool-registry.js";
 
 export interface ToolSearchPluginOptions {
-	/** 当模型通过 `tool_search` 找到并请求激活 `deferred` 工具时回调宿主/会话，将工具名加入活跃集。 */
+
 	readonly onPromote?: (sessionId: string, names: readonly string[]) => void;
 }
 
-/**
- * 按需工具发现插件（`tool_search`）：
- * - 检索 `ToolRegistry` 中 `defaultExposure === "deferred"` 的工具；
- * - 命中后通过 `onPromote` 动态提升到当前会话的活跃工具集，下一轮模型即可直接调用。
- */
 export function createToolSearchPlugin(options: ToolSearchPluginOptions = {}): PluginDef {
 	return {
 		id: "plugin-tool-search",

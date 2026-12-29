@@ -58,11 +58,6 @@ export class EyeBlinkEngine {
 		}
 	}
 
-	/**
-	 * 每一帧渲染循环调用，更新眨眼状态机
-	 * @param {number} deltaMs 距离上一帧的时间跨度 (毫秒)
-	 * @returns {{ left: number, right: number }} 左右眼开合系数 [0.0 ~ 1.0]
-	 */
 	update(deltaMs) {
 		if (!this.enabled) {
 			return { left: 1.0, right: 1.0 };

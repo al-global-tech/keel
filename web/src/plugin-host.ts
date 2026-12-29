@@ -1,13 +1,8 @@
-/**
- * Except for browser errors displayed in chat, host-API error strings in this module are developer-facing (returned to plugin
- * authors and logged), not user-visible UI: they stay English/Chinese as written and
- * are recorded by the hardcoded-string guard as reason `data`, not migrated.
- */
 import { en } from "./i18n/catalog";
 import type { Translate } from "./i18n";
 import { listPluginTtsProviders } from "./tts-client";
 export { getPluginTtsProvider, listPluginTtsProviders, onTtsProvidersChange } from "./tts-client";
-/// <reference lib="dom" />
+
 import { registerImageOcrProvider, listImageOcrProviders, type ImageOcrProvider } from "./image-ocr-providers";
 import { openImageLightbox, type ImageLightboxTarget } from "./image-lightbox-bridge";
 
@@ -239,13 +234,7 @@ interface PluginHostApi {
 	onUiAction(name: string, handler: PluginTopbarActionHandler): () => void;
 	openModal(id: string): boolean;
 	closeModal(): boolean;
-	/**
-	 * 往宿主内置底栏状态槽（`host:quota` 等）写一段文本：宿主决定位置与样式，
-	 * 插件不占自己的 chip。传 `null` 清除。
-	 *
-	 * `content.render(container)` 可选：给了它，点这段文字时**宿主**弹跟随浮层并把容器交给插件画内容
-	 * （定位 / 翻转 / 跟随 / 点外关闭 / 层级全归宿主，v18 起）。
-	 */
+
 	setFooterStatus(
 		key: string,
 		value: {
@@ -288,13 +277,7 @@ interface PluginHostApi {
 		register(provider: ImageOcrProvider): () => void;
 		list(): { id: string; label: string; labelEn?: string }[];
 	};
-	/**
-	 * 宿主当前界面语言（与 Pi Web UI 全局语言完全一致）。
-	 *
-	 * 插件不得自己保存语言偏好：用 `locale.current()` 取首帧语言，
-	 * 用 `locale.onChange()` 订阅切换；插件自带字典按这个 tag 选词。
-	 * `onLocale()` 保留为兼容旧插件的别名。
-	 */
+
 	locale: {
 		current(): string;
 		onChange(handler: PluginHostLocaleHandler): () => void;
@@ -594,7 +577,7 @@ export function createPluginHostApi(deps: PluginHostDeps): PluginHostApi {
 				const before = deps.getConversationId() ?? "";
 				if (info.kind === "elsewhere" && info.owner) {
 					const target = info.conversationId ?? info.id;
-					// 多端共享：附着为可写共享视图（不迁移对话所有权）；旧引擎不支持时服务端会自动退回接管。
+
 					deps.send({ type: "open_shared_conversation", owner: info.owner, id: target, readOnly: false });
 					const switched = await waitFor(() => {
 						if (deps.getConversationOwner?.() === info.owner) return true;

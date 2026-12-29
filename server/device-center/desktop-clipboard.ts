@@ -4,7 +4,6 @@ import { WebSocket, WebSocketServer } from "ws";
 import { CLIPBOARD_LIMITS } from "../../shared/desktop-clipboard-protocol.js";
 import { createNativeClipboard, type ClipboardBackend } from "./desktop-clipboard-native.js";
 
-/** Independent endpoint: clipboard transfers cannot fill the video/input queue. */
 export { clipboardConnection } from "./desktop-clipboard-connection.js";
 import { clipboardConnection } from "./desktop-clipboard-connection.js";
 

@@ -1,9 +1,7 @@
-/** 插件诊断与日志：运行期/清单诊断的合并与插件日志缓冲；只依赖传入的最小宿主视图。 */
 import { PLUGIN_LOG_CAP, PLUGIN_LOG_TEXT_MAX, type PluginLogEntry, type PluginLogLevel } from "../plugin-logs.js";
 import { ID_RE } from "../plugin-ui.js";
 import type { LoadedPlugin } from "./contracts.js";
 
-/** 诊断与日志需要的最小宿主视图（由事件面/管理器装配）。 */
 export interface PluginDiagnosticsHost {
 	runtimeDiags: Map<string, string[]>;
 	manifestDiags: Map<string, string[]>;

@@ -1,4 +1,3 @@
-/** Media helpers adapted from https://github.com/frostming/dsh-hongguo. */
 const CDN_HOST =
 	/(^|\.)(qznovelvod\.com|byteimg\.com|fqnovelpic\.com|douyinvod\.com|bytecdn\.cn|ibytedtos\.com|snssdk\.com|pstatp\.com)$/i;
 
@@ -16,14 +15,12 @@ export function cdnUrl(raw, base) {
 		url.password ||
 		url.port
 	) {
-		// 带上主机名：不然这条 403 只有「不支持的媒体来源」六个字，上游换了 CDN 域名时
-		// 既看不出是哪家 CDN，也无法判断该不该把它加进允许名单。
+
 		throw Object.assign(new Error(`不支持的媒体来源（${url.hostname}）`), { status: 403 });
 	}
 	return url.href;
 }
 
-/** A single RFC 9110 byte range; null means the complete representation. */
 export function byteRange(header, size) {
 	if (!header) return null;
 	const match = /^bytes=(\d*)-(\d*)$/.exec(header);
@@ -41,12 +38,10 @@ export function byteRange(header, size) {
 	return { start, end };
 }
 
-/** Relative URLs retain an application's reverse-proxy base path. */
 export function rewriteManifest(text, upstream) {
 	const proxy = (raw) => `./stream?u=${encodeURIComponent(cdnUrl(raw.replace(/&amp;/g, "&"), upstream))}`;
 	if (/<MPD[\s>]/.test(text)) {
-		// MP4 DASH from openhongguo uses BaseURL, with SegmentBase byte ranges.
-		// SegmentTemplate needs path substitution, which query proxying cannot preserve.
+
 		if (/<SegmentTemplate[\s>]/.test(text)) throw new Error("此 DASH 分片格式暂不支持，请选择其他线路");
 		return text
 			.replace(

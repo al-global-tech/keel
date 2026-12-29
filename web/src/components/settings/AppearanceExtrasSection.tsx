@@ -23,7 +23,6 @@ import { HintTip } from "../HintTip";
 import { FieldRow } from "./FieldRow";
 import { ToggleRow } from "./ToggleRow";
 
-/** 外观与声音：缩放、宽屏、实例标识、壁纸与社区主题。 */
 export function AppearanceExtrasSection({
 	themes,
 	currentTheme,

@@ -1,8 +1,3 @@
-/**
- * 安全 HTML 实体转义。
- * @param {unknown} s 待转义内容
- * @returns {string} 转义后的 HTML 字符串
- */
 export function esc(s) {
 	return String(s ?? "").replace(
 		/[&<>"']/g,
@@ -10,29 +5,14 @@ export function esc(s) {
 	);
 }
 
-/**
- * 安全取用 window.__piWebUiHost 宿主桥接 API。
- * @returns {any} 宿主 API 对象或 null
- */
 export function hostApi() {
 	return typeof window !== "undefined" ? (window.__piWebUiHost ?? null) : null;
 }
 
-/**
- * 获取插件服务端路由的统一根路径。
- * @param {string} pluginId 插件 id
- * @returns {string} 路由根路径，如 "/plugins-api/my-plugin"
- */
 export function apiBase(pluginId) {
 	return `/plugins-api/${pluginId}`;
 }
 
-/**
- * 格式化字节大小为人类可读字符串（B / KB / MB / GB）。
- * @param {number|unknown} bytes 字节大小
- * @param {number} [decimals=1] 小数位数
- * @returns {string}
- */
 export function formatBytes(bytes, decimals = 1) {
 	const n = Number(bytes);
 	if (!Number.isFinite(n) || n < 0) return "";
@@ -42,22 +22,10 @@ export function formatBytes(bytes, decimals = 1) {
 	return `${(n / (1024 * 1024 * 1024)).toFixed(decimals)} GB`;
 }
 
-/**
- * 为异步操作施加超时限制。
- * @template T
- * @param {Promise<T>} promise 目标 Promise
- * @param {number} timeoutMs 超时时间（毫秒）
- * @param {string} [errorMsg="Operation timed out"] 超时提示文案
- * @returns {Promise<T>}
- */
 export function withTimeout(promise, timeoutMs, errorMsg = "Operation timed out") {
 	return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(errorMsg)), timeoutMs))]);
 }
 
-/**
- * 生成随机 UUID（浏览器优先使用 crypto.randomUUID，提供纯 JS 降级）。
- * @returns {string}
- */
 export function uuid() {
 	if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
 		return crypto.randomUUID();
@@ -69,11 +37,6 @@ export function uuid() {
 	});
 }
 
-/**
- * 归一化相对路径（反斜杠转斜杠、去除首尾多余斜杠与 "./"）。
- * @param {string} p
- * @returns {string}
- */
 export function normalizeRel(p) {
 	return String(p ?? "")
 		.replace(/\\/g, "/")
@@ -81,12 +44,6 @@ export function normalizeRel(p) {
 		.replace(/\/+$/, "");
 }
 
-/**
- * 为容器创建 Shadow DOM 并注入基础主题继承样式。
- * @param {HTMLElement} hostEl 宿主容器元素
- * @param {string} [customCss] 额外注入该组件的隔离样式
- * @returns {ShadowRoot} 创建或已存在的 open 模式 ShadowRoot
- */
 export function attachShadowRoot(hostEl, customCss = "") {
 	let shadow = hostEl.shadowRoot;
 	if (!shadow) {
@@ -120,13 +77,6 @@ export function attachShadowRoot(hostEl, customCss = "") {
 	return shadow;
 }
 
-/**
- * 带有 Shadow DOM 样式隔离的视图挂载辅助器。
- * @param {HTMLElement} container 挂载目标容器
- * @param {(root: HTMLElement) => void | (() => void)} mountFn 实际挂载函数
- * @param {string} [customCss] 隔离样式
- * @returns {() => void} 清理函数
- */
 export function mountIsolated(container, mountFn, customCss = "") {
 	const shadow = attachShadowRoot(container, customCss);
 	const inner = document.createElement("div");
@@ -149,12 +99,6 @@ export function mountIsolated(container, mountFn, customCss = "") {
 const DEFAULT_CHUNK_LIMIT = 3800;
 const CODE_FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 
-/**
- * 计算安全的截断位置，避免割裂 UTF-16 代理对（Surrogate Pair Emoji/特异字符）。
- * @param {string} value
- * @param {number} limit
- * @returns {number}
- */
 export function safeSliceIndex(value, limit) {
 	let index = Math.min(limit, value.length);
 	if (index <= 0) return 0;
@@ -196,15 +140,6 @@ function splitRawText(text, limit) {
 	return parts;
 }
 
-/**
- * 结构感知 Markdown 分块工具（专为 IM 机器人、通知卡片与受限文本通道设计）。
- * 跨分块边界保护代码围栏（``` 或 ~~~），自动在上一块末尾闭合并在下一块开头重新打开，
- * 确保代码高亮不破损、超长行不断字。
- *
- * @param {string} text 待分块 Markdown 文本
- * @param {number} [limit=3800] 单块最大字符数（必须 > 20）
- * @returns {string[]} 分块数组
- */
 export function chunkMarkdownText(text, limit = DEFAULT_CHUNK_LIMIT) {
 	const raw = String(text ?? "").trim();
 	if (!raw) return [];

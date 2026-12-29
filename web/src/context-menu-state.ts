@@ -1,4 +1,3 @@
-/// <reference lib="dom" />
 import { useSyncExternalStore } from "react";
 import { hostIconNode } from "./host-icon";
 import type { UiSlotEntry } from "./ui-slots";
@@ -257,17 +256,12 @@ export function nextEnabledIndex(items: UiSlotEntry[], current: number, delta: n
 	return -1;
 }
 
-/**
- * 右键菜单图标：只认宿主图标词表里的名字（`web/src/host-icon.tsx` 单源），禁写 emoji。
- * 第三方插件仍可能把 emoji 塞进 `icon`，那部分由 `contextMenuGlyph` 原样放行。
- */
 export function contextMenuIconName(icon?: string): string | undefined {
 	const s = (icon ?? "").trim().toLowerCase();
 	if (!s) return undefined;
 	return hostIconNode(s) === undefined ? undefined : s;
 }
 
-/** 第三方插件的自绘字符（非英文名、≤4 字符）原样透传；宿主词表名不在这里画。 */
 export function contextMenuGlyph(icon?: string): string {
 	const s = (icon ?? "").trim();
 	if (!s) return "";

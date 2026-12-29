@@ -13,7 +13,7 @@ export interface UseComposerResizeOptions {
 	maxH: number;
 	text: string;
 	attachmentsCount: number;
-	/** 进行中的上传也算带子里的一行（与附件同一行），行首次出现时同样要重测。 */
+
 	pendingUploadsCount: number;
 	quickPhrasesEnabled: boolean;
 	quickPhrasesCount: number;
@@ -21,7 +21,7 @@ export interface UseComposerResizeOptions {
 	composerRef: RefObject<HTMLDivElement | null>;
 	attachRowRef: RefObject<HTMLDivElement | null>;
 	quickRowRef: RefObject<HTMLDivElement | null>;
-	/** 会话 recap 行；关闭功能时元素不存在，靠 `recapEnabled` 触发重测。 */
+
 	recapRowRef: RefObject<HTMLDivElement | null>;
 	recapEnabled: boolean;
 }
@@ -74,15 +74,11 @@ export function useComposerResize({
 		ta.style.height = `${h}px`;
 		ta.style.overflowY = naturalH > h ? "auto" : "hidden";
 
-		// 这里只管「输入框多高」。长高把消息区挤矮是布局事实，但正文该不该跟着走不归输入框定：
-		// 只报一声「刚量过身高」，由消息区按自己的贴底状态决定（贴底就重新贴底，否则一个像素不动）。
-		// 输入框无权替用户宣告「他还在看底部」——向上翻着看历史打字时，那会一行一行把人拽走（issue #1152）。
 		noteComposerResize();
 	}, [text, composerH, maxH]);
 
 	useEffect(() => {
-		// 输入框上方的带子只有一个单源：recap / 附件 / 快捷短语，谁在就量谁，
-		// 相邻间距 6px 与 CSS 的 margin-bottom 对齐（`--composer-strip` 由它算出来）。
+
 		const rows = [recapRowRef.current, attachRowRef.current, quickRowRef.current].filter(
 			(el): el is HTMLDivElement => el !== null,
 		);

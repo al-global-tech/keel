@@ -113,7 +113,6 @@ export function parseSubagentData(
 	return out;
 }
 
-/** 角色徽标：`icon` 是宿主图标词表名（见 `web/src/host-icon.tsx`），渲染层用 `<HostIcon />` 画。 */
 function getRoleBadge(type: string | undefined, t: Translate): { icon: string; label: string; desc: string } {
 	const normalized = (type || "").toLowerCase();
 	switch (normalized) {

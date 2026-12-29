@@ -13,15 +13,6 @@ import type {
 	MemorySearchResult,
 } from "./types.js";
 
-/**
- * 基于 Node 原生 `node:sqlite` 的记忆混合索引库：
- * - `docs`：文档元信息与文件哈希
- * - `chunks`：语义切片 + L2 归一化 `Float32Array` 向量 BLOB
- * - `chunks_fts`：FTS5 全文检索（BM25）
- *
- * 所有数据均为 `<dataDir>/memory/<scope>/*.md` 的派生索引，删库可随时重建。
- */
-
 const RRF_K = 60;
 
 interface ExistingChunkRow {
@@ -69,9 +60,6 @@ function dotProduct(a: Float32Array, b: Float32Array): number {
 	return sum;
 }
 
-/**
- * 把任意用户查询转为安全的 FTS5 查询表达式（避免 `-`、`+`、`"`、`:` 触发 FTS5 语法错误）。
- */
 function buildFtsQuery(raw: string): string | null {
 	const tokens = String(raw ?? "")
 		.trim()
@@ -79,7 +67,7 @@ function buildFtsQuery(raw: string): string | null {
 		.map((t) => t.replace(/["*^():]/g, "").trim())
 		.filter((t) => t.length > 0);
 	if (tokens.length === 0) return null;
-	// 用双引号包裹每个词并用 OR 连接，兼顾中英文多词召回
+
 	return tokens.map((t) => `"${t}"`).join(" OR ");
 }
 
@@ -208,11 +196,6 @@ export class MemoryIndexDb {
 		};
 	}
 
-	/**
-	 * 增量同步单篇 Markdown 文档到索引库：
-	 * - 对比 `chunkHash`，未变化且模型一致的切片直接复用旧向量；
-	 * - 仅对新增/改动的切片调用 Embedding API。
-	 */
 	async syncDoc(input: { scope: string; path: string; content: string; mtimeMs: number; sizeBytes: number }): Promise<{
 		chunksIndexed: number;
 		chunksReused: number;
@@ -263,7 +246,7 @@ export class MemoryIndexDb {
 					chunksEmbedded++;
 				}
 			} catch {
-				// Embedding 服务暂时不可用时降级保留 FTS5 索引，不阻塞文档保存
+
 				vectorStatus = "fts_only";
 			}
 		}
@@ -455,14 +438,13 @@ export class MemoryIndexDb {
 					)
 					.all(ftsQuery, ...scopes, topK * 4) as unknown as FtsCandidateRow[];
 				for (const row of rows) {
-					// bm25() 在 SQLite FTS5 中越小（越负）越相关，转换为 (0, 1] 正分数
+
 					const normScore =
 						1 / (1 + Math.max(0, -row.rank === 0 ? 0 : Math.abs(row.rank) === 0 ? 1 : 1 / (1 + Math.abs(row.rank))));
 					ftsRanked.push({ row, score: Number.isFinite(normScore) ? normScore : 0.5 });
 				}
 			}
 
-			// unicode61 对无空格中文长词不会按子串切分，补充 LIKE 子串兜底以支持中文短词检索
 			if (ftsRanked.length < topK) {
 				const seenIds = new Set(ftsRanked.map((x) => x.row.id));
 				const rawTokens = input.query
@@ -538,7 +520,7 @@ export class MemoryIndexDb {
 				});
 			});
 		} else {
-			// Hybrid RRF 融合
+
 			vectorRanked.slice(0, topK * 4).forEach((item, idx) => {
 				const rrf = 1 / (RRF_K + idx + 1);
 				merged.set(item.row.id, {

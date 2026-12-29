@@ -221,7 +221,7 @@ async function inventory(directory: string, signal?: AbortSignal): Promise<Map<s
 async function publish(temporary: string, target: string, session: string, signal?: AbortSignal): Promise<void> {
 	await sessionExists(session, signal);
 	signal?.throwIfAborted();
-	// 独占发布：同一摘要并发写入时只有一方能落地；硬链接不可用的 fs 降级为排他复制，不再 EACCES 卡死证据落盘。
+
 	await publishFileExclusive(temporary, target);
 	try {
 		signal?.throwIfAborted();

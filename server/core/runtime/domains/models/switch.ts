@@ -7,38 +7,29 @@ import { createProjectMemory, MODEL_MEMORY_ENGINE, modelKeyOf, parseModelId } fr
 
 export interface ModelSwitcherOptions {
 	clientId: ClientId;
-	/** 工作区（**惰性读取**：换目录之后项目记忆要落到新目录上）；`conversationId` 给了就按那条对话的 cwd。 */
+
 	cwd(conversationId?: string): string;
 	transport: TransportPort;
 	modelAdmin?: ModelAdminPort;
 	modelMemory?: ModelMemoryPort;
-	/** 按 `provider/id` 取模型对象（由模型目录域提供）；缺省 = 目录未接。 */
+
 	resolveModel?(provider: string, id: string): Promise<unknown | undefined>;
-	/** 会话（含 `setModel` / `setThinkingLevel` / `settingsManager`）；缺省 = 当前活动对话。 */
+
 	sessionOf(conversationId?: string): TurnCapableSession | undefined;
 	flushSnapshot(): void;
-	/** 推 `default_model` 帧（换全局默认模型后必须显式推一次）。 */
+
 	pushDefaultModel(): void;
-	/** 换完模型的宿主收尾（压缩预留重算 / 插件通知）：属于宿主的 C 类能力。 */
+
 	onSessionModelChanged?(conversationId?: string): void;
 }
 
-/**
- * 解析不到模型对象时的口径：解析只拿得到「有 / 没有」这一个结论（`resolveModel` 的返回面），
- * 分不清「provider 没注册」还是「id 写错」，所以两种可能都说出来——
- * 别把「扩展没接上」说成「模型不存在」，那会把人送去翻 models.json（#1039）。
- */
 const missingModelMessage = (modelId: string): string =>
 	`模型不存在或供应商未注册：${modelId}（扩展注册的 provider 需对应扩展已加载）`;
 
 export interface SetModelOptions {
-	/**
-	 * 是否把这次选择记进项目记忆（默认记）。
-	 * 插件（QQ / 微信 …）的会话级模型选择传 `false`：那不是用户在项目上的选择，
-	 * 写进项目记忆会连网页端该项目的模型一起改掉。
-	 */
+
 	remember?: boolean;
-	/** 目标对话（多端共享视图）：缺省 = 当前活动对话。 */
+
 	conversationId?: string;
 }
 
@@ -49,14 +40,6 @@ export interface ModelSwitchers {
 	setThinking(level: string, conversationId?: string): void;
 }
 
-/**
- * 选模型 / 思考档 / 全局默认模型。
- *
- * 语义逐字沿用老实现（`server/agent-service.ts:17588-17708`）：失败一律发 `notice` 回包、**不抛**
- * （前端要看到原因而不是断线），只有「取模型对象」这一步在目录未接时才是真错误。
- * 项目/全局记忆落 `client-state`（经 `ModelMemoryPort`），默认模型/思考档的持久化留 SDK 设置层；
- * 「记哪一格 / 什么时候恢复」的单源是 `domains/models/project-memory.ts`。
- */
 export function createModelSwitchers(options: ModelSwitcherOptions): ModelSwitchers {
 	const notice = (level: "info" | "warning" | "error", text: string, textEn: string): void => {
 		if (!options.transport.isClosed()) options.transport.send({ type: "notice", level, text, textEn });
@@ -139,8 +122,7 @@ export function createModelSwitchers(options: ModelSwitcherOptions): ModelSwitch
 			try {
 				const session = options.sessionOf(conversationId);
 				if (!session?.setThinkingLevel) throw new Error("当前会话不支持切换思考强度");
-				// 宿主声明的扩展档位只对当前对话的当前模型生效，不能写进全局/按模型默认值，
-				// 否则子代理、压缩和分支摘要会意外继承它。标准档位维持原有的持久化口径。
+
 				const persist = isThinkingLevel(level);
 				session.setThinkingLevel(level, { persist });
 				const cur = modelKeyOf(session.model);

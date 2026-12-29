@@ -2,10 +2,8 @@ import { DRAWER_CSS, getGlassThemeCss } from "./styles.mjs?v=0.3.65";
 import { esc as escapeHtml } from "@pi-web-ui/plugin-sdk/client";
 import { makeT } from "./i18n.mjs";
 
-/** Drawer and inspector copy: parsing / fallback / interpolation live in the SDK; read from the host locale here. */
 const t = makeT();
 
-/** Refill drawer static texts in place (input values and listeners are kept). */
 function applyDrawerStaticTexts(root) {
 	const scope = root ?? document;
 	scope.querySelectorAll("[data-i18n]").forEach((n) => {
@@ -54,7 +52,7 @@ if (prev?.destroy) {
 	try {
 		prev.destroy();
 	} catch (err) {
-		// developer-facing, not UI: browser console only
+
 		console.warn("[wallpaper-engine] failed to dispose the previous instance:", err);
 	}
 }
@@ -134,7 +132,7 @@ async function loadWebWallGL() {
 			return webwallglModule;
 		}
 	} catch (err) {
-		// developer-facing, not UI: browser console only
+
 		console.warn("[wallpaper-engine] WebWallGL failed to load, falling back to static preview:", err);
 	}
 
@@ -286,7 +284,6 @@ window.addEventListener("storage", (e) => {
 	if (e.key === "pi-web-ui:theme") enforceThemeLock();
 });
 
-// developer-facing, not UI: profile labels are internal identifiers and never rendered
 const QUALITY_PROFILES = {
 	performance: {
 		label: "节能极速",
@@ -510,7 +507,7 @@ function createBackgroundLayer() {
 					coldPoster?.remove();
 					return;
 				}
-				// developer-facing, not UI: thrown inside the guarded scene loader, never rendered
+
 				if (!engine) throw new Error("WebWallGL 引擎未就绪");
 
 				const projectJson = projectRes && projectRes.ok ? await projectRes.json().catch(() => null) : null;
@@ -607,7 +604,7 @@ function createBackgroundLayer() {
 				markReady(mountEl, sceneInstance, resizeHandler);
 				return;
 			} catch (err) {
-				// developer-facing, not UI: browser console only
+
 				console.warn("[wallpaper-engine] Scene wallpaper render failed, keeping poster preview:", err);
 				mountEl.remove();
 				return;
@@ -693,7 +690,7 @@ function createBackgroundLayer() {
 			try {
 				currentSceneInstance.setVolume(vol);
 			} catch (err) {
-				// developer-facing, not UI: browser console only
+
 				console.warn("[wallpaper-engine] failed to set Scene volume:", err);
 			}
 		}
@@ -1418,7 +1415,6 @@ function createDrawer(bgLayer, state, onStateChange, triggerRotate) {
 		if (muteCheck) muteCheck.checked = Boolean(s.muteAudio);
 	}
 
-	// Host locale is the single source of truth: refill static texts in place and repaint the grid.
 	function relabelDrawer() {
 		try {
 			applyDrawerStaticTexts(drawer);

@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { closeToolInspector } from "./tool-inspector-state";
 
 interface PreviewTarget {

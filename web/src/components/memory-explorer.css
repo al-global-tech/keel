@@ -1,7 +1,7 @@
 .mem-backdrop {
 	position: fixed;
 	inset: 0;
-	/* 与 QQ 工作台/设置/文件预览同一层遮罩：轻模糊，不压成黑屏 */
+
 	background: rgba(0, 0, 0, 0.42);
 	backdrop-filter: blur(6px) saturate(1.06);
 	display: flex;
@@ -11,7 +11,7 @@
 }
 
 .mem-folio {
-	/* 玻璃外壳：底色保持原来的「暗纸」观感，只把不透明度降下来，让背后界面透上来 */
+
 	--folio-bg: #09090b;
 	--folio-sidebar: color-mix(in oklab, #0c0c0f 88%, transparent);
 	--folio-surface: rgba(255, 255, 255, 0.03);
@@ -25,8 +25,7 @@
 
 	width: min(1380px, 96vw);
 	height: min(900px, 93vh);
-	/* 96%：这个面板是「暗纸」固定配色（不跟亮色主题），再多透一点背后亮色界面就会
-	   在正文区留下可见重影；玻璃感由圆角、内高光与外侧遮罩模糊承担。 */
+
 	background: color-mix(in oklab, var(--folio-bg) 96%, transparent);
 	backdrop-filter: blur(42px) saturate(1.55);
 	color: var(--folio-text);
@@ -48,7 +47,6 @@
 		inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-/* Sidebar */
 .mem-folio .sidebar {
 	width: 256px;
 	background: var(--folio-sidebar);
@@ -252,7 +250,6 @@
 	margin: 2px 0;
 }
 
-/* 就地改别名：一行高、占满剩余宽度，别把右侧的删除键挤出去。 */
 .mem-folio .alias-input {
 	flex: 1;
 	min-width: 0;
@@ -296,7 +293,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* Main */
 .mem-folio .main {
 	flex: 1;
 	display: flex;
@@ -397,7 +393,6 @@
 	background: var(--folio-surface);
 }
 
-/* Live Preview Canvas */
 .mem-folio .canvas {
 	flex: 1;
 	overflow-y: auto;
@@ -596,7 +591,6 @@
 	resize: none;
 }
 
-/* Slash Command Menu */
 .mem-folio .slash-menu {
 	position: fixed;
 	width: 256px;
@@ -611,7 +605,6 @@
 	z-index: 20;
 }
 
-/* Context Menu */
 .mem-folio .ctx-menu {
 	position: fixed;
 	min-width: 156px;

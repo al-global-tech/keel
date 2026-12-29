@@ -3,16 +3,16 @@ import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 
 export interface ModelRewriteProxyOptions {
-	/** Upstream OpenAI-compatible base URL, e.g. `http://127.0.0.1:3425/v1`. */
+
 	upstreamBaseUrl: string;
-	/** Real model id to substitute into JSON request bodies (`body.model`). */
+
 	targetModel: string;
-	/** Extra headers merged into upstream requests (e.g. Authorization). */
+
 	headers?: Record<string, string>;
 }
 
 export interface ModelRewriteProxy {
-	/** Local loopback base URL (`http://127.0.0.1:<port>/v1`) to pass as gateway baseUrl. */
+
 	readonly baseUrl: string;
 	close(): Promise<void>;
 }
@@ -47,7 +47,7 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
 function buildUpstreamUrl(upstreamBaseUrl: string, reqUrl: string): string {
 	const base = upstreamBaseUrl.replace(/\/+$/, "");
 	let path = reqUrl || "/";
-	// Strip leading `/v1` when upstreamBaseUrl already ends with `/v1` to avoid `/v1/v1/...`.
+
 	if (/\/v1$/i.test(base) && (path === "/v1" || path.startsWith("/v1/"))) {
 		path = path.slice(3) || "/";
 	}
@@ -66,10 +66,6 @@ function rewriteModelInBody(raw: Buffer, contentType: string, targetModel: strin
 	return raw;
 }
 
-/**
- * Starts an ephemeral loopback HTTP proxy that rewrites `body.model` to `targetModel`
- * before forwarding requests to `upstreamBaseUrl`, streaming SSE/JSON responses back untouched.
- */
 export async function startModelRewriteProxy(options: ModelRewriteProxyOptions): Promise<ModelRewriteProxy> {
 	const extraHeaders = options.headers ?? {};
 	const server: Server = createServer((req: IncomingMessage, res: ServerResponse) => {

@@ -1,11 +1,3 @@
-/**
- * 按需依赖补装的回归：`npm install --no-save <new>` 会把已装但不在 package.json 里的依赖当
- * extraneous 删掉。QQ 语音先装 silk-wasm、豆包 AAC 再装 ffmpeg-static 时，后一次安装把
- * silk-wasm 整个目录 prune 走，已 import 的模块懒读 lib/silk.wasm 就报 ENOENT。
- *
- * 这里用 mock 的 runProcess 检查：补装时已装运行时依赖必须进同一次 install 参数；并发补装
- * 同一插件目录必须串行，且后一次要把前一次装好的依赖继续带上。
- */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

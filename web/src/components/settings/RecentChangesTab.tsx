@@ -17,7 +17,6 @@ function formatAge(ts: number, t: (key: never) => string): string {
 	return `${Math.floor(diffMin / 60)}h`;
 }
 
-/** 独立「最近修改」视图：避免放在各分组顶部导致选项发生位移。 */
 export function RecentChangesTab({
 	records,
 	tabLabels,

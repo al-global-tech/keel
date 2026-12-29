@@ -176,7 +176,7 @@ export function QuickAskPopover({
 					: undefined;
 		return addReferences(async (signal) => [await loadQuickAskReference(source, { scope, clientId, signal })]);
 	};
-	// 「当前对话」开关：每次提问前重新取主对话快照，只作为本轮用户消息里的不可信参考文本（不进 system，也不写入主对话）。
+
 	const refreshLiveContext = async (): Promise<QuickAskAttachment | undefined> => {
 		if (!currentConversation) return undefined;
 		const incoming = await addReferences(
@@ -189,7 +189,7 @@ export function QuickAskPopover({
 		const live = incoming?.find((item) => item.kind === "conversation");
 		if (live) {
 			contextAttachmentIds.current.add(live.id);
-			// 切了对话：上一个对话的实时快照不再相关，标签一并收起。
+
 			const stale = [...contextAttachmentIds.current].filter((id) => id !== live.id);
 			if (stale.length) setAttachmentList(attachmentsRef.current.filter((item) => !stale.includes(item.id)));
 		}
@@ -297,7 +297,7 @@ export function QuickAskPopover({
 		setInputExpanded(true);
 		setInput("");
 		try {
-			// 开关打开时先刷新当前对话快照，并把旧副本从历史里挤掉，保证每轮只有一份最新上下文。
+
 			if (contextOnRef.current) await refreshLiveContext();
 			if (topic !== topicRef.current || controllerRef.current) return;
 			const history = [...contextAttachmentIds.current].reduce<QuickAskMessage[]>(

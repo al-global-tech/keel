@@ -1,14 +1,6 @@
 import { createHash } from "node:crypto";
 import type { MemoryChunk, ParsedMarkdownDoc } from "./types.js";
 
-/**
- * Markdown 解析与语义切片器。
- * - 提取轻量 YAML frontmatter（title / tags / summary 等）
- * - 按 `#` / `##` / `###` 标题边界切分，保留精确行号（1-based）
- * - 超长段落按字符上限与重叠窗口二次切分
- * - 为每个 Chunk 生成稳定的 sha256 `chunkHash`，供增量向量更新 Diff 使用
- */
-
 const DEFAULT_MAX_CHUNK_CHARS = 1200;
 const DEFAULT_OVERLAP_CHARS = 160;
 const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
@@ -22,9 +14,6 @@ export function computeDocHash(content: string): string {
 	return createHash("sha256").update(content, "utf8").digest("hex");
 }
 
-/**
- * 极简无依赖 YAML frontmatter 解析（对齐 Folio 的 frontmatter 约定）。
- */
 export function parseFrontmatter(rawContent: string): {
 	frontmatter: Record<string, unknown>;
 	body: string;
@@ -112,7 +101,7 @@ function splitLongSection(
 					chunkHash: computeChunkHash(heading, text),
 				});
 			}
-			// 回退少量重叠行以保留上下文连贯性
+
 			const overlapLines: string[] = [];
 			let overlapLen = 0;
 			for (let j = curLines.length - 1; j >= 0; j--) {

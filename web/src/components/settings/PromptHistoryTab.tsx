@@ -3,7 +3,6 @@ import { FiCheck, FiCircle } from "react-icons/fi";
 import { useT } from "../../i18n";
 import { clearPromptHistory, loadPromptHistorySettings, savePromptHistorySettings } from "../../prompt-history";
 
-/** 设置页「输入历史」子视图：无框极简列表，管理本地历史条数、字符上限与清空确认。 */
 export function PromptHistoryTab({ phCount, onRefreshCount }: { phCount: number; onRefreshCount: () => void }) {
 	const t = useT();
 	const [phSettings, setPhSettings] = useState(() => loadPromptHistorySettings());

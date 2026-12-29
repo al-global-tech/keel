@@ -11,7 +11,6 @@ const MAX_QUEUE = 128;
 const PROBE_TIMEOUT_MS = 2000;
 const PROBE_MAX_BYTES = 256 * 1024;
 
-/** 探测类命令统一走单源（2s 超时、256KB 输出上限，不 shell）。 */
 const probe = (cmd: string, args: string[]) =>
 	runProcess({ cmd, args, timeoutMs: PROBE_TIMEOUT_MS, maxBytes: PROBE_MAX_BYTES });
 
@@ -394,7 +393,7 @@ export function startLinuxDesktop(options: {
 		}
 	};
 	const scheduleCapture = (delay: number) => {
-		// The first capture reads the latest preferences after its asynchronous size probe.
+
 		if (!capture) return;
 		clearTimeout(reconfigure);
 		reconfigure = setTimeout(() => void startCapture(), delay);
@@ -404,7 +403,7 @@ export function startLinuxDesktop(options: {
 		const status = linuxDesktopStatus();
 		if (!status.supported) throw new Error(status.reason);
 		control = executable("xdotool");
-		// 屏幕尺寸探测走异步（同步子进程会卡住整个事件循环）；首帧前 await 出尺寸再起 ffmpeg。
+
 		void startCapture();
 	} catch (error) {
 		queueMicrotask(() => fail(String(error)));

@@ -63,12 +63,12 @@ export interface RuntimePlan {
 
 export interface RuntimeUpdaterOptions {
 	runtimeRootDir: string;
-	/** feed 目录（含 `runtime.json` / `runtime.json.sig`）；null = 这个通道不可用。 */
+
 	feedUrl: string | null;
-	/** 壳内置公钥（PEM）；空 = 一律拒绝。 */
+
 	publicKeyPem: string;
 	shell: { protocol: number; capability: number; platform: RuntimePlatform; arch: RuntimeArch };
-	/** 当前已安装/正在跑的运行时版本，用于防降级；null = 没装过。 */
+
 	installedVersion: () => string | null;
 	publish: (event: RuntimeUpdaterEvent) => void;
 	fetchImpl?: typeof fetch;
@@ -82,11 +82,10 @@ export interface RuntimeUpdater {
 	check(): Promise<boolean>;
 	download(): Promise<boolean>;
 	cancel(): boolean;
-	/** 交给注入的 applySwitch（写指针 + 重启 + 健康检查 + 失败回滚）。 */
+
 	apply(applySwitch: (plan: RuntimePlan) => Promise<void>): Promise<boolean>;
 }
 
-/** 带错误码的失败：分类必须由抛出点决定（摘要不符是 corrupt，不是 manifest）。 */
 export class RuntimeUpdateError extends Error {
 	constructor(
 		readonly code: RuntimeUpdaterErrorCode,
@@ -103,12 +102,10 @@ function downloadsDir(runtimeRootDir: string): string {
 	return join(runtimeRootDir, DOWNLOAD_DIRNAME);
 }
 
-/** feed 拼文件名：本地 feed 允许末尾带不带 `/`。 */
 export function joinFeed(baseUrl: string, file: string): string {
 	return `${baseUrl.replace(/\/+$/, "")}/${file}`;
 }
 
-/** 只认 https；feed 自己是 http（实机测试）时才允许同源 http。 */
 export function isAllowedDownloadUrl(url: string, feedUrl: string | null): boolean {
 	let target: URL;
 	try {
@@ -139,7 +136,6 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 	let checkInFlight: Promise<boolean> | null = null;
 	let downloadInFlight = false;
 
-	// 每平台/架构一个清单（文档 §五）：三个平台的发布 job 并行也不会互相覆盖。
 	const manifestBase = `runtime-${options.shell.platform}-${options.shell.arch}`;
 
 	const publish = (event: RuntimeUpdaterEvent) => {
@@ -165,7 +161,6 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 		return "manifest";
 	};
 
-	/** 失败后把空的 downloads/ 也收掉：只留"干净"和"完整"两种状态，没有半成品目录。 */
 	const tidyDownloads = () => {
 		try {
 			if (existsSync(base) && readdirSync(base).length === 0) rmSync(base, { recursive: true, force: true });
@@ -286,7 +281,7 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 					transferred += chunk.length;
 					hash.update(chunk);
 					const now = Date.now();
-					// 进度事件按 ~120ms 或 1% 节流，别让 IPC 被字节级事件打满。
+
 					if (now - lastEmit > 120) {
 						lastEmit = now;
 						publish({
@@ -315,7 +310,7 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 					cleanupDownloads();
 					return false;
 				}
-				// 只有全部校验通过才进正式目录；已存在同版本目录就沿用（幂等重试）。
+
 				const targetDir = join(options.runtimeRootDir, manifest.version);
 				if (existsSync(targetDir)) {
 					rmSync(stagingDir, { recursive: true, force: true });
@@ -367,7 +362,7 @@ export function createRuntimeUpdater(options: RuntimeUpdaterOptions): RuntimeUpd
 				publish({ type: "done", version: target.version });
 				return true;
 			} catch (error) {
-				// 切换失败几乎都是"新运行时起不来/健康检查不过"：统一归到 health，面板文案才对得上。
+
 				const message = error instanceof Error ? error.message : String(error);
 				const code: RuntimeUpdaterErrorCode = error instanceof RuntimeUpdateError ? error.code : "health";
 				fail(code, message);

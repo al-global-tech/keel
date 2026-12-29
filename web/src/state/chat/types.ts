@@ -163,15 +163,12 @@ export interface PluginInstallInspectState {
 export interface ChatState {
 	status: ConnStatus;
 	ready: boolean;
-	/** 每次成功握手 +1（重连 / 服务重启）：侧栏据此判断「该重新拉历史了」（#1041）。 */
+
 	connectionEpoch?: number;
 	state: UiState | null;
-	/**
-	 * 当前 `state` 是 `switch_cached_state` 从缓存恢复的旧快照，还没被服务端快照/增量确认。
-	 * 运行态类判断（提示音、未读）不得据此判边沿：缓存里的 `isStreaming` 可能早已过期。
-	 */
+
 	stateFromCache?: boolean;
-	/** 最近打开过的会话状态缓存（LRU），切回时瞬时展示并保留已翻页历史。 */
+
 	cachedStates?: Record<string, UiState>;
 	cachedStateOrder?: string[];
 	hostMetrics: UiHostMetrics | null;
@@ -181,17 +178,17 @@ export interface ChatState {
 	notices: Notice[];
 	serverVersion?: string;
 	engine?: string;
-	/** 当前视图的稳定行身份（来自快照 `state.sessionKey` 或 `view_changed.activeKey`）。 */
+
 	activeSessionKey?: SessionKey;
-	/** 在途 open_session 请求（可选，供 pending 判定 / UI 消费）。 */
+
 	sessionViewRequest?: { requestId: string; key: SessionKey } | null;
 	engines?: EngineStatus[];
 	appVersion?: string;
 	managed?: boolean;
 	tabs?: string[];
-	/** 会话行（`session_rows` 帧，按项目归一化键存）：一条会话一行 + 分页下界。 */
+
 	sessionRows?: Record<string, SessionRowsFrame>;
-	/** 跨端运行列表（别的客户端 / 离线席位在跑的对话；来源 `session_rows` 帧）。 */
+
 	elsewhere: ElsewhereRunning[];
 	activeConversationId: string;
 	projects: ProjectSummary[];
@@ -266,7 +263,7 @@ export interface ChatState {
 		packageManager?: "npm" | "pnpm" | "yarn" | "bun";
 		extraCommands?: Array<{ name: string; command: string; description?: string; source?: string }>;
 	} | null;
-	/** Built-in scheduled tasks (issue #184, global list, all projects). */
+
 	schedulerTasks: SchedulerTaskView[];
 	pluginPanelGroups: PluginPanelGroup[];
 	fetchModelsResult: {
@@ -319,8 +316,7 @@ export interface ChatState {
 		error?: string;
 	} | null;
 	scmData: ServerMessage | null;
-	/** Last global-search file query result, matched by reqId in the
-	 *  global search panel (stale results with older reqIds are ignored). */
+
 	fileSearch: {
 		reqId: number;
 		ok: boolean;
@@ -406,7 +402,7 @@ export interface WorkspaceTransitionState {
 	progress: number;
 	text: string;
 	textEn: string;
-	/** Client-originated transitions carry a dictionary key instead of pre-rendered text. */
+
 	textKey?: MessageKey;
 	textVars?: Record<string, string | number>;
 	totalMessages?: number;

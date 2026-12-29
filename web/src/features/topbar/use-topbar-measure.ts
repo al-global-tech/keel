@@ -18,9 +18,6 @@ interface UseTopbarMeasureParams {
 
 const zoneOf = (it: { entry: UiSlotEntry | null }): "start" | "center" | "end" => it.entry?.align ?? "start";
 
-/**
- * 测量顶栏条目实际宽度并按可用宽度自适应收敛到溢出菜单，同时为靠左条目设置 tooltip 右展开标记。
- */
 export function useTopbarMeasure({ flowItems, isMobile, view, tabs }: UseTopbarMeasureParams) {
 	const [droppedIds, setDroppedIds] = useState<ReadonlySet<string>>(() => new Set<string>());
 	const flowRef = useRef<HTMLDivElement>(null);

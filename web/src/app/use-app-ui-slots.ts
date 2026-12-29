@@ -5,7 +5,6 @@ import { useChatDecorations } from "../plugin-decorations";
 import { buildUiSlots, withPluginViewItems, type UiDiagnostic } from "../ui-slots";
 import type { ChatState } from "../use-chat";
 
-/** 计算启用插件、UI 插槽分发、预设名称与插槽诊断日志。 */
 export function useAppUiSlots(chat: ChatState, locale: string) {
 	const t = useT();
 

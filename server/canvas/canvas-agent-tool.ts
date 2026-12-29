@@ -1,11 +1,3 @@
-/**
- * canvas-agent-tool —— 对话 AI 直接编辑画布流水线的单 action 工具。
- *
- * 动作：list（工程摘要）/ get（整图 JSON）/ create_graph（新建工程）/ delete_graph（删除工程）/
- * add_node / update_node / delete_node / add_edge / delete_edge / apply_dag（整图节点边替换，角色白名单+环检测）。
- * 运行与调试通过注入的 CanvasOrchestrator；编辑走版本检查与严格校验，成功后广播。
- * 运行失败广播明确错误，状态与证据由调度器统一持久化。
- */
 import { canvasErrorMessage } from "../../shared/canvas-runtime-messages.js";
 import { Type } from "typebox";
 import { defineTool, type ToolDefinition } from "@earendil-works/pi-coding-agent";
@@ -161,7 +153,6 @@ const CANVAS_ACTIONS = [
 
 type CanvasAction = (typeof CANVAS_ACTIONS)[number];
 
-/** 每 action 要哪些参数，只在 `action` 字段里交代一次；字段本身不再写说明。 */
 export const CANVAS_ACTION_SIGNATURE =
 	"list | get(graphId) | create_graph(title?,instruction?) | delete_graph/layout_graph/run_all(graphId,materials?)/stop_all/reset_status(graphId) | " +
 	"run_node(graphId,nodeId,materials?)/stop_node/get_log(graphId,nodeId) | steer_node(graphId,nodeId,message) | " +

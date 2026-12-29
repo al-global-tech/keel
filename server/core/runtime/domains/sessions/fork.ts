@@ -8,17 +8,17 @@ import type { RebindRequest, RebindResult } from "./rebind.js";
 
 export interface SessionForkOptions {
 	registry: ConversationRegistry<Conversation>;
-	/** 按对话取编辑窄面（条目树）；缺省 = 会话实体未接，handler 同步抛。 */
+
 	editorOf?(conversationId: ConversationId): MessageEditSession | undefined;
-	/** 前端消息 id → 条目 id（消息解析单源在 `domains/turns/entries`，本域只认结果）。 */
+
 	entryIdOf?(editor: MessageEditSession, messageId: string): string | undefined;
-	/** `position: "before"` 的分叉基准（该轮起点之前的条目）；`null` = 没有可截的基准。 */
+
 	baseEntryIdOf?(editor: MessageEditSession, entryId: string): string | null;
-	/** 派生新转录（`adapters/sdk/session-opener` 的 `createBranchFile`）；缺省 = SDK 窄口未接，同步抛。 */
+
 	createBranchFile?(input: { sessionFile: SessionFile; leafId: string }): Promise<SessionFile>;
-	/** 外置证据搬运（宿主 `context-evidence`）；缺省 = 只派生转录本体。 */
+
 	evidence?(): ForkEvidencePort | undefined;
-	/** 重绑原语（切到新会话）；缺省 = 未接，同步抛。 */
+
 	rebind?(request: RebindRequest): Promise<RebindResult>;
 	flushSnapshot(): void;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
@@ -28,24 +28,10 @@ export interface SessionForkHandlers {
 	forkSession(messageId: string, position?: "before" | "at", conversationId?: string): Promise<void>;
 }
 
-/**
- * 在指定消息处派生一个新会话（老实现 `ClientSession.forkSession`）。
- *
- * 等价物是「从现有转录派生一份新文件 + 重绑到它」，两点是硬约束：
- *
- * 1. **原对话的转录一个字节都不动**：派生走新开的 manager（见 `createBranchFile`），新文件是新 session id，
- *    头部 `parentSession` 指向原文件，因此不存在「两个对话写同一份转录」；
- * 2. **失败真回滚**：派生出来的文件与证据目录全部删掉，重绑原语自己会把候选对话撤掉，活动指针回到原处。
- *
- * 与老实现的差异（都不改磁盘语义，只影响界面）：老树 `forkFrom`（内存里的分叉角标）需要内核对话聚合里
- * 有对应字段，本引擎没有；分叉关系只留在转录头部的 `parentSession`。老树还有「把旧对话留在运行列表」
- * 的策略，重绑原语口径是「同一时刻只开一份」。
- */
 export function createSessionForks(options: SessionForkOptions): SessionForkHandlers {
 	const notice = options.notice;
 	const flush = (): void => options.flushSnapshot();
 
-	/** 端口「取不到就同步抛」：handler 不写成 `async`，否则同步抛会变成 rejected promise。 */
 	const required = <T>(value: T | undefined, what: string): T => {
 		if (!value) throw new CoreEngineNotReadyError(what);
 		return value;
@@ -82,7 +68,7 @@ export function createSessionForks(options: SessionForkOptions): SessionForkHand
 			flush();
 			return;
 		}
-		// 位置 → 条目 id：`at` 就是这条消息本身；`before` 截到这一轮之前（基准为空 = 没有可分叉的内容）。
+
 		const leafId =
 			position === "at" ? entryId : required(options.baseEntryIdOf, "forkSession.baseEntryIdOf")(editor, entryId);
 		if (!leafId) {
@@ -94,7 +80,7 @@ export function createSessionForks(options: SessionForkOptions): SessionForkHand
 			flush();
 			return;
 		}
-		// 跨 await 只认稳定值：重绑会退役旧对话，之后一律不再读它的meta。
+
 		const sourceFile = conv.meta.sessionFile ?? editor.sessionFile;
 		const cwd = conv.meta.cwd;
 		if (!sourceFile) {

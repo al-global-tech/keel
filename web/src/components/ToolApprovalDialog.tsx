@@ -62,7 +62,7 @@ export function ToolApprovalDialog({
 function ApprovalDialog({ approval, onDefer }: ToolApprovalDialogProps & { onDefer: () => void }) {
 	const t = useT();
 	const { locale } = useI18n();
-	// 审批是打断式浮层：不管底下开着图片预览还是工具详情，都要盖在最上面
+
 	const overlayZIndex = useOverlayZIndex(!!approval);
 
 	const [paramsText, setParamsText] = useState("");
@@ -92,7 +92,6 @@ function ApprovalDialog({ approval, onDefer }: ToolApprovalDialogProps & { onDef
 
 	if (!approval) return null;
 
-	/** 引擎收不回改后的参数时（ACP 只能回 optionId）编辑器就是纯展示：不能给一个按原参数执行的假按钮。 */
 	const editable = approval.argsEditable === true;
 	const paramsBoxStyle: CSSProperties = {
 		width: "100%",

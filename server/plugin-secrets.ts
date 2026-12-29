@@ -7,20 +7,9 @@ import { createSerializedJsonWriter, type SerializedJsonWriter } from "./seriali
 
 export const SETTINGS_SECRETS_KEY = "__settingsSecrets";
 
-/**
- * 同一文件的排队写 + 「读己之写」视图，本模块是单源。
- *
- * 为什么住在这里：`<stateDir>/storage.json` 有两条写入方（`PluginStorage`（plugin-facilities）
- * 与设置/secret 提交），排队必须共用一份，否则后写会吞前写；`secrets.bin` 也因为
- * `new PluginSecrets(...)` 每个调用点各建实例而需要跨实例排队。`plugin-facilities` 已经依赖本模块，
- * 把原语放这里不新增环状依赖。
- *
- * 视图（`queuedValues`）只解决「老插件不 await `host.storage.set()` 后立刻 `get()`」这一条源码兼容：
- * 落盘一结束（无论成败）立即撤掉，失败后读回落盘旧值，不会把失败伪装成成功。
- */
 const writers = new Map<string, SerializedJsonWriter>();
 const queuedValues = new Map<string, unknown>();
-/** 进行中的整笔提交（含「等密钥落盘」前置）；flushQueuedJson 靠它才能等到真正的落定。 */
+
 const pendingCommits = new Set<Promise<unknown>>();
 
 function trackCommit<T>(promise: Promise<T>): Promise<T> {
@@ -41,7 +30,6 @@ function writerFor(file: string): SerializedJsonWriter {
 	return writer;
 }
 
-/** 把 `value` 排队写到 `file` 并等待落盘（同文件按提交顺序；失败会 reject）。 */
 export function commitJsonQueued(file: string, value: unknown): Promise<void> {
 	const snapshot = JSON.parse(JSON.stringify(value ?? null)) as unknown;
 	queuedValues.set(file, snapshot);
@@ -53,15 +41,13 @@ export function commitJsonQueued(file: string, value: unknown): Promise<void> {
 	return settled;
 }
 
-/** 已登记但可能尚未落盘的最新内容；没有排队写时返回 undefined（调用方回落到读盘）。 */
 export function readQueuedView<T>(file: string): T | undefined {
 	const queued = queuedValues.get(file);
 	return queued === undefined ? undefined : (JSON.parse(JSON.stringify(queued)) as T);
 }
 
-/** 等所有排队中的 JSON 写落地（关停与测试用）。 */
 export async function flushQueuedJson(): Promise<void> {
-	// 两阶段：先等「整笔提交」（其中可能包含等密钥落盘才排队的写），再等它排进队列的写。
+
 	for (let round = 0; round < 8; round++) {
 		const pending = [...pendingCommits];
 		await Promise.all(pending.map((p) => p.catch(() => {})));
@@ -70,7 +56,6 @@ export async function flushQueuedJson(): Promise<void> {
 	}
 }
 
-/** 宿主 API 放宽成 Promise 后老插件可能不 await：挂一个 catch 记录，避免 unhandledRejection（接口只放宽不破坏）。 */
 function keepCallable(promise: Promise<void>, label: string): Promise<void> {
 	promise.catch((err: unknown) => console.error(`[plugin-secrets] ${label} 落盘失败：`, err));
 	return promise;
@@ -85,7 +70,7 @@ type SecretFile = { v: 1; items: Record<string, SealedBlob> };
 
 interface SecretKey {
 	key: Buffer;
-	/** 首次生成密钥时的落盘：写机密前必须先等它（否则密钥丢了，机密就永久解不开）。 */
+
 	persist: Promise<void>;
 }
 
@@ -102,10 +87,6 @@ function unseal(key: Buffer, blob: SealedBlob): string {
 	return Buffer.concat([decipher.update(Buffer.from(blob.ct, "hex")), decipher.final()]).toString("utf8");
 }
 
-/**
- * 读密钥是同步的（64 字节小文件，不在 #966 的退避路径上）；**写**密钥是异步的：
- * 生成后的落盘排进队列，`set()` / `commitSettings()` 写机密前先 await 它。
- */
 function loadOrCreateKey(dataDir: string): SecretKey {
 	const keyFile = join(dataDir, "secrets.key");
 	try {
@@ -131,10 +112,7 @@ export class PluginSecrets {
 	private readonly settingsFile: string;
 	private readonly key: Buffer;
 	private readonly keyPersist: Promise<void>;
-	/**
-	 * @param stateDir 插件**状态**目录（`pluginStateDir(dataDir, id)`）。机密与设置都属于状态，
-	 * 不放在代码目录里 —— 代码目录是纯缓存，随时可能被重新物化。
-	 */
+
 	constructor(dataDir: string, stateDir: string) {
 		this.file = join(stateDir, "secrets.bin");
 		this.settingsFile = join(stateDir, "storage.json");
@@ -179,10 +157,7 @@ export class PluginSecrets {
 			throw err;
 		}
 	}
-	/**
-	 * 同步登记「已排队的最新视图」（老插件不 await `set()` 就 `get()` 也读得到），返回清除器。
-	 * 密钥落盘是机密落盘的前置，必须等它——但视图不能等，否则不 await 的调用读不到自己的写。
-	 */
+
 	private stage(file: string, value: unknown): () => void {
 		const snapshot = JSON.parse(JSON.stringify(value ?? null)) as unknown;
 		queuedValues.set(file, snapshot);
@@ -199,7 +174,7 @@ export class PluginSecrets {
 		}
 	}
 	commitSettings(settings: Record<string, unknown>, updates: Record<string, string>): Promise<void> {
-		// async 体在第一个 await 之前同步执行：视图登记是同步的，落盘才是异步的。
+
 		const run = trackCommit(
 			(async (): Promise<void> => {
 				const storage = this.storage();

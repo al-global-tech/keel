@@ -1,10 +1,3 @@
-/**
- * Responsibility: 把「正文 token ⇔ 附件」的配对接到输入框上：按键整块删除、编辑后的对账、
- *   以及删除 / 改名两个 sink 的注册。
- * Invariants: 一次操作只删一处 token + 一条附件（同名靠 LIFO 配对）；删除 token 的正文改动
- *   与附件列表改动永远一起发生，不存在「正文没了、chip 还在」或反之。
- * Boundaries: 不持有附件存储（在 `use-chat-attachments`），不定义 token 形状（`composer-tokens`）。
- */
 import {
 	useEffect,
 	useRef,
@@ -24,7 +17,6 @@ import {
 	resolveTokenBeforeCaret,
 } from "../../composer-tokens";
 
-/** 与 `ComposerAttachmentItem` 兼容的最小投影：只关心配对需要的字段。 */
 export interface AttachmentTokenItem {
 	path: string;
 	name?: string;
@@ -38,7 +30,7 @@ export interface AttachmentTokenItem {
 }
 
 export interface RemoveAttachmentOptions {
-	/** 正文里的 token 已经由调用方删掉了（例如整块删除），这里只删附件。 */
+
 	keepToken?: boolean;
 }
 
@@ -52,7 +44,6 @@ export interface UseComposerAttachmentTokensOptions {
 	onRemoveAttachment: (key: string, options?: RemoveAttachmentOptions) => void;
 }
 
-/** 附件数组里最后一条用这个 token 的（与正文从尾部删的顺序一致）。 */
 function lastIndexForToken(items: readonly AttachmentTokenItem[], token: string): number {
 	for (let i = items.length - 1; i >= 0; i -= 1) if (attachmentToken(items[i]) === token) return i;
 	return -1;
@@ -67,7 +58,7 @@ export function useComposerAttachmentTokens({
 	noteComposerEdit,
 	onRemoveAttachment,
 }: UseComposerAttachmentTokensOptions) {
-	// sink 只注册一次：回调要读的永远是最新一份，经 latest 取，不重注册。
+
 	const latest = useRef({ setText, menuTextRef, noteComposerEdit });
 	latest.current = { setText, menuTextRef, noteComposerEdit };
 	const textRef = useRef(text);
@@ -84,12 +75,12 @@ export function useComposerAttachmentTokens({
 	};
 
 	useEffect(() => {
-		// chip 的 ✕：附件已由调用方删掉，这里只负责正文里那一个 token（同名还有别的就不动）
+
 		registerRemoveTokenSink((token) => {
 			const next = removeTokenOnce(textRef.current, token);
 			if (next !== null) applyText(next);
 		});
-		// 标注改名：token 跟着附件的新名字走，不留孤儿
+
 		registerRenameTokenSink((from, to) => {
 			const next = renameTokenOnce(textRef.current, from, to);
 			if (next !== null) applyText(next);
@@ -100,7 +91,6 @@ export function useComposerAttachmentTokens({
 		};
 	}, []);
 
-	/** 退格 / Delete 打在 token 上：整块删，并同步删掉对应附件。返回 true = 已处理。 */
 	const tryDeleteToken = (e: ReactKeyboardEvent<HTMLTextAreaElement>): boolean => {
 		if (e.key !== "Backspace" && e.key !== "Delete") return false;
 		if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return false;
@@ -125,10 +115,6 @@ export function useComposerAttachmentTokens({
 		return true;
 	};
 
-	/**
-	 * 用户编辑正文后对账：被**完整**删掉的 token（选区删除、剪切、整段替换）对应的附件一起删。
-	 * 只认前后缀差异里真正消失的那一段，插入 / 改字都不会误删。
-	 */
 	const dropAttachmentsRemovedByEdit = (previous: string, next: string): void => {
 		if (previous === next) return;
 		let head = 0;

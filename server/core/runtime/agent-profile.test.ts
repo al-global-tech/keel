@@ -42,7 +42,7 @@ describe("会话级智能体档案（keel/agent-profile）", () => {
 		});
 		expect(normalizeConversationAgentProfile(null)).toBeUndefined();
 		expect(normalizeConversationAgentProfile({ promptPreset: "  ", systemPrompt: "", tools: "bad" })).toBeUndefined();
-		// 没有自定义正文时模式不参与比较
+
 		expect(normalizeConversationAgentProfile({ promptMode: "replace" })).toBeUndefined();
 	});
 
@@ -61,7 +61,6 @@ describe("会话级智能体档案（keel/agent-profile）", () => {
 		restoreAgentProfile(conv, { getEntries: () => [marker({ systemPrompt: "新" })] });
 		expect(conv.meta.agentProfile).toEqual({ systemPrompt: "新", promptMode: "append" });
 
-		// 调用方本次请求显式带档案时优先于转录里的旧档案
 		conv.meta.agentProfile = { tools: ["read"] };
 		restoreAgentProfile(conv, { getEntries: () => [marker({ systemPrompt: "旧" })] });
 		expect(conv.meta.agentProfile).toEqual({ tools: ["read"] });

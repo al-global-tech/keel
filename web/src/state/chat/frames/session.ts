@@ -1,10 +1,3 @@
-/**
- * 会话生命周期与流式帧：快照 / 增量 / 工具事件 / 排队与插队 / 计划与目标 / 握手。
- *
- * 逻辑从 `connection.ts` 的巨型 switch **逐行搬来**（行为等价），只把连接期闭包状态改成
- * `FrameContext` 的读写方法。新增一种帧 = 在 `frames/index.ts` 的合并表里出现一行，
- * 不再改连接层那一千行。
- */
 import type { FrameHandlerMap } from "./types";
 import type { ServerMessage } from "../../../types";
 import { setAppGlobals } from "../../../app-globals";
@@ -53,7 +46,7 @@ export const sessionFrames: FrameHandlerMap = {
 					return;
 				}
 			} catch {
-				// Sandboxed device portals can deny storage. Finish the current handshake.
+
 			}
 		}
 		const prevEngine = chatApi.current.chat.engine;
@@ -111,7 +104,7 @@ export const sessionFrames: FrameHandlerMap = {
 			return;
 		}
 		ctx.setSyncActiveId(msg.state.conversationId);
-		// 只作废**这条对话**的 seq 账：多对话并发时，B 的全量帧不该抹掉 A 的缺口检测。
+
 		lastDeltaSeqRef.current.delete(msg.state.conversationId);
 		pendingCwdRef.current = settleIntent(pendingCwdRef.current, {
 			kind: "snapshot",
@@ -196,8 +189,7 @@ export const sessionFrames: FrameHandlerMap = {
 			phase: msg.phase,
 			target: msg.target,
 		});
-		// 进度/终态的表现层写入由 `ops.noteFrame(msg)` 决定（它已经在本轮开头跑过）。
-		// 归属目录不明：服务端不会静默绑定，客户端补一次目录确认（#1241）。
+
 		if (msg.phase === "error" && msg.code === "session_cwd_unknown") {
 			requestSessionCwdPrompt({ path: msg.target });
 		}
@@ -225,7 +217,7 @@ export const sessionFrames: FrameHandlerMap = {
 	compacted_messages_result: (ctx, msg) => {
 		receiveCompactedMessages(msg);
 	},
-	// 会话树（`/tree`）：帧只进 feature store，不进主 reducer。
+
 	session_tree: (_ctx, msg) => {
 		receiveSessionTree(msg);
 	},
@@ -252,6 +244,6 @@ export const sessionFrames: FrameHandlerMap = {
 	},
 	new_chat_result: (ctx, msg) => {
 		resolveNewChatResult(msg);
-		// 失败时清进度条归 `ops`（它把 ok:false 当终态帧之一）；这里只管 Promise 回执。
+
 	},
 };

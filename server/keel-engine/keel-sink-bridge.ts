@@ -1,11 +1,3 @@
-/**
- * 引擎事件 → 宿主 sink 的单向桥（`keel-driver.sendPrompt` 里唯一"翻译"层）。
- *
- * 为什么单独一块：这是**唯一**把 `TurnEvent` / `UsageSnapshot` 转成 `AgentEventSink` 回调的地方，
- * 两处订阅必须成对解绑（否则同一 sink 会收到上一轮的死事件）。调用方只在 `finally` 里用返回值。
- *
- * 边界：不判定结果、不发 `onTurnComplete`（结束时序归驱动）；本模块不 await、不抛错。
- */
 import type { SessionUsageSnapshot, TurnEvent } from "../../keel-engine/src/index.js";
 import type { AgentEventSink } from "../universal/driver-base.js";
 
@@ -24,10 +16,6 @@ function textOf(ev: Extract<TurnEvent, { type: "tool_exec_end" }>): string {
 		.join("\n");
 }
 
-/**
- * 接线并返回**解绑函数**。`sink` 只收到本会话的增量事件：先推一次当前用量快照（若有），
- * 之后随 `meter` 更新。
- */
 export function bridgeSessionToSink(source: SinkSource, sink: AgentEventSink): () => void {
 	const unsubMeter = source.meter.subscribe((snap) => {
 		if (snap.contextTokens !== null) {

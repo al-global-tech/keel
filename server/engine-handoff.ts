@@ -19,9 +19,6 @@ function extractMessageText(msg: UiMessage): string {
 	return parts.join("\n");
 }
 
-/**
- * 从源引擎的当前活动对话提取可交接的上下文（仅当当前对话非空时返回）。
- */
 export function extractHandoffSource(cs: DispatchSession | undefined): HandoffSource | null {
 	if (!cs) return null;
 	const convId = cs.activeConversationId?.();
@@ -35,9 +32,6 @@ export function extractHandoffSource(cs: DispatchSession | undefined): HandoffSo
 	};
 }
 
-/**
- * 将历史 `UiMessage[]` 压缩为一段紧凑的跨引擎交接上下文前缀，用于注入目标引擎的下一轮请求。
- */
 export function buildEngineHandoffPrompt(
 	messages: UiMessage[],
 	sourceEngine: EngineId,
@@ -54,7 +48,6 @@ export function buildEngineHandoffPrompt(
 	}
 	if (lines.length === 0) return undefined;
 
-	// 从最近几轮开始保留，确保不超过 maxChars
 	const kept: string[] = [];
 	let total = 0;
 	for (let i = lines.length - 1; i >= 0; i--) {

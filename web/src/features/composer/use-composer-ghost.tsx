@@ -3,14 +3,6 @@ import { useT } from "../../i18n";
 import type { UiMessage } from "../../types";
 import { useComposerComplete } from "./use-composer-complete";
 
-/**
- * 输入框「幽灵补全」的整块接线：补全请求（`useComposerComplete`）、覆盖层渲染、
- * 键盘接管与滚动同步。
- *
- * 为什么单独成一个 hook：`ChatInput.tsx` 是存量巨型文件，行数棘轮只许降
- * （`tests/unit/frontend-arch-guard.test.ts`）。补全是自带状态 + 自带渲染 + 自带按键
- * 的一整块能力，粘在输入框里只会让那份组件继续长；挪到这里它自己是一个闭环。
- */
 export interface ComposerGhostOptions {
 	enabled: boolean;
 	minChars: number;
@@ -18,25 +10,25 @@ export interface ComposerGhostOptions {
 	connected: boolean;
 	text: string;
 	taRef: RefObject<HTMLTextAreaElement | null>;
-	/** 补全菜单开着时不打扰（用户正在选命令）。 */
+
 	menuOpen: boolean;
 	messages: UiMessage[];
 	cwd?: string;
 	attachments: ReadonlyArray<{ name?: string; path?: string }>;
-	/** 当前模型，作为补全请求的兜底模型（`provider/id`）。 */
+
 	model?: { provider?: string; id?: string } | null;
-	/** 接受补全后的落点：写回输入框文本（含草稿记录与光标归位）。 */
+
 	applyText: (next: string) => void;
 }
 
 export interface ComposerGhost {
 	mirrorRef: RefObject<HTMLDivElement | null>;
-	/** 覆盖层：幽灵文本镜像 + 接受按钮 / 生成中 / 失败提示（放进输入框外层容器）。 */
+
 	overlay: ReactNode;
 	onScroll: (e: { currentTarget: HTMLTextAreaElement }) => void;
 	onCompositionStart: () => void;
 	onCompositionEnd: () => void;
-	/** 命中补全按键（Tab / Alt+→ / Esc）时返回 true（已 `preventDefault`）。 */
+
 	handleKeyDown: (e: {
 		key: string;
 		shiftKey: boolean;

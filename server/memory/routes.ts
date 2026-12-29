@@ -60,10 +60,6 @@ export function registerMemoryRoutes(app: Express, service: MemoryService): void
 		}
 	});
 
-	/**
-	 * 设置/清除一条显示别名（`alias: ""` = 清除）。
-	 * 别名只影响面板上的标签：写完不需要重建索引，也不会碰任何 `.md`。
-	 */
 	app.put("/api/memory/alias", async (req: Request, res: Response) => {
 		try {
 			const body = (req.body ?? {}) as { kind?: unknown; path?: unknown; alias?: unknown };

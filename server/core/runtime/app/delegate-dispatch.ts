@@ -17,14 +17,6 @@ export interface DelegateDispatchHost {
 	openChildConversation(init: { parentId: string; title: string; cwd?: string; persist?: boolean }): Conversation;
 }
 
-/**
- * 审查者模式的派活路由：主对话只审阅，用户请求转给唯一的常驻执行对话。
- *
- * 1. 计划模式同时开启时，计划模式优先（不派活，主对话自己出计划）；
- * 2. 首次派活创建不激活的常驻执行对话，后续轮次复用；
- * 3. 派活发出后给主对话回执，主对话自身不跑模型；
- * 4. 派活成功返回 true，通知出快照。
- */
 export async function dispatchToDelegate(host: DelegateDispatchHost, text: string): Promise<boolean> {
 	const conv = host.registry.activeConv();
 	if (!conv) return false;
@@ -52,15 +44,13 @@ export async function dispatchToDelegate(host: DelegateDispatchHost, text: strin
 				parentId: conv.id,
 				title,
 				cwd: conv.meta.cwd,
-				// 执行对话是**普通对话**（落盘、进历史、可续聊），不是一次性子代理：
-				// 文档口径见 `docs/archive/architecture-runtime.md` 的「自动路由」，与目标执行体同构。
+
 				persist: true,
 			});
 			execId = child.id;
 			chatModes.setDelegateConvId(conv.id, execId);
 			const opened = await sessions.ensure(child);
 
-			// 继承主会话模型（若有）
 			const parentSession = sessions.get(conv.id)?.session as { model?: unknown } | undefined;
 			if (parentSession?.model && opened.session.setModel) {
 				try {

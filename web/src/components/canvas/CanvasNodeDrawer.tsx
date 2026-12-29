@@ -693,7 +693,7 @@ export function CanvasNodeDrawer({
 								</div>
 							</div>
 
-							{/* 节点材料（只读）：给模型看的清单由 server/material.ts 单源生成，这里只列路径指针 */}
+							{}
 							{(node.materials?.length ?? 0) > 0 && (
 								<div className="canvas-drawer-section" style={{ marginTop: 8 }}>
 									<h4 className="canvas-section-title">
@@ -713,7 +713,7 @@ export function CanvasNodeDrawer({
 								</div>
 							)}
 
-							{/* 通用工作流控制参数：条件 / 循环 / 审批 / 工具 / API 等 */}
+							{}
 							{visibleRoleFields(node.role, drawerCfg, t).length > 0 && (
 								<div className="canvas-drawer-section" style={{ marginTop: 8 }}>
 									<h4 className="canvas-section-title">

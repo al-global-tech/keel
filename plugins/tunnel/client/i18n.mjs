@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 网络隧道面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		reading: "读取中…",
 		loading: "加载中…",
 		close: "关闭",
@@ -15,7 +10,6 @@ export const DICT = {
 		none: "无",
 		unknownError: "未知错误",
 
-		// 隧道状态卡
 		stopService: "停止服务",
 		startService: "启动服务",
 		conns: "连接数",
@@ -29,7 +23,6 @@ export const DICT = {
 		statusReadFailed: "状态读取失败",
 		statusReadFailedInactive: "状态读取失败（插件未激活？）",
 
-		// 模型通道
 		modelChannel: "模型通道",
 		modelChannelDesc: "指挥设备 pi agent 用的模型；手动指定优先于自动挑选",
 		meBasePlaceholder: "baseUrl（http://…/v1）",
@@ -48,7 +41,6 @@ export const DICT = {
 		saveFailed: "保存失败：{error}",
 		saveFailedNetwork: "保存失败：网络错误",
 
-		// Mesh 桥
 		meshBridge: "Mesh 桥",
 		meshDesc: "把设备 pi agent 接入 pi_messenger，任意会话可 send 直达",
 		meshEnable: "开启 Mesh 桥",
@@ -71,7 +63,6 @@ export const DICT = {
 		meshResetFailed: "重置失败：{error}",
 		meshResetFailedNetwork: "重置失败：网络错误",
 
-		// 出口设备
 		devices: "出口设备",
 		devicesDesc: "SOCKS 流量走选中的设备；出口掉线自动切换",
 		devicesEmpty: "暂无设备连入 —— 在主人设备上运行 CLI 后出现在这里",
@@ -90,12 +81,10 @@ export const DICT = {
 		uninstallConfirm: "确定卸载该设备上的隧道 CLI？\n将停止常驻服务并删除 CLI 文件，设备将从列表消失。",
 		devWriteOff: "设备未开启写权限（可在能力设置中开启）",
 
-		// 操作审计
 		audit: "操作审计（最近 100 条）",
 		auditDesc: "设备侧文件/目录枚举操作记录",
 		auditEmpty: "暂无操作记录",
 
-		// 接入令牌与设备常驻化
 		tokenSection: "接入令牌",
 		rotate: "重置令牌",
 		rotateHint: "重置后所有已分发 CLI 将无法重连，需重新下载",
@@ -111,13 +100,11 @@ export const DICT = {
 		echoWindows: "常驻已装：登录自启，CLI 内置 5s 掉线重连；pi agent 已就绪（首次用需 pi auth 配模型）",
 		echoUnix: "常驻已装：开机自启+掉线自愈",
 
-		// 白名单目录选择器
 		bmTitle: "选择白名单目录",
 		bmEmpty: "无子目录",
 		browseFailed: "浏览失败",
 		bmPick: "选择此目录",
 
-		// 硬件概览
 		hwTitle: "硬件概览",
 		hwFailed: "查询失败",
 		hwModel: "型号",
@@ -129,7 +116,6 @@ export const DICT = {
 		hwLoad: "负载",
 		hwHours: "{n} 小时",
 
-		// 指挥设备 pi agent
 		tkTitle: "指挥设备 pi agent",
 		tkPlaceholder: "任务描述（如：列出 Downloads 下大于 100MB 的文件）",
 		tkAllowWrite: "允许写入/执行（bash/edit/write，默认只读）",
@@ -143,7 +129,7 @@ export const DICT = {
 		tkResultPlaceholder: "（结果将显示在这里）",
 	},
 	"zh-TW": {
-		// 通用
+
 		reading: "讀取中…",
 		loading: "載入中…",
 		close: "關閉",
@@ -151,7 +137,6 @@ export const DICT = {
 		none: "無",
 		unknownError: "未知錯誤",
 
-		// 隧道状态卡
 		stopService: "停止服務",
 		startService: "啟動服務",
 		conns: "連線數",
@@ -165,7 +150,6 @@ export const DICT = {
 		statusReadFailed: "狀態讀取失敗",
 		statusReadFailedInactive: "狀態讀取失敗（外掛未啟用？）",
 
-		// 模型通道
 		modelChannel: "模型通道",
 		modelChannelDesc: "指揮裝置 pi agent 用的模型；手動指定優先於自動挑選",
 		meBasePlaceholder: "baseUrl（http://…/v1）",
@@ -184,7 +168,6 @@ export const DICT = {
 		saveFailed: "儲存失敗：{error}",
 		saveFailedNetwork: "儲存失敗：網路錯誤",
 
-		// Mesh 桥
 		meshBridge: "Mesh 橋",
 		meshDesc: "把裝置 pi agent 接入 pi_messenger，任意會話可 send 直達",
 		meshEnable: "開啟 Mesh 橋",
@@ -207,7 +190,6 @@ export const DICT = {
 		meshResetFailed: "重置失敗：{error}",
 		meshResetFailedNetwork: "重置失敗：網路錯誤",
 
-		// 出口设备
 		devices: "出口裝置",
 		devicesDesc: "SOCKS 流量走選中的裝置；出口掉線自動切換",
 		devicesEmpty: "暫無裝置連入 —— 在主人裝置上執行 CLI 後出現在這裡",
@@ -226,12 +208,10 @@ export const DICT = {
 		uninstallConfirm: "確定解除安裝該裝置上的隧道 CLI？\n將停止常駐服務並刪除 CLI 檔案，裝置將從列表消失。",
 		devWriteOff: "裝置未開啟寫許可權（可在能力設定中開啟）",
 
-		// 操作审计
 		audit: "操作審計（最近 100 條）",
 		auditDesc: "裝置側檔案/目錄列舉操作記錄",
 		auditEmpty: "暫無操作記錄",
 
-		// 接入令牌与设备常驻化
 		tokenSection: "接入令牌",
 		rotate: "重置令牌",
 		rotateHint: "重置後所有已分發 CLI 將無法重連，需重新下載",
@@ -247,13 +227,11 @@ export const DICT = {
 		echoWindows: "常駐已裝：登入自啟，CLI 內建 5s 掉線重連；pi agent 已就緒（首次用需 pi auth 配模型）",
 		echoUnix: "常駐已裝：開機自啟+掉線自愈",
 
-		// 白名单目录选择器
 		bmTitle: "選擇白名單目錄",
 		bmEmpty: "無子目錄",
 		browseFailed: "瀏覽失敗",
 		bmPick: "選擇此目錄",
 
-		// 硬件概览
 		hwTitle: "硬體概覽",
 		hwFailed: "查詢失敗",
 		hwModel: "型號",
@@ -265,7 +243,6 @@ export const DICT = {
 		hwLoad: "負載",
 		hwHours: "{n} 小時",
 
-		// 指挥设备 pi agent
 		tkTitle: "指揮裝置 pi agent",
 		tkPlaceholder: "任務描述（如：列出 Downloads 下大於 100MB 的檔案）",
 		tkAllowWrite: "允許寫入/執行（bash/edit/write，預設只讀）",
@@ -279,7 +256,7 @@ export const DICT = {
 		tkResultPlaceholder: "（結果將顯示在這裡）",
 	},
 	en: {
-		// Common
+
 		reading: "Loading…",
 		loading: "Loading…",
 		close: "Close",
@@ -287,7 +264,6 @@ export const DICT = {
 		none: "none",
 		unknownError: "unknown error",
 
-		// Tunnel status card
 		stopService: "Stop service",
 		startService: "Start service",
 		conns: "Connections",
@@ -302,7 +278,6 @@ export const DICT = {
 		statusReadFailed: "Failed to read status",
 		statusReadFailedInactive: "Failed to read status (plugin not activated?)",
 
-		// Model channel
 		modelChannel: "Model channel",
 		modelChannelDesc: "Model used to command the device pi agent; a manual pick wins over auto-selection",
 		meBasePlaceholder: "baseUrl (http://…/v1)",
@@ -322,7 +297,6 @@ export const DICT = {
 		saveFailed: "Save failed: {error}",
 		saveFailedNetwork: "Save failed: network error",
 
-		// Mesh bridge
 		meshBridge: "Mesh bridge",
 		meshDesc: "Joins the device pi agent to pi_messenger so any conversation can send straight to it",
 		meshEnable: "Enable Mesh bridge",
@@ -346,7 +320,6 @@ export const DICT = {
 		meshResetFailed: "Reset failed: {error}",
 		meshResetFailedNetwork: "Reset failed: network error",
 
-		// Egress devices
 		devices: "Egress devices",
 		devicesDesc: "SOCKS traffic goes through the selected device; it switches automatically when the exit drops",
 		devicesEmpty: "No device connected yet — run the CLI on the owner's device and it appears here",
@@ -366,12 +339,10 @@ export const DICT = {
 			"Uninstall the tunnel CLI from this device?\nThis stops the persistent service and deletes the CLI file; the device then disappears from the list.",
 		devWriteOff: "Write permission is off for this device (enable it in the capability settings)",
 
-		// Audit
 		audit: "Audit log (last 100)",
 		auditDesc: "Device-side file and directory enumeration records",
 		auditEmpty: "No operations recorded yet",
 
-		// Access token and persistent install
 		tokenSection: "Access token",
 		rotate: "Rotate token",
 		rotateHint: "After rotating, every distributed CLI can no longer reconnect and must be downloaded again",
@@ -388,13 +359,11 @@ export const DICT = {
 			"Persistent install done: starts at login and the CLI reconnects within 5s of a drop; the pi agent is ready (run pi auth to configure a model the first time)",
 		echoUnix: "Persistent install done: starts on boot and self-heals on disconnect",
 
-		// Whitelist directory picker
 		bmTitle: "Choose a whitelisted directory",
 		bmEmpty: "No subdirectories",
 		browseFailed: "Browse failed",
 		bmPick: "Choose this directory",
 
-		// Hardware overview
 		hwTitle: "Hardware overview",
 		hwFailed: "Query failed",
 		hwModel: "Model",
@@ -406,7 +375,6 @@ export const DICT = {
 		hwLoad: "Load",
 		hwHours: "{n} hours",
 
-		// Command the device pi agent
 		tkTitle: "Command the device pi agent",
 		tkPlaceholder: "Task description (e.g. list files over 100 MB under Downloads)",
 		tkAllowWrite: "Allow writes/commands (bash/edit/write; read-only by default)",
@@ -421,12 +389,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

@@ -15,7 +15,7 @@ export interface SlotTab {
 	iconOnly?: boolean;
 	element?: ReactNode;
 	hint?: string;
-	/** 对应插槽条目：右键标签即「隐藏」（设置页里同一条）。 */
+
 	entry?: UiSlotEntry;
 	pluginPage?: { plugin: UiPluginInfo; entry: UiSlotEntry };
 }
@@ -27,7 +27,7 @@ interface SlotTabsProps {
 	send: (msg: { type: "plugin_message"; pluginId: string; payload: unknown }) => void;
 	extra?: ReactNode;
 	className?: string;
-	/** 通知调用方当前选中的标签（右栏 / 底部面板用它同步顶栏高亮）。 */
+
 	onActiveChange?: (id: string) => void;
 }
 
@@ -51,7 +51,6 @@ function saveActiveId(storageKey: string, id: string): void {
 	} catch {}
 }
 
-/** 插件页签图标：只走 hostEntryIcon（iconSvg > 词表名 > 第三方自绘字符）。 */
 function SlotTabIcon({ icon, iconSvg }: { icon?: string; iconSvg?: string }) {
 	const node = hostEntryIcon({ icon, iconSvg });
 	if (!node) return null;
@@ -140,8 +139,7 @@ export function SlotTabs({
 
 	const panelId = `${baseId}-panel-${activeIndex}`;
 	const cls = className ? `slot-tabs ${className}` : "slot-tabs";
-	// 只有一个标签时不画标签栏：单面板的抽屉（比如右栏只剩文件、底部只剩终端）
-	// 不该多出一条“只有一个选项”的导航。
+
 	const showBar = tabs.length > 1 || extra != null;
 	return (
 		<div className={cls}>

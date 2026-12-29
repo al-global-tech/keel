@@ -1,11 +1,5 @@
 import { deviceGroupRequest } from "./components/DeviceGroupSection";
 
-/**
- * 导入 Bot（迁移包 JSON）——设备中心 Bot 管理的入口，不再挂在左栏加号上。
- *
- * 与服务端 `bot-import` 对应：包里的 Bot 会被规范化后写入本机注册表，
- * 返回它在导入过程中跳过/新建了多少条记忆或字段。
- */
 export interface BotImportResult {
 	name: string;
 	imported: number;

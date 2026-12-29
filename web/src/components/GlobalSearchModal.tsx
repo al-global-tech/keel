@@ -21,7 +21,6 @@ import { openQuickAsk, type QuickAskReferenceSource } from "../quick-ask";
 import { copyTextToClipboard } from "../use-copy-feedback";
 import type { UiSlotEntry } from "../ui-slots";
 
-/** 搜索请求的兜底等待上限：超时就把「正在搜索…」收掉（服务端不回包不许变成永驻 loading）。 */
 const SEARCH_PENDING_TIMEOUT_MS = 8_000;
 
 interface GlobalSearchModalProps {
@@ -81,9 +80,6 @@ function menuTargetLabel(target: SearchMenuTarget): string {
 	}
 }
 
-/**
- * 搜索结果的右键菜单条目：内置条目按命中类型显隐/改标签，插件条目原样透传（`when` 判据由右键菜单层评估）。
- */
 export function buildSearchMenuEntries(
 	entries: readonly UiSlotEntry[],
 	target: SearchMenuTarget,
@@ -150,8 +146,7 @@ export function GlobalSearchModal({
 	const pluginSectionLabel = t("pluginMenuTitle");
 	const cwd = useAppField("cwd");
 	const tabs = useAppField("tabs");
-	// `search` tab 未启用的实例（KEEL_TABS）上，服务端会拒这两个请求，
-	// 客户端不再“发出去等一辈子”，直接说清楚（issue #980）。
+
 	const searchTabEnabled = !tabs || tabs.includes("search");
 	const searchTabDisabledText = isZhLocale(locale)
 		? "该页面未在此实例启用（KEEL_TABS）"
@@ -181,7 +176,7 @@ export function GlobalSearchModal({
 	const beginSearchPending = useCallback(() => {
 		clearPendingTimer();
 		setSearchPending(true);
-		// 兜底：服务端拒不回包/回包丢失时不能让「正在搜索…」永驻。
+
 		pendingTimerRef.current = setTimeout(() => {
 			pendingTimerRef.current = null;
 			setSearchPending(false);
@@ -570,7 +565,7 @@ export function GlobalSearchModal({
 	useEffect(() => {
 		if (!open) return;
 		const onKey = (e: KeyboardEvent) => {
-			// 菜单打开时键盘归菜单（上下键/回车/Esc 都不该再驱动结果列表）
+
 			if (getContextMenu()) return;
 			if (e.key === "Escape") {
 				e.preventDefault();

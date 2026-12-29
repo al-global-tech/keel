@@ -240,8 +240,6 @@ export async function autoInstallLanguageServer(pkg: string): Promise<boolean> {
 
 			const pkgs = pkg.split(/\s+/).filter(Boolean);
 
-			// 超时/取消由 runProcess 负责杀掉整棵树（Windows taskkill /T、POSIX 进程组）；
-			// npm 的 .cmd 包装器由出口还原成 node 入口，不再手搓 cmd.exe argv。
 			const install = await runProcess({
 				cmd: "npm",
 				args: ["install", "--no-audit", "--no-fund", "--save-dev", ...pkgs],
@@ -361,10 +359,6 @@ export class LspClient {
 		}
 	}
 
-	/**
-	 * 尽力而为地停掉语言服务器（不抛）：整棵树收口到单源 `stop()`（Windows `taskkill /T /F`、POSIX 进程组）。
-	 * **强杀发起后不等**：进程退出由 `exit` 事件收场（保持原语义）。
-	 */
 	private stopLanguageServer(): void {
 		const stop = this.stopProc;
 		this.stopProc = null;

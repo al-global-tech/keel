@@ -1,4 +1,3 @@
-/** Browser-only controllers see only files/folders explicitly chosen by their user. */
 export function desktopBrowserFiles(crc: (data: Uint8Array, previous?: number) => number) {
 	const win = Reflect.get(globalThis, "window") as any,
 		doc = win.document;

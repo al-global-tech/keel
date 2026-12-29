@@ -1,26 +1,5 @@
 #!/usr/bin/env node
-/**
- * sync-locales.mjs — 自动同步多语言包：
- * 以 web/src/i18n/messages/<module>/<locale>.json 为唯一事实源，自动同步 locales/*.json 中的 12 个语言包。
- *
- * 核心逻辑：
- * 1. 严格以 合并模块后的 zh 字典的 key 列表与顺序为基准；
- * 2. 校验 en 字典与 zh 字典的 key 与顺序是否对齐，若有缺失或错位给出清晰提示；
- * 3. 对 12 个语言包（locales/*.json）：
- *    - 保留已有翻译（不覆盖历史翻译成果）；
- *    - 自动清理在 zh 中已被删除的死 key；
- *    - 自动补全新增 key：
- *      · 外语包（de/es/fr/it/ja/ko/pt/ru/tr）：自动使用 en 的英文 fallback 填充，
- *        避免汉字残留（解决 Issue #502 假翻译报错），占位符天然对齐；
- *      · 繁中包（zh-TW/zh-HK/zh-Hant）：若安装了 opencc 则自动转换，未安装则基于词汇规则转换；
- *    - 严格按 zh 顺序重排所有 key，并格式化为标准 Tab 缩进写回。
- *
- * 用法：
- *   node scripts/sync-locales.mjs            # 直接同步并写回 locales/*.json
- *   node scripts/sync-locales.mjs --dry-run  # 仅查看差异，不写回文件
- *   node scripts/sync-locales.mjs --check    # CI 检查模式，存在不同步时以非零退出
- *   npm run i18n:sync
- */
+
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -142,19 +121,15 @@ async function loadOpenCc(repoRoot) {
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* 主同步逻辑                                                          */
-/* ------------------------------------------------------------------ */
-
 export async function syncLocales(options = {}) {
 	const repoRoot = options.repoRoot || root;
 	const dryRun = Boolean(options.dryRun);
 	const checkOnly = Boolean(options.checkOnly);
-	// 显式重转：只修复「繁中包逐字等于简中原文」的陈旧条目，不碰真实译文。
+
 	const refreshTraditional = Boolean(options.refreshTraditional);
 
 	const localesDirPath = join(repoRoot, LOCALES_DIR);
-	// Validate the complete source before touching any pack. A translated module is authoritative.
+
 	const { zh, en, translations } = readCatalog({ repoRoot });
 
 	const warnings = [];
@@ -163,7 +138,6 @@ export async function syncLocales(options = {}) {
 
 	const opencc = await loadOpenCc(repoRoot);
 
-	/** 繁中三包的统一转换入口：有 opencc 用 opencc，否则退回词汇+标点规则。 */
 	const convertTraditional = (code, zhVal, key) => {
 		if (code === "zh-TW")
 			return opencc ? opencc.tw(zhVal, key) : applyRules(applyRules(zhVal, COMMON_S2T), PUNCT_RULES);
@@ -204,21 +178,21 @@ export async function syncLocales(options = {}) {
 
 			if (!origKeySet.has(k)) addedKeys.push(k);
 			if (moduleStrings?.has(k)) {
-				// 已翻译的模块源码覆盖同名 flat key（包括之前写入的英文 fallback）。
+
 				newStrings[k] = moduleStrings.get(k);
 			} else if (origKeySet.has(k)) {
-				// 保留已有翻译，但需校验占位符完整性
+
 				let val = originalStrings[k];
 				const zhVal = zh.map.get(k) || "";
 				if (refreshTraditional && TRADITIONAL_CODES.has(pack.code) && val === zhVal) {
-					// 陈旧条目：繁中包与简中逐字相同且转换确有差别 → 重新转换
+
 					const converted = convertTraditional(pack.code, zhVal, k);
 					if (converted !== zhVal) val = converted;
 				}
 				const zhHolders = extractPlaceholders(zhVal);
 				const valHolders = typeof val === "string" ? extractPlaceholders(val) : null;
 				if (typeof val !== "string" || !val.length || JSON.stringify(zhHolders) !== JSON.stringify(valHolders)) {
-					// 占位符不匹配：若该语言包本就是 fallback 状态或损坏，回退到 en 翻译保证单测通过
+
 					const enFallback = en.map.get(k);
 					if (enFallback && JSON.stringify(extractPlaceholders(enFallback)) === JSON.stringify(zhHolders)) {
 						val = enFallback;
@@ -226,7 +200,7 @@ export async function syncLocales(options = {}) {
 				}
 				newStrings[k] = val;
 			} else {
-				// 新增 key 自动补齐
+
 				const zhVal = zh.map.get(k) || "";
 				const enVal = en.map.get(k) || zhVal;
 
@@ -236,7 +210,7 @@ export async function syncLocales(options = {}) {
 					newStrings[k] = enVal;
 				}
 			}
-			// Conversion/manual rules must preserve every token, too.
+
 			if (JSON.stringify(extractPlaceholders(newStrings[k])) !== JSON.stringify(extractPlaceholders(zh.map.get(k)))) {
 				newStrings[k] = en.map.get(k);
 			}

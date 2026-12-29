@@ -424,12 +424,12 @@ export function isInsideWorkspaceRoots(targetPath: string, cwd: string, roots: s
 	if (isRemoteWorkspaceUri(effCwd)) {
 		const parsed = parseRemoteWorkspaceUri(effCwd);
 		if (!parsed) return false;
-		// 远程虚拟路径：路径属于远端主机，本地无从 realpath —— 走同一单源的词法版（禁止做本地 realpath）。
+
 		const cleaned = targetPath.replace(/\\/g, "/").trim();
 		const remoteTarget = isRemoteWorkspaceUri(cleaned) ? (parseRemoteWorkspaceUri(cleaned)?.remotePath ?? "") : cleaned;
 		return isInsideRootsLexical(remoteTarget, [parsed.remotePath], parsed.remotePath);
 	}
-	// target 传原始串：先 resolve 会把 `link/../x` 折叠成 `cwd/x`，丢掉 OS 的解析顺序。
+
 	return isInsideRoots(targetPath, [cwd, ...roots], cwd);
 }
 
@@ -442,7 +442,7 @@ export function wrapWriteToolWithPermission(
 	getConversationId?: () => string | undefined,
 	getRules?: () => ApprovalRule[],
 	base?: AnyToolDefinition,
-	remoteOpsOf?: RemoteSdkOperationsFactory, // 远程工作区的 SSH/SFTP 操作归宿主；缺省走本地
+	remoteOpsOf?: RemoteSdkOperationsFactory,
 ): ToolDefinition {
 	const effectiveBase: AnyToolDefinition =
 		base ??
@@ -541,7 +541,7 @@ export function wrapWriteToolWithPermission(
 					} else if (res.decision === "edit") {
 						effectiveParams = res.editedParams ?? params;
 						userEdited = true;
-						// 审批背书的是「原始参数」：参数被改过之后必须再跑一次硬门，否则改后的路径绕开 workspace-write-never。
+
 						if (perm === "workspace-write-never") {
 							const outside = outsidePathOf(effectiveParams);
 							if (outside !== null) return outsideDenial(outside);
@@ -684,7 +684,7 @@ export function wrapEditToolWithPermission(
 					} else if (res.decision === "edit") {
 						effectiveParams = res.editedParams ?? params;
 						userEdited = true;
-						// 审批背书的是「原始参数」：参数被改过之后必须再跑一次硬门，否则改后的路径绕开 workspace-write-never。
+
 						if (perm === "workspace-write-never") {
 							const outside = outsidePathOf(effectiveParams);
 							if (outside !== null) return outsideDenial(outside);
@@ -858,7 +858,7 @@ export function wrapPatchToolWithPermission(
 							effectiveParams = { ...(params as Record<string, unknown>), patch: editedPatch };
 							userEdited = true;
 						}
-						// 审批背书的是「原始补丁」：补丁被改过之后必须再跑一次硬门，否则改后的路径绕开 workspace-write-never。
+
 						if (perm === "workspace-write-never") {
 							const escaped = targetsOf(effectiveParams).filter((p) => !isInsideWorkspaceRoots(p, cwd, getRoots()));
 							if (escaped.length > 0) return outsideDenial(escaped);

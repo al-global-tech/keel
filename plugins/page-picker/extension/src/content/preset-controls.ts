@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import {
 	DETAIL_LABELS,
 	PICK_SECTIONS,

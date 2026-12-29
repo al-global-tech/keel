@@ -19,7 +19,7 @@ function cleanSong(song) {
 	return data;
 }
 export function playerSnapshot(state) {
-	/** @type {Record<string, any>} */
+
 	const result = { version: 1 };
 	for (const key of lists) {
 		if (Array.isArray(state[key])) result[key] = state[key].map(cleanSong).filter(Boolean);

@@ -189,7 +189,7 @@ export function Dropdown({
 }: DropdownProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const internalMenuRef = useRef<HTMLDivElement | null>(null);
-	// 下拉菜单是「能盖在浮层之上」的那种浮层：层级归叠栈，不写死。
+
 	const overlayZIndex = useOverlayZIndex(open && portal);
 	const [shift, setShift] = useState(0);
 	const [portalPos, setPortalPos] = useState<{ left: number; top: number; maxHeight?: number } | null>(null);

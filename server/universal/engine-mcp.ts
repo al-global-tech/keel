@@ -2,12 +2,6 @@ import { getGlobalMcpPath, getProjectMcpPath, readMcpConfigFile } from "../mcp-m
 import type { McpServerSpec } from "../mcp-bridge.js";
 import { isRemoteWorkspaceUri } from "../remote-ssh-service.js";
 
-/**
- * Bridges the MCP servers configured in pi-web-ui (`<agentDir>/mcp.json` + `<cwd>/.pi/mcp.json`)
- * into the native CLI engines. The CLIs keep loading their own MCP config as well; this only adds
- * pi's servers on top so a server configured in the web UI is visible to every engine.
- */
-
 const SERVER_NAME = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function collectEnabledMcpServers(opts: {
@@ -29,7 +23,6 @@ export function collectEnabledMcpServers(opts: {
 
 export const INTERNAL_MCP_SERVER_NAME = "pi_host";
 
-/** Merges the host's session-scoped internal MCP endpoint into enabled servers without mutating config files. */
 export function withInternalMcpServer(
 	servers: Record<string, McpServerSpec>,
 	internal?: { url: string; token: string } | null,
@@ -49,7 +42,6 @@ function isRemoteSpec(spec: McpServerSpec): boolean {
 	return Boolean(spec.url) && spec.type !== "stdio";
 }
 
-/** Claude Code `--mcp-config` file body. Only fields Claude's schema knows are emitted. */
 export function toClaudeMcpConfig(servers: Record<string, McpServerSpec>): {
 	mcpServers: Record<string, Record<string, unknown>>;
 } {
@@ -73,7 +65,6 @@ export function toClaudeMcpConfig(servers: Record<string, McpServerSpec>): {
 	return { mcpServers };
 }
 
-/** TOML literal for a `codex -c key=value` override (JSON strings/arrays are valid TOML). */
 function tomlValue(value: unknown): string {
 	if (typeof value === "string") return JSON.stringify(value);
 	if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -86,10 +77,6 @@ function tomlValue(value: unknown): string {
 	throw new Error(`Unsupported MCP config value: ${String(value)}`);
 }
 
-/**
- * `-c mcp_servers.<name>.<key>=<toml>` overrides for `codex exec`. HTTP header values (usually
- * bearer tokens) travel through `env_http_headers` + the returned env so they stay out of argv.
- */
 export function toCodexMcpOverrides(servers: Record<string, McpServerSpec>): {
 	args: string[];
 	env: Record<string, string>;
@@ -119,15 +106,12 @@ export function toCodexMcpOverrides(servers: Record<string, McpServerSpec>): {
 			if (spec.cwd) push(name, "cwd", spec.cwd);
 		} else continue;
 		if (typeof spec.timeout === "number" && spec.timeout > 0) push(name, "tool_timeout_sec", spec.timeout);
-		// The driver runs `--ask-for-approval never`; Codex rejects MCP calls that would need a
-		// prompt ("requires approval, but approval policy is never"), so servers the user enabled
-		// in pi are pre-approved — same trust level as Claude's --dangerously-skip-permissions.
+
 		push(name, "default_tools_approval_mode", "approve");
 	}
 	return { args, env };
 }
 
-/** ACP `session/new` / `session/load` `mcpServers` list (ACP schema requires array-shaped `headers`/`env`). */
 export function toAcpMcpServers(
 	servers: Record<string, McpServerSpec>,
 ): Array<

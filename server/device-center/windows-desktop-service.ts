@@ -5,7 +5,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NativeDesktopHandle, NativeDesktopOptions } from "./desktop-native.js";
 
-/** Only the administrator-installed, protected binary is eligible for system desktop capture. */
 export function windowsDesktopServicePath(): string | undefined {
 	if (process.platform !== "win32") return;
 	const path = join(
@@ -16,7 +15,6 @@ export function windowsDesktopServicePath(): string | undefined {
 	return existsSync(path) && existsSync(join(path, "..", "enabled")) ? path : undefined;
 }
 
-/** Bind capability to the installed binary, so an old/rolled-back service receives no new commands. */
 export function windowsDesktopServiceProfiles(
 	path: string,
 	capability:
@@ -33,12 +31,11 @@ export function windowsDesktopServiceProfiles(
 	}
 }
 
-/** Session changes replace the SYSTEM worker, not the authenticated browser connection. */
 export function startWindowsServiceDesktop(
 	options: NativeDesktopOptions,
 	start: (options: NativeDesktopOptions) => NativeDesktopHandle,
 ): NativeDesktopHandle {
-	// Freeze the mode across retries; never replay input from the previous Windows desktop.
+
 	const mode = { readOnly: options.preview === true || options.readOnly !== false, preview: options.preview === true };
 	let current: NativeDesktopHandle | undefined;
 	let profile: DesktopProfile | undefined;

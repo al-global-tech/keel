@@ -13,10 +13,6 @@ import { clusterMessages, singleItemId, type ClusterOptions, type MessageCluster
 const EMPTY_ID_SET: ReadonlySet<string> = new Set();
 const EMPTY_FP: ReadonlyMap<string, number> = new Map();
 
-/**
- * 初始/换会话时的隐藏集合：按**渲染单元**算（超长消息切出来的片各自是一条）。
- * 这里与 observer 路径同一口径：簇按「任一成员常驻」算常驻，切出来的片按所属消息算。
- */
 function hiddenOf(
 	items: readonly MessageClusterItem[],
 	always: ReadonlySet<string>,
@@ -50,25 +46,15 @@ export interface UseLazyWindowParams {
 	quietActive: boolean;
 	expanded: ReadonlySet<string>;
 	active?: boolean;
-	/** 触屏/窄屏关闭视口虚拟化：原生惯性滚动期间不卸载/回填占位，避免跳动与重影（#1176）。 */
+
 	virtualDisabled?: boolean;
-	/** 滚动锚点被别处接管时置真（分页 prepend 的 settle 环）：那期间补偿归它。 */
+
 	suspendRef?: RefObject<boolean>;
-	/** 用户当前是否贴底；图片/工具块补高时持续贴底，不靠延时跳滚。 */
+
 	stickRef?: RefObject<boolean>;
 	escapedRef?: RefObject<boolean>;
 }
 
-/**
- * 视口懒挂载 + 布局高度单一权威。
- *
- * 不变量（与 `../../../lazy-window.ts` 配套，详见 docs/archive/streaming-stability.md）：
- * 1. `heightMetaRef` 是**布局高度唯一真值**；占位高度只经 `getPlaceholderHeight` 取。
- * 2. 显隐判定只走 `visibilityDecision`；IntersectionObserver 只提供「几何变了」事件。
- * 3. 高度变化只在 `applyHeight` 一处补偿 `scrollTop`，且只补偿视口上方的项——
- *    这条让「挂载 → 布局移动 → 出带 → 卸载」不再自激（#1117 的持续闪屏）。
- *    `suspendRef` 为真时交给分页 settle 环，避免两个补偿者叠加。
- */
 export function useLazyWindow({
 	scrollRef,
 	convKey,
@@ -91,7 +77,6 @@ export function useLazyWindow({
 	const activeRef = useRef(active);
 	activeRef.current = active;
 
-	// 常驻预算按视口派生（原来是 1600px 魔数：单条巨型消息一条就吃穿它）。
 	const alwaysBudget = Math.max(2 * (scrollRef.current?.clientHeight || 800), keepRecentCount * 120);
 
 	const [hidden, setHidden] = useState<Set<string>>(() => {
@@ -100,7 +85,7 @@ export function useLazyWindow({
 	});
 
 	const heightsRef = useRef(new Map<string, number>());
-	/** 本次刚挂上的单元：它们的第一笔高度要按「刚被占位换掉的高度」补偿，而不是上一次实测。 */
+
 	const freshRef = useRef(new Set<string>());
 	const heightMetaRef = useRef(new Map<string, HeightEntry>());
 	const elsRef = useRef(new Map<string, HTMLDivElement>());
@@ -176,7 +161,6 @@ export function useLazyWindow({
 	}
 	hiddenRef.current = effectiveHidden;
 
-	/** 项顶边（`display: contents` 的簇没有自己的盒子，取第一个子元素）。 */
 	const boxTopOf = useCallback((el: HTMLElement): number | null => {
 		const rects = el.getClientRects();
 		if (rects.length > 0) return rects[0]!.top;
@@ -194,17 +178,11 @@ export function useLazyWindow({
 		[scrollRef, suspendRef],
 	);
 
-	/**
-	 * 高度写入的**唯一**入口：算基准 → 落盘新高度 → 补偿差值。
-	 *
-	 * 基准只能是「DOM 上一次真实占的高度」：刚挂上的单元是占位高度（`applied`），
-	 * 之后是这个单元上一次的实测值。两者混用会让每次重测都多补一次（流式时每帧补）。
-	 */
 	const applyHeight = useCallback(
 		(id: string, h: number, applied: number) => {
 			if (!(h > 0)) return;
 			const fp = fpRef.current.get(id) ?? -1;
-			// 首测的基准是「刚才占位实际占的高度」（applied），之后再变才是「上一次实测」。
+
 			const base = freshRef.current.delete(id) ? applied : (heightsRef.current.get(id) ?? applied);
 			const el = elsRef.current.get(id);
 			const root = scrollRef.current;
@@ -227,7 +205,6 @@ export function useLazyWindow({
 	const unmountObserverRef = useRef<IntersectionObserver | null>(null);
 	const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
-	/** 判定一次「这一项现在该显还是该隐」——observer 只提供事件，规则在纯函数里。 */
 	const decideAt = useCallback(
 		(el: HTMLElement) => {
 			const id = el.dataset.lazyId ?? "";
@@ -299,10 +276,6 @@ export function useLazyWindow({
 		};
 	}, [virtualOn, scrollRef, convKey, decideAt]);
 
-	/**
-	 * 已挂载项的**内容**变高（图片/公式/流式尾巴/工具输出）也走同一个补偿口：
-	 * 只认 `data-lazy-shown`，占位元素的尺寸永远不会被记成实测高度。
-	 */
 	useEffect(() => {
 		if (typeof ResizeObserver === "undefined") return;
 		const ro = new ResizeObserver((entries) => {

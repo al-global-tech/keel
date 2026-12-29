@@ -271,7 +271,7 @@ export function useComposerMenus({
 		const ta = taRef.current;
 		const cursor = ta ? (ta.selectionStart ?? text.length) : text.length;
 		const replaceEnd = cur?.end !== undefined && cur.end >= at ? cur.end : cursor;
-		// 名字先补齐：token 与真正进输入框的附件必须用同一个名字，否则退格反查不到它
+
 		const atts = (pick.attachments ?? []).map((a) => ({
 			...a,
 			name: a.name ?? a.path.split("/").pop() ?? a.path,

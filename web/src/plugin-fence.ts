@@ -4,15 +4,8 @@ import { appUrl } from "./base-url";
 import { isMobileRuntime } from "./mobile-runtime";
 import { MERMAID_FENCE_LANGUAGE } from "./components/mermaid";
 
-/**
- * 宿主已内建的围栏语言（当前：mermaid）。
- *
- * 它们是主应用自己的渲染器，**不接受插件认领**：旧版装过同语言的插件用户升级后，
- * 不能又被插件那套（没有平移缩放、移动端还会被整体跳过）抢回去 —— 渲染只有一份。
- */
 const HOST_FENCE_LANGUAGES: ReadonlySet<string> = new Set([MERMAID_FENCE_LANGUAGE]);
 
-// Diagnostics below go to the browser console for plugin authors: developer-facing, never localized.
 const PLUGIN_DATA_EVENT = "pi-web-ui:plugin-data";
 
 interface RendererEntry {

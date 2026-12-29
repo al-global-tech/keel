@@ -1,27 +1,8 @@
-/**
- * 版本号比较（单源）。服务端更新检查、插件/引擎更新、桌面壳的内核与运行时升级、
- * `bin`/`scripts` 的自升级脚本都读这一份——语义基线取「完整 semver 序」
- * （主/次/补丁 → 预发布比同号正式版低 → 预发布按段比较，数字段 < 字母段）。
- *
- * 为什么必须一份：这条判定在仓库里曾有 8 份实现，且语义已经分叉——
- * - `server/update-check.ts` 只比三段数字（`1.0.0-rc.1` 与 `1.0.0` 判等）；
- * - `desktop/runtime-manifest.ts` 直接丢掉预发布标签（同样的判等）；
- * - 于是「已装 `1.0.0-rc.1`、清单是 `1.0.0`」会被防降级闸门判成「不更高」而**拒绝升级**，
- *   预发布版永远升不到正式版；而插件更新那条线用完整语义又判「有新版」——同一个版本对两种答案。
- *
- * 宽容策略：非法/空版本按数值 0 处理（`compareVersions("", "") === 0`、`"x.y.z" === "0.0.0"`），
- * 因为调用方拿到的版本号来自 CLI 自报与 registry，不该因为一个怪串把整轮更新检查弄崩。
- * 需要**报错**的调用方（`keel upgrade` 明确拒绝非法 semver）自己先用 `parseSemver()` 校验。
- *
- * 纯模块：不碰 IO / 进程 / 环境，服务端、桌面壳、bin/scripts 镜像件共用同一份源码。
- */
-
 export interface SemverParts {
 	core: [number, number, number];
 	prerelease: string[];
 }
 
-/** 严格解析：`v1.2.3-rc.1+build` → `{core:[1,2,3], prerelease:["rc","1"]}`；不合法返回 null。 */
 export function parseSemver(value: string): SemverParts | null {
 	const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(value ?? "").trim());
 	if (!match) return null;
@@ -50,7 +31,6 @@ function prereleaseOf(value: string): string | null {
 	return dash >= 0 ? clean.slice(dash + 1) : null;
 }
 
-/** 1 = a 更高，-1 = b 更高，0 = 相同。 */
 export function compareVersions(a: string, b: string): number {
 	const cleanA = String(a ?? "").trim();
 	const cleanB = String(b ?? "").trim();
@@ -87,14 +67,13 @@ export function compareVersions(a: string, b: string): number {
 			if (diff !== 0) return diff > 0 ? 1 : -1;
 			continue;
 		}
-		// semver：数字标识符总低于字母标识符。
+
 		if (isNumA !== isNumB) return isNumA ? -1 : 1;
 		return pa > pb ? 1 : -1;
 	}
 	return 0;
 }
 
-/** 便捷判定：`candidate` 是否比 `current` 新（更新检查、防降级闸门都该用它表达意图）。 */
 export function isNewerVersion(candidate: string, current: string): boolean {
 	return compareVersions(candidate, current) > 0;
 }

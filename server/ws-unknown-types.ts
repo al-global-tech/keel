@@ -1,6 +1,5 @@
 export const UNKNOWN_WS_WARN_INTERVAL_MS = 60_000;
 
-/** 溢出汇总 warn 的节流窗（与单类型节流同量级：一分钟一条，不刷屏）。 */
 export const UNKNOWN_WS_OVERFLOW_WARN_INTERVAL_MS = 60_000;
 
 export const MAX_UNKNOWN_WS_TYPES = 500;
@@ -10,10 +9,6 @@ const lastWarnAt = new Map<string, number>();
 let overflowed = 0;
 let lastOverflowWarnAt = Number.NEGATIVE_INFINITY;
 
-/**
- * 类型表打满后的汇总 warn（issue #980：溢出分支过去连日志都没有）。
- * 按分钟节流，并带上「最近一条未知类型」，因为这类类型已经不再单独建 key。
- */
 export function warnUnknownOverflow(
 	type: string,
 	totalOverflowed: number,

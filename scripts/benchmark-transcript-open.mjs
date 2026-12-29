@@ -66,14 +66,12 @@ function build() {
 	return `${lines.join("\n")}\n`;
 }
 
-/** 旧冷路径：整份 readFile 一次，修复与悬空检查共用同一份文本 */
 function legacyPrepare(file) {
 	const raw = readFileSync(file, "utf8");
 	if (repairSessionTranscript(raw).changed) return;
 	healDanglingToolCallsInText(file, raw);
 }
 
-/** 用 1ms 定时器测最长事件循环停顿（同步段无法插入 tick，等效于整段时长） */
 async function maxStall(fn) {
 	let last = performance.now();
 	let max = 0;
@@ -125,7 +123,6 @@ try {
 		global.gc?.();
 		t.keepLegacy.push(heapMb() - h0);
 
-		// 每次换文件名，保证走冷路径（进程内健康指纹未命中）
 		const coldFile = join(dir, `cold-${k}.jsonl`);
 		writeFileSync(coldFile, text);
 		global.gc?.();

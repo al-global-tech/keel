@@ -1,10 +1,3 @@
-/**
- * 跨端交互辅助（问答定位 / 待答问卷汇总）。
- *
- * 历史文件：它曾经还承载「会话过户」（把 Conversation 从来源运行态迁到目标运行态）。
- * 现在多端共享模型下**不再迁移对话所有权**：任何端通过共享视图附着到宿主对话读写，
- * 「过户」已退化为一次轻量的控制权交接（见 `shared-conversation.ts` 的 `handoff`）。
- */
 import type { ServerMessage } from "../../../../shared/protocol.js";
 import type { ClientRuntime } from "./client-runtime.js";
 import type { AskUserWaiter } from "../domains/interactions/questions.js";
@@ -13,7 +6,7 @@ export interface TakeoverDeps {
 	runtimes: Map<string, ClientRuntime>;
 	sendNotice: (clientId: string, notice: ServerMessage) => void;
 	askWaiters?: Map<string, AskUserWaiter>;
-	/** 把目标端附着到别处托管的对话上（共享可写视图；不迁移对话）；缺省 = 不支持。 */
+
 	attachShared?: (targetId: string, ownerId: string, convId: string) => boolean;
 }
 
@@ -61,7 +54,7 @@ export async function navigateQuestion(deps: TakeoverDeps, targetId: string, id:
 		const conv = source?.registry.get(found.conversationId);
 		if (conv) {
 			const rootId = conv.meta.parentId ?? conv.id;
-			// 共享视图：任何端都能附着（不要求与观众同项目），输入仍走宿主对话的同一把活跃运行 / 输入控制锁。
+
 			if (deps.attachShared?.(targetId, ownerId, rootId)) {
 				deps.sendNotice(targetId, {
 					type: "notice",

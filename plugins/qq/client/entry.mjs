@@ -2,14 +2,11 @@ import { createPluginI18n, esc } from "@pi-web-ui/plugin-sdk/client";
 import { DICT } from "./i18n.mjs";
 import { ensureQqStyles } from "./style.mjs";
 
-/** 品牌图标（内联单源：头部与收起态共用，禁 emoji）。 */
 const QQ_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6.5 6.5 0 0 0-4.9 10.8c.7.8.9 1.7.7 2.6l-.4 1.9h9.2l-.4-1.9c-.2-.9 0-1.8.7-2.6A6.5 6.5 0 0 0 12 3Z"/><path d="M9.6 8.7h.01M14.4 8.7h.01"/><path d="M8.4 21h7.2"/></svg>`;
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。禁自建语言偏好，只跟宿主全局语言。 */
 const i18n = createPluginI18n(DICT);
 const t = (key, params) => i18n.t(key, params);
 
-/** 二维码渲染器按需加载（vendored qrcode.js，与 wechat-ilink / bili-scroll 同一份文件）。 */
 let qrFactoryPromise = null;
 function loadQrFactory() {
 	if (!qrFactoryPromise) {
@@ -21,7 +18,6 @@ function loadQrFactory() {
 	return qrFactoryPromise;
 }
 
-/** 语言切换时就地重渲染静态文案（输入值与监听保留，动态区由 refresh() 重画）。 */
 function applyStaticTexts(root) {
 	const scope = root ?? document;
 	scope.querySelectorAll("[data-i18n]").forEach((n) => {
@@ -38,9 +34,8 @@ function applyStaticTexts(root) {
 	});
 }
 
-/** 指令词表本身是数据（/help、1/cwd…），只有方括号里的参数提示随界面语言变化。 */
 const cmdCode = (token) => `<code>${esc(token)}</code>`;
-/** 路径展示沿用原生 code 标签样式（数据由宿主/配置提供）。 */
+
 function quickCmdGuide() {
 	return t("quickCmdBody", {
 		slash: cmdCode("/"),
@@ -95,7 +90,7 @@ whenBridge((bridge) => {
 
 export default {
 	async mount(el, ctx) {
-		// 首帧：显式读取宿主全局语言（SDK 内部同样以 locale.current() 为单源）
+
 		try {
 			globalThis.window?.__piWebUiHost?.locale?.current?.();
 		} catch {}
@@ -475,25 +470,17 @@ export default {
 			</div>
 		`;
 
-		// ── 挂载面 ──
-		// `modal`：宿主 Modal 提供遮罩、叠层、Esc、滚动锁与点遮罩关闭，这里只画面板本体。
-		// `view` ：工作区里的那一页，只留一张「打开工作台」卡片。**mount 绝不自己开弹窗**：
-		//          宿主会把每个插件的视图都预先挂在隐藏面板里（切视图不丢状态），mount 里一旦
-		//          调 `openModal`，每次刷新页面都会莫名弹出工作台。开弹窗只由用户点击触发
-		//          （顶栏条目的 `opens` 直连 `modal.dialog`，或这张卡片上的按钮）。
 		const surface = ctx?.surface === "modal" ? "modal" : "view";
 		const hostApi = () => globalThis.window?.__piWebUiHost;
-		// 槽里的条目 id 带插件命名空间（`qq:qq-workspace`），这里用自己的 itemId，宿主按后缀回退匹配。
+
 		const QQ_MODAL_ID = `${ctx?.pluginId || "qq"}:qq-workspace`;
 
 		if (surface === "view") {
-			// 工作区页只当跳板：面板 DOM 立刻摘掉（宿主弹窗才是唯一外壳），
-			// 免得面板在页里留一份隐藏副本、也免得关掉弹窗后停在一张空页上。
+
 			const launcher = el.querySelector(".qq-launcher");
 			const strayPanel = el.querySelector(".qq-panel");
 			if (strayPanel) strayPanel.remove();
 
-			// 页里只留卡片：点按钮才开弹窗，开不出来（旧宿主没有弹窗入口）就当场说明原因。
 			if (launcher) {
 				launcher.hidden = false;
 				const hint = launcher.querySelector(".qq-faint");
@@ -516,7 +503,6 @@ export default {
 		el.replaceChildren(panelEl);
 		requestAnimationFrame(() => panelEl?.focus?.({ preventScroll: true }));
 
-		/** 收起面板：弹窗由宿主关（它同时解锁滚动、清遮罩）。 */
 		function closePanel() {
 			try {
 				hostApi()?.closeModal?.();
@@ -674,7 +660,6 @@ export default {
 
 		let qrState = { status: "idle", url: "", appId: "", error: null };
 
-		/** 扫码连接卡渲染：状态只来自服务端（同一个状态机），这里不做本地猜测。 */
 		function renderQrConnect(state = {}) {
 			qrState = { ...qrState, ...state };
 			if (!qrBodyEl) return;
@@ -736,7 +721,6 @@ export default {
 			qrBodyEl.querySelector(".qq-qr-start")?.addEventListener("click", () => void startQrConnect());
 		}
 
-		/** 本地把绑定 URL 画成二维码：官方 SDK 只给 URL，图片由前端生成，不经第二台服务器。 */
 		function paintQr(slot, url) {
 			if (!slot) return;
 			void loadQrFactory().then((factory) => {
@@ -791,8 +775,7 @@ export default {
 
 			listEl.innerHTML = "";
 			for (const item of chats) {
-				// 布局约束住 `style.mjs` 的 `.qq-recent-*` 里（单源）：行内写死 `min-width: 200px`
-				// 会把 bare 弹窗顶到超过视口，面板就"跑偏"了。这里只给结构，不给尺寸。
+
 				const row = document.createElement("div");
 				row.className = "qq-recent-item";
 
@@ -830,7 +813,7 @@ export default {
 					btn.textContent = t("opening");
 					try {
 						if (bridge?.sessions?.open) {
-							// 会话文件（`sessionId`）是重启也不变的身份；`conversationId` 只是本进程句柄，重启后已经失效。
+
 							await bridge.sessions.open(item.sessionId || item.openId || item.conversationId);
 						}
 						bridge?.setView?.("chat");
@@ -864,7 +847,7 @@ export default {
 				}
 				if (payload?.type === "qr_connect_state") {
 					renderQrConnect(payload);
-					// 绑定成功后 AppID / 连接状态都变了：重拉一次，别让面板继续显示旧凭据。
+
 					if (payload.status === "success") void refresh();
 				}
 			});
@@ -910,11 +893,10 @@ export default {
 
 		q(".qq-btn-refresh").addEventListener("click", () => refresh());
 
-		// ── 弹窗壳：打开 / 关闭 / 遮罩 / Esc ──
 		q(".qq-panel-close")?.addEventListener("click", () => closePanel());
 
 		async function applyWorkspace(path) {
-			// 输入框里显示的可能是「跟随」时的宿主路径：原样回车不算固定，清空回车才回到跟随。
+
 			const next = path === currentHostCwd && !currentWorkspace ? "" : path;
 			const r = await sendHost("set_workspace", { workspace: next });
 			if (r?.success) await refresh();
@@ -956,7 +938,7 @@ export default {
 		});
 
 		modelClearBtn?.addEventListener("click", () => {
-			// 「恢复默认」只清空表单里的模型 / 思考强度（回到跟随全局），跟其它字段一起随页脚「保存配置」落盘。
+
 			modelInputEl.value = "";
 			thinkingSelectEl.value = "";
 		});
@@ -1101,7 +1083,7 @@ export default {
 			updateVoiceRate();
 			void loadVoices(cfg.voiceSpeaker || "");
 			renderAgentOptions(cfg);
-			// 模型 / 思考强度 / 遥控器模式同属这张表单：打开时也从已保存的配置起算，别残留上次没保存的输入。
+
 			renderModelAndThinking(currentState);
 
 			sheet.style.display = "flex";
@@ -1145,11 +1127,6 @@ export default {
 			}
 		});
 
-		/**
-		 * 设置面板只有一条保存路径：整张表单读成一份完整 config（含模型 / 思考强度 / 遥控器模式）。
-		 * 以前模型区另挂一个「保存配置」按钮、两条路径各拼一份 config，页脚那份漏了
-		 * model / thinkingLevel / bindActive —— 改完模型点页脚保存等于把旧值写回服务器。
-		 */
 		function readConfigForm() {
 			const base = currentState.config || {};
 			return {
@@ -1308,7 +1285,6 @@ export default {
 			}
 		});
 
-		// 宿主切语言后重渲染：静态文案就地更新 + 动态区重拉（输入值与监听保留）
 		offLocale = i18n.onChange(() => {
 			try {
 				applyStaticTexts(el);

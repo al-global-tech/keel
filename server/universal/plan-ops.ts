@@ -1,9 +1,3 @@
-/**
- * 通用引擎会话的计划清单操作：增删改步骤 / Markdown，并决定给 UI 发哪一版计划。
- *
- * 为什么单列一个邻居文件：这些规则只围绕 `PlanStore` 与当前对话打转；
- * 计划存储与出帧仍归 `UniversalSession`（端口 `PlanOpsHost`）。
- */
 import type { PlanState, PlanStep } from "../../shared/protocol.js";
 import type { PlanStore } from "../core/runtime/domains/goals/plan-store.js";
 

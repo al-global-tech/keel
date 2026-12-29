@@ -1,10 +1,5 @@
 import { createConversationBridge } from "../../core/runtime/conversation-manager/execute.js";
-/**
- * 客户端消息转发：本地命令之外的消息交给当前会话 / 共享会话 / 跨引擎路由。
- *
- * 从 server/modules/ws-gateway/index.ts 拆出（见 design/2026-12-17-ws-gateway-split.md）。
- * 无状态工厂直接 import；连接级状态由 ForwardLink 注入，clientId / closed 必须实时读取。
- */
+
 import { findEngineHoldingClient } from "../../engine-owner-route.js";
 import {
 	handleBgServerMessage,
@@ -33,7 +28,6 @@ import type { DispatchSession, EngineService } from "../../core/runtime/engine-s
 import type { ForwardDeps } from "./index.js";
 import { respondState } from "./snapshot.js";
 
-/** 连接级行为端口：由网关注入。 */
 export interface ForwardLink {
 	send: (msg: ServerMessage) => boolean | void;
 	sendShared: (msg: ServerMessage) => void;
@@ -200,14 +194,14 @@ export function createForwarder(
 						const fn = (cs as unknown as { findSessionFileById?: (id: string) => string | undefined })
 							.findSessionFileById;
 						if (fn) return fn.call(cs, sid);
-						// pi 引擎：宿主按稳定 session id 找盘上转录（不信任客户端 hint 路径）。
+
 						return sessionDirectory?.findSessionFileById(sid);
 					},
 					findLocalSession: (key) => {
-						// 本端驻留解析走 DispatchSession 契约：一次性子代理没有转录文件，只有这条能把行键解析成驻留对话。
+
 						const local = cs.findLocalConversation?.(key);
 						if (local) return local;
-						// pi 引擎：行账（session_rows 帧）只给转录路径，行 id 不是驻留句柄；再退到按 id 查盘上转录。
+
 						const running = sessionDirectory?.findRunningConversation(key.id);
 						if (running?.conv.sessionFile) {
 							return {
@@ -291,8 +285,7 @@ export function createForwarder(
 							})
 						: cs.prompt(msg.text, msg.attachments, msg.queue);
 					void promptPromise.catch((err: unknown) => {
-						// `prompt()` 的前置门禁是直接抛的：不接住就只剩一条 Unhandled Rejection，
-						// 用户那边看起来就是「点了发送什么都没发生」。
+
 						send({
 							type: "notice",
 							level: "error",
@@ -338,8 +331,7 @@ export function createForwarder(
 					}
 					break;
 				case "open_scheduled_conversation": {
-					// 侧栏「定时任务」行点击：空闲调度宿主先放手，再在本端直接打开该会话（自动跟随工作区）；
-					// 若调度任务正在跑，则附着到它的可写共享视图，避免点击无响应。
+
 					service.closeSharedConversation?.(cid);
 					const ownerId = msg.taskId.startsWith("scheduler:") ? msg.taskId : `scheduler:${msg.taskId}`;
 					const file =
@@ -365,8 +357,7 @@ export function createForwarder(
 					break;
 				}
 				case "open_shared_conversation": {
-					// 多端共享：附着到持有方托管的对话上看实时快照，可写视图还能直接发送（同一把活跃运行 / 输入锁）。
-					// 不迁移对话所有权；引擎未实现共享视图时退回旧的接手机制。
+
 					if (
 						service.openSharedConversation?.(cid, msg.owner, msg.id, sendShared, {
 							readOnly: msg.readOnly === true,

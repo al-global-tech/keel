@@ -29,7 +29,6 @@ export interface ComposerAttachmentItem {
 	key?: string;
 }
 
-/** 附件 → 图标词表名（数据层只写名字，渲染层统一走 `HostIcon`）。 */
 function attachIconName(a: ComposerAttachmentItem): string {
 	if (a.fileData || a.attachmentHash) return "file";
 	if (a.isDir) return "folder";
@@ -41,25 +40,17 @@ function attachIconName(a: ComposerAttachmentItem): string {
 	return "attachment";
 }
 
-/**
- * 进行中的上传（图片解码 / 文件读盘）：它不是附件，只是这件附件「还没定型」。
- *
- * 必须作为 `attach-row` 里的 pending 芯片出现，跟成品芯片同一行、同一锚点：芯片在原地从
- * 「准备中」变成「可发送」，用户看不到任何位移。若另起一行渲染到消息区（历史上就是这样），
- * 它既没有输入区的 `--chat-inset` 水平内衬、也没计进 `--composer-strip`，于是粘贴图片时
- * 「image.png」先贴聊天列左缘、准备好后再瞬移到输入框上方。
- */
 export interface ComposerPendingUpload {
 	id: string;
 	name: string;
-	/** `undefined` = 还没拿到进度（原生 `<progress>` 的不确定态）。 */
+
 	percent?: number;
 }
 
 export interface ComposerAttachmentChipsProps {
 	attachRowRef: RefObject<HTMLDivElement | null>;
 	attachments: ComposerAttachmentItem[];
-	/** 进行中的上传；渲染在附件之后，定型后正好落在同一个坑位。 */
+
 	pendingUploads?: ComposerPendingUpload[];
 	botDraftMode: boolean;
 	onCancelBotDraft: () => void;
@@ -240,7 +231,6 @@ export function ComposerAttachmentChips({
 	);
 }
 
-/** 上传中的条目只有文件名可用：按扩展名选图标，不做内容嗅探。 */
 function isPendingImageName(name: string): boolean {
 	return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
 }

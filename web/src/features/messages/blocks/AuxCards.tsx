@@ -38,9 +38,7 @@ export function AttachmentCard({ message, forceOpen = false }: { message: UiMess
 	const { copied, copy } = useCopyFeedback({ duration: 1200 });
 	const shown = open || forceOpen;
 	const details = (message.details ?? {}) as AttachmentCardDetails;
-	// 卡片的真值是 content：手里真有图就渲染图。`mode` 只说明「凭什么打开」——
-	// 说 reference 也不能把已经带在 content 里的图藏掉（旧版 universal 引擎的历史卡片
-	// 就是 reference + 内嵌图，见 #1144）。`dataUrl` 缺失（过大被投影截断）才退回引用态。
+
 	const image = message.content.find((b) => b.type === "image") as { type: "image"; dataUrl?: string } | undefined;
 	const view = attachmentCardView(details, { hasImage: Boolean(image?.dataUrl) });
 	const name = details.name ?? details.path ?? t("attachment");

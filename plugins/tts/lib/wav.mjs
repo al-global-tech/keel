@@ -4,10 +4,6 @@ import { usageError } from "./errors.mjs";
 export const WAV_HEADER_BYTES = 44;
 const RIFF_MAX = 0xffffffff;
 
-/**
- * 只生成 44 字节头。
- * @param {{dataLength:number, sampleRate?:number, channels?:number, bitsPerSample?:number}} o
- */
 export function wavHeader({
 	dataLength,
 	sampleRate = PCM.sampleRate,

@@ -45,7 +45,6 @@ import {
 	isConversationTool,
 } from "./conversation-tool-names.js";
 
-/** 派发类（会跑到别的会话里执行）：三道门一律封；`conversation` 按 action 判，见 CONVERSATION_TOOL_NAMES。 */
 export const SESSION_DISPATCH_TOOLS = new Set<string>(["schedule", "communicate"]);
 
 const BYPASS_TOOLS = SESSION_DISPATCH_TOOLS;
@@ -386,28 +385,25 @@ export interface ToolReadOnlyMeta {
 }
 
 export interface ReadOnlyCheckContext {
-	/** 工具定义（用于读取声明式 `readOnly` / `readOnlyHint` 元数据） */
+
 	toolDef?: unknown;
-	/** 用户显式允许只读放行的工具名 */
+
 	trustedReadOnlyTools?: ReadonlySet<string>;
-	/** 用户显式信任其 `readOnlyHint` 的插件/MCP ID */
+
 	trustedReadOnlyPlugins?: ReadonlySet<string>;
 }
 
 const toolReadOnlyMeta = new WeakMap<object, ToolReadOnlyMeta>();
 
-/** 给工具定义挂载只读能力元数据（走 WeakMap，不污染传给模型/SDK 的枚举属性）。 */
 export function attachToolReadOnlyMeta(def: object, meta: ToolReadOnlyMeta): void {
 	if (meta.readOnly === undefined && meta.readOnlyHint === undefined && !meta.pluginId) return;
 	toolReadOnlyMeta.set(def, meta);
 }
 
-/** 读取工具定义上的只读能力元数据。 */
 export function getToolReadOnlyMeta(def: unknown): ToolReadOnlyMeta | undefined {
 	return def && typeof def === "object" ? toolReadOnlyMeta.get(def) : undefined;
 }
 
-/** 包装工具定义（如套门禁）时把只读元数据透传到新对象上。 */
 export function propagateToolReadOnlyMeta<T extends object>(from: unknown, to: T): T {
 	const meta = getToolReadOnlyMeta(from);
 	if (meta) toolReadOnlyMeta.set(to, meta);
@@ -436,7 +432,7 @@ export function readOnlyToolCallAllowed(name: string, params: unknown, context?:
 		].includes(name)
 	)
 		return true;
-	// 搜索已并入 browser_use(action="search")；只读搜索在计划模式下仍然放行
+
 	if (name === "browser_use") return String(p.action ?? "") === "search";
 	const action = typeof p.action === "string" ? p.action : "";
 	if (name === "skill") return !action || ["read", "list", "report"].includes(action);
@@ -476,12 +472,6 @@ export function readOnlyToolCallAllowed(name: string, params: unknown, context?:
 	return false;
 }
 
-/**
- * 判定一个插件/外部工具在只读模式下是否「必然不可用」（可在进模型前从活跃集裁剪）：
- * - 静态 `readOnly === false`；
- * - 未声明 `readOnly` 且未受信任（也不在 `trustedReadOnlyTools` 名单内）。
- * 内置/混合型工具（无插件元数据）仍走执行期判定。
- */
 export function isToolDefinitelyNonReadOnly(name: string, context?: ReadOnlyCheckContext): boolean {
 	if (BLOCKED_TOOLS.has(name)) return true;
 	const meta = getToolReadOnlyMeta(context?.toolDef);

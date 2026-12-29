@@ -3,7 +3,6 @@ import { renderMiniMd, stripNoteScaffold } from "./md.mjs?v=2.8.0";
 import { esc } from "@pi-web-ui/plugin-sdk/client";
 import { makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 export default {
@@ -436,7 +435,6 @@ export default {
 /* 跑一轮已并入顶栏统一按钮（一套 padding/圆角/字重，见顶栏动作区） */
 </style>
 
-
 				<!-- 主滚屏区域 -->
 				<div class="bili-scrollable" style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px;">
 <!-- 提示条 / Feedback -->
@@ -541,7 +539,6 @@ export default {
 									<div class="bili-report-content">${t("reportEmpty")}</div>
 								</div>
 							</div>
-
 
 						</div>
 					</div>
@@ -990,10 +987,10 @@ export default {
 		const btnResetSummary = el.querySelector(".bili-btn-reset-summary");
 		const promptDefaults = { analyze: "", summary: "", dm: "" };
 		const promptFixedDefaults = { analyze: "", summary: "", dm: "" };
-		// 固定追加前端预校验（与服务端 validateFixed 同规则，最终以服务端为准）
+
 		const FIXED_KIND_KEYS = {
 			analyze: ["tier", "whyWorth", "insights", "comment"],
-			summary: ["结论", "要点", "局限"], // developer-facing, not UI：提示词契约字段名
+			summary: ["结论", "要点", "局限"],
 			dm: [],
 		};
 		const checkFixedClient = (kind, text) => {
@@ -1002,7 +999,7 @@ export default {
 			if (rawText.length > 4000) return t("fixedTooLong", { n: rawText.length });
 			const miss = (FIXED_KIND_KEYS[kind] || []).filter((k) => !rawText.includes(k));
 			if (miss.length) return t("fixedMissing", { keys: miss.join(t("listSeparator")) });
-			// developer-facing, not UI：校验词表只认提示词契约里的中文/英文条款词
+
 			const safe =
 				(rawText.includes("不可信") && (rawText.includes("不执行") || rawText.includes("不得执行"))) ||
 				(/untrusted/i.test(rawText) && /never\s+execute/i.test(rawText));
@@ -1012,7 +1009,6 @@ export default {
 		const feedbackBar = el.querySelector(".bili-feedback-bar");
 		const btnRefresh = el.querySelector(".bili-btn-refresh");
 
-		// 清空：列表头部按钮 → 确认弹层 → POST /clear → 刷新列表与状态
 		const clearModal = el.querySelector(".bili-clear-modal");
 		const btnClearOpen = el.querySelector(".bili-btn-clear-history");
 		const btnClearCancel = el.querySelector(".bili-btn-clear-cancel");
@@ -1280,8 +1276,8 @@ export default {
 		let currentOffset = 0;
 		const PAGE_SIZE = 24;
 		let pollTimer = null;
-		// v2.5 时间范围：last=上次那批所在日期 today=今日 week=近7天 day=指定往期
-		let detailRows = []; // v2.5 当前列表行缓存供弹窗取数
+
+		let detailRows = [];
 		let rangeMode = "last";
 		let rangeDay = "";
 		let availDays = [];
@@ -1327,7 +1323,7 @@ export default {
 			settingsPane = pane || "quick";
 			for (const tab of modalTabs) tab.classList.toggle("is-active", tab.dataset.pane === settingsPane);
 			for (const item of modalPanes) item.hidden = item.dataset.pane !== settingsPane;
-			// v2.6 底部常驻保存按钮：按当前页签分派到对应保存逻辑
+
 			if (btnSaveFoot) {
 				const saveBy = { quick: btnSaveQuick, prompt: btnSavePrompts, taste: btnSaveTaste, social: btnSaveSocial };
 				const labels = {
@@ -1343,7 +1339,6 @@ export default {
 			}
 		}
 
-		// 关闭不拉配置：未保存的编辑留在输入框里，避免关窗即丢草稿。
 		function closeSettings() {
 			if (settingsModal.hidden) return;
 			settingsModal.hidden = true;
@@ -1356,7 +1351,7 @@ export default {
 
 		function openSettings(pane) {
 			showSettingsPane(pane || settingsPane);
-			// 收藏夹下拉和提示词只有弹窗里看得见，每次打开补拉一次，别让用户对着旧快照保存。
+
 			reloadFavFolders();
 			void loadPrompts();
 			settingsModal.hidden = false;
@@ -1367,7 +1362,6 @@ export default {
 		if (btnCloseSettings) btnCloseSettings.addEventListener("click", () => closeSettings());
 		if (settingsBackdrop) settingsBackdrop.addEventListener("click", () => closeSettings());
 
-		// ═══ v2.9 运行状态弹窗：顶栏按钮点开，下拉切轮次，看该轮 AI 每一步动作 ═══
 		const btnRuns = el.querySelector(".bili-btn-runs");
 		const runsModal = el.querySelector(".bili-runs-modal");
 		const runsBackdrop = el.querySelector(".bili-runs-backdrop");
@@ -1556,12 +1550,11 @@ export default {
 		if (runsSelect) runsSelect.addEventListener("change", () => loadRunDetail(runsSelect.value));
 		if (runsReload) runsReload.addEventListener("click", () => loadRunsList(runsSelect.value || undefined));
 		for (const tab of modalTabs) tab.addEventListener("click", () => showSettingsPane(tab.dataset.pane));
-		// KPI 卡片兼作入口：点「额度」去常用页、点「投递方式」去互动页，单界面也能改到关键项。
+
 		for (const card of el.querySelectorAll(".bili-kpi-link")) {
 			card.addEventListener("click", () => openSettings(card.dataset.openPane));
 		}
 
-		// 提示词可看可改：框里填的就是当前生效文本，与默认一致时存空串（默认只有一份来源）。
 		async function loadPrompts(force = false) {
 			const res = await httpGet("prompts");
 			if (!res || !res.ok) return;
@@ -1638,7 +1631,7 @@ export default {
 					notify(t("saveFailed", { err: res?.error || t("unknownException") }), "warn");
 				}
 			};
-			// 每张提示词卡片各自一个保存键，都写同一份配置
+
 			for (const b of el.querySelectorAll(".bili-btn-save-prompts")) b.addEventListener("click", savePrompts);
 		}
 
@@ -1678,7 +1671,7 @@ export default {
 			});
 		}
 
-		let wallView = "grid"; // v2.6 视频列表视图：grid 封面网格 / list 紧凑列表
+		let wallView = "grid";
 
 		function appendActionTerminal(act) {
 			const time = act.time || new Date().toLocaleTimeString();
@@ -1701,7 +1694,6 @@ export default {
 			terminalBody.appendChild(line);
 			terminalBody.scrollTop = terminalBody.scrollHeight;
 
-			// v2.6 动作通知走宿主全局通知（pi-web-ui:toast → 全局 NoticeToast），不再占插件界面
 			try {
 				window.dispatchEvent(
 					new CustomEvent("pi-web-ui:toast", { detail: { text: String(act.message || ""), level } }),
@@ -1709,7 +1701,6 @@ export default {
 			} catch {}
 		}
 
-		// 跑完一轮（done/error）自动刷新：回到第一页拉新列表 + 顶栏状态 + 开着的运行状态弹窗
 		async function refreshAfterRun() {
 			try {
 				currentOffset = 0;
@@ -1762,7 +1753,6 @@ export default {
 					dmMode === "only" ? t("dmStatOnly") : dmMode === "both" ? t("dmStatBoth") : t("dmStatOff");
 			}
 
-			// v2.6 顶栏 pills 与隐藏 KPI 同步（挑中/额度 · 巡检 · 投递方式 · 末次）
 			const hpQuota = el.querySelector(".bili-hp-quota");
 			const hpRounds = el.querySelector(".bili-hp-rounds");
 			const hpDmmode = el.querySelector(".bili-hp-dmmode");
@@ -1865,7 +1855,7 @@ export default {
 			};
 			if (currentWatchedState) params.state = currentWatchedState;
 			if (currentWatchedTier) params.tier = currentWatchedTier;
-			// 时间范围换算成服务端 day/from/to（默认上次=最新有数据的日期）
+
 			if (rangeMode === "day" && rangeDay) params.day = rangeDay;
 			else if (rangeMode === "today") {
 				params.day = dayOf(new Date());
@@ -1887,7 +1877,7 @@ export default {
 			});
 			btnPrevPage.disabled = currentOffset === 0;
 			btnNextPage.disabled = currentOffset + rows.length >= total;
-			// 日期下拉与范围提示（days 由服务端随包返回）
+
 			if (Array.isArray(res.days) && res.days.length) availDays = res.days;
 			const daySel = el.querySelector(".bili-day-select");
 			if (daySel && availDays.length && !daySel.options.length) {
@@ -1930,7 +1920,7 @@ export default {
 						`<div class="bili-b-card" data-idx="${idx}" role="button" tabindex="0" title="${t("cardTitle")}">${coverBox(item)}${bodyBox(item)}</div>`,
 				)
 				.join("");
-			// 懒加载真实播放/弹幕/时长/赞藏数（B站味封面底边行）
+
 			const statBvs = [...new Set(rows.map((r) => r.bvid))];
 			for (const bv of statBvs) {
 				httpGet("video-stat", { bvid: bv })
@@ -2006,7 +1996,6 @@ export default {
 			});
 		});
 
-		// v2.6 网格 / 列表视图切换（重渲染当前页）
 		el.querySelectorAll(".bili-wall-toggle .bili-wt").forEach((btn) => {
 			btn.addEventListener("click", () => {
 				if (btn.dataset.view === wallView) return;
@@ -2044,7 +2033,6 @@ export default {
 			}
 		}
 
-		// ══ v2.5 详情弹窗 + 时间范围切换 ══
 		const detailRoot = el.querySelector(".bili-detail");
 		let currentDetailBv = "";
 		let currentDetailItem = null;
@@ -2235,7 +2223,6 @@ export default {
 			if (cmtBox) cmtBox.innerHTML = "";
 		}
 
-		// ── 右栏：只展示一份 AI 一次性写好的内容总结文档 ──
 		function summaryMetaText(meta) {
 			const m = meta || {};
 			const bits = [];
@@ -2264,7 +2251,7 @@ export default {
 			regen.hidden = true;
 			const r = await httpGet("note", { bvid: item.bvid, day: item.day });
 			if (currentDetailBv !== item.bvid) return;
-			// 巡检后台正在写这条：不催、不重复起任务，直接等文件出来
+
 			if (r && r.ok && r.kind === "pending") {
 				metaEl.textContent = t("backgroundWriting");
 				await pollDetailSummary(item, {
@@ -2283,7 +2270,7 @@ export default {
 				regen.onclick = () => generateDetailSummary(item, regen);
 				return;
 			}
-			// 没有总结：不直接铺旧报告原文，先提示 + 生成 + 可选折叠原文
+
 			const hasReport = Boolean(r && r.ok && r.text);
 			body.innerHTML = `
 				<div class="bili-sum-empty">
@@ -2322,7 +2309,7 @@ export default {
 			busy(t("summaryBusy"));
 			const r = await httpPost("summary", { bvid: item.bvid, day: item.day, force: true });
 			if (currentDetailBv !== item.bvid) return;
-			// 后台任务模式：轮询状态直到出文档或报错（最多 4 分钟）
+
 			if (r && r.ok && r.state === "running") {
 				await pollDetailSummary(item, { busy, metaEl, regen });
 				return;
@@ -2349,7 +2336,7 @@ export default {
 					showSummaryError(item, s.error || t("generateFailed"));
 					return;
 				}
-				// idle 有两种：后台巡检在写（/note 会报 pending），或任务真的丢了
+
 				if (s && s.state === "idle") {
 					idleStreak += 1;
 					if (idleStreak >= 2) {
@@ -2452,7 +2439,6 @@ export default {
 			el.querySelector(".bili-detail-close").addEventListener("click", closeDetail);
 		}
 
-		// 时间范围切换
 		el.querySelectorAll(".bili-range-seg button").forEach((btn) => {
 			btn.addEventListener("click", () => {
 				el.querySelectorAll(".bili-range-seg button").forEach((b) => b.classList.remove("is-active"));
@@ -2485,7 +2471,7 @@ export default {
 			cfgModel.innerHTML = `<option value="">${t("followActiveModel")}</option>`;
 			let hasSelected = !selectedModel;
 			for (const m of hostModels) {
-				// 宿主给的 id 已带 provider 前缀，再拼一次就会变成 provider/provider/id（模型接口不认）
+
 				const mid = String(m.id || "");
 				const fullId = mid.includes("/") || !m.provider ? mid : `${m.provider}/${mid}`;
 				if (!fullId) continue;

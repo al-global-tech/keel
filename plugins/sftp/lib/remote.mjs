@@ -69,10 +69,6 @@ export async function remoteMove(sftp, from, to) {
 	return { from: a, to: b };
 }
 
-/**
- * 递归删除。`trash` 给定时走「先挪进垃圾桶」而不是真删（同步引擎的删除保护同款）。
- * @returns {Promise<{removed: number, trashed: string[]|null}>}
- */
 export async function remoteRemove(sftp, p, { trash } = {}) {
 	const target = assertRemotePath(p);
 	const mkdirp = makeRemoteMkdir(sftp);

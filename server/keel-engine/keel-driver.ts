@@ -78,7 +78,7 @@ export interface KeelRuntimeSettings {
 	readonly codemodeMode?: "on" | "only";
 	readonly softCapTokens?: number;
 	readonly autoCompactionInstructions?: string;
-	/** 模型请求瞬时失败（429 / 超时 / 5xx）的每步重试次数；0 = 不重试。 */
+
 	readonly retryMaxAttempts?: number;
 	readonly promptMode?: "replace" | "append";
 	readonly customSystemPrompt?: string;
@@ -93,34 +93,25 @@ export interface KeelRuntimeSettings {
 export interface KeelDriverOptions {
 	readonly dataDir?: string;
 	readonly agentDir?: string;
-	/** 测试可注入假 ModelTransport，生产默认走 PiAiTransport(agentDir)。 */
+
 	readonly transport?: ModelTransport;
-	/**
-	 * 远程工作区（`ssh://user@host:port/path`）：给了就整行替换执行载体，`remoteSsh` 能力位随之变真。
-	 * 只接宿主已连接的 SSH 服务（`server/remote-ssh-service.ts`），引擎不自己建连接。
-	 */
+
 	readonly remote?: { readonly uri: string; readonly root: string; readonly transport: RemoteSshTransport };
-	/** 沙盒工作区根：给了就换沙盒载体（IO 限制在副本内，`exec` 一律拒绝）。 */
+
 	readonly sandbox?: { readonly root: string };
-	/** 宿主侧动态提供的插件工具与 MCP 工具（`svc.pluginToolsProvider(cwd)`）。 */
+
 	readonly getExternalTools?: (cwd: string) => readonly KeelExternalTool[];
-	/** 提示词上下文来源（项目 AGENTS.md / 技能）：端口，默认走本地磁盘实现。 */
+
 	readonly contextSource?: PromptContextSource;
-	/**
-	 * 计划模式策略（宿主单源，`server/plan-mode-bridge.ts`）。不给 = 该引擎没有计划门禁：
-	 * 开关拨不动、能力位 `planMode` 也不会点亮（宁可不给，也不假装只读）。
-	 */
+
 	readonly planModePolicy?: HostPlanModePolicy;
-	/** 委派（审查者）模式策略（宿主单源，`server/delegate-bridge.ts`）。不给 = 该引擎没有委派门禁。 */
+
 	readonly delegateModePolicy?: HostDelegatePolicy;
-	/**
-	 * 审批规则库（宿主单源，`server/approval-rule-decider.ts`）：命中 allow/deny 就不弹窗。
-	 * 不给 = 所有非只读调用都走人工审批（当前行为）。
-	 */
+
 	readonly approvalDecider?: (call: ToolCallContext) => ApprovalPreDecision;
-	/** 宿主侧实时设置快照（工具管理 / 上下文软上限 / 系统提示词 / 审批开关）。 */
+
 	readonly getSettings?: () => KeelRuntimeSettings | undefined;
-	/** 向后兼容的快捷禁用名单（若提供 `getSettings`，以两者并集为准）。 */
+
 	readonly getDisabledTools?: () => readonly string[];
 }
 
@@ -131,21 +122,12 @@ function parseModelId(raw: string): ModelRef | null {
 	return { provider: trimmed.slice(0, slash), id: trimmed.slice(slash + 1) };
 }
 
-/**
- * 独立 `keel` 引擎的进程内驱动（基于 `keel-engine/`，零依赖 `pi-coding-agent` 与 `server/core/runtime/`）。
- * 完整支持：7 件套编码工具、多模态附件、WebUI 审批弹窗、原生问卷、树形分叉、`/compact`、
- * QuickJS `codemode`、宿主 `mcp.json`/插件工具、原生子代理、上下文软上限与全套原生设置联动。
- */
 export class KeelAgentDriver extends BaseAgentDriver {
 	readonly id = "keel";
 	readonly name = "Keel";
-	// 审批回执里的 `editedArgs` 由内核 approval 插件套到工具调用参数上。
+
 	readonly supportsApprovalEdit = true;
 
-	/**
-	 * `AgentCapabilities` 也是投影：从 `getEngineCapabilities()` 反推，不再手写第二张表。
-	 * 结构性项（模型/思维档/问卷/通道）本就与插件树无关，仍在这里如实写。
-	 */
 	get capabilities(): AgentCapabilities {
 		const caps = this.getEngineCapabilities();
 		return {
@@ -159,17 +141,13 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			supportsSubagents: caps.subagents,
 			supportsSteering: caps.steer,
 			mcpTransport: "none",
-			// 宿主工具经进程内 ToolSource 进 ToolRegistry（不跑 MCP，也不该再申明 http）。
+
 			inProcessTools: true,
 		};
 	}
 
-	/**
-	 * 能力位只有一个来源：注册面 + keel 的结构性事实（`keel-capabilities.ts`）。
-	 * host 未启动时工具面为空 → 工具类能力位为假；首轮投递宿主工具后快照链自然翻真。
-	 */
 	override getEngineCapabilities(): AgentEngineCapabilities {
-		// 门禁随策略：宿主没给计划模式策略 = 没装计划门禁，能力位不许点亮。
+
 		const gates = [
 			...(this.options.planModePolicy ? (["plan"] as const) : []),
 			...(this.options.delegateModePolicy ? (["delegate"] as const) : []),
@@ -206,7 +184,7 @@ export class KeelAgentDriver extends BaseAgentDriver {
 	private systemAppendix = "";
 	private appendixCleanup: (() => void) | null = null;
 	private liveSettingsOverride: KeelRuntimeSettings | null = null;
-	/** 宿主经进程内 ToolSource 下发的内置工具（每轮由 `UniversalSession` 投递，`null` = 未开桥接）。 */
+
 	private internalHostTools: readonly InternalMcpToolDef[] = [];
 	private hostToolSource: HostToolSource | null = null;
 	private planGate: PlanModeGate | null = null;
@@ -224,11 +202,11 @@ export class KeelAgentDriver extends BaseAgentDriver {
 	override setCwd(cwd: string): void {
 		if (cwd === this.cwd) return;
 		super.setCwd(cwd);
-		// 工作区切换后释放旧 PluginHost，下一轮自动按新 cwd 重建执行载体、项目上下文与 MCP 工具。
+
 		const prevHost = this.host;
 		this.host = null;
 		this.hostToolSource = null;
-		// Profile 里烘了 cwd（执行载体、项目上下文、MCP 工具）：换了工作区就重算。
+
 		this.profilePlan = null;
 		this.plannedServices = null;
 		this.appendixCleanup?.();
@@ -238,20 +216,12 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		}
 	}
 
-	/**
-	 * 宿主内置工具通道（进程内 `ToolSource`）：keel 不跑 MCP，宿主工具直接装进自己的 ToolRegistry。
-	 * 清单已在宿主侧按工具桥配置筛过，这里只管装/撤，不再二次判定能不能给。
-	 */
 	override setInternalTools(tools: readonly InternalMcpToolDef[] | null): void {
 		this.internalHostTools = tools ?? [];
-		// host 尚未启动时是空操作：启动时 ToolSource 会按 `collectHostTools()` 重读一次。
+
 		this.hostToolSource?.sync(this.collectHostTools());
 	}
 
-	/**
-	 * 计划模式：宿主拨开关，引擎真的拦住写操作（判定单源在 `server/core/runtime/plan-mode.ts`）。
-	 * 提示词槽是实时的，所以这里只需拨门与重存状态——不需要重建会话。
-	 */
 	override setPlanMode(enabled: boolean): void {
 		this.planMode = enabled;
 		this.planGate?.setEnabled(enabled);
@@ -262,7 +232,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		this.delegateGate?.setEnabled(enabled);
 	}
 
-	/** 宿主工具源条目：插件/项目 MCP 优先（更具体），宿主内置工具重复名不再盖掉前者。 */
 	private collectHostTools(): HostToolEntry[] {
 		return collectHostToolEntries({
 			external: this.options.getExternalTools?.(this.cwd) ?? [],
@@ -283,7 +252,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			.map((s) => ({ ...s }));
 	}
 
-	/** 上下文来源端口（默认本地磁盘）：换实现（设置注入 / 远程工作区）不用改驱动。 */
 	private contextSource(): PromptContextSource {
 		return this.options.contextSource ?? fsPromptContextSource;
 	}
@@ -292,10 +260,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		return this.liveSettingsOverride ?? this.options.getSettings?.() ?? {};
 	}
 
-	/**
-	 * 未启动时的服务面：按 Profile 的 `provides`（注册契约）算。
-	 * 工具面不猜——工具名只能从注册表读，猜出来就又是“声明”。
-	 */
 	private resolvePlannedServices(): readonly string[] {
 		if (!this.plannedServices) {
 			const { base, patches } = this.buildProfilePlan();
@@ -305,7 +269,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		return this.plannedServices;
 	}
 
-	/** Profile 装配计划（纯构造，无副作用）：host 启动与「未启动时的能力面」共用同一份。 */
 	private buildProfilePlan(): KeelPlan {
 		if (this.profilePlan) return this.profilePlan;
 		this.profilePlan = buildKeelPlan({
@@ -340,7 +303,7 @@ export class KeelAgentDriver extends BaseAgentDriver {
 			delegateMode: this.delegateMode,
 			...(this.options.transport ? { transport: this.options.transport } : {}),
 			slots: {
-				// `replace` 且填了自定义文案时，计划模式提示词就是整个系统提示词（与设置页语义一致）。
+
 				soul: () => (this.planPromptReplacesSoul() ? "" : this.buildPromptState().effectiveSystemPrompt),
 				planMode: () => {
 					if (!this.planMode || !this.options.planModePolicy) return "";
@@ -369,7 +332,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		return this.planMode && s.planModePromptMode === "replace" && Boolean(s.planModePrompt?.trim());
 	}
 
-	/** 本轮工具策略：禁用 / 延迟加载 / codemode-only，与 `syncSessionPolicy` 同源。 */
 	private promptToolPolicy(s: KeelRuntimeSettings): ToolPolicy {
 		const disabled = this.disabledToolNames(s);
 		const onDemand = s.toolLazyLoading ? [...(s.toolOnDemandTools ?? [])] : [];
@@ -380,7 +342,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		};
 	}
 
-	/** 提示词组装本身是纯函数（`keel-prompt.ts`）；这里只负责取设置、注册面快照与上下文发现。 */
 	private buildPromptState(): KeelPromptState {
 		const s = this.readSettings();
 		const policy = this.promptToolPolicy(s);
@@ -469,7 +430,7 @@ export class KeelAgentDriver extends BaseAgentDriver {
 				softCapTokens: this.readSettings().softCapTokens,
 				autoCompactionInstructions: this.readSettings().autoCompactionInstructions,
 			}),
-			// 读实时设置（不烘进 createSession 时的快照）：设置页改重试次数，下一轮即生效。
+
 			getRetrySettings: () => ({ maxRetries: this.readSettings().retryMaxAttempts }),
 		});
 	}
@@ -544,10 +505,9 @@ export class KeelAgentDriver extends BaseAgentDriver {
 	}
 
 	override async forkSession(sessionId: string, atEntryId?: number): Promise<string> {
-		// 当前会话的转录是借来的（borrowed），落盘那份读进来后归 forkTranscript 还租约。
-		// 端口带可选 `fork`：当前会话直接借它的转录，不再另存一份具体类引用。
+
 		const own = this.session?.id === sessionId ? (this.session.transcriptStore ?? null) : null;
-		// 不是当前会话时从磁盘读一份（不占租约：只读分支路径，分叉目标由 forkTranscript 新建）。
+
 		const file = this.transcriptFileOf(sessionId);
 		const source = own ?? (file ? await Transcript.open(file) : null);
 		if (!source) return "";
@@ -635,12 +595,6 @@ export class KeelAgentDriver extends BaseAgentDriver {
 		});
 	}
 
-	/**
-	 * 轮中注入：走的是同一条投递门（`submit(…, "steer")`），不是旁路开关。
-	 *
-	 * 相位判定与投递必须在**同一拍**完成（中间没有 await）：否则一轮刚好收口时会变成
-	 * “回执已注入、实际开了新一轮”，宿主又回落一次，同一段话会被投两遍。
-	 */
 	override async steer(prompt: string, attachments?: PromptAttachment[]): Promise<SteerOutcome> {
 		return steerKeelSession(this.session, prompt, attachments);
 	}

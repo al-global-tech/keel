@@ -6,27 +6,18 @@ export const NAME_EN = "DeepSeek";
 
 const BALANCE_URL = "https://api.deepseek.com/user/balance";
 
-/** 币种符号，未知币种原样显示代码。 */
 function symbol(currency) {
 	if (currency === "CNY") return "¥";
 	if (currency === "USD") return "$";
 	return `${currency} `;
 }
 
-/**
- * @param {unknown} value
- * @param {string} currency
- */
 function money(value, currency) {
 	const n = Number(value);
 	if (!Number.isFinite(n)) return "";
 	return `${symbol(currency)}${n.toFixed(2)}`;
 }
 
-/**
- * DeepSeek 是预付费余额（没有订阅窗口），所以不画进度条，只报余额与拆分。
- * @param {{ host: any, apiKey: string }} ctx
- */
 export async function collect({ host, apiKey }) {
 	const key = String(apiKey ?? "").trim();
 	if (!key) {

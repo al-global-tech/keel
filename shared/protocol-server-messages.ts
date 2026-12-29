@@ -1,7 +1,3 @@
-/**
- * 宿主 → Web 的服务端消息协议（ServerMessage 联合）。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 import type { SessionCommandResult, ViewChangedFrame } from "./session.js";
 import type {
 	AgentEngineCapabilities,
@@ -218,7 +214,7 @@ export type ServerMessage =
 			baseRev: number;
 			appended: UiMessage[];
 			state: Omit<UiState, "messages" | "rev"> & { rev: number };
-			/** 后台会话更新：只刷新前端缓存，不切活动对话。 */
+
 			cacheOnly?: boolean;
 	  }
 	| {
@@ -289,28 +285,23 @@ export type ServerMessage =
 	| { type: "commands"; commands: CommandDef[]; path: string }
 	| { type: "slash_commands"; commands: SlashCommandInfo[] }
 	| { type: "notice"; level: "info" | "warning" | "error"; text: string; textEn?: string }
-	/** 会话树（`/tree`）：`get_session_tree` 与 `navigate_session_tree` 的共用回复。
-	 *  `result` 只在回复导航时出现；`ok:true` 才代表叶指针真的动了（界面据此关面板）。 */
+
 	| { type: "session_tree"; view: SessionTreeView; result?: SessionTreeNavigateResult }
-	/** 压缩期间用户发的文本已进投递队列（issues/929）：客户端据此让乐观回显气泡不再
-	 *  按 TTL 过期，而是等真正的 user 消息进快照时才对账收掉。 */
+
 	| { type: "prompt_queued"; conversationId: string; text: string; clientId?: string }
 	| { type: "scm_changed" }
 	| { type: "extension_inventory_changed" }
 	| { type: "heartbeat"; hostMetrics?: UiHostMetrics; latencyMs?: number }
-	/** 会话行（一条会话 = 一行 = 一个 `SessionRow`，设计稿 `design/2026-12-22-session-row-unification.md`）。
-	 *  历史列表 / 活动对话 id / 跨端 `elsewhere` 的唯一行帧；旧 `sessions` 帧已删除。 */
+
 	| {
 			type: "session_rows";
 			project: string;
 			rows: SessionRow[];
 			hasMore?: boolean;
-			/** 跨端运行列表（别的客户端 / 离线席位正在跑的对话；行帧同时承担 `elsewhere` 的单源）。 */
-			/** 触发本次扫描的 `list_sessions.requestId` 原样回传（自动补推不带）。 */
+
 			requestId?: string;
 	  }
-	/** Filename matches for the global search panel (reqId echo). Always sent
-	 *  in reply to a search_files request — ok:false means the walk failed. */
+
 	| {
 			type: "search_files_result";
 			reqId: number;
@@ -318,8 +309,7 @@ export type ServerMessage =
 			results: FileSearchResult[];
 			truncated?: boolean;
 	  }
-	/** Conversation-content matches for the global search panel (reqId echo).
-	 *  ok:false means the transcript scan failed — treat as no results. */
+
 	| {
 			type: "session_search_results";
 			reqId: number;
@@ -464,7 +454,7 @@ export type ServerMessage =
 	  }
 	| { type: "install_result"; ok: boolean; detail: string }
 	| {
-			/** #885 T1：扩展统一清单只读查询结果（不改运行时）。 */
+
 			type: "extension_inventory_data";
 			reqId: number;
 			ok: boolean;
@@ -686,7 +676,7 @@ export type ServerMessage =
 			conversationId?: string;
 			conversationTitle?: string;
 			scopeless?: boolean;
-			/** 见 `UiToolApproval.argsEditable`：`true` 才给编辑入口，省略 = 引擎收不回改后的参数。 */
+
 			argsEditable?: boolean;
 	  }
 	| { type: "tool_approval_resolved"; id: string; owner?: string; global?: boolean }
@@ -756,7 +746,7 @@ export type ServerMessage =
 			ok: boolean;
 			connectionId?: string;
 			error?: string;
-			/** 连上了但 profile 没落盘（存储文件版本不认识 / 写失败）时的原因；不影响本次连接。 */
+
 			profileSaveError?: string;
 			hostTrust?: RemoteSshHostTrustOffer;
 			system?: RemoteSshSystemInfo;
@@ -793,9 +783,9 @@ export type ServerMessage =
 			type: "remote_ssh_profiles_result";
 			reqId?: string;
 			profiles: RemoteSshProfileSummary[];
-			/** 本地 `~/.ssh` 自动检测到的可用私钥路径列表（按推荐优先级排序）。 */
+
 			localKeys?: string[];
-			/** 存储文件版本不认识 / 读不出时，列表是只读视图，这里说明原因。 */
+
 			error?: string;
 	  }
 	| {
@@ -806,7 +796,7 @@ export type ServerMessage =
 			progress: number;
 			text: string;
 			textEn: string;
-			/** 给客户端分支用的机器码（如 `session_cwd_unknown` → 弹目录选择器）；文案才是给用户看的。 */
+
 			code?: string;
 			totalMessages?: number;
 			previewMessages?: UiMessage[];

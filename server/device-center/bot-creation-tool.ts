@@ -4,13 +4,6 @@ import { AGENT_BOT_TOOL_NAME } from "../../shared/tool-catalog.js";
 import { isTranscriptCardTool } from "../../shared/tool-surface.js";
 import type { BotDraft } from "./bot-drafts.js";
 
-/**
- * 「一句话创建 Bot」的模型侧入口：只写草案，不建 Bot。
- *
- * 人必须在界面里按一次确认（高权限工具逐项授权）之后才会真的落库，
- * 所以这个工具的语义是"提议"，不是"创建"——模型拿不到 self-grant 的权力。
- */
-
 export interface AgentBotHost {
 	draft(input: unknown): Promise<BotDraft>;
 	list(): Promise<BotDraft[]>;
@@ -44,7 +37,7 @@ export const AGENT_BOT_PROMPT_GUIDELINES = [
 
 const parameters = Type.Object({
 	op: Type.Union([Type.Literal("draft"), Type.Literal("list"), Type.Literal("cancel")]),
-	/** 一句话需求原话，便于草案留痕。 */
+
 	request: Type.Optional(Type.String()),
 	name: Type.Optional(Type.String()),
 	description: Type.Optional(Type.String()),
@@ -59,11 +52,7 @@ const parameters = Type.Object({
 });
 
 export interface AgentBotToolOptions {
-	/**
-	 * 卡片交互模式：
-	 * - `true`（默认，阻塞型）：工具立刻返回以结束当前回合（停止对话），卡片等待用户确认/取消/修改后再续接对话；
-	 * - `false`（非阻塞型）：仅在正文展示结果卡片，不需要交互等待或续接对话。
-	 */
+
 	blocking?: boolean;
 }
 
@@ -72,8 +61,7 @@ export function makeAgentBotTool(options?: AgentBotToolOptions) {
 	return defineTool({
 		name: AGENT_BOT_TOOL_NAME,
 		label: "Agent Bot",
-		// 草案卡片只由顶层 toolCall 的 details 渲染：脚本里调用只会生成一条用户看不见的草案（#1189）。
-		// 判据单源在 `core/contracts/tool-surface.ts`。
+
 		...(isTranscriptCardTool(AGENT_BOT_TOOL_NAME) ? { exposure: "model-only" as const } : {}),
 		description: AGENT_BOT_DESCRIPTION,
 		promptSnippet: AGENT_BOT_PROMPT_SNIPPET,

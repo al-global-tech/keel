@@ -69,15 +69,6 @@ function sameVersion(actual, expected) {
 	);
 }
 
-/**
- * Synchronous optimistic save. Existing destinations require overwrite + an exact version.
- * New destinations use an exclusive hard-link commit; rename is reserved for replacement.
- * Returns the committed stat identity. Parent directories must already exist.
- * @param {string} outPath
- * @param {Buffer} buffer
- * Canonical parent paths are rechecked before commit; this is not an OS-level directory lock.
- * @param {{expectedVersion?: ReturnType<typeof fileVersion>, overwrite?: boolean, maxBytes?: number, expectedParentRealpath?: string}} [options]
- */
 export function writeDocumentAtomic(
 	outPath,
 	buffer,

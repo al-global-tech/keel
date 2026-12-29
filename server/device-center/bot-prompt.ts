@@ -3,7 +3,6 @@ import { appendConstraints } from "../platform-constraints.js";
 import { DEFAULT_PROMPT_TEMPLATE, PROMPT_TOKENS, renderPromptTemplate } from "../prompt-composer.js";
 import { appendBotExecutionSections } from "./execution-system-prompt.js";
 
-/** Bot 提示词可勾选的所有来源段（与主提示词 token 保持同源，外加 Bot 专属的执行策略与记忆）。 */
 export const BOT_PROMPT_SECTIONS = [...PROMPT_TOKENS, "execution", "memory"] as const;
 
 export type BotPromptSection = (typeof BOT_PROMPT_SECTIONS)[number];
@@ -30,7 +29,6 @@ export function isBotPromptSection(value: string): value is BotPromptSection {
 	return (BOT_PROMPT_SECTIONS as readonly string[]).includes(value);
 }
 
-/** 根据 Bot 配置解析当前启用的提示词段集合。 */
 export function resolveBotPromptSections(bot: {
 	promptSections?: readonly string[];
 	useGlobalPrompt?: boolean;
@@ -55,19 +53,19 @@ export interface BotPromptSectionPreview {
 }
 
 export interface ComposeBotSystemPromptInput {
-	/** `resolveSectionTexts` 产出的各标准段文本。 */
+
 	sectionTexts: Record<string, string>;
-	/** 全局设置的 `promptOverrides`（仅在对应全局段启用且有全局覆盖时生效）。 */
+
 	promptOverrides?: Record<string, string>;
-	/** Bot 自身填写的系统提示词。 */
+
 	botSystemPrompt?: string;
-	/** 平台执行策略文本（`<device_execution>`）。 */
+
 	executionInstructions?: string;
-	/** Bot 记忆块文本（`<device_memory>`）。 */
+
 	memoryBlock?: string;
-	/** 平台/模式约束文本（沙盒 / 远程工作区等）。 */
+
 	constraints?: readonly string[];
-	/** 选中的提示词段列表。 */
+
 	selectedSections: readonly BotPromptSection[];
 }
 
@@ -88,9 +86,6 @@ function estimateSectionTokens(text: string): number {
 	}
 }
 
-/**
- * 组装 Bot 最终系统提示词（运行时与设置预览共用同一份纯函数，确保所见即所得）。
- */
 export function composeBotSystemPrompt(input: ComposeBotSystemPromptInput): ComposeBotSystemPromptResult {
 	const selectedSet = new Set<BotPromptSection>(input.selectedSections);
 	const useSoul = selectedSet.has("soul");
@@ -119,7 +114,7 @@ export function composeBotSystemPrompt(input: ComposeBotSystemPromptInput): Comp
 
 	let full: string;
 	if (!useSoul) {
-		// 未启用全局 soul 时，Bot 自身提示词直接作为核心主体前置，不额外包 <device_bot> 壳子。
+
 		const base = [botPrompt, withConstraints.trim()].filter(Boolean).join("\n\n");
 		full = appendBotExecutionSections(base, {
 			bot: {},

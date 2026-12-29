@@ -4,7 +4,7 @@ export interface MobileNotificationEvent {
 	clientId: string;
 	sessionId: string;
 	conversationId?: string;
-	/** Trusted source device identity, supplied by the authenticated Hub ingress. */
+
 	deviceId?: string;
 	deviceName?: string;
 	occurredAt: number;
@@ -30,7 +30,6 @@ export function mobileNotificationOutcome(messages: readonly unknown[]): { error
 	};
 }
 
-/** Notification delivery must never fail a prompt or create an unhandled rejection. */
 export function deliverMobileNotificationEvent(
 	callback: MobileNotificationCallback | undefined,
 	event: MobileNotificationEvent,
@@ -38,6 +37,6 @@ export function deliverMobileNotificationEvent(
 	try {
 		void Promise.resolve(callback?.(event)).catch(() => {});
 	} catch {
-		// Delivery owns its own persistence/retry policy, independently of the session.
+
 	}
 }

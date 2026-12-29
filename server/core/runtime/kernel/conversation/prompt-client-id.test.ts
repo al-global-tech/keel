@@ -33,7 +33,7 @@ describe("issue #1229: prompt clientId reaches the transcript", () => {
 
 		conv.queues.noteDelivery("cli-new");
 		expect(conv.claimPromptClientId("u-new")).toBe("cli-new");
-		// 重复投影同一 id 不能吃掉下一条投递。
+
 		expect(conv.claimPromptClientId("u-new")).toBe("cli-new");
 		conv.queues.noteDelivery("cli-next");
 		expect(conv.claimPromptClientId("u-next")).toBe("cli-next");

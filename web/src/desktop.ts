@@ -5,16 +5,10 @@ export interface DesktopWindowBridge {
 	toggleMaximize: () => Promise<boolean>;
 	close: () => Promise<boolean>;
 	isMaximized: () => Promise<boolean>;
-	/**
-	 * 窗口置顶开关：返回切换后的状态。
-	 * 可选：壳比前端旧（壳与内核前端各自独立更新）时没有这两个方法，调用方必须先探测。
-	 */
+
 	toggleAlwaysOnTop?: () => Promise<boolean>;
 	isAlwaysOnTop?: () => Promise<boolean>;
-	/**
-	 * 置顶状态变化的广播（窗口是唯一真相，两份界面都该订阅）。
-	 * 可选：与上面两个方法同理，老壳没有就退回「挂载时查一次」。
-	 */
+
 	onAlwaysOnTopChange?: (cb: (onTop: boolean) => void) => (() => void) | void;
 	onMaximizedChange: (cb: (maximized: boolean) => void) => () => void;
 }
@@ -22,7 +16,7 @@ export interface DesktopWindowBridge {
 export interface DesktopBrowserBridge {
 	setMode: (mode: "browser" | "agent" | "split") => Promise<boolean>;
 	setSplitRatio?: (ratio: number) => Promise<boolean>;
-	/** 启动模式（桌面版下次启动时的界面），与浏览器面板的设置同源 */
+
 	getStartupMode?: () => Promise<string>;
 	setStartupMode?: (mode: "browser" | "agent" | "split") => Promise<boolean>;
 	getState: () => Promise<unknown>;
@@ -30,16 +24,15 @@ export interface DesktopBrowserBridge {
 	onState: (cb: (state: unknown) => void) => () => void;
 }
 
-/** 设置 → 桌面应用 → 系统集成：主进程读注册表后的快照 */
 export interface DesktopSystemIntegrationSnapshot {
 	supported: boolean;
 	platform: string;
-	/** 未打包（dev）时不能写注册表：会把 electron.exe 写成默认程序 */
+
 	packaged: boolean;
 	canApply: boolean;
 	exePath: string;
 	registered: boolean;
-	/** 注册项指向的 exe 与当前程序不一致（便携版换目录 / 换安装位置） */
+
 	stale: boolean;
 	registeredExe: string | null;
 	browser: { progId: string; registered: boolean; isDefault: boolean };
@@ -57,22 +50,17 @@ export interface DesktopSystemIntegrationBridge {
 	openWithSystem: (path: string) => Promise<boolean>;
 }
 
-/**
- * 全局字号缩放的壳侧落地端（issue #1100）：壳用整窗 Chromium 缩放执行同一份倍率。
- * 两个方法都按可选处理——壳可能比界面旧，没有就退回 CSS 令牌路径。
- */
 export interface DesktopUiScaleBridge {
 	set: (scale: number) => Promise<boolean>;
-	/** 壳把 Ctrl+= / Ctrl+- / Ctrl+0 的档位转过来（判定单源在 desktop/window-shortcuts.ts）。 */
+
 	onStep?: (cb: (step: number) => void) => (() => void) | void;
 }
 
-/** 浏览器外壳右键「引用到输入框」推过来的东西：标签页（标题 + 地址）与可选的选段。 */
 export interface DesktopBrowserReference {
 	tabId?: string;
 	url?: string;
 	title?: string;
-	/** 页面里选中的文字（标签页右键引用时没有） */
+
 	text?: string;
 }
 
@@ -89,9 +77,9 @@ export interface DesktopShellWindow {
 		systemIntegration?: DesktopSystemIntegrationBridge;
 		uiScale?: DesktopUiScaleBridge;
 		onOpenFiles?: (cb: (payload: { files: string[] }) => void) => () => void;
-		/** 浏览器标签页 / 选中文字「引用到输入框」（外壳右键 → 主进程 → 这里） */
+
 		onBrowserReference?: (cb: (payload: DesktopBrowserReference) => void) => () => void;
-		/** 声明「本界面能收引用」：壳据此区分「页面加载完了」与「界面真能收」 */
+
 		browserReferenceReady?: () => Promise<boolean>;
 	};
 	navigator?: { userAgent?: unknown };
@@ -132,7 +120,6 @@ export function getDesktopPlatform(win?: unknown): "darwin" | "win32" | "linux" 
 	return null;
 }
 
-/** 系统集成桥：只有桌面壳注入，且必须带 get/apply 才算可用（旧版壳什么都不做）。 */
 export function getDesktopSystemIntegrationBridge(win?: unknown): DesktopSystemIntegrationBridge | null {
 	const w =
 		(win as DesktopShellWindow | undefined) ??
@@ -141,7 +128,6 @@ export function getDesktopSystemIntegrationBridge(win?: unknown): DesktopSystemI
 	return bridge && typeof bridge.get === "function" && typeof bridge.apply === "function" ? bridge : null;
 }
 
-/** 字号缩放的壳桥：只有注入且带 set 才算可用（旧版壳什么都不做）。 */
 export function getDesktopUiScaleBridge(win?: unknown): DesktopUiScaleBridge | null {
 	const w =
 		(win as DesktopShellWindow | undefined) ??
@@ -150,7 +136,6 @@ export function getDesktopUiScaleBridge(win?: unknown): DesktopUiScaleBridge | n
 	return bridge && typeof bridge.set === "function" ? bridge : null;
 }
 
-/** 主进程推来的「双击文件」事件（shell 页与 Agent 页都装了 preload，只有 Agent 页会订阅）。 */
 export function getDesktopOpenFilesBridge(
 	win?: unknown,
 ): ((cb: (payload: { files: string[] }) => void) => () => void) | null {
@@ -161,7 +146,6 @@ export function getDesktopOpenFilesBridge(
 	return typeof subscribe === "function" ? subscribe : null;
 }
 
-/** 浏览器标签页「引用到输入框」的订阅口（只有桌面壳 + 浏览器窗口存在时才有）。 */
 export function getDesktopBrowserReferenceBridge(
 	win?: unknown,
 ): ((cb: (payload: DesktopBrowserReference) => void) => () => void) | null {
@@ -172,13 +156,6 @@ export function getDesktopBrowserReferenceBridge(
 	return typeof subscribe === "function" ? subscribe : null;
 }
 
-/**
- * 告诉桌面壳「引用到输入框」这条通道已经接上了。
- *
- * 必须与订阅成对调用：界面由内核（另一份代码）提供，壳可能比它新。不报这一声，壳就
- * 无法区分「页面加载完了」与「界面能收」，于是只能二选一——要么假装成功（用户以为插进去了），
- * 要么全部退剪贴板（能用却不用）。报了之后，壳按实际能力给回执。
- */
 export function notifyDesktopBrowserReferenceReady(win?: unknown): void {
 	const w =
 		(win as DesktopShellWindow | undefined) ??

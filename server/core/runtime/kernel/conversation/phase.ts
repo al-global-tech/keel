@@ -11,7 +11,6 @@ export function canTransition(from: ConversationPhase, to: ConversationPhase): b
 	return TRANSITIONS[from].includes(to);
 }
 
-/** 退役是单向闸：一旦进入 `retiring`，本条对话不再接新回合（红线：退役会话 fail-closed）。 */
 export function acceptsTurns(phase: ConversationPhase): boolean {
 	return phase === "idle" || phase === "running";
 }

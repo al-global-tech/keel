@@ -1,19 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * QQ 机器人工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- *
- * 刻意留在 entry.mjs 里的「数据」不在这里翻译：
- *   · AppID / AppSecret / ClientSecret / Channel ID / openid / user_openid / group_openid 等字段名；
- *   · 网关与沙箱域名（sandbox.api.sgroup.qq.com）、event 名（ask_user_question、run_end）；
- *   · 指令词表（/help、1/cwd、2/new …）本身 —— 只有方括号里的参数提示随界面语言变化；
- *   · 服务端回传的错误码 / 错误文本、用户与群 openid、会话 ID。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		cancel: "取消",
 		unknownError: "未知错误",
 		saveConfigBtn: "保存配置",
@@ -25,14 +14,12 @@ export const DICT = {
 		testFailed: "测试失败: {error}",
 		testNoResponse: "测试失败: 未收到有效响应",
 
-		// 工作台头部
 		workbenchTitle: "QQ 机器人工作台",
 		checking: "检测中...",
 		refreshStatus: "⟳ 刷新状态",
 		toggleBot: "启停服务",
 		openConfig: "设置",
 
-		// 运行状态
 		statusOnline: "在线",
 		statusConnecting: "连接中",
 		statusError: "错误",
@@ -49,7 +36,6 @@ export const DICT = {
 		sentCount: "已回复",
 		healthTitle: "机器人连接与运行概况",
 
-		// 项目根目录
 		wsTitle: "项目根目录（执行工作空间）",
 		loading: "读取中…",
 		wsPlaceholder: "留空 = 跟随当前网页项目根目录",
@@ -66,7 +52,6 @@ export const DICT = {
 		wsCurrentOption: "当前网页项目：{name} ({path})",
 		wsPinnedOption: "已固定根目录：{name} ({path})",
 
-		// 模型与思考强度
 		modelTitle: "模型",
 		modelPlaceholder: "留空 = 跟随全局默认模型（支持手输或点选）",
 		modelBrowse: "选择模型…",
@@ -81,7 +66,6 @@ export const DICT = {
 		bindActiveHint:
 			"建议保持关闭：每个 QQ 用户/群自动拥有独立的专属会话，绝不干扰电脑端正在进行的日常写代码对话。在下方点击「打开此对话」即可随时在电脑端点开专属会话并接管！",
 
-		// 配置指引
 		guideTitle: "机器人配置指引",
 		requireMentionLabel: "群里仅 @ 我时回复（推荐）",
 		groupGateLabel: "群聊智能接入判断（决策模型）",
@@ -94,7 +78,6 @@ export const DICT = {
 		guideDocsAgent: "Agent 接入指南",
 		guideDocsApi: "API v2",
 
-		// 弹窗壳与底部抽屉
 		close: "关闭",
 		launcherHint: "工作台在弹窗里打开：点下面按钮，或点顶栏 QQ",
 		launcherUnsupported: "当前界面版本不支持弹窗，请升级后再打开工作台",
@@ -105,7 +88,6 @@ export const DICT = {
 		groupGateHint: "关闭「仅 @ 我时回复」后生效：由决策模型判断是否接入；不接入时只收进上下文缓冲、不回复不打扰",
 		inboundMediaLabel: "接收图片 / 文件并落地到工作区",
 
-		// 扫码连接
 		qrTitle: "扫码连接",
 		qrDesc:
 			"用手机 QQ 扫一下就能把机器人绑到这里，不用再手抄 AppID / AppSecret。手机路径：QQ →「连接机器人服务」→「扫码连接」。",
@@ -119,7 +101,6 @@ export const DICT = {
 		qrConfigured: "已配置机器人凭证；如需换绑，请先清空 AppID / ClientSecret",
 		qrFailed: "扫码连接失败：{error}",
 
-		// 最近 QQ 互动对话
 		recentTitle: "最近对话",
 		recentSubtitle: "双向消息流转",
 		recentEmpty: "暂无 QQ 互动记录。在 QQ 中 @机器人 发送消息，这里即可实时查看并一键跳转到主界面！",
@@ -132,7 +113,6 @@ export const DICT = {
 		openChatTitle: "在电脑端直接打开该会话，查看流式记录并直接回复接管",
 		opening: "打开中...",
 
-		// 发送测试消息
 		sendTitle: "发送测试消息",
 		targetChannel: "目标子频道 Channel ID:",
 		fetchChannels: "自动读取我的子频道",
@@ -162,7 +142,6 @@ export const DICT = {
 		fetchFailedHint: "读取失败: 请确认机器人是否已加入频道并在线",
 		fetching: "读取中...",
 
-		// 快捷指令指南（指令词表本身是数据，只有方括号里的参数提示随语言变化）
 		quickCmdTitle: "快捷指令指南：",
 		quickCmdBody:
 			"在 QQ 频道或群聊中发送 {slash} 或 {help} 可查看编号操作菜单。支持发送 {cwd} 切换项目、{new} 清空或开新任务、{status} 查看状态、{model} 切模型、{thinking} 调思考、{plan} 计划模式、{compact} 压缩会话、{stop} 中止任务。",
@@ -175,7 +154,6 @@ export const DICT = {
 		cmdCompact: "7/compact",
 		cmdStop: "8/stop",
 
-		// 凭证与高级设置
 		modalTitle: "QQ 机器人凭证与高级设置",
 		appIdLabel: "AppID",
 		appIdPlaceholder: "如：102030405",
@@ -234,7 +212,6 @@ export const DICT = {
 		allowSender: "允许",
 		timeoutLabel: "执行超时提醒 (秒):",
 
-		// 操作提示
 		hostTimeout: "宿主通信超时",
 		hostNotReady: "宿主通信未就绪",
 		pickDirTitle: "选择 QQ 机器人执行项目根目录",
@@ -247,7 +224,7 @@ export const DICT = {
 		enableNeedsCreds: "启用机器人对话服务需要先配置 AppID 和 AppSecret",
 	},
 	"zh-TW": {
-		// 通用
+
 		cancel: "取消",
 		unknownError: "未知錯誤",
 		saveConfigBtn: "儲存配置",
@@ -259,14 +236,12 @@ export const DICT = {
 		testFailed: "測試失敗: {error}",
 		testNoResponse: "測試失敗: 未收到有效響應",
 
-		// 工作台头部
 		workbenchTitle: "QQ 機器人工作臺",
 		checking: "檢測中...",
 		refreshStatus: "⟳ 重新整理狀態",
 		toggleBot: "啟停服務",
 		openConfig: "設定",
 
-		// 运行状态
 		statusOnline: "線上",
 		statusConnecting: "連線中",
 		statusError: "錯誤",
@@ -283,7 +258,6 @@ export const DICT = {
 		sentCount: "已回覆",
 		healthTitle: "機器人連線與執行概況",
 
-		// 项目根目录
 		wsTitle: "專案根目錄（執行工作空間）",
 		loading: "讀取中…",
 		wsPlaceholder: "留空 = 跟隨當前網頁專案根目錄",
@@ -300,7 +274,6 @@ export const DICT = {
 		wsCurrentOption: "當前網頁專案：{name} ({path})",
 		wsPinnedOption: "已固定根目錄：{name} ({path})",
 
-		// 模型与思考强度
 		modelTitle: "AI 模型與雙向同步模式",
 		modelPlaceholder: "留空 = 跟隨全域性預設模型（支援手輸或點選）",
 		modelBrowse: "選擇模型…",
@@ -315,7 +288,6 @@ export const DICT = {
 		bindActiveHint:
 			"建議保持關閉：每個 QQ 使用者/群自動擁有獨立的專屬會話，絕不干擾電腦端正在進行的日常寫程式碼對話。在下方點選「開啟此對話」即可隨時在電腦端點開專屬會話並接管！",
 
-		// 配置指引
 		guideTitle: "機器人設定指引",
 		requireMentionLabel: "群裡僅 @ 我時回復（建議）",
 		groupGateLabel: "群聊智慧接入判斷（決策模型）",
@@ -328,7 +300,6 @@ export const DICT = {
 		guideDocsAgent: "Agent 接入指南",
 		guideDocsApi: "API v2",
 
-		// 彈窗殼與底部抽屜
 		close: "關閉",
 		launcherHint: "工作台在彈窗裡開啟：點下面按鈕，或點頂欄 QQ",
 		launcherUnsupported: "目前介面版本不支援彈窗，請升級後再開啟工作台",
@@ -339,7 +310,6 @@ export const DICT = {
 		groupGateHint: "關閉「僅 @ 我時回復」後生效：由決策模型判斷是否接入；不接入時只收進上下文緩衝、不回復不打擾",
 		inboundMediaLabel: "接收圖片 / 檔案並落地到工作區",
 
-		// 扫码连接
 		qrTitle: "掃碼連線",
 		qrDesc:
 			"用手機 QQ 掃一下就能把機器人綁到這裡，不用再手抄 AppID / AppSecret。手機路徑：QQ →「連線機器人服務」→「掃碼連線」。",
@@ -353,7 +323,6 @@ export const DICT = {
 		qrConfigured: "已設定機器人憑證；如需重新綁定，請先清空 AppID / ClientSecret",
 		qrFailed: "掃碼連線失敗：{error}",
 
-		// 最近 QQ 互动对话
 		recentTitle: "最近對話",
 		recentSubtitle: "雙向訊息流轉",
 		recentEmpty: "暫無 QQ 互動記錄。在 QQ 中 @機器人 傳送訊息，這裡即可即時檢視並一鍵跳轉到主介面！",
@@ -366,7 +335,6 @@ export const DICT = {
 		openChatTitle: "在電腦端直接開啟該會話，檢視流式記錄並直接回復接管",
 		opening: "開啟中...",
 
-		// 发送测试消息
 		sendTitle: "傳送測試訊息",
 		targetChannel: "目標子頻道 Channel ID:",
 		fetchChannels: "自動讀取我的子頻道",
@@ -396,7 +364,6 @@ export const DICT = {
 		fetchFailedHint: "讀取失敗: 請確認機器人是否已加入頻道並在線",
 		fetching: "讀取中...",
 
-		// 快捷指令指南（指令词表本身是数据，只有方括号里的参数提示随语言变化）
 		quickCmdTitle: "快捷指令指南：",
 		quickCmdBody:
 			"在 QQ 頻道或群聊中傳送 {slash} 或 {help} 可檢視編號操作選單。支援傳送 {cwd} 切換專案、{new} 清空或開新任務、{status} 檢視狀態、{model} 切模型、{thinking} 調思考、{plan} 計劃模式、{compact} 壓縮會話、{stop} 中止任務。",
@@ -409,7 +376,6 @@ export const DICT = {
 		cmdCompact: "7/compact",
 		cmdStop: "8/stop",
 
-		// 凭证与高级设置
 		modalTitle: "QQ 機器人憑證與進階設定",
 		appIdLabel: "AppID (來自 QQ 開放平臺):",
 		appIdPlaceholder: "如：102030405",
@@ -468,7 +434,6 @@ export const DICT = {
 		allowSender: "允許",
 		timeoutLabel: "執行超時提醒 (秒):",
 
-		// 操作提示
 		hostTimeout: "宿主通訊超時",
 		hostNotReady: "宿主通訊未就緒",
 		pickDirTitle: "選擇 QQ 機器人執行專案根目錄",
@@ -481,7 +446,7 @@ export const DICT = {
 		enableNeedsCreds: "啟用機器人對話服務需要先配置 AppID 和 AppSecret",
 	},
 	en: {
-		// Common
+
 		cancel: "Cancel",
 		unknownError: "unknown error",
 		saveConfigBtn: "Save",
@@ -493,14 +458,12 @@ export const DICT = {
 		testFailed: "Test failed: {error}",
 		testNoResponse: "Test failed: no valid response",
 
-		// Workbench header
 		workbenchTitle: "QQ bot workbench",
 		checking: "Checking...",
 		refreshStatus: "⟳ Refresh status",
 		toggleBot: "Start/stop service",
 		openConfig: "Credentials & advanced",
 
-		// Runtime status
 		statusOnline: "Online",
 		statusConnecting: "Connecting",
 		statusError: "Error",
@@ -517,7 +480,6 @@ export const DICT = {
 		sentCount: "Replied",
 		healthTitle: "Bot connection and runtime overview",
 
-		// Project root
 		wsTitle: "Project root (execution workspace)",
 		loading: "Loading…",
 		wsPlaceholder: "Empty = follow the current web project root",
@@ -534,7 +496,6 @@ export const DICT = {
 		wsCurrentOption: "Current web project: {name} ({path})",
 		wsPinnedOption: "Pinned root: {name} ({path})",
 
-		// Model and thinking level
 		modelTitle: "AI model and two-way sync",
 		modelPlaceholder: "Empty = follow the global default model (type or pick)",
 		modelBrowse: "Pick model…",
@@ -549,7 +510,6 @@ export const DICT = {
 		bindActiveHint:
 			"Best left off: every QQ user/group gets its own dedicated session, so the desktop coding conversation is never disturbed. Use “Open this chat” below to open the dedicated session on the desktop and take over at any time.",
 
-		// Setup guide
 		guideTitle: "Bot setup guide",
 		requireMentionLabel: "In groups, reply only when @-mentioned (recommended)",
 		groupGateLabel: "Smart group reply gate (decision model)",
@@ -562,7 +522,6 @@ export const DICT = {
 		guideDocsAgent: "Agent onboarding",
 		guideDocsApi: "API v2",
 
-		// Dialog shell & bottom sheet
 		close: "Close",
 		launcherHint: "The workbench opens in a modal — use the button below or the top bar QQ",
 		launcherUnsupported: "This interface version has no modal host — update to open the workbench",
@@ -574,7 +533,6 @@ export const DICT = {
 			"Active when 'reply only when @-mentioned' is off: decision model filters casual chat into context buffer without replying",
 		inboundMediaLabel: "Save incoming images / files into the workspace",
 
-		// QR connect
 		qrTitle: "Scan to connect",
 		qrDesc:
 			"Scan once with mobile QQ and the bot is bound here — no need to copy AppID / AppSecret by hand. On the phone: QQ → “Connect bot service” → “Scan to connect”.",
@@ -588,7 +546,6 @@ export const DICT = {
 		qrConfigured: "Bot credentials are already configured; clear AppID / ClientSecret first to re-bind",
 		qrFailed: "Scan-to-connect failed: {error}",
 
-		// Recent QQ chats
 		recentTitle: "Recent chats",
 		recentSubtitle: "Two-way message flow",
 		recentEmpty:
@@ -602,7 +559,6 @@ export const DICT = {
 		openChatTitle: "Open this session on the desktop to watch the stream and reply directly",
 		opening: "Opening...",
 
-		// Send test message
 		sendTitle: "Send test message",
 		targetChannel: "Target sub-channel Channel ID:",
 		fetchChannels: "Load my sub-channels",
@@ -633,7 +589,6 @@ export const DICT = {
 		fetchFailedHint: "Load failed: check that the bot has joined a guild and is online",
 		fetching: "Loading...",
 
-		// Quick command guide (the command vocabulary itself is data; only the bracket hints are localized)
 		quickCmdTitle: "Quick command guide: ",
 		quickCmdBody:
 			"send {slash} or {help} in a QQ channel or group to see the numbered menu. Supported: {cwd} switches project, {new} clears or starts a new task, {status} shows status, {model} switches model, {thinking} sets the thinking level, {plan} toggles plan mode, {compact} compacts the session, {stop} stops the task.",
@@ -646,7 +601,6 @@ export const DICT = {
 		cmdCompact: "7/compact",
 		cmdStop: "8/stop",
 
-		// Credentials and advanced settings
 		modalTitle: "QQ bot credentials & advanced settings",
 		appIdLabel: "AppID (from the QQ Open Platform):",
 		appIdPlaceholder: "e.g. 102030405",
@@ -706,7 +660,6 @@ export const DICT = {
 		allowSender: "Allow",
 		timeoutLabel: "Execution timeout reminder (seconds):",
 
-		// Action feedback
 		hostTimeout: "Host communication timed out",
 		hostNotReady: "Host communication not ready",
 		pickDirTitle: "Choose the QQ bot execution project root",
@@ -720,12 +673,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

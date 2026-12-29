@@ -5,8 +5,6 @@
 
 	overflow-y: hidden;
 
-	/* 背景换成毛玻璃，布局一律不动（宽度/高度/内边距/分区都没碰）：
-	   面板半透明 + 大圆角 + 内高光当"反射边"，去掉了 1px 边框外圈。 */
 	border-radius: 28px;
 	border-color: transparent;
 	box-shadow:
@@ -15,7 +13,6 @@
 		inset 0 1px 0 color-mix(in oklab, var(--text) 12%, transparent);
 }
 
-/* 遮罩也换成 QQ 那一层（只作用于设置弹窗，别影响其它弹窗）：轻模糊 + 30% 底色。 */
 .modal-backdrop:has(> .modal.settings-modal) {
 	background: color-mix(in oklab, var(--bg) 30%, transparent);
 	backdrop-filter: blur(6px) saturate(1.06);
@@ -32,7 +29,7 @@
 	gap: 14px;
 	padding: 12px 18px;
 	border-bottom: 1px solid var(--border-soft);
-	/* 透明：让面板的玻璃透上来（同样只换底色，不动内边距与分隔线） */
+
 	background: transparent;
 }
 .settings-head-brand {
@@ -152,7 +149,7 @@
 	color: var(--accent);
 	background: var(--accent-soft);
 }
-/* 保存未确认（超时无回执 / 通道断开）：必须显式报警并可重试，禁止假装已保存 */
+
 .settings-live-pill.failed {
 	color: var(--red-text);
 	background: color-mix(in srgb, var(--red) 16%, transparent);
@@ -1169,7 +1166,7 @@ button.source-default-toggle {
 	font-size: var(--fs-11-5);
 	color: var(--text-faint);
 }
-/* A单列流：系统提示词紧凑版面（引擎切换只在「模型」页） */
+
 .settings-modal-actions {
 	display: flex;
 	align-items: center;
@@ -2486,9 +2483,6 @@ a.set-uninstall:hover {
 	background: var(--bg-elev2);
 }
 
-/* ============================================================================
-   Linear Minimal 设置界面重设计：亮暗独立（不受外部主题影响）、无边框、整行开关、跟随提示
-   ============================================================================ */
 .modal.settings-modal[data-appearance="dark"] {
 	--bg: #0b0c0e;
 	--bg-elev: #0e1014;
@@ -2503,7 +2497,7 @@ a.set-uninstall:hover {
 	--accent-contrast: #ffffff;
 	--warn: #eab308;
 	--danger: #f87171;
-	/* 毛玻璃底：只换背景，布局与配色令牌一律不动 */
+
 	background: color-mix(in oklab, var(--bg-elev) 80%, transparent);
 	backdrop-filter: blur(42px) saturate(1.55);
 	color: var(--text);
@@ -2523,7 +2517,7 @@ a.set-uninstall:hover {
 	--accent-contrast: #ffffff;
 	--warn: #b45309;
 	--danger: #dc2626;
-	/* 毛玻璃底：只换背景，布局与配色令牌一律不动 */
+
 	background: color-mix(in oklab, var(--bg-elev) 80%, transparent);
 	backdrop-filter: blur(42px) saturate(1.55);
 	color: var(--text);
@@ -2535,7 +2529,6 @@ a.set-uninstall:hover {
 	padding: 12px 20px;
 }
 
-/* 左侧极简纯文字导航：去彩色方块，用左侧 2px 细竖条指示激活 */
 .settings-modal .settings-rail {
 	padding: 14px 12px 14px 18px;
 	border-right: 1px solid var(--border-soft);
@@ -2584,7 +2577,6 @@ a.set-uninstall:hover {
 	color: var(--accent);
 }
 
-/* 主内容区：无卡片边框，严格左对齐，禁止横向滚动条 */
 .modal.settings-modal .modal-body {
 	padding: 20px 32px 48px;
 	overflow-x: hidden;
@@ -2621,7 +2613,6 @@ a.set-uninstall:hover {
 	background: transparent;
 }
 
-/* 整行开关状态：开启整行高亮，关闭整行虚化，无边框，与普通行左对齐 */
 .modal.settings-modal .set-row.is-toggle {
 	cursor: pointer;
 	padding: 11px 12px;
@@ -2650,7 +2641,6 @@ a.set-uninstall:hover {
 	filter: none;
 }
 
-/* 统一所有设置行右侧下拉框与输入框的宽度与极简样式 */
 .modal.settings-modal .set-select,
 .modal.settings-modal .set-field-row > select.set-input,
 .modal.settings-modal .set-field-row > input.set-input,
@@ -2680,7 +2670,6 @@ a.set-uninstall:hover {
 	border-color: var(--accent);
 }
 
-/* 精简开关按钮为极简小圆点 + 文本态，彻底去除边框 */
 .modal.settings-modal .set-switch,
 .modal.settings-modal .set-switch.on {
 	width: auto;
@@ -2718,7 +2707,6 @@ a.set-uninstall:hover {
 	white-space: nowrap;
 }
 
-/* 风险标签 */
 .settings-risk-tag {
 	font-size: var(--fs-10-5);
 	font-weight: 500;
@@ -2729,13 +2717,11 @@ a.set-uninstall:hover {
 	color: var(--danger);
 }
 
-/* 定位脉冲高亮 */
 .settings-modal .set-row.locate-pulse {
 	background: var(--accent-soft);
 	box-shadow: inset 2.5px 0 0 var(--accent);
 }
 
-/* 零延迟跟随鼠标悬浮提示（Portal 到 body，亮暗独立） */
 .settings-cursor-tip {
 	position: fixed;
 	left: 0;
@@ -2770,7 +2756,6 @@ a.set-uninstall:hover {
 	color: #f87171;
 }
 
-/* 细粒度搜索浮层 */
 .settings-search-palette {
 	position: absolute;
 	top: calc(100% + 6px);
@@ -2828,7 +2813,6 @@ a.set-uninstall:hover {
 	padding: 0 2px;
 }
 
-/* 最近修改视图 */
 .settings-recent-path {
 	font-size: var(--fs-11-5);
 	color: var(--text-faint);
@@ -2864,7 +2848,6 @@ a.set-uninstall:hover {
 	text-decoration: underline;
 }
 
-/* ===== 审批规则编辑弹窗（方案 A：结构化三段表单） ===== */
 .modal.ar-modal {
 	width: min(600px, calc(100vw - 24px));
 	max-width: 600px;

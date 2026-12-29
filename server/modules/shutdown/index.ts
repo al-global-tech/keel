@@ -1,8 +1,3 @@
-/**
- * 进程收尾：信号处理、强制退出预算与资源释放顺序。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）：资源从参数注入，释放顺序与预算保持原样。
- */
 import type { Server as HttpServer } from "node:http";
 
 export interface ShutdownResources {
@@ -26,7 +21,6 @@ export interface ShutdownResources {
 	heartbeatTimer: NodeJS.Timeout;
 }
 
-/** 安装信号处理器并返回 shutdown。重复调用是幂等的（模块内 shuttingDown 只认第一次）。 */
 export function installShutdown(resources: ShutdownResources): (signal?: "SIGINT" | "SIGTERM") => Promise<void> {
 	const SHUTDOWN_FORCE_EXIT_MS = 5000;
 	const {
@@ -50,11 +44,6 @@ export function installShutdown(resources: ShutdownResources): (signal?: "SIGINT
 		heartbeatTimer,
 	} = resources;
 
-	/**
-	 * 强制退出预算里留给「落盘之后」的收尾（服务 / 插件 / 子进程）：`scheduler.flush()` 的 drain
-	 * 只能用剩余时间，不能把整个预算吃掉——那一来 force exit 就会抢在终态记录之前，
-	 * 下次启动把一次我们自己中止的运行报成「结果未知」（正是 flush 要避免的那件事）。
-	 */
 	const SHUTDOWN_TEARDOWN_HEADROOM_MS = 1500;
 
 	let shuttingDown = false;
@@ -90,7 +79,7 @@ export function installShutdown(resources: ShutdownResources): (signal?: "SIGINT
 			process.exit(1);
 		}, SHUTDOWN_FORCE_EXIT_MS);
 		forceExitTimer.unref();
-		// 与 forceExitTimer 同一时刻起算：flush 拿到的是「绝对截止时刻 − 后续收尾余量」。
+
 		const drainDeadline = Date.now() + SHUTDOWN_FORCE_EXIT_MS - SHUTDOWN_TEARDOWN_HEADROOM_MS;
 		let code = 0;
 		try {

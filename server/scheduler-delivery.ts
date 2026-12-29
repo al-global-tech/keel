@@ -1,59 +1,28 @@
-/**
- * 定时任务把报告送回「当时那条对话」的策略（#959）。
- *
- * 起因：唤醒链路把「投不进去」当成「目标没了」，于是把任务改投到同项目最活跃的另一个
- * 对话，**并把新对话写回任务绑定**。触发条件可以只是一次几秒的上下文压缩窗口、一次
- * 会话退役换绑——后果却是永久的（周期任务从此
- * 汇报到别处，二次失败还会把绑定清空、永久转无头）。
- *
- * 这里只做四件互不纠缠的事：
- * 1. **寻址只认持久身份**（`sessionFile`）。运行时 id 只在本进程内有意义，不参与寻址，
- *    更不写进绑定；老任务只有 id 时，靠宿主按 id + cwd 找，找不回来就如实失败。
- * 2. **一封回执说实话**：`wake` 说成了才是成了。门关着（压缩 / 退役窗口）不是失败——
- *    那是宿主的意图队列在存着，`wake` 返回 ok 就代表「已受理，一定会落到这条对话」。
- *    「受理」不是「跑完」：这一趟只能报 `accepted`，报告还在那条对话里跑。
- * 3. **绝不改换目标**。投不进就退到后台执行，绑定一字不改：下次触发仍然先找原对话。
- *    真要让任务改投别处，那是用户命令（面板/工具显式改绑），不是执行副作用。
- * 4. **等「受理」有上限**（`wakeAcceptTimeoutMs`，缺省 120s；或预算到点的 signal）：投递契约只等受理，
- *    引擎卡在恢复/排队里不能让执行器永远挂着。中止或超时时如实报「结果未知」，**不转后台**——
- *    那一轮可能已经投进去了，再跑一遍就是同一轮跑两次。
- *
- * 本模块不 import 引擎、不碰 Conversation：宿主能力由 `SchedulerDeliveryHost` 注入，
- * 便于单测（策略在 `index.ts` 里当闭包时，四层回落没有任何测试能覆盖）。
- */
 import { resolve } from "node:path";
 import { pick } from "./i18n.js";
 import type { SchedulerExecutorResult, SchedulerTask } from "./scheduler-tasks.js";
 import { describeMaterials, normalizeMaterials, planMaterialDelivery, stageMaterials } from "./material.js";
 
-/**
- * 等「受理」的上限：投递契约只等受理（一轮可能跑几分钟），但等待本身必须有界——
- * 引擎卡在按转录恢复 / attach 上时，执行器不能永远挂在这一次投递上。
- */
 const DEFAULT_WAKE_ACCEPT_TIMEOUT_MS = 15 * 60_000;
 
 export interface SchedulerDeliveryOptions {
-	/** 本轮的中止信号（预算到点 / 停机）：只用来停止等待，不会把已投递的那一轮撤回来。 */
+
 	signal?: AbortSignal;
-	/** 覆盖「等受理」的上限（毫秒）：测试与宿主可调，缺省 120s。 */
+
 	wakeAcceptTimeoutMs?: number;
 }
 
-/** 唤醒回执：只说宿主真的知道的事。 */
 export interface SchedulerWakeReceipt {
 	ok: boolean;
 	conversationId?: string;
 	sessionFile?: string;
-	/** true = 原对话当时没打开，是按转录恢复后投递的。 */
+
 	resumed?: boolean;
 	error?: string;
 }
 
 export interface SchedulerDeliveryHost {
-	/**
-	 * 把一段文字投进这条转录对应的对话：有活持有者就投，没有就按转录恢复一个再投。
-	 * **不允许**换成别的对话（换了就不是「这条任务的对话」了）。
-	 */
+
 	wake(opts: {
 		conversationId: string;
 		sessionFile: string;
@@ -61,38 +30,24 @@ export interface SchedulerDeliveryHost {
 		text: string;
 		taskId: string;
 	}): Promise<SchedulerWakeReceipt>;
-	/** 没有任何地址（老任务）或原对话确实不在了时的后台执行。 */
+
 	headless(
 		task: SchedulerTask,
 	): Promise<{ ok: boolean; conversationId?: string; sessionFile?: string; error?: string }>;
-	/** 用户可见的一次性回执。level 对应提示样式。 */
+
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
-	/**
-	 * 定稿进转录 / 请求的文案（唤醒前缀、材料清单、错误串）用哪种语言。
-	 * 这些字符串生成后就固定了，没法像 notice 那样让客户端挑；缺省按中文（旧行为）。
-	 */
+
 	lang?(): string;
-	/**
-	 * 本次执行实际会用哪个 cwd（缺省 = 任务自己的 cwd）。
-	 * 材料相对路径按任务 cwd 解释，执行在别处就得先把它们搬过去（契约 R7）。
-	 */
+
 	runCwd?(task: SchedulerTask): string | undefined;
 }
 
-/** 任务是否已经有可寻址的对话（有转录文件，或老任务至少有个运行时 id）。 */
 export function hasConversationAddress(task: Pick<SchedulerTask, "conversationId" | "sessionFile">): boolean {
 	return Boolean(String(task.sessionFile ?? "").trim() || String(task.conversationId ?? "").trim());
 }
 
-/** 等唤醒的结果：`stopped` = 等本身被停掉（不知道投没投进去），与「宿主明确拒收」是两件事。 */
 type WakeOutcome = { stopped: false; receipt: SchedulerWakeReceipt } | { stopped: true; error: string };
 
-/**
- * 等唤醒回执，但**有时限**（signal 或 `wakeAcceptTimeoutMs`）。
- *
- * 超时/中止不产生「未投递」这个结论：引擎可能已经把这一轮排进去了，只是回执晚到。
- * 所以调用方拿到 `stopped` 只能如实报「结果未知」，不能转后台执行（那会把同一轮跑两遍）。
- */
 function waitForWake(
 	pending: Promise<SchedulerWakeReceipt>,
 	opts: SchedulerDeliveryOptions,
@@ -131,7 +86,7 @@ function waitForWake(
 				}),
 			timeoutMs,
 		);
-		// 不吊住进程退出：等待本身有 timer/signal 兜底，不靠它保活。
+
 		timer.unref?.();
 		pending.then(
 			(receipt) => finish({ stopped: false, receipt }),
@@ -141,7 +96,6 @@ function waitForWake(
 	});
 }
 
-/** 同一个目录的不同写法（Windows 大小写 / 分隔符）不算不一致，否则会白白多复制一次。 */
 function sameCwd(a: string, b: string): boolean {
 	try {
 		const na = resolve(a);
@@ -152,14 +106,6 @@ function sameCwd(a: string, b: string): boolean {
 	}
 }
 
-/**
- * 执行前的材料三件事（契约 §3）：归一 → 投递策略 → 清单文本。
- *
- * - 相对路径按**任务自己的 cwd** 解释（R2）；
- * - 投递形式只由 `planMaterialDelivery()` 决定（R5）；
- * - 取不到 / 超上限 / 搬不过去的项一律记账：日志 + 用户可见 notice（R6/R7），绝不静默；
- * - 没材料时返回空串，调用方拼出的 prompt 与今天逐字节一致（R10）。
- */
 async function taskMaterialsManifest(task: SchedulerTask, host: SchedulerDeliveryHost, name: string): Promise<string> {
 	const lang = () => host.lang?.() ?? "zh";
 	const raw = task.materials ?? [];
@@ -170,7 +116,7 @@ async function taskMaterialsManifest(task: SchedulerTask, host: SchedulerDeliver
 		console.warn(
 			`[scheduler] ${task.id}: materials dropped — ${dropped.map((d) => `${d.reason}(${d.value})`).join(", ")}`,
 		);
-		// duplicate 是幂等写法，不用惊动用户；其余（missing / invalid / over-cap）要让人知道。
+
 		const lost = dropped.filter((d) => d.reason !== "duplicate");
 		if (lost.length > 0) {
 			const values = lost.map((d) => d.value).join("、");
@@ -181,12 +127,12 @@ async function taskMaterialsManifest(task: SchedulerTask, host: SchedulerDeliver
 			);
 		}
 	}
-	// R5：执行侧是满血会话（有 read/bash），所以只会拿到 pointers；图片也一样给路径，不 inline。
+
 	const plan = planMaterialDelivery(materials, { hasFs: true, vision: false });
 	const runCwd = String(host.runCwd?.(task) ?? "").trim() || baseCwd;
 	let pointers = plan.pointers;
 	if (baseCwd && runCwd && !sameCwd(runCwd, baseCwd)) {
-		// R7：执行 cwd 与材料基准不一致：先把相对路径的材料搬到执行目录，搬不动的明说。
+
 		const { staged, failed } = await stageMaterials(plan.pointers, runCwd);
 		pointers = staged;
 		if (failed.length > 0) {
@@ -204,12 +150,6 @@ async function taskMaterialsManifest(task: SchedulerTask, host: SchedulerDeliver
 	return describeMaterials(pointers, lang());
 }
 
-/**
- * 触发一次对话型定时任务。
- *
- * 顺序：有地址 → 投进那条对话；投不进 → 如实告知原因 + 后台执行（绑定不变）；
- * 没地址 → 直接后台执行。
- */
 export async function deliverScheduledRun(
 	task: SchedulerTask,
 	host: SchedulerDeliveryHost,
@@ -222,10 +162,10 @@ export async function deliverScheduledRun(
 	try {
 		manifest = await taskMaterialsManifest(task, host, name);
 	} catch (err) {
-		// 材料层出意外绝不能拦住投递：记账后按「没材料」继续（R10 的不变式）。
+
 		console.warn(`[scheduler] ${task.id}: material preparation failed — ${String((err as Error)?.message ?? err)}`);
 	}
-	// 清单只追加在末尾：没材料时 prompt 与今天逐字节一致（R10）。
+
 	const prompt = manifest ? `${task.prompt}\n\n${manifest}` : task.prompt;
 	const lang = () => host.lang?.() ?? "zh";
 	const headless = async (why?: string): Promise<SchedulerExecutorResult> => {
@@ -234,7 +174,7 @@ export async function deliverScheduledRun(
 			ok: r.ok,
 			...(r.conversationId ? { conversationId: r.conversationId } : {}),
 			...(r.sessionFile ? { sessionFile: r.sessionFile } : {}),
-			// 成功但没投回原对话时也记原因：面板会把 error 原样跟在状态后面（「成功 · 已转任务对话：…」）。
+
 			...(r.error
 				? { error: r.error }
 				: why
@@ -243,12 +183,11 @@ export async function deliverScheduledRun(
 		};
 	};
 
-	// 可选：每次运行新建一条对话。不投旧地址、也不复用任务自己的那条（地址由运行记录承载）。
 	if (task.newConversationPerRun) return headless();
 
 	if (!hasConversationAddress(task)) {
 		if (task.ownConversation) {
-			// 任务还没有自己的对话：第一次运行就建一条正常对话，结果留在里面（地址由执行器记住）。
+
 			const first = await headless();
 			if (first.ok) {
 				host.notice(
@@ -259,7 +198,7 @@ export async function deliverScheduledRun(
 			}
 			return first;
 		}
-		// 创建时没拿到对话（老任务 / 引擎没有对话上下文）：本来就是无头任务，不是降级。
+
 		return headless();
 	}
 
@@ -281,7 +220,7 @@ export async function deliverScheduledRun(
 		wakeOutcome = { stopped: false, receipt: { ok: false, error: String((err as Error)?.message ?? err) } };
 	}
 	if (wakeOutcome.stopped) {
-		// 等待被停掉：不知道到底投没投进去。**绝不**转后台——那一轮可能已经在跑，再开一轮就是同一轮跑两次。
+
 		return { ok: false, error: wakeOutcome.error };
 	}
 	const receipt = wakeOutcome.receipt;
@@ -296,11 +235,11 @@ export async function deliverScheduledRun(
 		}
 		return {
 			ok: true,
-			// 受理 ≠ 跑完：这一轮的报告还在那条对话里跑，面板与通知只能说「已投递」。
+
 			accepted: true,
 			...(receipt.conversationId ? { conversationId: receipt.conversationId } : {}),
 			...(receipt.sessionFile ? { sessionFile: receipt.sessionFile } : {}),
-			// 补录地址只来自「真的投回原对话」的回执：失败转后台的路径不许改绑定（#959/#976）。
+
 			...(receipt.sessionFile || receipt.conversationId
 				? {
 						backfill: {
@@ -312,10 +251,9 @@ export async function deliverScheduledRun(
 		};
 	}
 
-	// 目标不可达：说清原因，然后继续跑。
 	const why = receipt.error ?? pick(lang(), "原对话不可用", "original conversation unavailable");
 	if (task.ownConversation) {
-		// 任务自己的对话没了（转录被删/项目搬走）：按「没有就新建」重建一条，并改绑到新的那条。
+
 		host.notice(
 			"warning",
 			`定时任务「${name}」的任务对话不在了（${why}），已新建一条继续；之后都会落在新的这条里。`,
@@ -323,7 +261,7 @@ export async function deliverScheduledRun(
 		);
 		return headless(why);
 	}
-	// 用户的对话**绝不改绑**——下次触发仍然先找原对话（#959）。
+
 	host.notice(
 		"warning",
 		`定时任务「${name}」没能投递到原对话（${why}），本次改在任务对话里执行；任务绑定不变，报告可在「定时任务」面板的调度历史里查看。`,

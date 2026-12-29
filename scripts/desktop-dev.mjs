@@ -27,9 +27,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const WEB_PORT = 5173;
 const KERNEL_PORTS = [8788, 8787];
 const STAMP_FILE = join(ROOT, "node_modules", ".keel-desktop-build-stamp");
-/** 壳产物：缺任何一个都得重编。 */
+
 const OUTPUTS = ["dist/desktop/main.js", "dist/desktop/preload.cjs"];
-/** 会进壳产物的源码树（`node_modules` / `dist` 跳过）。 */
+
 const SOURCE_DIRS = ["desktop", "browser"];
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".cts", ".css", ".html", ".js", ".mjs", ".json"];
 
@@ -54,7 +54,6 @@ function walkSources(dir, out) {
 	return out;
 }
 
-/** 内容摘要：路径 + 内容一起进哈希，改名也算变；与 git 状态无关，切分支/恢复旧文件都能认出来。 */
 function sourceDigest() {
 	const files = SOURCE_DIRS.flatMap((dir) => walkSources(dir, []));
 	files.push(join(ROOT, "package.json"));
@@ -66,7 +65,7 @@ function sourceDigest() {
 		hash.update(readFileSync(file));
 		hash.update("\0");
 	}
-	// 文件数进摘要：只在末尾被截断的空文件不会改变哈希前缀，但会让条目数变化
+
 	hash.update(String(files.length));
 	return hash.digest("hex");
 }
@@ -112,7 +111,7 @@ const dryRun = process.argv.includes("--dry-run");
 const stale = desktopBuildStale();
 if (stale) {
 	if (dryRun) {
-		// 只报结论不发编译（不给无 GUI 的环境留一副“一定要起窗口”的尾巴）；摘要打出来便于手工对印章
+
 		log(`会重新编译壳（${stale}）· 源码摘要 ${sourceDigest().slice(0, 12)}`);
 		process.exit(0);
 	}
@@ -161,5 +160,5 @@ child.on("error", (error) => {
 	log(`起不来：${error.message}`);
 	process.exit(1);
 });
-// Ctrl+C 交给前台子进程收尾，别把 Electron 落成孤儿
+
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));

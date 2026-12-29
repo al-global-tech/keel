@@ -1,9 +1,3 @@
-/**
- * @param {string} tag
- * @param {Record<string, unknown>} [props]  `class` / `text` / `style` / `dataset` /
- *   `onXxx`（事件）/ 其余按 DOM 属性或属性值写入（`value`/`checked`/`type` 这类直接赋值）
- * @param {...unknown} children
- */
 export function el(tag, props, ...children) {
 	const node = document.createElement(tag);
 	for (const [k, v] of Object.entries(props ?? {})) {

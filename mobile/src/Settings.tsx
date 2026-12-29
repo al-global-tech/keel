@@ -164,10 +164,6 @@ export function NotificationSettings({
 	);
 }
 
-/**
- * 手机操控：让智能体读写当前界面。无障碍权限只能由用户在系统设置里手动勾选，
- * 所以这里只负责「状态 + 去开启 + 两个自检」，真正的工具调用由服务端下发。
- */
 function PhoneControlSection() {
 	const [status, setStatus] = useState<{ enabled: boolean; canScreenshot: boolean } | null>(null);
 	const [probe, setProbe] = useState("");
@@ -187,7 +183,7 @@ function PhoneControlSection() {
 
 	useEffect(() => {
 		void refresh();
-		// 用户去系统设置开完回来，状态会变：回到前台就重查一次。
+
 		const onVisible = () => {
 			if (document.visibilityState === "visible") void refresh();
 		};

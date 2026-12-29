@@ -1,7 +1,6 @@
 import { loadPlayer, savePlayer, PLAYER_STORAGE_KEY } from "./player-storage.mjs";
 import { makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 let globalAudio = null;
@@ -34,7 +33,7 @@ async function attemptRecoverPlayback(reason = "stall") {
 
 	try {
 		recoverAttempts++;
-		// developer-facing, not UI: browser console only
+
 		console.warn(`[LX-Music] 触发播放自愈 (${reason}, 第 ${recoverAttempts} 次, 进度: ${formatTime(resumeTime)})`);
 
 		if (recoverAttempts <= 1 && targetSong._realPlayUrl) {
@@ -87,7 +86,7 @@ async function attemptRecoverPlayback(reason = "stall") {
 			showToast(t("toastPlaybackInterrupted"), 3500);
 		}
 	} catch (err) {
-		// developer-facing, not UI: browser console only
+
 		console.error("[LX-Music] 恢复失败:", err);
 	} finally {
 		setTimeout(() => {
@@ -136,7 +135,7 @@ let globalState = {
 	topListsMap: {},
 	topChartSongs: [],
 	playlistSource: "wy",
-	playlistTag: "全部", // data: playlist tag is an API query value (server-side vocab, not UI copy)
+	playlistTag: "全部",
 	playlistTagsMap: {},
 	playlists: [],
 	activePlaylistDetail: null,
@@ -2349,7 +2348,7 @@ function bindEvents(rootEl) {
 			plSrcBtns.forEach((b) => b.classList.remove("active"));
 			btn.classList.add("active");
 			globalState.playlistSource = btn.dataset.plSrc;
-			globalState.playlistTag = "全部"; // data: API tag key, not UI copy
+			globalState.playlistTag = "全部";
 			globalState.activePlaylistDetail = null;
 			updateViewTabUI();
 		});
@@ -2367,7 +2366,7 @@ function bindEvents(rootEl) {
 			} catch {}
 		}
 		if (!tags || !tags.length) {
-			// data: fallback tags mirror the server's tag vocabulary and are also sent as query values
+
 			tags = ["全部", "热门", "华语", "流行", "民谣", "轻音乐"];
 		}
 

@@ -1,12 +1,3 @@
-/**
- * 提示词上下文：**纯类型 + 纯格式化**（`runtime/` 不碰 IO）。
- *
- * 发现「项目里有哪些 AGENTS.md / 技能」是适配器的事（`sources/context-fs.ts`），
- * 这里只定义形状与渲染：`<project_context>` / `<available_skills>` 两个区块的文本由本文件单源产出。
- *
- * 边界：不做发现、不读盘、不解析渲染后的提示词（槽位语义见 `prompt-composer.ts`）。
- */
-
 export interface SkillSummaryEntry {
 	readonly name: string;
 	readonly description: string;
@@ -24,10 +15,6 @@ export interface DiscoveredPromptContext {
 	readonly contextFiles: readonly ContextFileEntry[];
 }
 
-/**
- * 上下文来源端口：宿主可以换一个实现（例如从设置页注入、或走远程工作区），
- * 引擎的格式化逻辑不受影响。
- */
 export interface PromptContextSource {
 	discover(options: { cwd: string; agentDir?: string }): DiscoveredPromptContext;
 	skills(options: { cwd: string; agentDir?: string }): readonly SkillSummaryEntry[];

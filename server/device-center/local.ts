@@ -49,25 +49,18 @@ export interface LocalDeviceConfig {
 	name: string;
 	remark?: string;
 	deviceId: string;
-	/** Authenticated Hub owner; older configurations obtain it during Bot synchronization. */
+
 	accountId?: string;
 	credential: string;
 	uiCredential?: string;
 	allowExecution: boolean;
-	/**
-	 * 稳定的引擎身份串（只有本机 loopback Hub 会设）。本机 Hub 每次启动换随机端口，
-	 * `hubUrl` 不能当持久化作用域键：会话恢复、任务恢复、报告 outbox、文件同步目录、
-	 * 工作区锁都按它分桶。见 `server/device-center/runtime.ts` 的 `hubKey`。
-	 */
+
 	hubIdentity?: string;
 }
 interface Connection {
 	close(): void | Promise<void>;
 	isConnected?(): boolean;
-	/**
-	 * 设备运行时：`getSchedulerSnapshot` 等三个是设备中心 UI 必需；
-	 * 其余为实现"本机任务直调"才需要——缺失时 installLocalDeviceCenter 会继续走 relay。
-	 */
+
 	runtime?: {
 		getSchedulerSnapshot(): TaskSchedulerSnapshot;
 		updateExecutionSettings(next: unknown): DeviceExecutionSettings | Promise<DeviceExecutionSettings>;
@@ -85,21 +78,17 @@ interface Options {
 	connect(config: LocalDeviceConfig, syncBots: () => Promise<void>): Connection | Promise<Connection>;
 	bots?: LocalBotRegistry;
 	botDrafts?: BotDraftStore;
-	/**
-	 * 「一句话建 Bot」的服务端执行者：跑一次模型调用产出草案（不占会话）。
-	 * 由宿主注入（需要 agentDir / 工具白名单 / 模型），设备中心本身不碰模型。
-	 */
+
 	draftBotFromRequest?: (request: string, signal?: AbortSignal, cwd?: string) => Promise<BotDraft>;
 	botCatalog?: BotCatalogSources;
 	allowHosts?: readonly string[];
 	/** 显式声明的同源例外（dev 的 Vite 代理：页面 origin 与后端 Host 不同）。 */
 	allowOrigins?: readonly string[];
 	lanAccess?: DeviceLanAccess;
-	/** 全局提示词覆盖（用于 Bot 提示词预览与运行时保持同源）。 */
+
 	getGlobalPromptOverrides?: () => Record<string, string> | undefined;
 }
 
-/** Hub enrollment accepts HTTP(S) origins, including public IP addresses. */
 export function normalizeHubUrl(input: unknown): string {
 	if (typeof input !== "string" || input.length > 2048) throw new Error("Invalid hub URL");
 	const url = new URL(input);
@@ -115,10 +104,6 @@ export function normalizeHubUrl(input: unknown): string {
 	return url.origin;
 }
 
-/**
- * Hub failures reach the browser as a cause the user can act on, but never verbatim: the raw message
- * may echo configured credentials or opaque tokens. Redact known secrets plus token-shaped runs.
- */
 export function scrubHubMessage(message: string, secrets: (string | undefined)[]): string {
 	let safe = message;
 	for (const secret of secrets) if (secret && secret.length >= 6) safe = safe.split(secret).join("[REDACTED]");
@@ -191,14 +176,6 @@ export async function requestDeviceHub(
 }
 
 /**
- * Local-only guard for the device center API: the peer must be loopback, and the
- * Host must be loopback too — except for hostnames the operator explicitly declared
- * in KEEL_ALLOW_HOSTS. Those domains are the ones a reverse proxy forwards; the
- * global host guard already trusts them (and is in strict-whitelist mode once the
- * list is non-empty), so extending that decision here keeps a proxied deployment
- * usable without weakening DNS-rebinding protection.
- */
-/**
  * 写请求的 origin 判定（单源）：
  * - 常规：Origin 与 Host 同源（浏览器直连、反向代理都成立）；
  * - 例外：运维在 KEEL_ALLOW_ORIGINS 里显式声明的 origin（dev 的 Vite 代理会改写 Host）。
@@ -258,13 +235,7 @@ export async function installLocalDeviceCenter(options: Options) {
 	let localHub: Awaited<ReturnType<typeof createLocalDeviceHub>> | undefined;
 	let localStarting: Promise<void> | undefined;
 	const activeConfig = () => config ?? localHub?.config;
-	/**
-	 * 房间引擎（直聊 + 群组）的**唯一权威**：永远是本机 local hub。
-	 *
-	 * Bot 在本机跑、历史在本机落盘，房间就不该寄居在远端 Hub 上（它一旧/一断，侧栏就整块“加载失败”）。
-	 * 远端配对（`config`）现在只剩两件事：设备级功能（设备列表/打开设备/LAN/P2P/升级），
-	 * 以及把 Bot 列表镜像过去（阶段二才用它跑远程群组/Bot）。
-	 */
+
 	const roomConfig = () => localHub?.config;
 	function forAgent(captured: LocalDeviceConfig) {
 		const { uiCredential: _uiCredential, ...agentConfig } = captured;
@@ -276,7 +247,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		};
 	}
 	async function ensureLocalHub() {
-		// 房间引擎永远本机：配对与否都起，不再“配对后就把房间交给远端”。
+
 		if (localHub || closed) return;
 		if (!localStarting) {
 			localStarting = (async () => {
@@ -284,7 +255,7 @@ export async function installLocalDeviceCenter(options: Options) {
 				try {
 					localHub = hub;
 					connection = await connectRuntime(hub);
-					// 本机设备：任务直调（不绕 WS + 本地调度）。远程设备仍然走 relay。
+
 					if (connection.runtime && isLocalTaskRuntime(connection.runtime))
 						hub.attachLocalDeviceRuntime(connection.runtime);
 					await syncBots();
@@ -301,24 +272,15 @@ export async function installLocalDeviceCenter(options: Options) {
 		}
 		await localStarting;
 	}
-	/**
-	 * 拉起运行时并把「本机」接到它该接的那台 Hub 上。
-	 *
-	 * 已配对 → 必须用**配对得来的设备身份**（`config`）接远端 Hub：设备在线表、任务投递、
-	 * LAN/P2P/升级都按那个 deviceId 认人；拿本机 Hub 的占位身份（`local-device`）去接，
-	 * 远端永远看到“设备不在线”，派出去的任务直接判失败。
-	 * 未配对 → 接本机 Hub（只为了让房间引擎拿到运行时，不涉及任何远端协作）。
-	 */
+
 	async function connectRuntime(hub: { config: LocalDeviceConfig }) {
 		const paired = config;
 		if (!paired) return options.connect(forAgent(hub.config), syncBots);
 		try {
-			// 身份给远端（设备在线表/投递按它认人），但**分桶身份**仍用本机引擎的：
-			// 会话/恢复/锁的键不能跟着远端 URL 或本机随机端口漂（重启后 resume 才不会全丢）。
+
 			return await options.connect(forAgent({ ...paired, hubIdentity: hub.config.hubIdentity }), syncBots);
 		} catch (error) {
-			// 远端 Hub 暂时连不上不该把本机房间一起拖下水：先用本机身份把运行时拉起来，
-			// 下次 `reconnect()`（轮询/配对/执行开关变化）会再试一次真实身份。
+
 			console.warn("[device-center] Hub connection failed; local rooms stay available", error);
 			return options.connect(forAgent(hub.config), syncBots);
 		}
@@ -350,13 +312,10 @@ export async function installLocalDeviceCenter(options: Options) {
 		await localHub?.close();
 		localHub = undefined;
 		if (closed) return;
-		// Bot 身份是本机的（`LOCAL_BOT_SCOPE`），不再跟着配对重算；房间引擎也永远本机。
+
 		await ensureLocalHub();
 	}
-	/**
-	 * 把本机 Bot 列表推给一台 Hub（`PUT /api/agent/bots`）。被认证的 Hub 才能确认 owner。
-	 * 抛出（非 2xx）就是“这台 Hub 没登记成功”，调用方自己决定是不是致命。
-	 */
+
 	async function pushBots(target: LocalDeviceConfig) {
 		const response = await fetch(`${target.hubUrl}/api/agent/bots`, {
 			method: "PUT",
@@ -382,7 +341,7 @@ export async function installLocalDeviceCenter(options: Options) {
 			await response.body?.cancel();
 			throw new Error("Bot configuration saved locally, but Hub synchronization failed; retry after reconnecting");
 		}
-		// Only the authenticated Hub supplies the owner, never a publication command's wire scope.
+
 		const result = await response.json();
 		const accountId = result && typeof result === "object" && "accountId" in result ? result.accountId : undefined;
 		if (typeof accountId === "string" && accountId) {
@@ -391,10 +350,7 @@ export async function installLocalDeviceCenter(options: Options) {
 			if (!target.accountId) target.accountId = accountId;
 		}
 	}
-	/**
-	 * Bot 列表同步：本机房间引擎是权威（推进去失败就算保存失败），远端配对 Hub 只是镜像
-	 * （阶段二才用它跑远程群组；镜像失败不能拖死本地保存）。
-	 */
+
 	async function syncBots() {
 		if (closed) return;
 		const engine = roomConfig();
@@ -403,7 +359,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		const remote = config;
 		if (remote && remote !== engine)
 			await pushBots(remote).catch((error) => {
-				// 账号被换绑是安全信号，不能当“镜像失败”吞掉；其余镜像失败不该拖死本地保存。
+
 				if ((error as { code?: string })?.code === "ACCOUNT_BINDING_CHANGED") throw error;
 			});
 	}
@@ -456,7 +412,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 	}
 	const mobileNotifications = createMobileNotificationForwarder({ dataDir: options.dataDir, getBinding: activeConfig });
-	// entries are normalised exactly like the global guard does.
+
 	const allowHosts = new Set((options.allowHosts ?? []).map((entry) => hostWithoutPort(String(entry))).filter(Boolean));
 	const allowOrigins = new Set(
 		(options.allowOrigins ?? [])
@@ -470,9 +426,9 @@ export async function installLocalDeviceCenter(options: Options) {
 			.filter(Boolean),
 	);
 	const guard = localOnly(allowHosts, allowOrigins);
-	// Public incoming webhook forwarding (authenticates via webhook token inside hub)
+
 	options.app.post("/api/rooms/:id/webhooks/incoming/:webhookId", async (req, res) => {
-		// 房间引擎在本机，webhook 也只能落到本机这套房间上。
+
 		const captured = roomConfig();
 		if (!captured) return res.status(503).json({ error: "Device hub not paired" });
 		try {
@@ -577,14 +533,14 @@ export async function installLocalDeviceCenter(options: Options) {
 				name: current?.name,
 				remark: current?.remark,
 				...(!config ? { local: true } : {}),
-				// 房间引擎永远在本机：远端配对与否都不影响侧栏能不能列房间。
+
 				roomsReady: !!roomConfig(),
 			});
 		} catch {
 			res.status(503).json({ code: "LOCAL_HUB_UNAVAILABLE", error: "Local collaboration could not start" });
 		}
 	});
-	// 跨设备共享群组：成员含其他设备时走配对远端 Hub（显式 shared-* 接口，不动本地链路）。
+
 	installSharedRoomRoutes(options.app, {
 		getPaired: () => config,
 		ensureReady: () => serialize(ensureLocalHub),
@@ -617,8 +573,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		res.once("close", cancel);
 		req.once("aborted", cancel);
 		try {
-			// 房间事件流只打本机引擎：跨设备共享群组走显式 `shared-rooms/:id/events`（shared-rooms.ts），
-			// 这里不做透明回退——否则 local-first 会被「本机 404 就转发远端」破穿，本地流量也外泄。
+
 			const upstream = await fetch(
 				`${captured.hubUrl}/api/device-user/rooms/${encodeURIComponent(String(req.params.id))}/events`,
 				{
@@ -827,8 +782,7 @@ export async function installLocalDeviceCenter(options: Options) {
 			} catch {
 				return res.status(503).json({ code: "LOCAL_HUB_UNAVAILABLE", error: "Local collaboration could not start" });
 			}
-			// 房间/Bot 类路径落到本机引擎；只有设备级路径（`devices*`）才回远端配对。
-			// 房间在本机 = 侧栏/对话不再受 Hub 版本与在线状态影响（阶段二再把远程群组接回来）。
+
 			const currentTarget = () => (path.startsWith("devices") ? (config ?? roomConfig()) : roomConfig());
 			const captured = currentTarget();
 			const capturedGeneration = generation;
@@ -1072,13 +1026,7 @@ export async function installLocalDeviceCenter(options: Options) {
 	options.app.get("/api/device-center/local-bots", (_req, res) => {
 		res.json({ bots: bots.list() });
 	});
-	/**
-	 * 左栏「智能体」区的唯一读取入口：Bot 身份、草案、直聊房间**全部读本机**。
-	 *
-	 * Bot 在本机跑、房间引擎也是本机的，所以 Hub 旧版本 / 离线 / 未配对都只影响
-	 * `roomsAvailable`（本机引擎异常时的降级位），不会让整块列表变成「加载失败」。
-	 * 远端配对只负责把这份列表镜像过去（`syncBots()`），阶段二才用它跑远程群组。
-	 */
+
 	options.app.get("/api/device-center/bot-panel", (req, res) => {
 		const controller = new AbortController();
 		const cancel = () => {
@@ -1093,7 +1041,7 @@ export async function installLocalDeviceCenter(options: Options) {
 			const drafts = botDrafts ? await botDrafts.list().catch(() => []) : [];
 			if (controller.signal.aborted) return;
 			const deviceName = config?.name ?? hostname();
-			// 忙碌来自本机 Hub 的任务视图：左栏据此显示"执行中"，用户不会在 Bot 跑任务时以为它空闲。
+
 			const busy = localHub?.busyBots?.() ?? new Set<string>();
 			const bots_ = bots.list().map(({ id, name, enabled, cwd }) => ({
 				id,
@@ -1116,8 +1064,7 @@ export async function installLocalDeviceCenter(options: Options) {
 				res.off("close", cancel);
 			});
 	});
-	// 这个 Bot 的历史私聊：默认入口只回最近一份，改成“新开对话”后旧记录也要有地方打开。
-	// 打开仍走既有 `switch_session`（bot-sessions 在允许目录里），绑定由转录锚点重建。
+
 	options.app.get("/api/device-center/local-bots/:id/sessions", (req: Request, res: Response) => {
 		const botId = String(req.params.id);
 		if (!bots.get(botId)) return res.status(404).json({ code: "BOT_NOT_FOUND", error: "Bot not found" });
@@ -1208,8 +1155,7 @@ export async function installLocalDeviceCenter(options: Options) {
 							"enabled",
 							"useGlobalPrompt",
 							"promptSections",
-							// GET 会回传这两个字段（身份台账 / 存量元数据），编辑时必须允许原样带回：
-							// 客户端把读到的 Bot 改一改再 POST 是正常用法。写入时身份由服务端重盖。
+
 							"identity",
 							"trigger",
 						];
@@ -1229,14 +1175,12 @@ export async function installLocalDeviceCenter(options: Options) {
 				if (remove) {
 					const botId = String(req.params.id);
 					await bots.remove(botId, input.revision);
-					// 删 Bot 连带删它的"家"（身份 + 记忆）：只删注册表会留下永远读不到的孤儿记忆，
-					// 用户以为删干净了、磁盘上却还在。工作目录属于项目，不动。
+
 					memoryStores.delete(botId);
 					await rm(join(options.dataDir, "bot-agents", botId), { recursive: true, force: true }).catch(() => {});
 				} else {
 					const next = { ...(input as LocalBotInput) };
-					// 这条路由是人工编辑（本机设备中心）：身份账本必须记下人改的，
-					// 不能沿用草案留下的 "model"  authorship。触发形态不在可改字段里，按原值保留。
+
 					next.identity = {
 						authoredBy: "human",
 						authoredAt: Date.now(),
@@ -1442,8 +1386,7 @@ export async function installLocalDeviceCenter(options: Options) {
 				"",
 			].join("\n"),
 		);
-		// MEMORY.md 是 index 的投影：初始化就写一行“描述”既不在索引里，也会被下一次渲染覆盖。
-		// 描述属于身份（profile.md）；常驻区空着，等 promote 进来。
+
 		await writeAtomic(
 			join(memoryRoot, "MEMORY.md"),
 			[
@@ -1464,18 +1407,9 @@ export async function installLocalDeviceCenter(options: Options) {
 			message: known?.message ?? "Bot draft operation failed",
 		};
 	}
-	/**
-	 * 草案失败时给界面一段**可以展示**的原因（例如“套餐不含这个模型”）。
-	 * 为什么另开字段而不让前端直接用 `error`：那条通道是给 Hub 上游用的，上游文本可能带凭据，
-	 * 前端（`deviceGroupRequest`）故意只读 `code`。`detail` 只由本地草案接口写，前端也只对 `bot-drafts` 路径读它。
-	 */
-	/**
-	 * 草案的落地项目：优先用请求里带的当前项目；默认工作区是主目录 / 卷根 / 数据目录内时退回最近项目。
-	 * （dev 从 home 启动是常态；不这样兜底，"一句话建 Bot"会在确认阶段才炸。）
-	 */
+
 	async function resolveBotProjectCwd(requested?: string): Promise<string> {
-		// 当前工作区可能是主目录 / 数据目录内（dev 从 home 启动很常见）：逐个候选试，
-		// 第一个能作为项目的胜出。草案卡会把最终目录显示出来，确认前人能看到落在哪。
+
 		const candidates = [
 			requested,
 			options.botCatalog?.defaultCwd ?? process.cwd(),
@@ -1507,7 +1441,7 @@ export async function installLocalDeviceCenter(options: Options) {
 				},
 			);
 		});
-		// 一句话建 Bot：AI 只产出草案，创建仍走 approve（人按一次确认）。
+
 		if (draftBotFromRequest)
 			options.app.post("/api/device-center/bot-drafts", (req: Request, res: Response) => {
 				const request =
@@ -1620,11 +1554,11 @@ export async function installLocalDeviceCenter(options: Options) {
 				const approved = Array.isArray(rawApproved)
 					? rawApproved.filter((tool): tool is string => typeof tool === "string" && Boolean(tool))
 					: draft.tools.filter((tool) => !draft.highPrivilegeTools.includes(tool));
-				// 人只能勾选草案里已有的工具：不允许借确认之手塞进新工具。
+
 				const smuggled = approved.filter((tool) => !draft.tools.includes(tool));
 				if (smuggled.length)
 					throw new DeviceWorkspaceError(400, "DRAFT_TOOLS_INVALID", `Unknown tools: ${smuggled.join(", ")}`);
-				// 只校验、不落状态：upsert 失败时草案仍是 pending，用户可以直接重试或取消。
+
 				const confirmed = await botDrafts.assertApprovable(draft.id, approved);
 				const bot = await bots.upsert({
 					name: confirmed.name,
@@ -1640,13 +1574,12 @@ export async function installLocalDeviceCenter(options: Options) {
 					...(confirmed.promptSections !== undefined ? { promptSections: confirmed.promptSections } : {}),
 					trigger: confirmed.trigger,
 					identity: { authoredBy: confirmed.createdBy, authoredAt: confirmed.createdAt, modelRevision: 1 },
-					// 模型起草 + 人工确认的工具清单：注册表据此再校验一次高权限项（不落库）。
+
 					approvedTools: approved,
 				} as LocalBotInput);
 				await botDrafts.markCreated(draft.id, bot.id, approved);
 				await scaffoldBotHome(bot, confirmed);
-				// 本机 Hub 可能还没被任何设备中心请求唤醒：先把协作通道拉起来，
-				// 否则 Bot 同步与直聊房间会被静默跳过（只有 synced:true 的假象）。
+
 				await ensureLocalHub();
 				let synced = true;
 				try {
@@ -1662,14 +1595,14 @@ export async function installLocalDeviceCenter(options: Options) {
 					res.status(failure.status).json({
 						code: failure.code,
 						error: failure.message,
-						// 草案接口专用的可展示原因（前端只对 bot-drafts 路径读 detail）。
+
 						detail: draftDetail(failure.message),
 					});
 				},
 			);
 		});
 	}
-	// 记忆查看/整理（人侧）：与 Bot 自己的 memory 工具共用同一套存储与校验。
+
 	const memoryStores = new Map<string, BotMemory>();
 	const memoryOf = (botId: string): BotMemory => {
 		const existing = memoryStores.get(botId);
@@ -1769,7 +1702,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		const botId = String(req.params.id);
 		const id = typeof req.body?.id === "string" ? req.body.id : "";
 		if (!id) throw new DeviceWorkspaceError(400, "MEMORY_PROMOTE", "Pass an entry id");
-		// 人在这里点'晋升'就是显式确认：未确认条目先转 confirmed 再进常驻区。
+
 		const entry = await memory.promote(id, { confirm: req.body?.confirm === true });
 		void refreshBotChatMemory(botId);
 		return { entry };
@@ -1781,7 +1714,6 @@ export async function installLocalDeviceCenter(options: Options) {
 		return result;
 	});
 
-	// 迁移：导出/导入 Bot 的"家"（身份 + 记忆）。工作目录内容不在包里（那是项目，走 git/文件同步）。
 	options.app.get("/api/device-center/local-bots/:id/home", (req: Request, res: Response) => {
 		const bot = bots.get(String(req.params.id));
 		if (!bot) return res.status(404).json({ code: "BOT_NOT_FOUND", error: "Bot not found" });
@@ -1802,7 +1734,7 @@ export async function installLocalDeviceCenter(options: Options) {
 					? String((req.body as { cwd: string }).cwd)
 					: bundle.bot.cwd;
 			const fallback = options.botCatalog?.defaultCwd ?? process.cwd();
-			// 目标机器上可能没有原工作目录：先试包里的，再退到本机默认项目。
+
 			let cwd: string;
 			try {
 				cwd = await validateDeviceProject(requested || fallback, options.dataDir);
@@ -1822,10 +1754,9 @@ export async function installLocalDeviceCenter(options: Options) {
 				skills: bundle.bot.skills,
 				mcpServers: bundle.bot.mcpServers,
 				enabled: true,
-				// 导入的 Bot 一定是按需触发：不允许一个包把新设备变成常驻消耗。
+
 				trigger: "on_demand",
-				// 导入是人的显式动作：身份盖成 human（保留原 modelRevision 供追溯），
-				// 并把包里的工具全部当作已确认——否则模型起草的包会在新设备上被高权限校验拦住。
+
 				identity: {
 					authoredBy: "human",
 					authoredAt: Date.now(),
@@ -1978,7 +1909,7 @@ export async function installLocalDeviceCenter(options: Options) {
 		"executionMode",
 		"contract",
 	]);
-	// 群黑板：UI 用 PUT 保存（`GroupBlackboardView`），Hub 侧上限 512kb，代理照抄同一档。
+
 	userRoute("get", "rooms/:id/blackboard", []);
 	userRoute("put", "rooms/:id/blackboard", ["content", "expectedVersion", "title", "sections"], {
 		maxBytes: 512 * 1024,
@@ -2090,7 +2021,7 @@ export async function installLocalDeviceCenter(options: Options) {
 	});
 	route("execution-settings", async (req) => {
 		const boundConnection = connection;
-		// Persist first, then apply to captured active runtime
+
 		const saved = await saveExecutionSettings(options.dataDir, req.body);
 		if (boundConnection?.runtime) {
 			await boundConnection.runtime.updateExecutionSettings(saved);

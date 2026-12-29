@@ -1,12 +1,3 @@
-/**
- * 通用对话投递编排层（ConversationDeliveryRouter）
- *
- * 单一事实源：把引擎运行态（pi / universal 的 PluginRunEvent 流）统一编排成
- * 标准投递信封（progress / interaction / result），按会话身份（sessionFile / conversationId /
- * runId）锚定到插件在 `chat({ delivery })` 时声明的渠道目标，再下接插件自己的 DeliveryQueue
- * （退避 / 幂等 / 死信）。插件只负责平台侧发送，不再各自维护 pendingRuns / sessionRoutes /
- * earlyRunEvents 状态机。
- */
 import type {
 	ConversationDeliveryPayload,
 	ConversationDeliveryProgressPolicy,
@@ -27,7 +18,7 @@ export interface ConversationDeliveryRequest {
 	channel: string;
 	target: unknown;
 	payload: ConversationDeliveryPayload;
-	/** 幂等键：同一 key 重复 send 只会真正发一次。 */
+
 	key: string;
 }
 
@@ -44,7 +35,7 @@ export interface ConversationDeliveryRouterOptions {
 	sink: ConversationDeliverySink;
 	now?: () => number;
 	log?: (message: string, err?: unknown) => void;
-	/** 未激活的 pending 绑定保留时长（默认 10 分钟）。 */
+
 	pendingTtlMs?: number;
 	maxSessionBindings?: number;
 }
@@ -118,7 +109,6 @@ function finiteMs(value: unknown, max: number): number | undefined {
 	return Math.min(Math.floor(n), max);
 }
 
-/** 校验并收窄插件传入的投递配置；渠道 / 目标缺失时返回 undefined（不启用通用投递）。 */
 export function normalizeConversationDeliverySpec(input: unknown): ConversationDeliverySpec | undefined {
 	if (!input || typeof input !== "object") return undefined;
 	const raw = input as Record<string, unknown>;
@@ -258,7 +248,6 @@ export class ConversationDeliveryRouter {
 		this.maxSessionBindings = options.maxSessionBindings ?? 500;
 	}
 
-	/** 起轮前绑定：`chatFromPlugin` 在 prompt 之前调用，保证早到事件也能命中。 */
 	bindRun(input: ConversationDeliveryBindingInput): void {
 		const spec = normalizeConversationDeliverySpec(input.spec);
 		if (!spec) return;
@@ -302,7 +291,6 @@ export class ConversationDeliveryRouter {
 		if (spec.followSession) this.bindSession(pluginId, spec, conversationId, sessionFile, now);
 	}
 
-	/** 会话级持久订阅：Web 端在同一会话里发消息时也同步回渠道（按 sessionFile 锚定）。 */
 	private bindSession(
 		pluginId: string,
 		spec: ConversationDeliverySpec,
@@ -421,11 +409,11 @@ export class ConversationDeliveryRouter {
 			if (b?.state === "pending") candidates.push(b);
 		}
 		if (candidates.length === 0) return undefined;
-		// 发起端优先看 controllerId（共享会话里宿主 runtime 的 clientId 可能与真正发起轮次的端点不同）。
+
 		const initiator = String(ev.controllerId ?? ev.clientId ?? "").trim();
 		const exact = initiator ? candidates.filter((b) => !b.clientId || b.clientId === initiator) : candidates;
 		if (exact.length === 0) {
-			// 别的端（如 Web）在同一会话上先起了轮：有会话级订阅就归 external，不要抢插件 pending 绑定。
+
 			const keys = this.identityKeysOf(ev);
 			for (const candidate of this.sessionBindings.values()) {
 				if ([...candidate.keys].some((key) => keys.has(key))) return undefined;

@@ -1,7 +1,3 @@
-/**
- * 任务派发与结算：租约、队列、投递、事件、恢复扫描与发布协调。
- * 从 server/device-center/hub.ts 拆出；Hub 状态与存储仍归 createDeviceHub（端口 TaskDispatchContext）。
- */
 import type { DeviceExecutionSettings } from "./execution-settings.js";
 import type { DeviceHubStore } from "./store.js";
 import { isTerminal, taskPending, type HubState, type HubTask } from "./store.js";
@@ -197,11 +193,7 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 				);
 		}
 	}
-	/**
-	 * 每 Bot 串行队列：并发派活不再直接失败，而是排队并解释"前面还有几个"。
-	 * 纯排序在 `bot-queue.ts`，写状态与唤醒在 `hub-task-queue.ts`；
-	 * 本文件只注入 ctx.store / deliverTask / 群上下文，不再承载调度逻辑。
-	 */
+
 	const botQueue = createBotQueueDispatcher({
 		store: ctx.store,
 		deliveredTasks: ctx.deliveredTasks,
@@ -231,7 +223,7 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			if (!pred || pred.status !== "completed" || pred.cancelRequested || pred.stopConfirmed) return;
 		}
 		if (task.conversationId && nextReadyConversationTask(state, task.conversationId)?.id !== task.id) {
-			// 同一会话的串行由会话顺序裁定：只要前一轮还在跑/持租约，本轮就不是"下一个可执行"。
+
 			const ahead = state.tasks.find(
 				(entry) =>
 					entry.conversationId === task.conversationId &&
@@ -242,7 +234,6 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			return;
 		}
 
-		// 同一个 Bot 只允许一个执行位：后来者排队（按优先级 + FIFO），而不是报"设备忙"让用户重试。
 		const busy = activeTaskForBot(state.tasks, task.botId, ctx.deliveredTasks, task.id);
 		if (busy) return botQueue.queueBehindBusyBot(task, busy);
 
@@ -440,8 +431,7 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			if (!bot.enabled || bot.revision !== task.botRevision || task.cancelRequested || task.stopConfirmed)
 				fail(409, "Task unavailable");
 			if (task.recoveryUntil !== undefined && Date.now() > task.recoveryUntil) fail(409, "Recovery window expired");
-			// 设备收到任务后的第一帧就是这个 running 事件，且发生在本地调度入队之前：
-			// 它只能证明"设备拿到了任务"，不能证明"真的开始执行了"（后者看 lastLeaseRenewAt）。
+
 			if (task.acknowledgedAt === undefined) task.acknowledgedAt = Date.now();
 			if (task.status === "running") {
 				delete task.recoveryUntil;
@@ -721,8 +711,7 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 
 			const hasActiveInteraction = ctx.liveInteractions(task.roomId, task.accountId).some((i) => i.taskId === task.id);
 			const now = Date.now();
-			// 续租本身就是"执行端确实接手了"的证据：即使本轮没有新活动（模型在长时间思考），
-			// 也要记下来，否则无法把"在跑但很安静"与"派发出去后从未启动"区分开。
+
 			task.lastLeaseRenewAt = now;
 			if (renew.hasActivity || hasActiveInteraction) {
 				task.lastHeartbeatAt = now;
@@ -731,12 +720,12 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 			return { taskId: renew.taskId, attemptId: renew.attemptId, accepted: true, roomId: task.roomId };
 		});
 		if (result.accepted && (result as { roomId?: string }).roomId) {
-			// 运行中任务续租即续锁：长任务（>10min TTL）不因锁到期被静默摘锁、互斥不中断。
+
 			try {
 				await ctx.lockManager.renewLocks((result as { roomId: string }).roomId, renew.taskId);
 			} catch {}
 		}
-		// transact 返回含内部 roomId，协议只允许 taskId/attemptId/accepted/reason，剥离后再返回。
+
 		const { roomId: _omit, ...publicResult } = result as unknown as Record<string, unknown>;
 		return publicResult as unknown as DeviceTaskLeaseResult;
 	}
@@ -844,8 +833,7 @@ export async function createTaskDispatch(ctx: TaskDispatchContext) {
 	}
 
 	async function onTaskDisconnect(deviceId: string, taskId: string, attemptId: string): Promise<void> {
-		// 本机设备的 WS 掉了不等于设备掉了：任务就跑在这个进程里。把它的在飞任务推进
-		// recovery 窗口只会在一次重连抖动后误中断对话框。
+
 		if (localFor(deviceId)) return;
 		const now = Date.now();
 		const recoveryGraceMs = 60_000;

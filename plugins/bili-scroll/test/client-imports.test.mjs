@@ -4,8 +4,6 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-// 客户端模块由宿主按 /plugins/<id>/client/* 静态下发：相对 import 指错文件时，
-// 只有打开插件视图才会炸（表现为「插件视图加载失败」），所以在这里静态兜住。
 const CLIENT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "client");
 
 function listModules(dir, sub = "") {

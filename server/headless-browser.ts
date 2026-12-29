@@ -102,7 +102,6 @@ class CdpSession {
 	}
 }
 
-/** 一颗 CDP 连接的最小面（真实实现是浏览器的 `WebSocket`；测试用假的）。 */
 export interface HeadlessSocket {
 	addEventListener(
 		type: "open" | "error" | "message" | "close",
@@ -113,23 +112,12 @@ export interface HeadlessSocket {
 	close(): void;
 }
 
-/** 依赖接缝：默认全是真实实现；测试注入假的 spawn / http / socket，就能跑完整个生命周期。 */
 export interface HeadlessBrowserDeps {
 	spawn?: typeof spawnChild;
 	http?: (url: string, init?: { method?: string }) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
 	socket?: (url: string) => HeadlessSocket;
 }
 
-/**
- * 零依赖服务端无头浏览器兜底（直接拉起本机 Chrome / Edge / Chromium 并通过原生 CDP 通信）：
- * 当后台任务（如 `scheduler:`）调用 `browser_page` 且当前没有任何在线桌面端/浏览器连接时启用，
- * 按需懒启动，空闲 5 分钟自动关闭。
- *
- * 生命周期 = 一个 `Scope`：进程、CDP 会话、临时 profile 目录、空闲计时器都登记在它上面，
- * 收尾只有 `close()` → `scope.dispose("close")` 一条路；下一次调用再懒建一个新 scope（这就是
- * 「空闲关掉、下次自动拉起」）。空闲计时按**活动**续期，而不是按启动时刻——以前只在启动时 arm 一次，
- * 于是连续用一个超过 5 分钟的页面会被空闲关闭从中间掐掉。
- */
 export class HeadlessBrowserFallback {
 	private proc: SpawnedChild | null = null;
 	private port = 0;
@@ -137,11 +125,11 @@ export class HeadlessBrowserFallback {
 	private launchPromise: Promise<number> | null = null;
 	private activeTargetId = "";
 	private readonly sessions = new Map<string, CdpSession>();
-	/** 正在执行的调用数：还有人在飞时不许因空闲关闭（否则会把正在用的页面从中间掐掉）。 */
+
 	private inflight = 0;
 	private idleTimer: ReturnType<typeof setTimeout> | null = null;
 	private executableUsed = "";
-	/** 本次运行期的资源作用域；空闲关闭 = dispose，下一次调用再懒建一个。 */
+
 	private scope: Scope | null = null;
 	private stopPromise: Promise<void> | null = null;
 
@@ -159,12 +147,6 @@ export class HeadlessBrowserFallback {
 		return this.deps.socket ? this.deps.socket(url) : (new WebSocket(url) as unknown as HeadlessSocket);
 	}
 
-	/**
-	 * 取本次运行期的 scope（已关闭就新开一个）。
-	 *
-	 * 期望的执行顺序 = 停表 → 关 CDP 会话 → 停进程并删临时 profile。scope 是**逆序**回滚，
-	 * 所以这里按倒序登记。
-	 */
 	private runtime(): Scope {
 		if (this.scope && !this.scope.disposed) return this.scope;
 		const scope = new Scope(undefined, "headless-browser");
@@ -199,7 +181,6 @@ export class HeadlessBrowserFallback {
 		return scope;
 	}
 
-	/** 每次活动续期；还有调用在飞时不排关闭。 */
 	private touch(): void {
 		const scope = this.scope;
 		if (!scope || scope.disposed) return;
@@ -262,7 +243,7 @@ export class HeadlessBrowserFallback {
 				void this.close();
 				reject(new Error("启动本机无头浏览器超时"));
 			}, LAUNCH_TIMEOUT_MS);
-			// 启动期也在 scope 里：关掉时不留一个还在等 15 秒的计时器，也不让调用方无限等。
+
 			scope.effect(() => () => {
 				clearTimeout(timer);
 				if (settled) return;
@@ -334,7 +315,7 @@ export class HeadlessBrowserFallback {
 			(this.activeTargetId ? targets.find((t) => t.id === this.activeTargetId) : undefined) ??
 			targets[0]!;
 		this.activeTargetId = picked.id;
-		// 页面已经不在的会话跟着回收：以前按 targetId 只增不减，旧 WebSocket 一直挂在 map 里。
+
 		for (const [id, session] of [...this.sessions]) {
 			if (targets.some((t) => t.id === id)) continue;
 			session.close();
@@ -361,7 +342,7 @@ export class HeadlessBrowserFallback {
 
 	async handle(req: PageCallRequest, signal: { aborted?: boolean }): Promise<PageCallResult> {
 		if (signal?.aborted) return { ok: false, error: "Page call aborted" };
-		// 一次调用 = 一次租约：在飞期间不排空闲关闭，结束时才重新开始计时。
+
 		this.inflight++;
 		this.touch();
 		try {
@@ -404,7 +385,7 @@ export class HeadlessBrowserFallback {
 				const { cdp } = await this.sessionFor(req.target, true);
 				await cdp.send("Page.enable", {}, timeout);
 				await cdp.send("Page.navigate", { url }, timeout);
-				// 等待 DOM 就绪
+
 				await this.evalInPage(
 					cdp,
 					`new Promise((resolve) => {
@@ -573,10 +554,6 @@ export class HeadlessBrowserFallback {
 		}
 	}
 
-	/**
-	 * 收尾的**唯一出口**：`scope.dispose("close")` 负责清定时器、关 CDP 会话、停进程、删临时 profile；
-	 * 这里只等那份异步收尾落地，所以重复调用是幂等的。
-	 */
 	async close(): Promise<void> {
 		const scope = this.scope;
 		this.scope = null;

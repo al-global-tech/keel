@@ -1,8 +1,3 @@
-/**
- * 跨引擎子代理桥（宿主注入）：别的引擎（codex/dsh/…）的会话挂在 pi 对话下当子代理时，
- * 状态/操作都经这里现查。跨引擎的登记表、快照适配、wait/stop/steer 桥接都收在本模块，
- * 不把运行时装配文件撑过 600 行。
- */
 import type { SubagentResumeResult, SubagentSnapshot, SubagentSteerReceipt } from "../subagents.js";
 import { sessionIdFromSessionFile } from "../subagent-link.js";
 import type { SubagentSpawnSpec } from "../domains/subagents/host.js";
@@ -79,7 +74,7 @@ export function createExternalSubagentSupport(input: {
 	bridge: ExternalSubagentBridge | undefined;
 }): ExternalSubagentSupport {
 	const { runtime, bridge } = input;
-	// 这些子代理不在 pi 注册表里：状态从宿主桥现查；这里只保留登记表 + 快照适配。
+
 	const externalRuns = new Map<string, ExternalRunMeta>();
 
 	const snapshot = (id: string): SubagentSnapshot | undefined => {
@@ -90,14 +85,13 @@ export function createExternalSubagentSupport(input: {
 		} catch {
 			snap = undefined;
 		}
-		// 脱离父子关系后通用引擎的会话仍在、但已经没有父边：不能再当子代理列给父对话。
+
 		if (snap && "detached" in snap) {
 			externalRuns.delete(id);
 			return undefined;
 		}
 		if (!meta) {
-			// 重启后 externalRuns 清空：宿主桥还能查到子代理快照（已落盘的跨引擎子会话）就照常认它；
-			// 会话尚未加载进内存时回查已落盘列表，保证 list 列出的条目 get 也能命中。
+
 			let persistedSnap: SubagentSnapshot | undefined;
 			if (!snap) {
 				try {
@@ -151,7 +145,7 @@ export function createExternalSubagentSupport(input: {
 				list.push(snap);
 			}
 		}
-		// 重启后内存登记表为空：从通用引擎的会话（含未加载的落盘会话）补回已落盘的子代理。
+
 		let persisted: SubagentSnapshot[] = [];
 		try {
 			persisted = bridge?.listPersisted?.(runtime.clientId) ?? [];
@@ -169,8 +163,7 @@ export function createExternalSubagentSupport(input: {
 		if (!bridge || typeof bridge.spawn !== "function")
 			throw new Error("跨引擎子代理不可用：宿主没有接上 externalSubagents 桥");
 		const parentConv = runtime.registry.get(parentId);
-		// 子会话落盘的 `subagentParentId` 必须是稳定身份（父会话的 session uuid）：进程内序号 `c-N`
-		// 重启就重新编号、还会被别人复用，落盘后重启必成孤儿行（同 subagent-link.ts「身份口径」）。
+
 		const parentOpened = runtime.options?.sessions?.get?.(parentId);
 		const durableParentId =
 			parentOpened?.sessionId ?? sessionIdFromSessionFile(parentConv?.meta.sessionFile) ?? parentId;
@@ -186,7 +179,7 @@ export function createExternalSubagentSupport(input: {
 			...(spec.model ? { model: spec.model } : {}),
 			...(spec.thinking ? { thinking: spec.thinking } : {}),
 			...(spec.notifyOnDone !== undefined ? { notifyOnDone: spec.notifyOnDone } : {}),
-			// 跨引擎子代理默认持久（落历史、不标临时对话）；显式 persist:false 才是一次性。
+
 			persist: spec.persist !== false,
 			title: titleLine,
 		});
@@ -218,10 +211,6 @@ export function createExternalSubagentSupport(input: {
 		}
 	};
 
-	/**
-	 * 续聊跨引擎子代理（不在 pi 运行账本里，`resume` 的兜底）：经外部桥接回原引擎线程继续。
-	 * 找不到 / 桥没接 → undefined（上层仍走账本路径，报错口径不变）。
-	 */
 	const resume = async (id: string, selfIds: string[], message: string): Promise<SubagentResumeResult | undefined> => {
 		if (!bridge?.continue) return undefined;
 		let res: Awaited<ReturnType<NonNullable<ExternalSubagentBridge["continue"]>>>;
@@ -257,7 +246,7 @@ export function createExternalSubagentSupport(input: {
 			}
 			if (alive && meta.parentId) out.add(meta.parentId);
 		}
-		// 重启后 externalRuns 是空的：从宿主桥现查「父不在本引擎的通用引擎子代理会话」补上。
+
 		try {
 			for (const id of bridge?.parentIds?.() ?? []) out.add(id);
 		} catch {}
@@ -265,7 +254,7 @@ export function createExternalSubagentSupport(input: {
 	};
 
 	const wrapRegistry = <T extends SubagentRegistry>(registry: T): T => {
-		// 等待面：本地 run 走注册表，跨引擎 run 走宿主桥（事件驱动唤醒）；谁先变就回谁。
+
 		const wrapped = Object.create(registry) as T;
 		wrapped.waitForSettle = (async (ids: string[], opts: { timeoutMs: number; signal?: AbortSignal }) => {
 			const localIds = ids.filter((id) => !externalRuns.has(id));

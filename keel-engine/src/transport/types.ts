@@ -75,10 +75,7 @@ export interface StreamTurnRequest {
 	readonly tools: readonly ToolSchema[];
 	readonly thinkingLevel?: ThinkingLevel;
 	readonly signal: AbortSignal;
-	/**
-	 * 会话 id：只有路由类 provider 用它（OpenCode 要求 `x-opencode-session`，缺了直接 400）。
-	 * 引擎把会话 id 透传到这里，适配器不能自己编一个——同一对话必须稳定同一值。
-	 */
+
 	readonly sessionId?: string;
 }
 
@@ -97,10 +94,6 @@ export type StreamChunk =
 			readonly message: CoreAssistantMessage;
 	  };
 
-/**
- * L0 协议窄口：上层引擎只依赖这一个接口，不直接接触 @earendil-works/pi-ai。
- * 未来替换为任意其他 LLM SDK 只需实现此接口。
- */
 export interface ModelTransport {
 	listModels(): Promise<readonly ModelInfo[]>;
 	getModelInfo(ref: ModelRef): ModelInfo | undefined;

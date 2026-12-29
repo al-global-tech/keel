@@ -218,7 +218,6 @@
 	flex: none;
 }
 
-/* 底栏费用格：数字本身是开关（点击开用量面板），样式与原来的两个 span 完全一致。 */
 .bar-item-cost-btn {
 	display: inline-flex;
 	align-items: center;
@@ -430,8 +429,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* 贯通列：从顶栏下沿一直到底部状态栏，与顶栏/面板同底色连成一片 L 形表面；
-	   不画外框、不画阴影 —— 割裂感来自「两张卡片拼在一起」，这里只留一条发丝线。 */
 .side-dock {
 	position: relative;
 	z-index: 3;
@@ -456,7 +453,6 @@
 	border-left: 1px solid var(--border-soft);
 }
 
-/* 条目全部被 BarItem 判空时（当前视图不支持该入口）不留一条空列占位 */
 .side-dock:not(:has(.bar-item)) {
 	display: none;
 }
@@ -486,8 +482,6 @@
 	flex: 0 0 auto;
 }
 
-/* 图标列本体：无卡片、无背景；overflow-x: clip 干掉「竖向列表里冒横向滚动条」（
-	   overflow-y: auto 会把另一轴从 visible 计算成 auto），tooltip 已移到 .rail-tip 单例层。 */
 .side-dock-seg {
 	display: flex;
 	flex-direction: column;
@@ -508,8 +502,6 @@
 	height: 0;
 }
 
-/* 「悬浮」变体（默认关闭）：同样贯通整列，只是把图标装进一条全高胶囊里。
-	   旧实现是 top:50% + 70vh 的浮标，永远不可能上下贯通。 */
 .side-dock-float {
 	background: transparent;
 	border: 0;
@@ -534,12 +526,10 @@
 	border-radius: 12px 0 0 12px;
 }
 
-/* 胶囊里没有给边缘竖条留余量，激活态只靠 accent-soft 底色 */
 .side-dock-float .bar-item.active::before {
 	display: none;
 }
 
-/* 收起后是一条贴边细条，布局宽度真正让出来，但依然贯通全高 */
 .side-dock-collapsed {
 	width: 22px;
 	padding: 6px 0;
@@ -594,17 +584,13 @@
 	color: var(--text);
 }
 
-/* 栏内提示统一走 .rail-tip；禁掉各处 [data-tip]::after 伪元素 —— 它们是绝对定位的，
-	   落在滚动容器里会制造几十像素不可见悬浮溢出（旧版横向滚动条的同类问题）。 */
 .side-dock [data-tip]::after {
 	content: none;
 }
 
-/* 栏内 tooltip：单例 fixed 浮层，绝不进滚动容器（放进去会撑出横向滚动条）。 */
 .rail-tip {
 	position: fixed;
-	/* 显式 max-content：否则 fixed 元素会按「left 到视口右缘」收缩宽度，
-		   右侧栏往左推的 tooltip 只剩几十像素，文字只能折行（左侧离右缘远看不出问题）。 */
+
 	width: max-content;
 	max-width: min(280px, 46vw);
 	padding: 5px 9px;
@@ -1051,7 +1037,6 @@
 	position: relative;
 }
 
-/* 栏内按钮：36px 命中区 / 11px 圆角 / 17px 图标，与顶栏 8px 圆角按钮同族 */
 .side-dock .bar-item {
 	width: 36px;
 	height: 36px;
@@ -1079,7 +1064,6 @@
 	border-color: var(--accent);
 }
 
-/* 激活竖条：贴窗缘、内缩 2px（宽 56 − 按钮 36 = 左右各 10，再 −8 就是 2px） */
 .side-dock-left .bar-item.active::before,
 .side-dock-right .bar-item.active::before {
 	content: "";
@@ -1101,7 +1085,6 @@
 	border-radius: 3px 0 0 3px;
 }
 
-/* 触屏 / 窄屏：列收窄、命中区拉大（44 太宽会砐到内容，38 是触控下限） */
 @media (max-width: 768px) {
 	.layout {
 		--side-dock-w: 46px;

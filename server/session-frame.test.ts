@@ -311,7 +311,7 @@ describe("SessionFrame · 收敛修复（同名 / limit / 精确身份 / 父缺�
 				{ engine: PI, title: "b", cwd: PROJECT, isStreaming: false, owner: "o", convId: "c-9", sessionId: "b" },
 			],
 		});
-		// b 因 elsewhere 成为活动行保留；a 占满 limit=1；c 被截掉。
+
 		expect(rows.map((r) => r.key.id).sort()).toEqual(["a", "b"]);
 		expect(rows.filter((r) => r.key.id.startsWith("elsewhere:"))).toHaveLength(0);
 	});

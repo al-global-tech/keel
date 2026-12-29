@@ -95,7 +95,7 @@ describe("SessionIndex（会话目录单源）", () => {
 		const pi = countingSource(piRecords);
 		const index = new SessionIndex({ sources: [codex.source, pi.source] });
 		const rows = index.list(PROJECT);
-		// 同 id 不同引擎是两条会话（SessionKey 带 engine）
+
 		expect(rows.map((r) => `${r.key.engine}:${r.key.id}`).sort()).toEqual(["codex:shared-id", "pi:shared-id"]);
 	});
 

@@ -56,12 +56,7 @@ export function buildWecomMessage({ msgType = "markdown", title = "通知", text
 }
 
 export class WecomBotBridge {
-	/**
-	 * @param {object} options
-	 * @param {any} options.host
-	 * @param {() => any} options.getConfig
-	 * @param {(level: string, msg: string) => void} [options.log]
-	 */
+
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;
@@ -155,7 +150,7 @@ export class WecomBotBridge {
 		const sender = String(event.fromUserName || event.FromUserName || event.userId || "");
 		if (!sender) return;
 		const allowed = (cfg.allowedUsers || []).map(String);
-		// 安全默认：白名单为空=拒绝所有发送者（需显式 allowAllSenders:true 才放行）。
+
 		if (allowed.length > 0 ? !allowed.includes(sender) : cfg.allowAllSenders !== true) return;
 		const webhookKey = event.webhookKey || cfg.webhookKey || "";
 		const scope = scopeKey(event, sender, webhookKey, cfg);

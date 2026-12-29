@@ -2,11 +2,6 @@ import type { Express } from "express";
 import { StorageBlockedError } from "./versioned-doc.js";
 import { modelUsageStore, normalizeModelUsageCounts } from "./model-usage-store.js";
 
-/**
- * 模型使用次数的 HTTP 端点（读取 / 累加 / 合并迁移）。
- *
- * 走 HTTP 而不是 WS（与 custom-cli-routes 同口径）：不参与会话快照，减少协议与出帧闸耦合。
- */
 export function registerModelUsageRoutes(app: Express, opts: { dataDir: string }): void {
 	const store = () => modelUsageStore(opts.dataDir);
 

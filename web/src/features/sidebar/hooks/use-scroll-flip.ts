@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 
 const USER_SCROLL_IDLE_MS = 160;
 
-/** 历史会话提升为运行中对话时，执行 FLIP 位移动画以保持视觉连续性。 */
 export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>, ready = true) {
 	const sessionPositionsRef = useRef<Map<string, { top: number; isRunning: boolean }>>(new Map());
 	const hydratedRef = useRef(false);
@@ -10,7 +9,6 @@ export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>
 	const scrollTopRef = useRef(0);
 	const userScrollingUntilRef = useRef(0);
 
-	// 仅在滚动容器挂载/更换时绑定监听（不在每次渲染拆装，避免漏掉间隙里的滚动事件）。
 	useLayoutEffect(() => {
 		const container = projectScrollRef.current;
 		if (!container) return;
@@ -33,7 +31,6 @@ export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>
 		};
 	}, [projectScrollRef.current]);
 
-	// 无依赖数组是故意的：这就是 FLIP 的「每帧量一次基线」。
 	useLayoutEffect(() => {
 		const container = projectScrollRef.current;
 		if (!container) {
@@ -51,21 +48,18 @@ export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>
 		const rows = container.querySelectorAll<HTMLElement>(".lp-row[data-session-key]");
 		const currentPositions = new Map<string, { top: number; isRunning: boolean; el: HTMLElement }>();
 		const prevPositions = sessionPositionsRef.current;
-		// 坐标系必须是**容器内容坐标**：用视口坐标时，侧栏一旦滚一下，滚动量就会混进 deltaY
-		// （行被错误平移 / 提升动画从错的位置开始）。
+
 		const containerBox = container.getBoundingClientRect();
 		const originTop = containerBox.top - container.scrollTop;
 
 		rows.forEach((row) => {
 			const key = row.getAttribute("data-session-key");
 			if (!key) return;
-			// 行类型由行自己声明的 `data-row-kind` 决定，不再用 DOM 祖先（`.lp-history-collapsible`）
-			// 反推：那是布局实现，拿它当数据判据会让「行归属」多出第三个真相。
+
 			const isRunning = row.getAttribute("data-row-kind") === "conversation";
 			currentPositions.set(key, { top: row.getBoundingClientRect().top - originTop, isRunning, el: row });
 		});
 
-		// 首屏未就绪或刚从缓存水合到服务端首帧时跳过 FLIP，只记录基线位置
 		if (!ready || !hydratedRef.current) {
 			if (ready) hydratedRef.current = true;
 			const nextMap = new Map<string, { top: number; isRunning: boolean }>();
@@ -164,7 +158,6 @@ export function useScrollFlip(projectScrollRef: RefObject<HTMLDivElement | null>
 			}
 		}
 
-		// 仅在「会话提升重排 + 非用户主动滚动」时才兜底恢复 scrollTop，绝不在常规渲染/惯性滑动中覆盖。
 		const isUserScrolling = performance.now() < userScrollingUntilRef.current;
 		if (preserveScroll && promotedKey && !isUserScrolling && Math.abs(container.scrollTop - previousScrollTop) > 2) {
 			container.scrollTop = previousScrollTop;

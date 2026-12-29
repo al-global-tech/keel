@@ -15,7 +15,7 @@ export interface PersistentRemoteNativeCli {
 	created: boolean;
 	sessionName: string;
 	terminate: () => Promise<void>;
-	/** A failed SSH probe rejects: connectivity loss is not evidence of process completion. */
+
 	probe: () => Promise<{ alive: boolean; exitCode?: number }>;
 }
 
@@ -79,7 +79,7 @@ async function exclusive<T>(service: PersistenceService, id: string, action: () 
 }
 
 function validateKey(key: string): void {
-	// This validates a server-generated identifier; the caller must never accept a client-selected key.
+
 	if (!uuid.test(key)) throw new Error("Invalid remote CLI persistence key");
 }
 
@@ -118,8 +118,7 @@ async function remoteCliControl(service: PersistenceService, uri: string, key: s
 				`if KEEL_STATE=$(LC_ALL=C pi_tmux display-message -p -t ${q(sessionName)} ${q(`${marker}|#{@pi-web-owner}|#{@pi-web-state}|#{pane_dead}|#{pane_dead_status}|#{pid}|#{session_id}|#{@pi-web-generation}`)} 2>&1); then`,
 				'    printf "%s\\n" "$KEEL_STATE"',
 				"  else",
-				// tmux leaves a stale Unix socket after the last session. These kernel/client errors prove
-				// the private server is gone; SSH failures never reach this branch and still reject.
+
 				'    case "$KEEL_STATE" in',
 				'      "no server running on $KEEL_SOCKET"|"error connecting to $KEEL_SOCKET (Connection refused)"|"error connecting to $KEEL_SOCKET (No such file or directory)")',
 				`        printf '%s\\n' ${q(`${marker}|absent`)};;`,

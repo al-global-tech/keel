@@ -1,6 +1,5 @@
 import { detectLang, makeT } from "./i18n.mjs";
 
-/** Follow the dingtalk pattern: static texts carry data-i18n and are refilled in place on locale change. */
 function applyStaticTexts(root, t) {
 	const scope = root ?? document;
 	scope.querySelectorAll("[data-i18n]").forEach((n) => {
@@ -19,9 +18,9 @@ function applyStaticTexts(root, t) {
 
 export default {
 	mount(el, ctx) {
-		/** Panel copy: parsing / fallback / interpolation live in the SDK; read from the host locale here. */
+
 		const t = makeT();
-		/** 服务端引擎 / 音色自带 label 与 labelEn，非中文界面取后者（id 与协议不动）。 */
+
 		const zh = detectLang() === "zh";
 		const labelOf = (item) => (zh ? item?.label : item?.labelEn || item?.label) || "";
 
@@ -54,7 +53,7 @@ export default {
           </div>
 
           <div data-i18n="creds.title" style="font-weight: 600; font-size: 14px; margin-bottom: 12px;">${t("creds.title")}</div>
-          
+
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
             <!-- Doubao status -->
             <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-subtle, #3f3f46); border-radius: 8px; padding: 12px;">
@@ -129,7 +128,7 @@ export default {
         <!-- 2. Live preview test panel -->
         <div style="background: var(--bg-elev, rgba(255,255,255,0.03)); border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); border-radius: 10px; padding: 18px;">
           <h3 data-i18n="test.title" style="margin: 0 0 14px 0; font-size: 15px; font-weight: 600;">🎙️ ${t("test.title")}</h3>
-          
+
           <div id="engine-risk-tip" style="display: none; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; color: #fbbf24; line-height: 1.5;">
             🛡️ <b>${t("test.riskLabel")}</b>${t("test.riskBody")}
           </div>
@@ -263,7 +262,7 @@ export default {
 				grid.querySelectorAll("[data-field]").forEach((node) => {
 					const key = node.dataset.field;
 					const field = provider.fields.find((item) => item.key === key);
-					// 机密字段留空 = 保留原值；要清除用旁边的「清除密钥」。
+
 					if (!field || (field.secret && !String(node.value).trim())) return;
 					values[key] = node.value;
 				});
@@ -412,7 +411,6 @@ export default {
 
 		refreshStatus();
 
-		// Host locale is the single source of truth: refill static texts and dynamic selects in place.
 		let offLocale = null;
 		let onLocaleEvent = null;
 		const relabel = () => {

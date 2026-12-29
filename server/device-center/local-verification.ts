@@ -126,7 +126,7 @@ export async function runVerificationCommand(
 						stdio: ["pipe", "pipe", "pipe"],
 					}
 				: {
-						// 等价于原来的 `shell: true`（Node 在 POSIX 上用 `/bin/sh -c`），并保留自己的进程组。
+
 						cmd: "/bin/sh",
 						args: ["-c", command],
 						cwd: options.cwd,

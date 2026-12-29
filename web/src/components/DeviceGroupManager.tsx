@@ -156,7 +156,6 @@ function DeviceGroupManagerContent() {
 		setManagingRoomId(null);
 	}
 
-	/** 编辑弹窗保存：名称 + 成员一次提交，编辑自带管理成员。 */
 	async function handleSaveEdit(roomId: string) {
 		if (busy) return;
 		const room = rooms.find((r) => r.id === roomId);
@@ -178,7 +177,7 @@ function DeviceGroupManagerContent() {
 				primaryBotId: expectedPrimary,
 			});
 			if (controller.signal.aborted) return;
-			// rename 接口不回房间体：以 members 回包为准再补上新名称。
+
 			const merged: Room = { ...result.room, name: nextName };
 			setRooms((prev) => prev.map((r) => (r.id === roomId ? merged : r)));
 			closeEdit();

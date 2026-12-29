@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 网页邮箱面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 顶部工具条
+
 		viewTitle: "📬 网页邮箱",
 		btnCompose: "✉ 写信",
 		btnSettings: "⚙ 设置",
@@ -18,19 +13,16 @@ export const DICT = {
 		close: "关闭",
 		unknownStatus: "未知",
 
-		// 依赖缺失提示
 		depsMissing: "缺少运行依赖（imapflow / mailparser / nodemailer），正在后台自动安装；也可手动",
 		installNow: "立即安装",
 		installing: "安装中…",
 
-		// 列表工具条
 		searchPlaceholder: "搜索主题 / 发件人…",
 		search: "搜索",
 		unreadOnly: "未读",
 		emptyList: "没有匹配的邮件",
 		linkFallback: "链接",
 
-		// 阅读区
 		emptyReader: "👈 从左侧选择一封邮件查看内容",
 		truncated: "…（内容过长已截断）",
 		attachmentsNote: " · 📎 含附件（正文下方不展示）",
@@ -42,7 +34,6 @@ export const DICT = {
 		quoteToChatTitle: "将此邮件引用到主对话输入框",
 		quoteCopied: "✓ 已复制引用",
 
-		// 翻译相关
 		translate: "🌐 翻译",
 		translating: "🌐 翻译中…",
 		showOriginal: "🌐 显示原文",
@@ -66,7 +57,6 @@ export const DICT = {
 		modelFastOption: "⚡ 快速引擎",
 		modelSessionOption: "🤖 当前会话模型",
 
-		// 设置弹窗
 		imapLegend: "收信 IMAP",
 		smtpLegend: "发信 SMTP",
 		behaviorLegend: "行为",
@@ -92,7 +82,6 @@ export const DICT = {
 		passSaved: "已保存（输入可覆盖）",
 		passPlaceholder: "密码",
 
-		// 写信弹窗
 		toPlaceholder: "收件人 to@example.com",
 		subjectPlaceholder: "主题",
 		bodyPlaceholder: "正文…",
@@ -100,7 +89,6 @@ export const DICT = {
 		cancel: "取消",
 		send: "发送",
 
-		// 动态文案
 		unseenBadge: "{count} 封未读",
 		quoteSubject: "📬 邮件 #{uid}：{subject}",
 		quoteFrom: "发件人：{from}{when}",
@@ -108,7 +96,7 @@ export const DICT = {
 		updateTerminalTitle: "webmail 更新",
 	},
 	"zh-TW": {
-		// 顶部工具条
+
 		viewTitle: "📬 網頁郵箱",
 		btnCompose: "✉ 寫信",
 		btnSettings: "⚙ 設定",
@@ -119,19 +107,16 @@ export const DICT = {
 		close: "關閉",
 		unknownStatus: "未知",
 
-		// 依赖缺失提示
 		depsMissing: "缺少執行依賴（imapflow / mailparser / nodemailer），正在後臺自動安裝；也可手動",
 		installNow: "立即安裝",
 		installing: "安裝中…",
 
-		// 列表工具条
 		searchPlaceholder: "搜尋主題 / 發件人…",
 		search: "搜尋",
 		unreadOnly: "未讀",
 		emptyList: "沒有匹配的郵件",
 		linkFallback: "連結",
 
-		// 阅读区
 		emptyReader: "👈 從左側選擇一封郵件檢視內容",
 		truncated: "…（內容過長已截斷）",
 		attachmentsNote: " · 📎 含附件（正文下方不展示）",
@@ -143,7 +128,6 @@ export const DICT = {
 		quoteToChatTitle: "將此郵件引用到主對話輸入框",
 		quoteCopied: "✓ 已複製引用",
 
-		// 翻译相关
 		translate: "🌐 翻譯",
 		translating: "🌐 翻譯中…",
 		showOriginal: "🌐 顯示原文",
@@ -167,7 +151,6 @@ export const DICT = {
 		modelFastOption: "⚡ 快速引擎",
 		modelSessionOption: "🤖 當前會話模型",
 
-		// 设置弹窗
 		imapLegend: "收信 IMAP",
 		smtpLegend: "發信 SMTP",
 		behaviorLegend: "行為",
@@ -193,7 +176,6 @@ export const DICT = {
 		passSaved: "已儲存（輸入可覆蓋）",
 		passPlaceholder: "密碼",
 
-		// 写信弹窗
 		toPlaceholder: "收件人 to@example.com",
 		subjectPlaceholder: "主題",
 		bodyPlaceholder: "正文…",
@@ -201,7 +183,6 @@ export const DICT = {
 		cancel: "取消",
 		send: "傳送",
 
-		// 动态文案
 		unseenBadge: "{count} 封未讀",
 		quoteSubject: "📬 郵件 #{uid}：{subject}",
 		quoteFrom: "發件人：{from}{when}",
@@ -209,7 +190,7 @@ export const DICT = {
 		updateTerminalTitle: "webmail 更新",
 	},
 	en: {
-		// Top toolbar
+
 		viewTitle: "📬 Webmail",
 		btnCompose: "✉ Compose",
 		btnSettings: "⚙ Settings",
@@ -220,20 +201,17 @@ export const DICT = {
 		close: "Close",
 		unknownStatus: "unknown",
 
-		// Missing dependencies notice
 		depsMissing:
 			"Missing runtime dependencies (imapflow / mailparser / nodemailer); installing in the background — or install manually",
 		installNow: "Install now",
 		installing: "Installing…",
 
-		// List toolbar
 		searchPlaceholder: "Search subject / sender…",
 		search: "Search",
 		unreadOnly: "Unread",
 		emptyList: "No matching messages",
 		linkFallback: "link",
 
-		// Reader
 		emptyReader: "👈 Pick a message on the left to read it",
 		truncated: "… (truncated, content too long)",
 		attachmentsNote: " · 📎 has attachments (not shown below)",
@@ -245,7 +223,6 @@ export const DICT = {
 		quoteToChatTitle: "Quote this message into the main chat composer",
 		quoteCopied: "✓ Quote copied",
 
-		// Translation
 		translate: "🌐 Translate",
 		translating: "🌐 Translating…",
 		showOriginal: "🌐 Show original",
@@ -269,7 +246,6 @@ export const DICT = {
 		modelFastOption: "⚡ Fast engine",
 		modelSessionOption: "🤖 Session model",
 
-		// Settings dialog
 		imapLegend: "Incoming IMAP",
 		smtpLegend: "Outgoing SMTP",
 		behaviorLegend: "Behaviour",
@@ -295,7 +271,6 @@ export const DICT = {
 		passSaved: "Saved (type to replace)",
 		passPlaceholder: "Password",
 
-		// Compose dialog
 		toPlaceholder: "Recipient to@example.com",
 		subjectPlaceholder: "Subject",
 		bodyPlaceholder: "Message…",
@@ -303,7 +278,6 @@ export const DICT = {
 		cancel: "Cancel",
 		send: "Send",
 
-		// Dynamic text
 		unseenBadge: "{count} unread",
 		quoteSubject: "📬 Mail #{uid}: {subject}",
 		quoteFrom: "From: {from}{when}",
@@ -312,12 +286,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

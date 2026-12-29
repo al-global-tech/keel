@@ -9,16 +9,6 @@ import {
 	type BrowserDesignStatus,
 } from "../contracts.js";
 
-/**
- * 浏览器自定义资产（新标签页 HTML / 主题覆盖 CSS）。
- *
- * 设计约束：
- * - 代码是缓存、状态要独立：用户内容只住 `dataDir/custom/`，绝不写进 `dist/browser/renderer`
- *   （打包后是只读的，重建构建时也会被清掉）。
- * - 一个 kind 一个文件：新标签页就是一份自包含 HTML（inline CSS/JS 随便写），
- *   主题就是一份 CSS；不做多文件工程，也不做模板语法。
- * - 大小上限挡住「AI 把 20MB 的 base64 图片塞进新标签页」这类事故，超了直接报错而不是截断。
- */
 export const DESIGN_FILES: Record<BrowserDesignKind, string> = {
 	newtab: "newtab.html",
 	theme: "theme.css",
@@ -26,11 +16,6 @@ export const DESIGN_FILES: Record<BrowserDesignKind, string> = {
 
 export const MAX_DESIGN_BYTES = 512 * 1024;
 
-/**
- * 新标签页起步模板：一份能直接跑的设计稿，同时把宿主桥的用法演示清楚。
- * `piBrowserShell.call` 只在浏览器内部页里存在；自定义页可调只读子集，凭据类仅限内置页。
- * 里面的注释就是给模型与用户的 API 说明。
- */
 export const NEWTAB_STARTER = `<!doctype html>
 <html lang="zh">
 <head>
@@ -134,7 +119,6 @@ export const NEWTAB_STARTER = `<!doctype html>
 </html>
 `;
 
-/** 主题的起步内容：一份注释齐活的覆盖样式，说明能改什么。 */
 export const DEFAULT_THEME_HINT = `/* 主题覆盖：这段 CSS 会注入到浏览器外壳 / 面板 / 新标签页 / 工作区。
    想改配色，覆盖 :root 与 html[data-theme="..."] 里的 --pb-* 变量即可；
    想改某个部件，直接用浏览器里看到的选择器覆盖（后注入的同名规则优先）。 */
@@ -155,7 +139,7 @@ export function parseDesignKind(value: unknown): BrowserDesignKind {
 }
 
 export class BrowserCustomization {
-	/** 用户内容目录：`<browser data dir>/custom/`。 */
+
 	readonly dir: string;
 
 	constructor(browserDataDir: string) {
@@ -163,7 +147,7 @@ export class BrowserCustomization {
 	}
 
 	path(kind: BrowserDesignKind): string {
-		// 单漏斗：所有读写都从这里拿路径，没人能把 kind 拼成 `../` 之类的东西
+
 		return path.join(this.dir, DESIGN_FILES[objectKind(kind)]);
 	}
 
@@ -208,7 +192,6 @@ export class BrowserCustomization {
 		};
 	}
 
-	/** 空内容等于「删掉这份自定义」，语义与 reset 一致，避免留一个空白页把人困住。 */
 	write(kind: BrowserDesignKind, value: unknown): BrowserDesignStatus {
 		if (typeof value !== "string") throw new Error("Design content must be a string");
 		const content = value.replace(/^\uFEFF/, "");
@@ -236,22 +219,18 @@ export class BrowserCustomization {
 		return this.status(kind);
 	}
 
-	/** 主题覆盖 CSS：没有就返回空串（调用方按「不注入」处理）。 */
 	themeCss(): string {
 		return this.read("theme") ?? "";
 	}
 
-	/** 新标签页最终该打开的地址：有自定义文件就用它，否则回落内置页。 */
 	newTabUrl(builtin: string): string {
 		return this.status("newtab").custom ? pathToFileURL(this.path("newtab")).href : builtin;
 	}
 
-	/** 某个 URL 是否就是自定义新标签页文件（含查询串 / 锚点）。 */
 	isNewTabFile(value: string): boolean {
 		return sameFilePath(value, this.path("newtab"));
 	}
 
-	/** 某个 URL 是否落在自定义目录里（用于把过期标签还原成新标签页）。 */
 	isCustomFile(value: string): boolean {
 		return BROWSER_DESIGN_KINDS.some((kind) => sameFilePath(value, this.path(kind)));
 	}
@@ -261,7 +240,7 @@ function sameFilePath(value: string, target: string): boolean {
 	try {
 		const url = new URL(value);
 		if (url.protocol !== "file:") return false;
-		// fileURLToPath 自己会丢掉查询串 / 锚点，Windows 盘符与百分号编码也归它管
+
 		return path.resolve(fileURLToPath(url)) === path.resolve(target);
 	} catch {
 		return false;

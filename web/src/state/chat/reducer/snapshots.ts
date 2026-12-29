@@ -16,10 +16,6 @@ function sameNavIdentity(target: string, candidate: string | undefined): boolean
 	return target === candidate || candidate.includes(target) || target.includes(candidate);
 }
 
-/**
- * 正在切会话时，只允许目标对话的快照落地：服务端队列里旧切换的完成帧可以迟到，
- * 但它不能把用户刚选的新目标盖回去（只回填缓存，等目标帧）。
- */
 function snapshotMatchesPendingNav(
 	transition: ChatState["transition"],
 	incoming: UiState,
@@ -27,7 +23,7 @@ function snapshotMatchesPendingNav(
 ): boolean {
 	if (!transition || (transition.kind !== "session" && transition.kind !== "conversation")) return true;
 	const incomingId = normNav(incoming.conversationId);
-	// 当前对话自己的刷新帧仍然落地（切换失败时不能把原对话冻住）；只拦其它非目标对话的旧帧。
+
 	if (currentId && incomingId === normNav(currentId)) return true;
 	const target = normNav(transition.target);
 	if (!target) return true;
@@ -112,7 +108,7 @@ export function reduceSnapshots(state: ChatState, action: Action): ChatState | u
 			const engineChanged = Boolean(state.engine && action.engine && state.engine !== action.engine);
 			return {
 				...state,
-				// 每次握手 +1：重连后侧栏要能认出「这次是新的连接」（#1041）。
+
 				connectionEpoch: (state.connectionEpoch ?? 0) + 1,
 				serverVersion: action.serverVersion,
 				engine: action.engine,
@@ -138,7 +134,7 @@ export function reduceSnapshots(state: ChatState, action: Action): ChatState | u
 			return { ...state, engines: action.engines };
 		case "snapshot": {
 			const incoming = action.state;
-			// 后台完成帧只更新已存在的缓存，不改变当前对话，也不刷新 LRU 顺序。
+
 			if (action.cacheOnly && state.state?.conversationId !== incoming.conversationId) {
 				const cached = state.cachedStates?.[incoming.conversationId];
 				if (!cached || incoming.rev < cached.rev) return state;
@@ -148,7 +144,7 @@ export function reduceSnapshots(state: ChatState, action: Action): ChatState | u
 					cachedStates: { ...state.cachedStates, [incoming.conversationId]: merged },
 				};
 			}
-			// `transition.target` 若为目标 sessionKey.id，则允许其快照落地（即使它与 conversationId 不同）。
+
 			const targetMatchesKey = Boolean(
 				state.transition?.target &&
 				incoming.sessionKey &&
@@ -256,7 +252,7 @@ export function reduceSnapshots(state: ChatState, action: Action): ChatState | u
 		case "snapshot_delta": {
 			const ui = state.state;
 			const d = action.msg;
-			// 后台完成帧接着缓存基线追加；当前会话已经切过去时走下面的正常路径。
+
 			if (action.cacheOnly && ui?.conversationId !== d.conversationId) {
 				const cached = state.cachedStates?.[d.conversationId];
 				if (!cached || cached.rev !== d.baseRev) return state;
@@ -290,7 +286,7 @@ export function reduceSnapshots(state: ChatState, action: Action): ChatState | u
 				optimisticQueue: reconciled.tracker,
 				approval: merged.pendingApproval !== undefined ? (merged.pendingApproval ?? null) : state.approval,
 				approvals: merged.pendingApprovals ?? state.approvals,
-				// 共享视图下侧栏行以稳定 sessionId（key.id）标识，激活态对齐到当前正在看的会话，避免高亮丢在本地空白草稿上。
+
 				activeConversationId: merged.sharedConversation
 					? merged.sessionId || merged.conversationId
 					: merged.conversationId,

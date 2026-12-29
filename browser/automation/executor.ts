@@ -7,7 +7,7 @@ import { runScriptOperation, type BrowserScriptHost } from "./scripts.js";
 export interface BrowserExecutorManager {
 	getTabs(): BrowserTab[];
 	getActiveTabId(): string | null;
-	/** 切到某块标签（Electron 的隐藏 view 截不到图，截图前必须先让它可见）。 */
+
 	activateTab(id: string): void;
 	getWebContents(id: string): WebContents | undefined;
 	createTab(url?: string): string;
@@ -19,15 +19,15 @@ export interface BrowserExecutorOptions {
 	allowEval?: boolean;
 	allowShot?: boolean;
 	allowScripts?: boolean;
-	/** 页面脚本宿主（BrowserManager）；缺失时 script.* 一律报不可用 */
+
 	scripts?: BrowserScriptHost;
-	/** 自定义新标签页 / 主题宿主（桌面宿主）；缺失时 design.* 一律报不可用 */
+
 	design?: BrowserDesignHost;
 }
 
 const MAX_RESULT_CHARS = 512 * 1024;
 const MAX_ARGS_CHARS = 256 * 1024;
-/** 单次 capturePage 的上限：后台/最小化窗口里它会挂住，不能把整次工具调用拖到超时。 */
+
 const SHOT_CAPTURE_TIMEOUT_MS = 5000;
 const SHOT_RETRIES = 3;
 
@@ -74,7 +74,7 @@ export function createBrowserExecutor(
 		try {
 			const op = typeof req.op === "string" ? req.op.trim() : "";
 			if (!op || op.length > 64) throw new Error("A browser operation of 1-64 characters is required");
-			// 页面脚本是主进程侧注入（CSS / executeJavaScript / CDP），不进页面操作函数表
+
 			if (op.startsWith("script.")) {
 				if (!options.scripts) throw new Error("Page scripts are unavailable in this browser build");
 				if (options.allowScripts === false)
@@ -84,7 +84,7 @@ export function createBrowserExecutor(
 			}
 			if (op.startsWith("design.")) {
 				if (!options.design) throw new Error("Browser customization is unavailable in this browser build");
-				// 改的是浏览器自己的页面：和「允许 AI 控制浏览器」同一道门，截图预览再叠一层 allowShot
+
 				if (options.aiControl === false)
 					throw new Error("Browser AI control is disabled in the native browser settings");
 				if (op === "design.preview" && options.allowShot === false)
@@ -123,7 +123,7 @@ export function createBrowserExecutor(
 				return !tab.internal && !!contents && !contents.isDestroyed() && contents.id !== callerWebContentsId;
 			};
 			const available = tabs.filter(usable);
-			// 用户正在看的标签：active 只标在可操作的页面上，内部页/调用方页面不当成"用户在看"对外暴露
+
 			const activeTabId = manager.getActiveTabId();
 			const viewing = available.find((tab) => tab.id === activeTabId);
 			const pages = available.map((tab) => ({
@@ -244,9 +244,7 @@ export function createBrowserExecutor(
 					if (width < 1 || height < 1) throw new Error("Screenshot element is outside the viewport");
 					region = { x, y, width, height };
 				}
-				// Electron 只给可见的 WebContentsView 出帧：切到后台标签再截图会拿到空图，
-				// 甚至让 capturePage 挂住（UnknownVizError/永不 resolve）。先切过去、等合成器出帧、
-				// 截完再切回原标签；每次 capture 都加超时，失败重试，绝不让工具调用干等 30s。
+
 				const previousActive = manager.getActiveTabId();
 				const switched = previousActive !== null && previousActive !== tab.id;
 				if (switched) {

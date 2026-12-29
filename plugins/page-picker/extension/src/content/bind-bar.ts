@@ -1,6 +1,3 @@
-/// <reference path="../chrome.d.ts" />
-/// <reference lib="dom" />
-
 import { bindView, type BindResult, type BindView } from "../shared/bind.js";
 import { DEFAULT_SERVER_URL } from "../shared/settings.js";
 import { getMessage } from "../shared/i18n.js";

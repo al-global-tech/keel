@@ -172,13 +172,8 @@ export function decodeText(buf: Buffer): string {
 	}
 }
 
-/**
- * 图片嗅探要读的字节数。与 SDK 本地探测（`utils/mime.js` 的 `IMAGE_TYPE_SNIFF_BYTES`）对齐：
- * 远程桥接读文件头时用同一个上限，别让两处各写一个魔数。
- */
 export const IMAGE_SNIFF_BYTES = 4100;
 
-/** 扩展名（含点）→ 图片 MIME。只收能当图片输入模型的格式，svg 之类仍按文本读。 */
 const IMAGE_EXT_MIME = new Map<string, string>([
 	[".png", "image/png"],
 	[".jpg", "image/jpeg"],
@@ -188,18 +183,10 @@ const IMAGE_EXT_MIME = new Map<string, string>([
 	[".bmp", "image/bmp"],
 ]);
 
-/**
- * 扩展名判定图片类型（未知返回 null）。远程工作区靠它先短路：命名清楚的图片不必为每次
- * `read` 多付一次 SFTP 往返；与 UI 预览分类（`previewKind`）同一口径。
- */
 export function imageMimeOfExt(ext: string): string | null {
 	return IMAGE_EXT_MIME.get((ext || "").toLowerCase()) ?? null;
 }
 
-/**
- * 文件名或裸扩展名 → 图片 MIME（`a.png` / `.png` / `png` 都认）；未知返回 null。
- * 附件读取、pptx 媒体接口、远程预览都该走这里，别再各维护一张「扩展名 → MIME」表。
- */
 export function imageMimeOfName(nameOrExt: string): string | null {
 	const raw = (nameOrExt || "").trim().toLowerCase();
 	if (!raw) return null;

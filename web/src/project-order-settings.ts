@@ -1,10 +1,8 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 
 const MANUAL_KEY = "pi-web-ui:project-order-manual";
 const ORDER_KEY = "pi-web-ui:lp-project-order";
-/** 首次出现时间的记忆上限：只用于「没聊过天的项目」排序，超出就丢最久未出现的。 */
+
 const FIRST_SEEN_MAX = 400;
 
 const listeners = new Set<() => void>();
@@ -21,9 +19,9 @@ function subscribe(onStoreChange: () => void): () => void {
 }
 
 interface PersistedOrder {
-	/** 当前展示顺序（归一化路径）。手动模式下它是排序权威，自动模式下是当前顺序的镜像。 */
+
 	order: string[];
-	/** 项目第一次出现在本浏览器的时刻（毫秒），用于「从未对话过」的项目排序。 */
+
 	firstSeen: Record<string, number>;
 }
 
@@ -54,10 +52,6 @@ function writeOrderState(next: PersistedOrder): void {
 	} catch {}
 }
 
-/**
- * true = 项目顺序全靠手动（拖拽 + 添加顺序，新项目置顶）。
- * false = 按最近真实对话时间自动排序（默认）。
- */
 export function useProjectOrderManual(): boolean {
 	return useSyncExternalStore(subscribe, loadProjectOrderManual);
 }
@@ -81,11 +75,6 @@ export function loadProjectOrder(): string[] {
 	return readOrderState().order;
 }
 
-/**
- * 只在顺序真的变化时写盘（自动模式的镜像 / 用户拖拽后的手动顺序）。
- * 空数组不写：那是「这一帧还没拿到项目列表」的过渡态，写进去会把已记住的顺序彻底抹掉
- * （残留的旧键在读取侧会按项目是否存在自然过滤，留旧键是安全的）。
- */
 export function saveProjectOrder(order: readonly string[]): void {
 	if (order.length === 0) return;
 	const current = readOrderState();
@@ -93,7 +82,6 @@ export function saveProjectOrder(order: readonly string[]): void {
 	writeOrderState({ ...current, firstSeen: current.firstSeen, order: [...order] });
 }
 
-/** 为首次见到的项目盖上时间戳；返回「路径 → 首次出现时间」。 */
 export function projectFirstSeen(paths: readonly string[]): Map<string, number> {
 	const current = readOrderState();
 	const map = new Map(Object.entries(current.firstSeen));

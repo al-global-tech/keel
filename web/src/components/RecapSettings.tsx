@@ -1,7 +1,3 @@
-/*
- * 「会话 recap」设置块（设置 → 快捷短语与对话入口）。
- * 这里的开关与模型只落 localStorage（`recap.ts` 单源），不进服务端 settings schema。
- */
 import { FiBookOpen } from "react-icons/fi";
 import { useT } from "../i18n";
 import { clearRecapCache, saveRecapSettings, useRecapSettings } from "../recap";
@@ -27,7 +23,7 @@ export function RecapSettings({ models }: { models: ReadonlyArray<{ provider: st
 				enabled={settings.enabled}
 				onToggle={() => {
 					saveRecapSettings({ enabled: !settings.enabled });
-					// 关掉就把本机摘要一起清掉：默认关闭的意义包括不留下上一段对话的摘要。
+
 					if (settings.enabled) clearRecapCache();
 				}}
 			/>

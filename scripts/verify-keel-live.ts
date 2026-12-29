@@ -1,16 +1,3 @@
-/**
- * keel 引擎的**真实模型端到端验收**（手工，不进 CI）。
- *
- * 为什么要有它：仓库里所有自动化都用 faux provider —— 验的是"接线与契约"，不是"真模型能不能干活"。
- * 这条脚本用真 transport 跑三轮最小任务（纯文本 / 工具执行 / 读改写），确认「能不能当默认引擎」
- * 这件事至少被真摸过一次。
- *
- * 用法：
- *   KEEL_MODEL="<provider>/<model>" [KEEL_AGENT_DIR=~/.pi/agent] npm run verify:keel-live
- *
- * 退出码：0 = 全部通过，1 = 有失败项，2 = 缺环境变量（跳过，不算失败）。
- * 成本：三轮极短对话（每轮上限 180s），不会读写仓库里的文件（临时工作区）。
- */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,7 +13,7 @@ if (!modelId) {
 	process.exit(2);
 }
 const expand = (p: string) => (p.startsWith("~") ? join(homedir(), p.slice(1)) : p);
-// 默认用宿主的 agent 目录：引擎不传 agentDir 时不会去读任何 auth.json（会得到 0 个模型）。
+
 const agentDir = agentDirRaw ? expand(agentDirRaw) : join(homedir(), ".pi", "agent");
 if (agentDir && !existsSync(agentDir)) {
 	console.error(`KEEL_AGENT_DIR does not exist: ${agentDir}`);
@@ -41,7 +28,6 @@ const record = (name: string, ok: boolean, detail = "") => results.push({ name, 
 const transport = new PiAiTransport({ agentDir });
 const driver = new KeelAgentDriver(workspace, { transport });
 
-/** 跑一轮：收集文本、工具结果、用量；超时即 abort（避免手工验证卡住）。 */
 async function turn(prompt: string, options: { allowTools?: boolean } = {}) {
 	let text = "";
 	let usage = false;
@@ -49,7 +35,7 @@ async function turn(prompt: string, options: { allowTools?: boolean } = {}) {
 	const timer = setTimeout(() => driver.abort(), TURN_TIMEOUT_MS);
 	const sink: AgentEventSink = {
 		supportsApproval: true,
-		// 真实模型会调工具：脚本自动批准，验的是"能不能跑通"，不是审批 UI。
+
 		onApprovalRequest: (requestId) => void driver.respondApproval(requestId, "approve"),
 		onTextDelta: (delta) => {
 			text += delta;

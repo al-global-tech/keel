@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { desktopPatchRevision } from "./patch-ffmpeg-desktop.mjs";
 
-/** Require locally built and verified assets; do not depend on a contributor's release. */
 export async function ensureCompatibleFfmpeg(directory) {
 	const target = join(directory, "nvenc-compat");
 	try {

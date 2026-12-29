@@ -51,7 +51,6 @@ export function selectOptions(list) {
 
 export * from "./client-utils.mjs";
 
-/** 浏览器里与 web app 同步的界面语言存储键（web/src/i18n.tsx 使用同一个键）。 */
 const UI_LOCALE_KEY = "pi-web-ui:lang";
 
 function normalizeLocaleTag(raw) {
@@ -61,7 +60,6 @@ function normalizeLocaleTag(raw) {
 		.replace(/_/g, "-");
 }
 
-/** 当前界面语言：用户显式选择 → <html lang> → navigator.languages。 */
 function readActiveLocale() {
 	try {
 		if (typeof localStorage !== "undefined") {
@@ -100,18 +98,10 @@ function resolvePluginLocale(dicts, candidates) {
 	return keys[0] ?? "";
 }
 
-/**
- * 插件本地化契约：插件只提供词典，语言解析 / 回退 / 插值由 SDK 统一实现。
- * 回退链：当前语言 → 主语言（zh-TW → zh）→ en → key 本身。插值只做一遍，
- * 参数值里的 `{y}` 或 `$&` 不会被二次解析。
- */
 export function createPluginI18n(dicts, options = {}) {
 	const dict = dicts && typeof dicts === "object" ? dicts : {};
 	const available = Object.keys(dict);
-	// An explicitly passed locale is authoritative: if the caller asked for a language the
-	// dictionary does not have, the answer is English — not whatever language the host page
-	// happens to be in. Only an omitted locale consults the page/browser language, and an
-	// empty string counts as "asked for nothing" (which also lands on English).
+
 	const requested = typeof options.locale === "string" ? options.locale : readActiveLocale();
 	const locale = resolvePluginLocale(dict, [requested]);
 	const baseLocale = locale.split("-")[0] ?? "";

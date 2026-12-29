@@ -56,42 +56,25 @@ import { getSharedMemoryService } from "./memory/index.js";
 import type { ConversationAgentProfile } from "./core/runtime/contracts/agent-profile.js";
 
 export interface CoreSettingsAdapterOptions extends CoreSettingsSinks {
-	/** 设置落盘（`client-state.json` 的唯一写入者）：宿主进程里共用一个实例。 */
+
 	stateStore: ClientStateStore;
-	/** 标记开关（`disabledMarkers`）的落点；缺省 = 该键暂不支持（内核侧会发一次 warning）。 */
+
 	markers?: MarkerService;
-	/** 子代理模板库；缺省按老树同一路径 `stateStore.dataDir/subagent-templates.json` 构造。 */
+
 	templates?: SubagentTemplatesStore;
-	/** 审批规则库；缺省按老树同一路径 `stateStore.dataDir/approval-rules.json` 构造。 */
+
 	approvalRules?: ApprovalRulesStore;
 }
 
-/** 会话句柄类型从 `SettingsHost` 推导，避免在这里再描述一遍 SDK 的会话实体。 */
 type HostSession = ReturnType<SettingsHost["getSession"]>;
 
-/** 插件面未接（或客户端已退）：MCP 清单给空表，不让设置帧停在那里。 */
 const EMPTY_MCP: McpServerInventory = { servers: [], globalPath: "", projectPath: "" };
 
-/**
- * 宿主侧组合适配器：构造宿主设置叶子 `SettingsService`（设置帧 / 预设 / 审批规则 / 模板），
- * 与 `MarkerService`（标记开关）、语言落盘一起拼成内核要的 `SettingsFramePort`。
- *
- * 构造也在这里：`SettingsService` 是宿主叶子，内核不认识它（P2 之前这份构造在 keel 里，
- * 现在内核只认 `SettingsFramePort` 窄面）。不重写任何语义：16 个设置面方法逐个直通
- * `SettingsService`；只有三件它没有的能力在这里补：标记开关、`applyRuntime`（`extensions_reload`）、
- * `setLocale`（语言落盘 + 必要时重应用）。
- */
 export function createCoreSettingsAdapter(
 	options: CoreSettingsAdapterOptions,
 ): SettingsFramePort & PromptRenderCapable {
 	const { service, host, approvalRules, stateStore, clientId } = createCoreSettingsService(options);
-	/**
-	 * 会话开好了吗？设置帧里的 `visionModels`（读 `host.getSession().modelRuntime`）、
-	 * `effectiveSystemPrompt` / `toolsSchema` 都从当前对话的会话现算：没有会话时它们只能是空值。
-	 * 老实现不会有这种帧（`ClientSession.create` 里会话先于一切设置帧建好），所以这里也不发半成品
-	 * ——连接期 MCP 项目发布（`refreshMcpProject` → `pushSettings`）确实早于首条会话的 `ensure()`，
-	 * 放过去就会让客户端把「模型目录为空」当成基线。正式那一帧由连接期 `pushConnectFrames` 发出。
-	 */
+
 	const sessionReady = (): boolean => {
 		try {
 			options.getSession();
@@ -101,7 +84,7 @@ export function createCoreSettingsAdapter(
 		}
 	};
 	return {
-		// 通道已关就不再出帧（P2 之前这道闸在 keel 的 pusher 里）。
+
 		push: () => {
 			if (options.isClosed()) return;
 			if (!sessionReady()) return;
@@ -132,12 +115,11 @@ export function createCoreSettingsAdapter(
 
 		saveTemplate: (template) => service.saveTemplate(template),
 		deleteTemplate: (name) => service.deleteTemplate(name),
-		// 模板清单只有宿主知道（`SubagentTemplatesStore` 在这里）：子代理工具读的就是设置帧那份投影。
+
 		subagentTemplates: () => service.subagentTemplateViews(),
 
 		applyRuntime: () => service.applyRuntime(),
-		// 提示词覆写通道：与上面 `effectiveSystemPrompt` 预览共用同一份渲染体（`computePromptSnapshot`），
-		// 只是目录口径换成内核递进来的那一份（`tools`）。内核只在开关开 + 名单非空时才调它。
+
 		promptRender: { render: (input) => renderTurnPrompt(options, input) },
 		setDisabledMarkers: options.markers ? (names) => options.markers?.setDisabledMarkers(names) : undefined,
 		async setLocale(locale: string): Promise<void> {
@@ -148,7 +130,7 @@ export function createCoreSettingsAdapter(
 			stateStore.saveLocale(clientId, code);
 			const next = resolveServerLang(code);
 			options.lang.set(next);
-			// 语言族没变（同语种）：只需重发设置帧；换了语言族才要重应用运行时设置。
+
 			if (next === prev) {
 				if (isTraditionalLocale(code) !== wasTraditional) service.push();
 				return;
@@ -158,7 +140,6 @@ export function createCoreSettingsAdapter(
 	};
 }
 
-/** 构造宿主设置叶子：模板 / 审批规则库按老树同一路径落在 `stateStore.dataDir` 下。 */
 export function createCoreSettingsService(options: CoreSettingsAdapterOptions): {
 	service: SettingsService;
 	host: ReturnType<typeof createCoreSettingsHost>;
@@ -179,15 +160,15 @@ export function computePromptSnapshot(
 	options: CoreSettingsAdapterOptions,
 	sessionArg?: unknown,
 	target?: {
-		/** 这一轮的 cwd（`before_agent_start` 的 `ctx.cwd`）；缺省 = 适配器构造时那份。 */
+
 		cwd?: string;
-		/** 内核算好的目录口径（常驻基线 + 按需目录）；缺省 = 按设置现算（设置帧预览走这条）。 */
+
 		tools?: LazyCatalogInput;
-		/** Bot 禁用全局系统提示词时，只保留工具 / 技能 / 工作目录等必要环境段。 */
+
 		skipGlobalPrompt?: boolean;
-		/** Bot 技能白名单：存在时仅保留白名单内的技能。 */
+
 		allowedSkills?: readonly string[];
-		/** 会话级智能体档案（提示词 / 技能白名单）；未设置时与全局完全一致。 */
+
 		agentProfile?: ConversationAgentProfile;
 	},
 ): {
@@ -230,8 +211,7 @@ export function computePromptSnapshot(
 
 		const onDemandList = lazyOnDemandOf(settings);
 		const lazyOn = lazyEffectiveOf(settings);
-		// 目录口径（单源在 `domains/tools/lazy-state`）：内核给了就用它的，没给按设置现算。
-		// 按需开：目录只列名单工具（不重复列常驻），常驻集当基线；按需关：目录=全量，基线=活跃集。
+
 		const allNames: string[] =
 			typeof session.getAllTools === "function" ? session.getAllTools().map((t: any) => t.name) : active;
 		const profileAllowedTools = Array.isArray(target?.agentProfile?.tools) ? target.agentProfile.tools : undefined;
@@ -252,7 +232,7 @@ export function computePromptSnapshot(
 				snippets[name] = eff.promptSnippet.trim();
 			}
 		}
-		// 目录行的紧凑签名（老实现 `promptToolCatalog().signatures` 同一口径）：只按需目录用得到。
+
 		const signatures: Record<string, string> = {};
 		if (partition) {
 			for (const name of catalogNames) {
@@ -334,8 +314,7 @@ export function computePromptSnapshot(
 					hasSkills: effectiveSkills.length > 0,
 					hasSkillsFullText: (settings.skillsFullText?.length ?? 0) > 0,
 				});
-		// 自定义提示词不依赖模板是否保留 `{{append}}`：append 追加在最终提示词末尾，
-		// replace 则用它顶替全局人格（工具/技能/工作目录段仍保留）。
+
 		const rendered = replaceWithCustom
 			? [customPrompt, renderedBody].filter((part) => typeof part === "string" && part.trim()).join("\n\n")
 			: [renderedBody, customPrompt].filter((part) => typeof part === "string" && part.trim()).join("\n\n");
@@ -358,11 +337,6 @@ export function computePromptSnapshot(
 	}
 }
 
-/**
- * 提示词覆写端口的实现：内核已经把目录口径算好了（`input.tools`），这里只负责渲染。
- * 任何一步不成（会话不在 / 按需没生效 / 渲染抛）都回 `undefined` —— 这一帧不改提示词，
- * 与没有这个端口时逐字节一致（老实现的 `computePromptSnapshot` catch 回空串同理）。
- */
 function renderTurnPrompt(options: CoreSettingsAdapterOptions, input: PromptRenderInput): string | undefined {
 	const settings = options.stateStore.getSettings(options.clientId);
 	const botExecution = getBotExecution(input.clientId) ?? (input.botId ? getBotChatCapability(input.botId) : undefined);
@@ -391,8 +365,7 @@ function renderTurnPrompt(options: CoreSettingsAdapterOptions, input: PromptRend
 				delegateMode: false,
 				planPrompt: { mode: settings.planModePromptMode, custom: settings.planModePrompt },
 			}),
-			// Bot 自带的 cwd 可能与会话 cwd 不同，所以补一句绝对值；但它属于 `cwd` 段：
-			// 「仅 Bot 提示词」（`promptSections: []`）不该被塞进任何平台内容。
+
 			...(selectedSections.includes("cwd") && formattedCwd
 				? [`Bot configured project path (absolute): ${formattedCwd}`]
 				: []),
@@ -416,7 +389,6 @@ function renderTurnPrompt(options: CoreSettingsAdapterOptions, input: PromptRend
 	return snapshot.full.trim() === "" ? undefined : snapshot.full;
 }
 
-/** 按对话取会话句柄：宿主面给了按对话取的口就用它，只给了活动会话时退回那一个。 */
 function sessionOfConversation(options: CoreSettingsAdapterOptions, conversationId: string): HostSession | undefined {
 	try {
 		const exact = options.getSessionOf?.(conversationId);
@@ -428,10 +400,6 @@ function sessionOfConversation(options: CoreSettingsAdapterOptions, conversation
 	}
 }
 
-/**
- * 把 `CoreSettingsSinks` 收窄成「只认注入值」的 `SettingsHost`：设置叶子（`SettingsService`）
- * 不认识新树的会话实体，只拿到这里如实投影出来的成员。
- */
 export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): SettingsHost & {
 	applyCompactionOverrides: (targetSession?: unknown) => void;
 	applySessionOverrides: (targetSession?: unknown) => void;
@@ -488,10 +456,6 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 		} catch {}
 	};
 
-	/**
-	 * 一次压缩的保留范围（`compact_context` 的 `keepRecentTokens`）：模型只为自己那次压缩要边界，
-	 * 所以只改紧接着的那次，`undefined` 时还原成设置里的值（快照在第一次覆写前取，只取一次）。
-	 */
 	const compactionBoundaries = new WeakMap<object, number>();
 	const applyCompactionBoundary = (targetSession?: unknown, keepRecentTokens?: number): void => {
 		try {
@@ -515,10 +479,6 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 		} catch {}
 	};
 
-	/**
-	 * 压缩正文单源：把模型自写的 checkpoint 接到会话的压缩补丁上（不再另发摘要请求），
-	 * 并在它排队期间让自动阈值压缩让位（一次请求只压一次）。
-	 */
 	const installCompactionPatch = (targetSession: unknown, hooks: CompactionPatchHooks): void => {
 		try {
 			installCompactionInstructions(targetSession, {
@@ -554,9 +514,7 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 	};
 
 	const applyToolGating = (): void => {
-		// 内核给了重放口 = 门控**只走内核**（判据含按需已加载集合，单一实现在
-		// server/core/runtime/domains/tools/gate-replay.ts）；这里只剩「提示词覆写」这一半，
-		// 它不归门控判据管，所以不能跟着一起 return 掉。
+
 		if (options.replayToolGating) {
 			options.replayToolGating();
 			applyToolPromptOverridesFor(options.getSession(), options.stateStore.getSettings(options.clientId));
@@ -606,7 +564,7 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 		cwd: () => options.cwd,
 		agentDir: () => options.agentDir,
 		isStreaming: () => options.isStreaming(),
-		// 技能 / 扩展装或卸之后要让下一轮按新目录重建会话资源：与端口内 `installSkill` 用的是同一个函数。
+
 		reloadSession: async () => {
 			const plugins = currentCorePluginsHandle();
 			if (plugins) await plugins.reloadSession();
@@ -630,7 +588,7 @@ export function createCoreSettingsHost(options: CoreSettingsAdapterOptions): Set
 				})
 			: undefined,
 		getLocale: () => options.stateStore.get(options.clientId).locale,
-		// MCP 清单不自己拼路径：直读插件面投影（含连接域健康），没接插件面就是空表。
+
 		getMcpServers: () => currentCorePluginsHandle()?.listMcpServers() ?? EMPTY_MCP,
 	};
 }

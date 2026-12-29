@@ -1,6 +1,3 @@
-/**
- * 回合流守卫、错误气泡附加、增量推送、生成中止与转录落盘收尾（从 `UniversalSession` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import type { ServerMessage } from "../../shared/protocol.js";
 import type { PluginRunEvent } from "../core/runtime/contracts/plugin.js";
@@ -30,14 +27,6 @@ export interface TurnAbortHost {
 	onRunEvent?: (event: PluginRunEvent) => void;
 }
 
-/**
- * Wrap a sink so late callbacks from a superseded turn are dropped.
- *
- * Root-stream callbacks are turn-scoped. Native-subagent and approval callbacks are
- * **connection-scoped**: they must keep flowing after `finalizeTurn` removed the turn,
- * while the ACP connection still owns the conversation (background children). Only the
- * conversation being gone (or the host disposed) ends their reachability.
- */
 export function guardUniversalSink(
 	sink: AgentEventSink,
 	isCurrent: () => boolean,

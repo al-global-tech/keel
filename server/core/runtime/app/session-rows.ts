@@ -1,10 +1,3 @@
-/**
- * pi 引擎的会话行投影（`session_rows` 的唯一出帧口）。
- *
- * 盘上条目给目录身份与分页，内存事实（`ConversationFrameFact`）是**同一批会话的实时真相**：
- * 标题、条数、编辑时间、驻留句柄、临时草稿标记与运行态都以事实覆盖盘上缓存——
- * 否则自动标题 / 首轮状态只能等下一次扫盘，侧栏会出现「不点开不更新」与未落盘就显示临时对话。
- */
 import type { TransportPort } from "../contracts/ports.js";
 import type { ElsewhereRunning } from "../../../../shared/protocol.js";
 import { type SessionKey, sessionKeyOf } from "../../../../shared/session.js";
@@ -15,14 +8,12 @@ import type { ConversationFrameFact } from "../domains/history/frame.js";
 import type { HistoryEntry } from "../domains/history/list.js";
 import { sessionIdFromFileName } from "../session-id-shape.js";
 
-/** 转录文件名 → 会话 id（`<ts>_<id>.jsonl`，支持 UUID 与非 UUID id；其它形状返回 `undefined`）。 */
 export function piSessionIdFromFile(file: string | undefined): string | undefined {
 	if (!file) return undefined;
 	const name = file.replace(/\\/g, "/").split("/").pop() ?? "";
 	return sessionIdFromFileName(name);
 }
 
-/** 内存对话 → 会话 id：有 `sessionId` 用它，有转录路径就取文件名里的 uuid，否则退回对话 id。 */
 export function piSessionIdOfFact(fact: Pick<ConversationFrameFact, "id" | "sessionId" | "sessionFile">): string {
 	if (fact.sessionId) return fact.sessionId;
 	return piSessionIdFromFile(fact.sessionFile) ?? fact.id;
@@ -30,18 +21,18 @@ export function piSessionIdOfFact(fact: Pick<ConversationFrameFact, "id" | "sess
 
 export interface PiShadowSessionRowsInput {
 	transport: TransportPort;
-	/** 这一帧属于哪个项目（`cwd`）。 */
+
 	cwd: string;
-	/** 这一轮扫到的历史条目（盘上）。 */
+
 	entries: readonly HistoryEntry[];
-	/** 本进程的对话事实（内存）。 */
+
 	facts: readonly ConversationFrameFact[];
 	isPinned?: (cwd: string, sessionFile: string) => boolean;
-	/** 还有没发出来的历史行（被扫描 `limit` 截过；与旧 `sessions` 帧的 `hasMore` 同源）。 */
+
 	hasMore?: boolean;
-	/** 跨端运行列表（别的客户端 / 离线席位正在跑的对话）。 */
+
 	elsewhere?: readonly ElsewhereRunning[];
-	/** `list_sessions.requestId` 回执透传。 */
+
 	requestId?: string;
 }
 
@@ -49,7 +40,6 @@ function entryParent(entry: HistoryEntry): string | undefined {
 	return entry.subagentParentSessionId ?? piSessionIdFromFile(entry.subagentParentSessionFile);
 }
 
-/** 把 pi 的一批会话投影成行并发出去。 */
 export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 	if (input.transport.isClosed()) return;
 	const engine = "pi" as const;
@@ -59,7 +49,7 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 
 	const factBySessionId = new Map<string, ConversationFrameFact>();
 	for (const fact of input.facts) factBySessionId.set(normId(piSessionIdOfFact(fact)), fact);
-	// 对话 id → 会话 id（父对话可能是内存里的 `c-N`，父子边要落在会话 id 上）。
+
 	const sessionIdByConvId = new Map<string, string>();
 	for (const fact of input.facts) sessionIdByConvId.set(fact.id, piSessionIdOfFact(fact));
 	const factParentOf = (fact: ConversationFrameFact | undefined): SessionKey | undefined =>
@@ -73,7 +63,7 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 
 	const records: SessionRecord[] = input.entries.map((entry) => {
 		const fact = factBySessionId.get(normId(entry.id));
-		// 父指针单一源：子会话转录里的 `keel/subagent-link`；对话事实只做内存镜像。
+
 		const entryParentId = entryParent(entry);
 		const parent = entryParentId ? keyOf(entryParentId) : factParentOf(fact);
 		const factBadges = factBadgesOf(fact);
@@ -82,7 +72,7 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 			...(entry.nativeCli ? { nativeCli: entry.nativeCli } : {}),
 			...factBadges,
 		};
-		// 事实在场就以事实为准：盘上缓存只保证身份 / 地址 / 分页，不拿旧标题与旧条数盖住内存里的实时状态。
+
 		const factTitle = fact?.title?.trim();
 		const edited = Math.max(entry.editedAt ?? 0, fact?.updatedAt ?? 0);
 		const messageCount = fact && (fact.sessionId || fact.messageCount > 0) ? fact.messageCount : entry.messageCount;
@@ -112,8 +102,7 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 		const key = keyOf(id);
 		residency.open(key);
 		if (!diskIds.has(normId(id))) {
-			// 内存里有、盘上还没有（空白草稿 / 一次性子代理）→ 草稿行，`persisted: false`。
-			// `ephemeral` 只认用户显式开的临时对话，不能拿「还没落盘」代替。
+
 			const parent = factParentOf(fact);
 			const badges = factBadgesOf(fact);
 			index.upsertDraft({
@@ -155,7 +144,7 @@ export function emitPiShadowSessionRows(input: PiShadowSessionRowsInput): void {
 				return {
 					...(fact.isStreaming ? { streaming: true } : {}),
 					...(fact.completionPending ? { pending: true } : {}),
-					// pi 的会话帧只知道「有没有提问」，不带题目原文 → 给空串占位（不是「没提问」）。
+
 					...(fact.hasQuestion ? { question: "" } : {}),
 				};
 			},

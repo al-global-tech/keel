@@ -1,10 +1,3 @@
-/**
- * 工具目录（单源）：有哪些工具、默认开关、分组、平台限制、按需/延迟名单与旧开关折叠。
- *
- * 这里全是纯数据与纯函数（不碰 IO、不碰进程），所以它属于**契约**而不是某一方：
- * 工具门控（`domains/tools`）与设置面板读的是同一张表，各写一份必然分家。
- * 位置：`server/core/contracts/`；`server/core/runtime/tool-catalog.ts` 只是 re-export 垫片。
- */
 import type { DshPermissionOption, UiAgentPreset } from "./protocol-contracts.js";
 import * as toolNames from "./tool-names.js";
 
@@ -62,7 +55,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "browserScriptOffHint",
 	},
 	{
-		// 改浏览器自己的新标签页 / 主题。默认关：等于允许模型重写一个和内部页同权的本地页面。
+
 		name: toolNames.BROWSER_DESIGN_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -70,7 +63,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "browserDesignOffHint",
 	},
 	{
-		// 让智能体操作手机（无障碍服务）。默认关：等于把整台手机交给模型，必须用户显式打开。
+
 		name: toolNames.PHONE_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -92,7 +85,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "planUpdateOffHint",
 	},
 	{
-		// 一句话创建智能体：默认常驻（轻量），但只会产出"待确认草案"，不能自建自授权。
+
 		name: toolNames.AGENT_BOT_TOOL_NAME,
 		group: "other",
 		defaultOn: true,
@@ -170,8 +163,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "compactContextOffHint",
 	},
 	{
-		// 只读：把被 Sol-Pi 打包外置的工具输出取回来（占位符里给了 `obs_…` id）。
-		// 默认开：关掉之后模型只能看到一个「调不存在的工具」的占位符提示，等于逼它重跑命令。
+
 		name: toolNames.OBS_RECALL_TOOL_NAME,
 		group: "other",
 		defaultOn: true,
@@ -186,7 +178,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "mcpManageOffHint",
 	},
 	{
-		// 改引擎自带的插件行（当前只有 DSH profile）：默认关——等于允许模型动引擎的装配配置。
+
 		name: toolNames.ENGINE_PLUGIN_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -215,7 +207,7 @@ export const AGENT_TOOL_CATALOG: AgentToolEntry[] = [
 		offHintKey: "canvasToolOffHint",
 	},
 	{
-		// 全局持久化记忆（工作区 + 全局 + Bot 统一底座）：普通对话默认关闭，按需在设置中开启；Bot 默认必开（bot-catalog.ts）。
+
 		name: toolNames.MEMORY_TOOL_NAME,
 		group: "other",
 		defaultOn: false,
@@ -455,7 +447,7 @@ export function applyAgentToolsGating(
 			names.delete(t.name);
 			if (exp === "deferred") hasDeferredMcp = true;
 		}
-		// 存在 deferred MCP 工具时自动启用 tool_search（tool_search 默认在 disabledAgentTools 里关闭以免无 deferred 时污染提示词）。
+
 		if (hasDeferredMcp && allNames.includes(toolNames.TOOL_SEARCH_TOOL_NAME)) {
 			names.add(toolNames.TOOL_SEARCH_TOOL_NAME);
 		}
@@ -476,8 +468,7 @@ export function normalizeToolOnDemandList(v: unknown): string[] {
 		if (typeof x !== "string") continue;
 		const name = toolNames.foldLegacyToolName(x.trim());
 		if (!name || out.includes(name)) continue;
-		// 内置直接收；插件 / MCP / 未来工具按统一命名规则收，不写死名单，自动包含插件。
-		// 孤儿项（插件已卸载、跨设备同步）同样保留，UI 兜底展示， gating 按 live 库存解析。
+
 		if (ALL_KNOWN_SET.has(name) || toolNames.isValidToolName(name)) {
 			out.push(name);
 			if (out.length >= toolNames.TOOL_LIST_MAX_ENTRIES) break;
@@ -492,10 +483,6 @@ export function normalizeLazyOnDemandList(v: unknown): string[] {
 	);
 }
 
-/**
- * 待延迟（= 门控要临时禁用的）工具：`partitionLazyTools` 的薄适配，别再各算一遍。
- * 不传 `only` 时等于「全部可按需的工具」。
- */
 export function lazyLoadingDisabledTools(
 	allNames: readonly string[],
 	loaded: Iterable<string>,
@@ -512,23 +499,14 @@ export function lazyLoadingDisabledTools(
 }
 
 export interface LazyPartition {
-	/** 常驻：允许集里不在名单里的（天然含核心 + load_tools），stable，用于提示词基线与 guidelines */
+
 	resident: string[];
-	/** 待延迟：名单里允许、尚未加载的，用于门控禁用与 load_tools 可加载列表 */
+
 	pending: string[];
-	/** 已延迟加载：名单里已加载的，用于 forceActive */
+
 	loadedLazy: string[];
 }
 
-/**
- * 延迟划分单源（架构级）：**常驻 / 待延迟 / 已延迟加载**这三堆只在这里算。
- * 提示词目录（`lazyCatalogInput`）、`load_tools` 目录（`pendingLazyToolNames`）、
- * 门控禁用名单（`lazyLoadingDisabledTools`）都是它的薄适配，避免各处手写
- * `allowed - onDemand` 导致分歧。输入均为 live 库存，孤儿名单项自动忽略。
- *
- * 注意：**激活集**是另一条不变量（还要减禁用集、过平台支持），漏斗在 `domains/tools/gating.ts`，
- * 不要把这件也并进来。
- */
 export function partitionLazyTools(args: {
 	all: readonly string[];
 	allowed: readonly string[] | Set<string>;
@@ -539,7 +517,7 @@ export function partitionLazyTools(args: {
 	const allowedSet = args.allowed instanceof Set ? args.allowed : new Set(args.allowed);
 	const onDemandSet = args.onDemand instanceof Set ? args.onDemand : new Set(args.onDemand);
 	const loadedSet = args.loaded instanceof Set ? args.loaded : new Set(args.loaded);
-	// 名单里永不延迟的（核心/load）直接视为常驻，不进入 pending。
+
 	const core = args.core ?? toolNames.LAZY_CORE_TOOL_NAMES;
 	const lazyable = new Set([...onDemandSet].filter((n) => !toolNames.isNeverLazyTool(n, core)));
 	const resident: string[] = [];
@@ -700,7 +678,7 @@ export interface LegacyToolSwitches {
 	terminalToolsEnabled?: boolean;
 	questionnaireEnabled?: boolean;
 	disabledAgentTools?: unknown;
-	/** 按需名单：仅当 `toolLazyLoading` 开启时生效，列内工具走延迟加载（需 `load_tools` 拉取）。 */
+
 	toolOnDemandTools?: unknown;
 }
 
@@ -745,7 +723,6 @@ export function foldLegacyIntoDisabled(
 export function effectiveDisabledAgentTools(s: LegacyToolSwitches): string[] {
 	const next = new Set(legacyToDisabled({ ...s, disabledAgentTools: s.disabledAgentTools }));
 	if (s.questionnaireEnabled === false) next.add(toolNames.ASK_USER_QUESTION_TOOL_NAME);
-	// 按需名单不再是硬关闭：它只在 `toolLazyLoading` 开启时决定哪些工具延迟，
-	// 常驻/禁用只由 `disabledAgentTools`、预设与模式闸门决定。这里不并入名单。
+
 	return [...next];
 }

@@ -10,7 +10,6 @@ import type { TranscriptStore } from "../runtime/transcript.js";
 import type { TurnEvent } from "../runtime/turn-loop.js";
 import type { ModelRef } from "../transport/types.js";
 
-/** 子代理在父日志里的边（`custom` 条目：不进消息投影，但可回读）。 */
 export interface SubagentLogEdge {
 	readonly kind: "spawn" | "end";
 	readonly childSessionId: string;
@@ -29,7 +28,7 @@ export interface SubagentLifecycleCallbacks {
 		sessionId: string;
 		ok: boolean;
 		summary: string;
-		/** 子代理自己的计量（独立于父会话）。 */
+
 		steps?: number;
 		usage?: { readonly inputTokens: number; readonly outputTokens: number };
 	}): void;
@@ -40,28 +39,19 @@ export interface SubagentPluginOptions {
 	readonly getModel: () => ModelRef;
 	readonly getCwd?: () => string | undefined;
 	readonly maxSteps?: number;
-	/** 子会话的模型重试次数（与父会话同一份宿主设置）；不给即不重试。 */
+
 	readonly getRetrySettings?: () => SessionRetrySettings | undefined;
 	readonly callbacks?: SubagentLifecycleCallbacks;
-	/**
-	 * 子代理的转录端口：给文件实现即「一等 session」（重启后还能回读），不给就只有内存。
-	 * 传 sessionId 进来，落点由宿主决定（引擎不认识目录结构）。
-	 */
+
 	readonly transcriptFor?: (info: {
 		sessionId: string;
 		parentSessionId: string;
 		title: string;
 	}) => Transcript | Promise<Transcript>;
-	/** 父会话的转录（有则把 spawn / end 边写进父日志）。 */
+
 	readonly parentTranscript?: () => TranscriptStore | undefined;
 }
 
-/**
- * 原生子代理插件（`spawn_subagent`）：
- * - 在同一微内核上派生独立隔离的子 `AgentSession`（内存转录 + 独立 AbortSignal + 默认禁止递归派生）；
- * - 支持只读调研模式（`readOnly: true`），并通过回调向宿主实时推送子代理流式事件。
- */
-/** 子代理自己的计量读数（与父会话互不影响）。 */
 function usageOf(child: AgentSession): { inputTokens: number; outputTokens: number } | undefined {
 	const snap = child.meter.getSnapshot();
 	const inputTokens = snap.tokens.input + snap.tokens.cacheRead + snap.tokens.cacheWrite;
@@ -78,7 +68,7 @@ export function createSubagentPlugin(options: SubagentPluginOptions): PluginDef 
 		apply(ctx) {
 			ctx.inject(["tools"], (subCtx) => {
 				const tools = subCtx.get("tools");
-				/** 在跑的子会话（前台与后台都登记）：取消 / 宿主销毁时统一收尾。 */
+
 				const running = new Map<string, { child: AgentSession; title: string }>();
 
 				subCtx.effect(() => {
@@ -136,7 +126,7 @@ export function createSubagentPlugin(options: SubagentPluginOptions): PluginDef 
 								title,
 								task,
 							});
-							// 父子边写在父日志里：宿主的侧栏卡片 / 重启后的回读都从这份日志来。
+
 							await options.parentTranscript?.()?.appendCustom("subagent.spawn", {
 								childSessionId: subId,
 								title,
@@ -148,7 +138,7 @@ export function createSubagentPlugin(options: SubagentPluginOptions): PluginDef 
 							const unsub = child.subscribe((ev) => {
 								options.callbacks?.onEvent?.(subId, ev);
 							});
-							// 前台绑定本轮的中止信号；后台子会话跨轮存活，只由取消 / 宿主销毁收尾。
+
 							const onParentAbort = () => child.abort();
 							if (!background) execCtx.signal.addEventListener("abort", onParentAbort, { once: true });
 

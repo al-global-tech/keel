@@ -38,17 +38,14 @@ export { CONVERSATION_TOOL_NAME } from "./tool-names.js";
 
 export type SubagentState = "running" | "queued" | "done" | "canceled" | "unknown";
 
-/** 单次派发的扇出上限：超过就分多次调用，避免一次调用把并发预算挤爆。 */
 export const SUBAGENT_FANOUT_MAX = 16;
 
-/** 运行中改指令的回执：告诉父代理这次 steer 到底落在哪里。 */
 export type SubagentSteerState = "delivered" | "queued" | "restarted" | "missed";
 
 export interface SubagentSteerReceipt {
 	state: SubagentSteerState;
 }
 
-/** 子代理本次运行的用量（输入/输出 token）。 */
 export interface SubagentUsage {
 	input: number;
 	output: number;
@@ -62,7 +59,6 @@ export interface SubagentCompletionRecord {
 	evidence?: SubagentEvidence;
 }
 
-/** 续跑结果：持久子会话续写原转录（`continue`）；无转录才退回「带上下文重派」（`relaunch`）。 */
 export type SubagentResumeResult =
 	| {
 			ok: true;
@@ -117,15 +113,12 @@ export interface SubagentToolHost {
 		summary: string,
 		evidence?: SubagentEvidenceInput,
 	): SubagentCompletionRecord | Promise<SubagentCompletionRecord>;
-	/** 运行账本（重启后可读）：只支持持久化的引擎提供；缺省时工具降级为只看活运行。 */
+
 	listLedgerRuns?(opts?: { limit?: number; selfId?: string }): Promise<LedgerRunRecord[]>;
 	getLedgerRun?(runId: string): Promise<LedgerRunRecord | undefined>;
 	getLedgerEvents?(runId: string, limit?: number): Promise<LedgerEvent[]>;
 	resumeLedgerRun?(selfId: string, runId: string, message?: string): Promise<SubagentResumeResult>;
-	/**
-	 * 等待 `ids` 里任意一个发生可观察变化（回合结束、停止、移出、问卷/请示、通知状态）。
-	 * 返回 `timeout` 表示这段等待到点，调用方自己判断是否继续等；返回 `aborted` 表示外部取消。
-	 */
+
 	waitForSubagentSettle(ids: string[], opts: { timeoutMs: number; signal?: AbortSignal }): Promise<SettleWakeReason>;
 	consultParent?(selfConvId: string, questions: UiQuestion[], signal?: AbortSignal): Promise<unknown>;
 	answerConsult?(
@@ -158,7 +151,7 @@ export interface SubagentToolHost {
 	listSubagents(scope?: "all" | "subagent" | "persistent", forSelfId?: string): SubagentSnapshot[];
 	steerSubagent(convId: string, message: string): Promise<SubagentSteerReceipt | void>;
 	stopSubagent(convId: string): Promise<void>;
-	/** 以 `failed` 终态收口（停滞裁定用）：中止运行并写入明确错误；缺省回落 `stopSubagent`。 */
+
 	failSubagent?(convId: string, error: string): Promise<void>;
 	listTemplates(): {
 		name: string;
@@ -203,18 +196,12 @@ export const SUBAGENT_ACTIONS = [
 
 export type SubagentAction = (typeof SUBAGENT_ACTIONS)[number];
 
-/** Compact action signature: the single place documenting parameters, so field schemas stay prose-free. */
 export const MANAGEMENT_ACTION_SIGNATURE =
 	"spawn(prompt,type?,key?,engine? | tasks[{key,prompt,type?,template?,model?,thinking?,isolation?,persist?,notifyOnDone?,engine?}]) | " +
 	"steer/answer(runId,message,requestId?) | complete(summary,evidence{files?,commands?,none?,blocked?}) | consult(message) | " +
 	"escalate(runId,requestId) | get_result/stop/resume(runId,message?) | wait_all/dismiss(runIds?) | " +
 	"handoff(toRunId,payload) | list(kind?) | templates";
 
-/**
- * evidence 不合规时给模型的修正方向：按错误码分开写，并点名出错字段。
- * 旧版把所有错误压成同一句“形状不对”，模型只能原样重试直到次数耗尽（#938）；
- * 这里只说怎么改，并明说已做的工作不用重做，避免模型把证据问题当成任务失败。
- */
 function evidenceCorrection(lang: ServerLang, problem: { error: EvidenceErrorCode; fields?: string[] }): string {
 	if (problem.error === "not_object") {
 		return pick(
@@ -243,7 +230,7 @@ function evidenceCorrection(lang: ServerLang, problem: { error: EvidenceErrorCod
 }
 
 export interface SubagentToolOptions {
-	/** 外部引擎桥接：它们自带子代理，说明里必须点明「宿主侧模板 / keel 侧模型」（issue #1079）。 */
+
 	hostBridge?: boolean;
 }
 
@@ -283,7 +270,6 @@ export function makeSubagentTool(
 		return fresh && isSubagentTerminal(fresh) ? fresh : { ...r, streaming: false, error: reason };
 	};
 
-	// 扇出键表：模型给短 key，工具映射成稳定运行身份（有界，旧的先丢）。
 	const RUN_KEY_CAP = 256;
 	const runKeys = new Map<string, string>();
 	const rememberRunKey = (key: string | undefined, convId: string): void => {
@@ -296,7 +282,7 @@ export function makeSubagentTool(
 			runKeys.delete(oldest);
 		}
 	};
-	/** `key` 与真实 id 都接受：命中键表就换成运行身份，否则原样返回。 */
+
 	const resolveRunRef = (ref: string): string => runKeys.get(ref.trim()) ?? ref;
 
 	const normalizeSpawnRequest = createSpawnRequestNormalizer({
@@ -304,7 +290,6 @@ export function makeSubagentTool(
 		getLang,
 	});
 
-	/** 单次启动：校验完的 spec → 真实子代理。错误以结果返回，不抛（扇出时其它项照常跑）。 */
 	const spawnSpec = async (
 		spec: NormalizedSpawnSpec,
 		cwd: string,
@@ -354,7 +339,6 @@ export function makeSubagentTool(
 		}
 	};
 
-	/** 扇出时的有限并发：避免与并发上限抢名额，又不至于串行等每个子代理初始化完。 */
 	const SPAWN_FANOUT_CONCURRENCY = 4;
 	const mapLimited = async <T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> => {
 		const out = new Array<R>(items.length);
@@ -512,7 +496,7 @@ export function makeSubagentTool(
 		}),
 		execute: async (_id, p, signal, _onUpdate, ctx) => {
 			const action = (p.action ?? "").trim().toLowerCase();
-			// Text-first compatibility: the schema exposes `message` only; legacy/undocumented fields pass through.
+
 			const legacy = p as typeof p & {
 				questions?: UiQuestion[];
 				answers?: QuestionAnswer[];
@@ -594,7 +578,7 @@ export function makeSubagentTool(
 					) {
 						throw new Error("consult requires a nonempty message (or 1-3 legacy questions with unique IDs).");
 					}
-					// schema 只下发展开档，富字段（options/optionsMap/dependsOn）的校验在这里补上，否则会把残缺选项透给 UI。
+
 					const questionErrors = Value.Errors(richQuestionsSchema(), questions);
 					if (questionErrors.length) {
 						throw new Error(
@@ -707,7 +691,7 @@ export function makeSubagentTool(
 							{ status: "rejected", reason: "fanout_limit", limit: SUBAGENT_FANOUT_MAX },
 						);
 					}
-					// 整批先校验再启动：一个不合法就一个都不启动，避免半批运行后预算/工作树无法回收。
+
 					const prepared: NormalizedSpawnSpec[] = [];
 					const problems: string[] = [];
 					const usedKeys = new Set<string>();
@@ -731,7 +715,7 @@ export function makeSubagentTool(
 							return;
 						}
 						if (key) usedKeys.add(key);
-						// 启动目录在整批校验期解析+验真（#1200）：坏 cwd 整批驳回、不启动任何一个。
+
 						const launchProblem = applyLaunchCwd(
 							normalized.spec,
 							p.cwd,
@@ -932,7 +916,7 @@ export function makeSubagentTool(
 					let r = host.getSubagent(requestedRun);
 					const missingId = shortId(p.runId);
 					if (!r && host.getLedgerRun) {
-						// 进程里没有 → 回落运行账本：重启/移出后仍能拿回结论、证据与工作树。
+
 						const recorded = await host.getLedgerRun(requestedRun).catch(() => undefined);
 						if (recorded) {
 							const timeline = (await host.getLedgerEvents?.(requestedRun, 8).catch(() => [])) ?? [];
@@ -1191,8 +1175,7 @@ export function makeSubagentTool(
 					const listSelf = selfIdOf();
 					const list = host.listSubagents(p.kind as "all" | "subagent" | "persistent" | undefined, listSelf);
 					const tLang = getLang();
-					// 账本追加：活运行永远以内存快照为准，账本只补「已经不在进程里」的那些。
-					// 按当前对话过滤（不然 69 条全局账本里截前 10 条，常把自己名下的子代理截没）。
+
 					const ledgerLines: string[] = [];
 					if (host.listLedgerRuns) {
 						try {
@@ -1222,7 +1205,7 @@ export function makeSubagentTool(
 								if (ledgerLines.length >= 20) break;
 							}
 						} catch {
-							// 账本读失败不影响活运行列表。
+
 						}
 					}
 					if (list.length === 0 && ledgerLines.length === 0)
@@ -1389,15 +1372,13 @@ export function makeSubagentTool(
 							: currentWaitCapMs;
 					const liveCapSeconds = Math.floor(liveWaitCapMs / 1000);
 					const timeoutMs = Math.min(Math.max(p.timeoutSeconds ?? liveCapSeconds, 1), liveCapSeconds) * 1000;
-					// 已收口单源：`getSubagent` 拿不到（已移出/已结束并回收）与显式终态都算收口，
-					// 等待与「还剩谁」必须用同一判据，否则会出现「全都完成了却报还有人在跑」。
+
 					const isSettled = (id: string): boolean => {
 						const r = host.getSubagent(id);
 						return r === undefined || isSubagentTerminal(r);
 					};
 					const startedAt = Date.now();
-					// 单次等待切片：上游在真实事件上唤醒；到点只是重新算一遍（新派生的后代、问卷），
-					// 不再用固定轮询去抢快照。
+
 					const SETTLE_SLICE_MS = 30_000;
 
 					try {
@@ -1994,7 +1975,7 @@ function subagentVerdict(r: SubagentSnapshot, lang: ServerLang = "en"): string {
 
 function verdictText(r: SubagentSnapshot, lang: ServerLang = "en"): string {
 	if (r.error) {
-		// 错误文案与气泡同一口径（`server/model-error.ts` 单源），并附上片级重跑入口（issue #978）。
+
 		const brief = formatModelErrorBrief(classifyModelError(r.error), lang);
 		const head = pick(lang, `错误：${brief}`, `Error: ${brief}`, "subagents.verdict.error.detail", {
 			"r.error": brief,
@@ -2013,7 +1994,6 @@ function verdictText(r: SubagentSnapshot, lang: ServerLang = "en"): string {
 	return "";
 }
 
-/** 账本证据摘要（记录里只有计数与裁决，没有原始 claims）。 */
 function formatLedgerEvidence(record: LedgerRunRecord, lang: ServerLang): string {
 	const ev = record.evidence;
 	if (!ev) return "";
@@ -2030,7 +2010,6 @@ function formatLedgerEvidence(record: LedgerRunRecord, lang: ServerLang): string
 	return `${label}${zh ? "（" : " ("}${parts.join(zh ? "、" : ", ")}${zh ? "）" : ")"}`;
 }
 
-/** `get_result` 的账本回落：进程里已经没有这个运行了，只能给出落盘的结论与证据。 */
 function formatLedgerRunResult(
 	record: LedgerRunRecord,
 	lang: ServerLang,

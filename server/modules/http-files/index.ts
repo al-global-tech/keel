@@ -1,10 +1,3 @@
-/**
- * 文件 HTTP 面：附件上传/读取、工作区文件与预览、office 内嵌媒体、
- * 后台任务日志/标准输入，以及「在文件管理器中显示」的配置路由。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。`service` 与 `remoteSshService`
- * 在组合根里声明于挂载之后，因此用 getter 注入以保持原有注册顺序。
- */
 import { basename, isAbsolute } from "node:path";
 import { readFile, stat } from "node:fs/promises";
 import type { Express, Request } from "express";
@@ -42,7 +35,6 @@ export function mountHttpFilesRoutes(deps: HttpFilesDeps): void {
 		next();
 	});
 
-	// 粘贴 / 选择附件的那一刻就落库：草稿里只留 hash 引用（见 server/attachment-upload-route.ts）。
 	registerAttachmentUploadRoute(app, (clientId) =>
 		uploadLimitBytes(sharedStateStore.getSettingsSnapshot(clientId), "chat"),
 	);
@@ -111,16 +103,6 @@ export function mountHttpFilesRoutes(deps: HttpFilesDeps): void {
 		}
 	});
 
-	/**
-	 * 面板的 job 日志 / stdin 两条 HTTP 路由的**隔离判据**：必须显式给 `clientId`。
-	 *
-	 * 为什么（issue 级现场）：这两条不走 WS 消息，拿不到「这条连接是谁」，于是以前直接查进程单例
-	 * 注册表 —— 任何已认证客户端都能读别人任务的日志，还能往别人正在跑的进程 stdin 里写数据
-	 * （`writeInput` 对 `sleep` / 等口令的进程就是命令注入面）。而 `ClientJobs` 早就写着
-	 * 「别人的任务读/停一律当不存在」。这里补上同一套判据：走视图，无主一律 404。
-	 *
-	 * 用 `transientView`（不 memoize）：路由的 `clientId` 来自请求参数，按它建常驻视图会被乱传的 id 撑大。
-	 */
 	app.get("/api/bg-tasks/:id/log", (req, res) => {
 		const clientId = String(req.query.clientId ?? "").trim();
 		if (!clientId) {
@@ -140,7 +122,7 @@ export function mountHttpFilesRoutes(deps: HttpFilesDeps): void {
 				res.status(400).json({ error: "Invalid offset" });
 				return;
 			}
-			// `pending > 0`：这一窗没读完，前端据此再拉一轮（终态也一样），别把尾巴丢掉。
+
 			const { text, next, pending } = readFromOffset(task.outputPath, Math.floor(offset));
 			res.json({ text, next, pending, status: task.status, exitCode: task.exitCode ?? null });
 			return;
@@ -218,7 +200,7 @@ export function mountHttpFilesRoutes(deps: HttpFilesDeps): void {
 				return;
 			}
 			const ext = media.split(".").pop()?.toLowerCase() ?? "";
-			// 名单源在 `text-sniff.imageMimeOfName`（图片输入模型的那批）；svg 是 pptx 里能直接展示的特例。
+
 			const svg = /\.svg$/i.test(media);
 			res.setHeader(
 				"Content-Type",
@@ -287,8 +269,6 @@ export function mountHttpFilesRoutes(deps: HttpFilesDeps): void {
 		}
 	});
 
-	// 「在文件管理器中显示」用哪个管理器：服务级系统集成配置（不是 per-client 设置），
-	// 存 `<dataDir>/file-manager.json`；没有配置就回自动探测到的那个，供设置页回显。
 	app.get("/api/file-manager", async (_req, res) => {
 		res.json({
 			configured: readFileManagerConfig(),

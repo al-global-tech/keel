@@ -1,31 +1,24 @@
-/**
- * Responsibility: 一次 spawn 请求的归一化与准入（单发与 tasks[] 扇出共用同一份）。
- * Invariants: 不启动子代理、不碰 IO；模板可用性由注入的 `isTemplateUsable` 判定；
- *   brief 只服务单次派单，且**必须**点名模板（不许借 type 回落，见 delegation-brief.ts）。
- */
 import { pick, type ServerLang } from "./i18n.js";
 import { resolveBriefSpawn } from "./delegation-brief.js";
 import { THINKING_LEVELS } from "./subagent-templates.js";
 
-/** 运行键长度与形状：模型给的短名，映射到真实运行身份。 */
 export const SUBAGENT_KEY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,39}$/;
 
-/** 一次派发请求（单发与 `tasks[]` 扇出共用同一份归一化结果）。 */
 export interface SubagentSpawnRequest {
 	key?: string;
 	prompt?: string;
-	/** 六段派单（`delegation-brief.ts` 单源）：给了它就不再用 prompt。 */
+
 	brief?: unknown;
 	type?: string;
 	template?: string;
 	model?: string;
 	thinking?: string;
 	isolation?: string;
-	/** 单项启动目录（扇出时每项一份）：原样保留(含空白)，归一化/校验在 launch-cwd.ts。 */
+
 	cwd?: string;
-	/** 子会话转录落点（相对路径相对父会话目录解析）。 */
+
 	sessionDir?: string;
-	/** 子代理跑在哪个引擎（缺省 = 本引擎；填别的引擎走跨引擎子代理）。 */
+
 	engine?: string;
 	persist?: boolean;
 	notifyOnDone?: boolean | "manual";
@@ -39,7 +32,7 @@ export interface NormalizedSpawnSpec {
 	model?: string;
 	thinking?: string;
 	isolationMode?: "worktree" | "none";
-	/** 原样透传的显式 cwd；工具边解析后回写生效路径（见 subagents.ts）。 */
+
 	cwd?: string;
 	sessionDir?: string;
 	engine?: string;
@@ -104,7 +97,7 @@ export function createSpawnRequestNormalizer(
 			}
 			templateName = requestedTemplate;
 		} else if (!hasBrief && deps.isTemplateUsable(type)) {
-			// type 可作模板名简写；brief 不走这条回落（内置模板里就有叫 delegate 的）。
+
 			templateName = type;
 		}
 		if (hasBrief) {
@@ -139,8 +132,7 @@ export function createSpawnRequestNormalizer(
 		}
 		const model = typeof request.model === "string" && request.model.trim() ? request.model.trim() : undefined;
 		const engineRaw = typeof request.engine === "string" ? request.engine.trim() : "";
-		// schema 里不给 notifyOnDone 写 enum（联合类型 + enum 会被 Moonshot 等供应商判成非法 schema，
-		// 整轮请求 400），约束落到这里：只有 false / "manual" 有意义，其余按默认（通知）处理。
+
 		const rawNotify: unknown = request.notifyOnDone;
 		const notifyOnDone = typeof rawNotify === "boolean" ? rawNotify : rawNotify === "manual" ? "manual" : undefined;
 		return {
@@ -163,7 +155,6 @@ export function createSpawnRequestNormalizer(
 	};
 }
 
-/** 把安全模式与显式会话目录收成 spawn extra（单发和 tasks[] 共用）。 */
 export function buildSpawnExtra(
 	securityMode: "normal" | "read-only" | "no-write" | string,
 	sessionDir?: string,

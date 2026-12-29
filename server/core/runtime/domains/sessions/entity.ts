@@ -7,55 +7,38 @@ import type { RebindFrames, RebindRequest, RebindResult } from "./rebind.js";
 
 export interface SessionEntityOptions {
 	registry: ConversationRegistry<Conversation>;
-	/** 重绑原语（`rebindSession` 绑定上下文后的调用口）；缺省 = 该能力未接。 */
+
 	rebind?: (request: RebindRequest) => Promise<RebindResult>;
-	/**
-	 * 切到**已经开着**的对话时的腾位口（老 `switchConversation` → `displaceActive`）：
-	 * 装配层接 `displacePrevious(rebindCtx, conversation)`。缺省 = 不腾位（旧对话原封不动留着）。
-	 */
+
 	displace?(conversation: Conversation): void;
-	/**
-	 * 标记「用户真的用过它」（老 `switchSession` 里的 `conv.promptedSinceActive = true`）：
-	 * 保留判据靠它，否则切回已打开的对话时窗口要从盘上重开。
-	 */
+
 	markPrompted?(conversationId: ConversationId): void;
 	frames: RebindFrames;
-	/** 允许打开哪些转录（缺省 fail-closed：一律拒绝）。装配层按 `agentDir/sessions` 注入。 */
+
 	isAllowedPath?(path: string): boolean;
-	/** 按稳定 sessionId（UUID）在磁盘会话根目录里定位转录路径（深链冷启动用）；缺省只查本进程已开。 */
+
 	resolveSessionPathById?(sessionId: string): Promise<string | undefined>;
-	/** 已开会话的 `sessionId`（客户端可以只给 id 不给路径）。 */
+
 	openSessionIdOf?(conversationId: string): string | undefined;
-	/**
-	 * 打开成功后把「历史根 = 这份转录所在目录」交给出帧层。
-	 * **必须带转录自己归属的 cwd**（不是「当前打开的项目」）：历史根是按项目 key 存的一次写入就永久生效，
-	 * 拿当前 cwd 记账等于「在 A 项目里打开一份 B 的转录」，A 的历史根从此被改写成 B 的目录。
-	 */
+
 	noteSessionFile?(file: string | undefined, cwd?: string): void;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
-	/** 跨客户端会话占用查询：避免双写或误判 */
-	/** 占用者身份 + 状态：`clientId` / `conversationId` 是用来发起自动过户的（issue #567）。 */
+
 	findSessionOwner?: (
 		sessionFile: string,
 	) => { title: string; isStreaming: boolean; clientId: string; conversationId: string } | undefined;
-	/**
-	 * 「这条对话在另一处开着」→ 把本页附着为共享可写视图（不迁移对话所有权、不新开写者）。
-	 * 缺省 = 不做共享附着，退回旧的提示/占用保护。
-	 */
+
 	attachSharedConversation?(owner: {
 		clientId: string;
 		conversationId: string;
 		title: string;
 		isStreaming: boolean;
 	}): Promise<boolean>;
-	/** 激活目标会话后把工作区跟到该会话所在目录（跨项目点击会话自动跳工作区）。 */
+
 	followActiveProject?(): void;
-	/** 仅把工作区 cwd 切到目标目录（共享附着场景：不另外打开同一份转录以免双写）。 */
+
 	syncWorkspaceTo?(targetCwd: string): void;
-	/**
-	 * 进度帧（客户端据此收起切换蒙层）：`done` 才落定，`error` 明确失败。
-	 * `code` 是给客户端分支用的机器码（如 `session_cwd_unknown` → 弹目录选择器），文案仍是唯一给用户看的。
-	 */
+
 	progress?(
 		kind: "cwd" | "session",
 		target: string,
@@ -67,22 +50,12 @@ export interface SessionEntityOptions {
 }
 
 export interface SessionEntityHandlers {
-	/** `cwd` 只在转录归属读不出来时生效（用户明确选定的目录，见 #1241）。 */
+
 	switchSession(path: string, sessionId?: string, independent?: boolean, cwd?: string): Promise<void>;
-	/**
-	 * 换活动对话前的腾位（老 `displaceActive`）：保留（记进运行列表）/ 否则退役并释放。
-	 * `switchSession` 的复用路径已经在内部走它；`switchConversation` / `new_chat` 也要走同一份。
-	 */
+
 	displace(conversation: Conversation): void;
 }
 
-/**
- * 会话实体入口：`switchSession`（打开一份转录并把工作区切过去）。
- *
- * 它与 `setCwd` / 换工作树 / 沙盒共用同一个重绑原语，区别只在「目标从哪来」：
- * 换目录看路径，切会话看转录 header 里的 cwd。`independent` 是客户端的「常驻行」提示，
- * 内核没有对应状态（左栏行由 `session_rows` 的 `SessionRow` 表达），这里明确不参与。
- */
 export function createSessionEntityHandlers(options: SessionEntityOptions): SessionEntityHandlers {
 	const rebindOf = (what: string): ((request: RebindRequest) => Promise<RebindResult>) => {
 		const rebind = options.rebind;
@@ -91,10 +64,8 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 	};
 	const progress = options.progress;
 
-	/** 已经开着的对话直接用（老口径：同一份转录不重复建，避免两个写者）。 */
 	const reuse = (conversation: Conversation, target: string): void => {
-		// 老口径：切到已经开着的对话也要先腾位（`switchConversation` → `displaceActive`），
-		// 否则正在跑的那条既未被保留也未被退役——它这一轮跑完就再也不会出现在运行列表里。
+
 		const active = options.registry.activeConv();
 		if (active && active.id !== conversation.id) options.displace?.(active);
 		options.registry.activate(conversation.id);
@@ -106,17 +77,11 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		progress?.("session", target, "done", "会话加载完成", "Session loaded");
 	};
 
-	/**
-	 * 同一份转录的打开请求只允许一个在飞（#1040）：这里只合并**同一 runtime** 的候选对话，
-	 * 避免「查空 → 重绑」窗口里各自造一条。跨 client runtime 的所有权闸在 `TranscriptClaims`
-	 * （`SessionRegistry.ensure`）；两者职责不同，不要在这里再加跨客户端判据。
-	 * 第二个请求等第一个落定，然后按结果复用，而不是再建一条。
-	 */
 	const opening = new Map<string, Promise<void>>();
 	const openOnce = (target: string, run: () => Promise<void>): Promise<void> => {
 		const pending = opening.get(target);
 		if (pending) {
-			// 等第一个打开完 → 它已经把对话建好/激活了，这里只补一次复用（失败时 bySessionFile 查不到，自然不动作）。
+
 			return pending.then(() => {
 				const opened = options.registry.bySessionFile(target);
 				if (opened) reuse(opened, target);
@@ -129,7 +94,6 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		return flight;
 	};
 
-	/** 真正去打开（检查路径 → 复用已开的 → 重绑）：过户之后也走这里。 */
 	const openTarget = (
 		target: string,
 		rebind: (request: RebindRequest) => Promise<RebindResult>,
@@ -159,8 +123,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		}
 		return openOnce(target, () => {
 			return ownerCwdOf(target).then(async (owner) => {
-				// 归属目录只有一个来源：转录 header。读不出来就问用户要（#1241 的 `cwd` 覆盖），
-				// 绝不静默落到当前打开的项目——那会把历史根和后续写操作一起带进无关仓库。
+
 				const cwd = owner ?? (explicitCwd ?? "").trim();
 				if (!cwd) {
 					const text = "无法确定这份会话属于哪个目录，请选择它所在的目录后重新打开";
@@ -172,21 +135,19 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 				}
 				try {
 					const result = await rebind({ cwd, sessionFile: target });
-					// 老 `switchSession` 同一处的 `conv.promptedSinceActive = true`：从历史里明确打开过 = 用户用过它，
-					// 换对话时要保留（否则切回来只能从盘上重开，已展开的历史窗口丢了）。
+
 					options.markPrompted?.(result.conversation.id);
-					// 根按**这份转录自己的 cwd**记（`ownerCwdOf` 刚从转录头解析出来的那个），
-					// 不是 `options.cwd()`（当前打开的项目）。两者的区别就是「串目录」的根因。
+
 					options.noteSessionFile?.(target, cwd);
 					options.followActiveProject?.();
-					// 重绑末尾那一帧是「已列出」之前的，再推一次运行列表，客户端手上的那一行才不会凭空消失。
+
 					options.frames.pushConversations?.();
 					progress?.("session", target, "done", "会话加载完成", "Session loaded");
 				} catch (error) {
 					const message = (error as Error).message;
 					const held = (error as { code?: string }).code === "session_held";
 					if (held) {
-						// 过户只作表面提示：转录已被另一处打开时，自动以可写共享视图附着过去，并把工作区切到目标会话目录。
+
 						const holder = (error as { owner?: { clientId?: string; conversationId?: string } }).owner;
 						const sharedOwner = holder?.clientId
 							? {
@@ -217,16 +178,16 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		});
 	};
 	return {
-		// 先腾位再换指针（`reuse` 与两个换对话入口共用这一份，不另写判据）。
+
 		displace: (conversation: Conversation) => options.displace?.(conversation),
-		// 不用 `async` 包：端口缺失的抛错必须是**同步**的（wire 层这里是 `void` 调用，不能变成 unhandled）。
+
 		switchSession(path: string, sessionId?: string, _independent?: boolean, cwd?: string): Promise<void> {
 			const rebind = rebindOf("switchSession");
 			const wanted = (sessionId ?? "").trim();
 			const rawPath = (path ?? "").trim();
 			const matchOpenBySessionId = (sid: string) =>
 				options.registry.list().find((conv) => Boolean(sid) && (conv.meta.sessionFile ?? "").includes(sid));
-			// 若 path 字段传的是稳定 sessionId（非路径）而非本端句柄，按稳定 id 处理，绝不按局部 c-N 串号。
+
 			const looksLikeId =
 				!rawPath ||
 				(!rawPath.includes("/") &&
@@ -240,7 +201,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 					reuse(opened, opened.meta.sessionFile ?? lookupId);
 					return Promise.resolve();
 				}
-				// 没在本进程开着的：交给宿主按 id 找盘上的转录（深链 / 冷启动场景）。
+
 				if (lookupId && options.resolveSessionPathById) {
 					return options
 						.resolveSessionPathById(lookupId)
@@ -277,7 +238,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 
 	function switchSessionResolved(rawPath: string, rebind: ReturnType<typeof rebindOf>, cwd?: string): Promise<void> {
 		const target = resolve(rawPath);
-		// 本页已经持有这份转录：直接复用，先别去别人那里过户（那会撞 target.registry.add 的 already held）。
+
 		const local = options.registry.bySessionFile(target);
 		if (local) {
 			reuse(local, target);
@@ -285,8 +246,7 @@ export function createSessionEntityHandlers(options: SessionEntityOptions): Sess
 		}
 		const owner = options.findSessionOwner?.(target);
 		if (owner && options.attachSharedConversation) {
-			// 对话在另一处开着（无论是否在运行）：附着过去共享查看/继续聊——不迁移所有权、不新开写者。
-			// 不用 `async` 包：端口缺失的抛错必须是同步的（见函数头注释）。
+
 			const attach = options.attachSharedConversation;
 			return attach({
 				clientId: owner.clientId,

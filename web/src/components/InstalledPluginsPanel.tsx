@@ -19,7 +19,6 @@ import { PluginSettingsForm } from "./PluginSettingsForm";
 import { PluginPage } from "./PluginPage";
 import type { UiSlotEntry } from "../ui-slots";
 
-/** `page:<entryId>` = manifest `ui.settings` 里声明的一页；`page` = 没声明页时的通用插件页 */
 type DetailTab = "overview" | "config" | "page" | `page:${string}` | "logs" | "caps" | "load";
 type KindFilter = "all" | "ui" | "pi";
 type Health = "online" | "error" | "warn" | "stopped";
@@ -42,22 +41,22 @@ interface Row {
 	inventory?: UiExtensionInventoryEntry;
 	updatable?: boolean;
 	jobRunning?: boolean;
-	/** 磁盘版本 ≠ 正在跑的版本：内核还没重载（重启服务后生效）。 */
+
 	staleVersion?: string;
 }
 
 export interface InstalledPluginsPanelProps {
-	/** 界面插件（WebUI 插件运行时）。 */
+
 	plugins: UiPluginInfo[];
-	/** Pi / agent 会话内的扩展。 */
+
 	extensions: UiExtensionInfo[];
 	disabledPlugins: readonly string[];
 	disabledExtensions: readonly string[];
 	pluginUpdates?: Record<string, UiPluginUpdateInfo> | null;
 	pluginJobs?: Record<string, { pluginId?: string; phase?: string; startedAt?: number }>;
-	/** #885 服务端统一清单；用于 Pi 扩展的健康、错误原文与工具数。 */
+
 	inventoryEntries?: UiExtensionInventoryEntry[];
-	/** `settings.pages` 槽位的工作集（已按界面布局过滤/排序）：插件声明的页在这里变成详情里的标签 */
+
 	pageEntries?: UiSlotEntry[];
 	models?: PluginSelectModel[];
 	epoch: number;
@@ -77,11 +76,6 @@ function inventoryHealth(entry?: UiExtensionInventoryEntry): Health {
 	return "online";
 }
 
-/**
- * 「插件 → 安装的插件」：界面插件与 Pi 插件共用一张单列折叠列表。
- * 点行就地展开详情，同时最多展开一项；不设左右分栏。
- * 启停分别写回 disabledPlugins / disabledExtensions，由调用方用 setPartial 保证保存回执。
- */
 export function InstalledPluginsPanel({
 	plugins,
 	extensions,
@@ -153,7 +147,6 @@ export function InstalledPluginsPanel({
 			});
 		}
 
-		// SDK 内置扩展：不在 settings.extensions 里，由统一清单透出；隐藏加载的标为只读。
 		const known = new Set(extensions.flatMap((e) => [e.id, e.name]));
 		for (const inv of inventoryEntries) {
 			if (inv.source !== "cli" || known.has(inv.name)) continue;
@@ -187,7 +180,6 @@ export function InstalledPluginsPanel({
 		locale,
 	]);
 
-	// 默认不展开任何一项：进页面先看列表，点行才展开详情。
 	const [expandedUid, setExpandedUid] = useState<string | null>(null);
 	const [detailTab, setDetailTab] = useState<DetailTab>("overview");
 	const [filter, setFilter] = useState<KindFilter>("all");
@@ -197,7 +189,7 @@ export function InstalledPluginsPanel({
 	const [installSpec, setInstallSpec] = useState("");
 	const [logLevel, setLogLevel] = useState<"all" | PluginLogLevel>("all");
 	const [, setLogSeq] = useState(0);
-	// 单个插件「检查更新」的在飞集合：服务端成功/失败都会回一帧 `plugin_updates`，回来就清。
+
 	const [checkingUpdateIds, setCheckingUpdateIds] = useState<ReadonlySet<string>>(() => new Set());
 	useEffect(() => {
 		setCheckingUpdateIds((prev) => (prev.size === 0 ? prev : new Set()));
@@ -233,8 +225,6 @@ export function InstalledPluginsPanel({
 		setConfirmUninstallUid(null);
 	};
 
-	// 插件声明的 `ui.settings` 页（已按布局隐藏/排序）→ 详情里的标签；
-	// 一页都没声明的插件仍给一个通用「插件页」标签（client/entry.mjs 的 mount 直接渲染）。
 	const pageTabsFor = (r: Row): Array<[DetailTab, string]> => {
 		if (!r.plugin) return [];
 		const declared = pageEntries.filter((e) => e.source === `plugin:${r.plugin!.id}` && !e.hidden);
@@ -396,7 +386,7 @@ export function InstalledPluginsPanel({
 		}
 		if (activeTab === "page" || activeTab.startsWith("page:")) {
 			if (!r.plugin?.hasClient) return <p className="ip-empty">{t("pluginsNoClient")}</p>;
-			// entry.id 是 `<pluginId>:<itemId>`，插件要的是自己声明里的那个 itemId
+
 			const pageId = activeTab === "page" ? undefined : activeTab.slice("page:".length).split(":").slice(1).join(":");
 			return (
 				<div className="ip-page-host">

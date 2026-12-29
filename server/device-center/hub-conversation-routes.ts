@@ -1,6 +1,3 @@
-/**
- * 房间对话停止、删除、注意力请求与对话列表/历史查询 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import type { Express, Request } from "express";
 import type { IncomingMessage } from "node:http";

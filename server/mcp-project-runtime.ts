@@ -190,7 +190,6 @@ export class McpProjectRuntimeRegistry {
 		return tracked;
 	}
 
-	/** Global configuration is shared on disk, while connections remain project-owned. */
 	async reload(cwd: string, scope: "project" | "global" = "project"): Promise<void> {
 		const entry = this.entry(cwd);
 		await Promise.all((scope === "global" ? [...this.projects.values()] : [entry]).map((p) => this.enqueue(p)));

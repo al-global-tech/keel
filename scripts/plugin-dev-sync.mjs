@@ -1,31 +1,5 @@
 #!/usr/bin/env node
-/**
- * plugin-dev-sync — 内置插件开发热同步（文件同步 + 宿主重载）
- *
- * 解决的两件事（缺一不可）：
- *   1. 文件：仓库 plugins/<id> 的改动要落到数据目录 <dataDir>/plugins/<id>（跨盘符时软链不可用，只能复制）；
- *   2. 失效：宿主的插件实例在内存里，客户端模块按 ?e=<epoch> 缓存，
- *      必须让宿主走一次 pluginMgr.reload()（epoch+1）→ 浏览器自动重新 import + remount。
- *      全仓库仅 plugins_reload（设置页「重新加载插件」）会做这件事，此脚本用同一协议触发。
- *
- * 用法：
- *   node scripts/plugin-dev-sync.mjs <pluginId> [选项]
- *   node scripts/plugin-dev-sync.mjs bili-scroll              # 常驻：保存即重载
- *   node scripts/plugin-dev-sync.mjs bili-scroll --once       # 同步一次 + 重载后退出
- *   node scripts/plugin-dev-sync.mjs bili-scroll --no-copy    # 目录已用 npm run plugins:link 链接时
- *
- * 选项：
- *   --port <n>      宿主端口（默认 $KEEL_PORT ?? 8787）
- *   --data-dir <p>  数据目录（默认 $KEEL_DATA_DIR ?? ~/.pi-web）
- *   --once          只同步并重载一次
- *   --no-copy       只触发重载，不复制文件
- *   --no-reload     只复制文件，不触发重载
- *   --debounce <ms> 去抖窗口（默认 400）
- *   --verbose       打印每次落盘的文件
- *
- * 注意：提交前仍必须递增 manifest.json / package.json 的 version（守卫 plugin-version-bump-guard），
- * 否则别的机器与正式更新拿不到这次改动 —— 本脚本只让「本机运行中的宿主」立即生效。
- */
+
 import { createRequire } from "node:module";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, statSync, watch } from "node:fs";
 import { homedir, platform } from "node:os";
@@ -38,7 +12,6 @@ const require = createRequire(import.meta.url);
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoPluginsDir = join(repoRoot, "plugins");
 
-/** 不参与同步的路径（宿主元数据、构建产物、缓存） */
 const SKIP = [
 	/(^|\/)node_modules(\/|$)/,
 	/(^|\/)\.git(\/|$)/,
@@ -102,7 +75,6 @@ function toPosix(p) {
 	return p.split(sep).join("/");
 }
 
-/** 递归列出源目录下的同步范围文件（posix 相对路径） */
 function listFiles(root, sub = "") {
 	const out = [];
 	let entries;
@@ -138,7 +110,6 @@ function changed(source, target, rel) {
 	}
 }
 
-/** 把仓库插件目录按需同步到数据目录，返回落盘的文件数 */
 function syncOnce({ source, target, verbose }) {
 	if (isLinked(target)) return { copied: 0, linked: true };
 	let copied = 0;
@@ -153,13 +124,11 @@ function syncOnce({ source, target, verbose }) {
 	return { copied, linked: false };
 }
 
-/** 数据目录里有、源目录已删除的文件 —— 仅清理同步范围内的（不碰 .pi-* / .hf-cache / 宿主生成的 client/sdk 等） */
 function pruneDeleted({ source, target }) {
 	let removed = 0;
 	for (const rel of listFiles(target)) {
 		if (existsSync(join(source, rel))) continue;
-		// 只删「源目录里本来就有这个父目录」的文件：数据目录独有的目录（宿主生成物、缓存）一律不碰，
-		// 根目录下的文件同样不碰（旧布局可能把 cookie / device 等状态放在插件根目录）。
+
 		const parent = dirname(rel);
 		if (parent === "." || !existsSync(join(source, parent))) continue;
 		rmSync(join(target, rel), { force: true });
@@ -172,7 +141,6 @@ function controlPath({ dataDir, port }) {
 	return platform() === "win32" ? `\\\\.\\pipe\\pi-web-ui-${port}` : join(dataDir, "pi-web-ui.sock");
 }
 
-/** 通过宿主控制管道取认证令牌（与 CLI /pi-web-ui 命令同一通道） */
 function controlStatus({ dataDir, port }) {
 	const path = controlPath({ dataDir, port });
 	return new Promise((resolvePromise, reject) => {
@@ -203,7 +171,6 @@ function controlStatus({ dataDir, port }) {
 	});
 }
 
-/** 发 plugins_reload，等同设置页「重新加载插件」：epoch+1 → 浏览器重载插件客户端 */
 function triggerReload({ token, port, pluginId }) {
 	const WebSocket = require("ws");
 	return new Promise((resolvePromise) => {
@@ -232,7 +199,7 @@ function triggerReload({ token, port, pluginId }) {
 				return;
 			}
 			if (msg.type !== "plugins" || !Array.isArray(msg.plugins)) return;
-			// 先拿一份「重载前」的完整名单做基准，再发重载：避免 reload 比首次推送还快时基准错位
+
 			if (baseEpoch === null) {
 				baseEpoch = msg.epoch;
 				try {
@@ -244,7 +211,7 @@ function triggerReload({ token, port, pluginId }) {
 			}
 			if (msg.epoch === baseEpoch) return;
 			const info = msg.plugins.find((p) => p.id === pluginId);
-			// 重载中途可能推一份空名单，等拿到含本插件的那份再报结果
+
 			if (!info) return;
 			finish({
 				ok: true,

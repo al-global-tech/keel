@@ -1,7 +1,3 @@
-/**
- * 责任：模型配置草稿的 ID 唯一化与「新建/编辑」身份区分回归。
- * 边界：纯函数测试，不渲染组件、不发协议消息。
- */
 import { describe, expect, it } from "vitest";
 import type { UiProviderConfig } from "../../types";
 import { emptyDraft, QUICK_PRESETS, toDraft, uniqueProviderId } from "./model-config-presets";

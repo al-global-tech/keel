@@ -28,10 +28,6 @@ import type {
 
 const INLINE_MARKER_TOKEN_RE = /\[\[\s*([A-Za-z][A-Za-z0-9_-]*)\s*:\s*([A-Za-z][A-Za-z0-9_-]*)\s*:(.*?)\s*\]\]/g;
 
-/**
- * 模型错误分类 → 文案 key（issue #978）。分类判据只在 `server/model-error.ts`，
- * 这里只负责挑词；认不出的 kind 一律走 unknown。
- */
 export const MODEL_ERROR_KIND_KEYS: Readonly<Record<string, Parameters<Translate>[0]>> = {
 	gateway: "modelError.gateway",
 	auth: "modelError.auth",
@@ -125,7 +121,6 @@ export interface CollabMeta {
 	userText?: string;
 }
 
-/** Markers are matched against incoming message text (both languages), never rendered. */
 export function parseCollabMessage(text: string): CollabMeta | null {
 	if (!text) return null;
 	if (text.startsWith(SUBAGENT_NOTICE_HEADER) || text.startsWith(LEGACY_SUBAGENT_NOTICE_HEADER_EN)) {
@@ -198,7 +193,6 @@ export function editAttLabel(att: PromptAttachment, t: Translate): string {
 	return attachmentLabel(kind, { name: att.name ?? uploadPath, path: att.path, lines: att.lines }, t);
 }
 
-/** 编辑重问里附件 chip 的图标：与消息里的附件卡同源（只走 `HostIcon` 词表）。 */
 export function editAttIcon(att: PromptAttachment): string {
 	return attachmentIcon(attachmentKindOfAttachment(att as EditPromptAttachment));
 }

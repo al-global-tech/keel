@@ -1,8 +1,5 @@
 import { excludeBuiltinModules } from "../../shared/builtin-modules";
-/**
- * 插件 UI 布局的纯函数：钉选 / 排序、旧布局迁移、arrange 操作、分组与溢出、恢复默认。
- * 从 ui-slots.ts 拆出（纯函数，无运行态）。
- */
+
 import type {
 	UiAlign,
 	UiArrangeOp,
@@ -43,10 +40,6 @@ export function setPluginViewOrder(layout: UiLayoutPrefs | undefined, pluginIds:
 
 const SCREENSHOT_ITEM_ID = "host:composer-screenshot";
 
-/**
- * 早期布局快照里没有截图按钮，未登记进 `order` 的条目会排在所有已排序条目之后。
- * 把截图按钮锚定在模板（无模板时锚定附件）之后，老用户也能直接拿到左侧第三个位。
- */
 export function migrateScreenshotOrder<T extends UiLayoutPrefs>(src: T): T {
 	const order = src.order ?? [];
 	if (order.length === 0 || order.includes(SCREENSHOT_ITEM_ID)) return src;

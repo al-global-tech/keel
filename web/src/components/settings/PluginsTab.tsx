@@ -78,7 +78,6 @@ export interface PluginsTabChat {
 	extensionInventoryDirty?: number;
 }
 
-/** 设置页「插件与市场」Tab：管理已安装插件/扩展、目录同步、官方/社区市场与权限授权。 */
 export function PluginsTab({
 	settings,
 	chat,
@@ -925,7 +924,7 @@ export function PluginsTab({
 						onInstallExtension={(spec) => onRunTerminalCommand(t("pluginInstall"), `pi install npm:${spec}`)}
 						onUninstallExtension={runUninstall}
 					/>
-					{/* 目录授权 */}
+					{}
 					<div className="set-section" style={{ marginTop: 24 }}>
 						<div className="set-section-title">
 							<FiFolder className="set-section-icon" />
@@ -960,7 +959,7 @@ export function PluginsTab({
 						)}
 					</div>
 
-					{/* 敏感权限授权 */}
+					{}
 					<div className="set-section" style={{ marginTop: 16 }}>
 						<div className="set-section-title">
 							<FiKey className="set-section-icon" />

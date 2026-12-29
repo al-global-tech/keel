@@ -56,7 +56,7 @@ function takeNextWord(suggestion: string): string {
 	if (match && match[0].length < suggestion.length && match[0].length <= 16) {
 		return match[0];
 	}
-	// For CJK continuous text without spaces, take up to punctuation or 6 chars
+
 	const cjk = suggestion.match(/^[\u4e00-\u9fff\u3040-\u30ff]{1,6}[，。！？、；：,.!?;:]?/);
 	if (cjk) return cjk[0];
 	return suggestion.slice(0, Math.min(8, suggestion.length));

@@ -33,7 +33,7 @@ describe("domains/subagents · 父身份别名互认", () => {
 		};
 		const host = createSubagentToolHost(input);
 		expect(host.listSubagents("all", "c-1").map((s) => s.convId)).toEqual(["subconv-1"]);
-		// 没有别名时按原样比较：对不上就不过滤出来
+
 		const hostNoAlias = createSubagentToolHost({ ...input, aliasesOf: undefined });
 		expect(hostNoAlias.listSubagents("all", "c-1")).toEqual([]);
 	});
@@ -101,10 +101,10 @@ describe("core/runtime/app · 跨引擎子代理支撑", () => {
 		const list: SubagentSnapshot[] = [];
 		support.appendSnapshots(list);
 		expect(list.map((s) => s.convId)).toEqual(["subconv-disk"]);
-		// 已在列表里的不重复追加
+
 		support.appendSnapshots(list);
 		expect(list).toHaveLength(1);
-		// 会话尚未加载进内存（bridge.get 查不到）时，snapshot 也能从落盘列表认回并缓存
+
 		expect(support.snapshot("subconv-disk")?.title).toBe("subconv-disk");
 	});
 });

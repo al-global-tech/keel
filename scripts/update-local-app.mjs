@@ -1,23 +1,5 @@
 #!/usr/bin/env node
-/**
- * 把本地构建产物装进 macOS 的 `/Applications/pi-web-ui-desktop.app`（只给开发者用）。
- *
- *   node scripts/update-local-app.mjs --dry-run     # 只体检：产物在不在、已装的是不是同一份
- *   node scripts/update-local-app.mjs               # 退出 app → 备份 → 替换 → 重新打开
- *   node scripts/update-local-app.mjs --delay 30    # 30 秒后再动手（先把这条命令丢到后台）
- *   node scripts/update-local-app.mjs --no-relaunch # 只换不重启
- *
- * 硬规矩（都是踩过的坑，别改回去）：
- *
- * 1. **自己退出，绝不注册成常驻任务**。曾用 `launchctl submit` 起过一次：launchd 在脚本退出后
- *    会把它再拉起来，于是「等 75s → 退出 app → 替换 → 重新打开」无限循环，用户看到 app 反复重启。
- *    要延后就本进程自己 `--delay` 睡，或由调用方 `nohup … &`，**不要**交给 launchd/守护进程。
- * 2. **日志只追加不截断**。上面那次的日志被脚本自己 `: > log` 截断，只剩一行 `start`，
- *    看起来「没跑过」，实际跑了很多轮，排查方向被带偏。
- * 3. **幂等**：已装包与产物指纹一致 → 直接 exit 0，不碰 app；有锁/有别的实例在跑 → 退出。
- * 4. **失败回滚**：备份只留一份（每次覆盖上一份），替换中途失败就把备份搬回去。
- * 5. **等 app 真的退出再动文件**：正在跑的 Electron 还在映射这些文件，边跑边换会留下半新半旧。
- */
+
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -52,7 +34,6 @@ const delay = Math.max(0, Number(value("delay", "0")) || 0);
 const target = value("target", DEFAULT_TARGET);
 const source = value("source", join("release", process.arch === "arm64" ? "mac-arm64" : "mac", "keel.app"));
 
-/** 追加式日志：截断过一次就再也看不出跑过几轮了。 */
 function log(message) {
 	const line = `[${new Date().toISOString()}] ${message}\n`;
 	try {
@@ -81,7 +62,6 @@ function run(command, argv) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** 列出目录下所有文件（相对路径 + 大小），用来算产物指纹。 */
 function walk(dir, base = dir, out = []) {
 	let entries;
 	try {
@@ -101,7 +81,6 @@ function walk(dir, base = dir, out = []) {
 	return out;
 }
 
-/** 产物指纹：只关心「哪份代码」，所以取 Resources/app 下全部文件的相对路径与大小。 */
 function fingerprint(app) {
 	const payload = join(app, "Contents", "Resources", "app");
 	if (!existsSync(payload)) return "";
@@ -119,7 +98,6 @@ async function version(app) {
 	return result.code === 0 ? result.stdout.trim() : "?";
 }
 
-/** 正在运行的 app 主进程（不含 Helper 子进程）。 */
 async function appPids() {
 	const result = await run("/usr/bin/pgrep", ["-f", APP_PROCESS]);
 	return result.stdout
@@ -143,7 +121,7 @@ function acquireLock() {
 		if (Number.isInteger(existing) && existing > 0) {
 			try {
 				process.kill(existing, 0);
-				return false; // 另一个实例还在跑
+				return false;
 			} catch {}
 		}
 	} catch {}
@@ -202,7 +180,7 @@ async function main() {
 			await run("/usr/bin/osascript", ["-e", 'tell application "keel" to quit']);
 			let quit = await waitUntilQuit(20_000);
 			if (!quit) {
-				// 拿不到自动化授权时 osascript 会静默失败：退化成 TERM（Electron 收到即正常退出）
+
 				log("osascript 没关掉它，改发 SIGTERM");
 				for (const pid of pids) {
 					try {

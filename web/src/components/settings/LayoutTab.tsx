@@ -58,7 +58,6 @@ const UI_ALIGN_SLOTS: UiSlotId[] = ["bottombar", "composer.actions", "topbar.pri
 const UI_POSITION_SLOTS: UiSlotId[] = ["topbar.primary", "bottombar", "sidebar.left", "sidebar.right"];
 const verticalAlignSlot = (slot: string) => slot === "sidebar.left" || slot === "sidebar.right";
 
-/** 设置页「界面布局」Tab：管理各插槽可见性、位置、对齐、排序与自定义标签。 */
 export function LayoutTab({
 	layout,
 	uiSlots,

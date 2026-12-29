@@ -61,11 +61,8 @@ function expandAgent(a) {
 	return String(a ?? "").replace(/\$SSH_AUTH_SOCK\b/g, () => process.env.SSH_AUTH_SOCK || "");
 }
 
-/**
- * @param {{ host: any, log?: (msg: string, level?: string) => void, secrets: { get(n: string): string | undefined } }} deps
- */
 export function createSshManager({ host, log = () => {}, secrets }) {
-	/** @type {any} */
+
 	let mod = null;
 	let loading = null;
 	const dep = { status: "idle", error: "" };
@@ -250,10 +247,6 @@ export function createSshManager({ host, log = () => {}, secrets }) {
 		if (typeof entry.timer.unref === "function") entry.timer.unref();
 	}
 
-	/**
-	 * 取一条可用的 SFTP 通道（必要时新建连接）。
-	 * @returns {Promise<{ client: any, sftp: any, key: string }>}
-	 */
 	async function getSftp(conn) {
 		const key = `${conn.__cwd ?? ""}\u0000${conn.name}`;
 		let generation = generations.get(key);
@@ -385,12 +378,12 @@ export function createSshManager({ host, log = () => {}, secrets }) {
 		const { client } = await getSftp(conn);
 		return new Promise((resolve, reject) => {
 			let out = "";
-			/** @type {Buffer[]} */
+
 			const outChunks = [];
 			let outBytes = 0;
 			let errOut = "";
 			let truncated = false;
-			/** @type {any} */
+
 			let chan = null;
 			let settled = false;
 			const abortErr = () => (signal?.reason instanceof Error ? signal.reason : new Error("已取消"));
@@ -474,16 +467,6 @@ export function createSshManager({ host, log = () => {}, secrets }) {
 		});
 	}
 
-	/**
-	 * 跑一条命令，把 stdout 当**流**交给调用方（下载方向的 `tar -czf -` 靠它）：
-	 * 调用方边消费边落盘，内存只留一个 chunk，不攒整包。stderr 照旧收集，退出码在流结束后给出。
-	 *
-	 * 注意：`consume` **不能用 `.on("data")`**（那会切到 flowing 模式把数据抢走），要用
-	 * `for await` 迭代传进来的可读流。
-	 *
-	 * @param {{ consume: (out: any) => Promise<void>, signal?: AbortSignal, timeoutMs?: number, maxStderrBytes?: number }} o
-	 * @returns {Promise<{ code: number|null, stderr: string, stderrTruncated: boolean }>}
-	 */
 	async function execStream(conn, cmd, { consume, signal, timeoutMs = 120_000, maxStderrBytes = 64 * 1024 } = {}) {
 		const { client } = await getSftp(conn);
 		return new Promise((resolve, reject) => {
@@ -493,7 +476,7 @@ export function createSshManager({ host, log = () => {}, secrets }) {
 			let consumed = false;
 			let closed = false;
 			let settled = false;
-			/** @type {any} */
+
 			let chan = null;
 			const abortErr = () => (signal?.reason instanceof Error ? signal.reason : new Error("已取消"));
 			const stop = () => {

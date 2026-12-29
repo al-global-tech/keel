@@ -1,19 +1,12 @@
-/**
- * 输入框占位文案的唯一判定（会话状态 → 该说哪句话）。
- *
- * 原来它是 `ChatInput.tsx` 里一段 20 行的嵌套三元，跟着输入框一起越长越长
- * （`tests/unit/frontend-arch-guard.test.ts` 的行数棘轮只许降）。判定本身是纯函数，
- * 抽出来才能单独说清「哪种状态优先」。
- */
 import type { Translate } from "../../i18n";
 
 export interface ComposerPlaceholderInput {
 	t: Translate;
-	/** 群组设备列表：非空（即可见）就是群组输入模式。 */
+
 	groupDevices?: readonly unknown[];
 	groupPrimaryBotName?: string;
 	connected: boolean;
-	/** 当前有待答问题，输入框是补充答案的入口。 */
+
 	questionTakesComposer: boolean;
 	goalMode: boolean;
 	streaming: boolean;

@@ -13,10 +13,6 @@ export function powPrefix({ salt, expireAt }) {
 	return `${salt}_${expireAt}_`;
 }
 
-/**
- * 解 challenge。
- * @returns {{answer:number, iterations:number, elapsedMs:number, prefix:string}}
- */
 export function solvePowChallenge(challenge, { maxIterations = DEFAULT_MAX_ITERATIONS, onProgress } = {}) {
 	if (!challenge || typeof challenge !== "object") {
 		throw usageError("solvePowChallenge 需要一个 challenge 对象");

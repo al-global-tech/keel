@@ -33,7 +33,6 @@ describe("replayToolGate 的会话级工具白名单", () => {
 		const none = replayToolGate({ session, settings, allowedTools: [] });
 		expect(none.active).toEqual([]);
 
-		// 常规门控：默认允许全部三个（未禁用、非按需）
 		const normal = replayToolGate({ session, settings });
 		expect(normal.active).toEqual(expect.arrayContaining(["read", "bash", "edit"]));
 	});

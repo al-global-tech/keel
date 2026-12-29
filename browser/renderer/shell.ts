@@ -48,8 +48,7 @@ document.body.classList.add("pb-shell");
 enableCrxDropTarget();
 let state: BrowserState | undefined;
 let settings: Settings = {};
-// 壳与内核前端各自独立更新：preload 可能缺置顶 IPC（极端时整个 window 桥都不在）。
-// 一律按能力探测调用——模块顶层抛 TypeError 会让整块壳窗框（标签栏 / 工具栏 / 按钮）都不渲染。
+
 const desktopWindow = window.piDesktop?.window;
 let searchOpen = false;
 
@@ -75,7 +74,6 @@ create.classList.add("pb-new-tab-btn");
 
 const dragArea = element("div", "pb-drag-area");
 
-// Agent 未就绪时（默认就是 Agent 启动）覆盖窗口，避免空白等待；失败时给出切换浏览器的出口
 const boot = element("div", "pb-boot");
 const bootIcon = element("div", "pb-boot-icon pb-spinning");
 bootIcon.append(spinnerIcon(18));
@@ -83,11 +81,7 @@ const bootText = element("p", "pb-boot-text", t("bootingAgent"));
 const bootError = element("p", "pb-boot-error", "");
 const bootAction = button(t("switchToBrowser"), () => call("mode", { mode: "browser" }).then(() => {}, reportError));
 bootAction.classList.add("pb-boot-action");
-/**
- * “本机还没有内核”时的修复出口（纯壳包首次启动）：安装内核 / 安装 Node / 重试。
- * 三个动作全走已有的内核通道（`kernel.upgrade` = npm i -g + 重启，`kernel.installNode` = winget/brew），
- * 不另开一套：同一件事只能有一个实现（`docs/archive/architecture-kernel.md` §纯壳包）。
- */
+
 const bootRepair = element("div", "pb-boot-actions");
 bootRepair.hidden = true;
 let bootBusy = false;
@@ -98,7 +92,7 @@ async function runRepair(action: "kernel.upgrade" | "kernel.installNode" | "kern
 	try {
 		const result = await call<{ ok: boolean; message: string }>(action);
 		if (!result?.ok) bootError.textContent = String(result?.message ?? t("agentUnavailable"));
-		// 成功时主进程会自己重启内核并推送新 state（`listenState`），这里不用再刷新。
+
 	} catch (error) {
 		bootError.textContent = error instanceof Error ? error.message : String(error);
 	} finally {
@@ -108,10 +102,7 @@ async function runRepair(action: "kernel.upgrade" | "kernel.installNode" | "kern
 const installKernelBtn = button(t("kernelMissingInstall"), () => void runRepair("kernel.upgrade"));
 const installNodeBtn = button(t("kernelMissingInstallNode"), () => void runRepair("kernel.installNode"));
 const retryBtn = button(t("kernelMissingRetry"), () => void runRepair("kernel.restart"));
-/**
- * 退出出口：Agent 模式下壳的 chrome 整条隐藏，窗口按钮由内核界面的标题栏提供；
- * 内核界面起不来时那些按钮就一个都不存在了，所以失败态必须自带一个能关窗的按钮。
- */
+
 const exitBtn = button(t("bootExit"), () => desktopWindow?.close?.());
 installKernelBtn.classList.add("pb-boot-action");
 installNodeBtn.classList.add("pb-boot-action");
@@ -124,8 +115,7 @@ app.append(boot);
 function renderBoot(next: BrowserState, left: number): void {
 	const missing = next.kernelMissing;
 	const repair = next.kernelRepair;
-	// 失败/需要修的时候覆盖层不能收：`agentReady` 只说明文档加载完了，
-	// 内核回一张 503 诊断页它也照样为真（实机白屏就是这么来的）。
+
 	const broken = Boolean(next.agentError || repair);
 	const waiting = next.mode !== "browser" && (!next.agentReady || broken);
 	boot.classList.toggle("pb-hidden", !waiting);
@@ -133,7 +123,7 @@ function renderBoot(next: BrowserState, left: number): void {
 	boot.style.left = "0px";
 	boot.style.width = next.mode === "split" ? `${Math.max(0, left)}px` : "100%";
 	boot.classList.toggle("pb-boot-failed", broken || Boolean(missing));
-	// 失败/缺东西时没有人在干活，转圈只会让人以为“它在做事”（实机就是这个观感）。
+
 	bootIcon.style.display = broken || missing ? "none" : "";
 	bootText.textContent = repair
 		? t("kernelRepairTitle")
@@ -142,8 +132,7 @@ function renderBoot(next: BrowserState, left: number): void {
 			: next.agentError
 				? t("agentUnavailable")
 				: t("bootingAgent");
-	// 有内核但装包不完整 = 给“修复内核 / 重试 / 退出”；还没有内核 = 再加“安装 Node”；
-	// 其它失败 = 只给“重试 + 去浏览器 + 退出”。
+
 	bootRepair.hidden = !missing && !repair;
 	if (missing) {
 		installNodeBtn.hidden = missing.nodeOk;
@@ -171,7 +160,6 @@ const searchBtn = iconButton(searchIcon(13), "搜索或输入网址 (Ctrl+L)", (
 });
 searchBtn.classList.add("pb-tool-btn");
 
-// 扩展入口：点开就是扩展面板（点行开扩展页面 / 行尾菜单启停、重载、移除），徽标只报「已启用」数量
 const extensionsBtn = iconButton(extensionIcon(13), t("extensions"), () => showShellPanel("extensions"));
 extensionsBtn.classList.add("pb-tool-btn");
 const extensionsCount = element("span", "pb-tool-btn-count");
@@ -185,12 +173,11 @@ async function refreshExtensionsCount(): Promise<void> {
 		extensionsCount.textContent = String(enabled);
 		extensionsCount.hidden = enabled === 0;
 	} catch {
-		// 面板自己能报错，工具栏上的计数静默降级
+
 		extensionsCount.hidden = true;
 	}
 }
 
-// TOTP 验证器：当前站点有绑定的条目时，图标上带一个小圆点（不看面板也知道「这里有」）
 const totpBtn = iconButton(keyIcon(13), t("vault"), () => showShellPanel("vault", "totp"));
 totpBtn.classList.add("pb-tool-btn");
 const totpDot = element("span", "pb-tool-btn-dot");
@@ -214,7 +201,7 @@ async function refreshTotpMatch(): Promise<void> {
 		const entries = await call<{ origin: string }[]>("totp.list");
 		totpDot.hidden = !entries.some((entry) => entry.origin && entry.origin === origin);
 	} catch {
-		// 保管库锁定（系统加密不可用）或宿主未就绪：不亮圆点
+
 		totpDot.hidden = true;
 	}
 }
@@ -229,7 +216,7 @@ const minBtn = element("button", "pb-win-btn pb-win-min");
 minBtn.type = "button";
 minBtn.title = t("minimize") || "最小化";
 minBtn.setAttribute("aria-label", t("minimize") || "最小化");
-// 10 单位画布按 13px 显示（见 .pb-chrome-row 的 --pb-ctl-icon），描边按比例调到 ~1.1px
+
 minBtn.append(createSvg(13, 13, "0 0 10 10", [svgPath("M1 5.5h8", "0.85")]));
 minBtn.addEventListener("click", () => desktopWindow?.minimize?.());
 
@@ -263,15 +250,12 @@ closeBtn.setAttribute("aria-label", t("closeWindow") || "关闭");
 closeBtn.append(createSvg(13, 13, "0 0 10 10", [svgPath("M1.5 1.5l7 7M8.5 1.5l-7 7", "0.85", "round")]));
 closeBtn.addEventListener("click", () => desktopWindow?.close?.());
 
-// 老壳（preload 早于这颗按钮）没有置顶 IPC：按能力探测，缺就只是不渲染这颗按钮，
-// 最小化 / 最大化 / 关闭照常可用。
 const pinSupported =
 	typeof desktopWindow?.toggleAlwaysOnTop === "function" && typeof desktopWindow?.isAlwaysOnTop === "function";
 
-// 窗口置顶：和 window 的 min/max/close 同一处——窗口能力归壳，不跟着 Agent 页的显隐走。
 const pinBtn = element("button", "pb-win-btn pb-win-pin");
 pinBtn.type = "button";
-// Lucide 图钉：未置顶是空心斜倚，置顶后转正 + 实体填充（与 Web UI 的 WindowControls 同一套视觉）。
+
 const PIN_BODY =
 	"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z";
 const pinBody = svgPath(PIN_BODY, "2.4", "round", "round");
@@ -290,16 +274,13 @@ void desktopWindow
 	?.isAlwaysOnTop?.()
 	.then(updatePinBtn)
 	.catch(() => {});
-// 置顶的真相在窗口：内核界面标题栏那边也能切，不订阅广播就会出现「一真一假」
-// （在 Agent 模式置顶，切回来壳的图钉还亮着旧状态）。
+
 desktopWindow?.onAlwaysOnTopChange?.(updatePinBtn);
 pinBtn.addEventListener("click", () => {
-	// 只发请求，不信返回值：状态由广播回填
+
 	void desktopWindow?.toggleAlwaysOnTop?.().catch(() => {});
 });
 
-// macOS 的最小化 / 最大化 / 关闭由系统红绿灯承担，自绘一份只是重复；
-// 但「置顶」系统那边没有任何控件 —— 跟着一起隐藏就彻底无从触发。
 const macTrafficLights = window.piDesktop?.platform === "darwin";
 if (macTrafficLights) {
 	document.body.classList.add("pb-mac");
@@ -310,12 +291,9 @@ if (macTrafficLights) {
 
 if (pinSupported) controls.append(pinBtn);
 if (!macTrafficLights) controls.append(minBtn, maxBtn, closeBtn);
-// 两颗都没有（老壳 + macOS）就整组不占位
+
 if (!controls.childElementCount) controls.style.display = "none";
 
-// 扩展动作：Electron 不渲染 chrome.action 的图标/badge，electron-chrome-extensions 的
-// <browser-action-list> 把它们变成工具栏上真实的按钮（点击就是 Chrome 的 popup / onClicked）。
-// 必须用 JS 建：库在 preload 里定义自定义元素，HTML 里的静态标签会在升级前就被解析。
 const actionList = document.createElement("browser-action-list");
 actionList.className = "pb-action-list";
 actionList.setAttribute("partition", BROWSER_EXTENSION_PARTITION);
@@ -324,14 +302,8 @@ actionList.setAttribute("alignment", "bottom left");
 const items = element("div", "pb-tool-items");
 items.append(actionList);
 
-// 第一行只放「窗框」：标签页、新建、模式、搜索、扩展动作图标、窗口按钮
 titlebar.append(tabs, create, dragArea, modeBtn, searchBtn, items, controls);
 
-/**
- * 第二行：一条位置固定的工具栏（后退/前进/刷新 · 收藏/书签/下载/历史/翻译/复制Markdown · 验证器/扩展/设置）。
- * 这些动作以前挂在页面右下角的悬浮圆钮上（已下线）：它跟着站点漂、会被站点层级压住、换个站就换位置，
- * 用户经常找不到。现在全部钉在标签页下沿这一行里，位置永远不变。
- */
 const toolRow = element("div", "pb-chrome-row pb-tool-row");
 const navGroup = element("div", "pb-tool-group");
 const pageGroup = element("div", "pb-tool-group");
@@ -347,7 +319,7 @@ const downloadsCount = element("span", "pb-tool-btn-count");
 downloadsCount.hidden = true;
 downloadsBtn.append(downloadsCount);
 const historyBtn = iconButton(clockIcon(14), t("history"), () => showShellPanel("history"));
-// 翻译 / 复制 Markdown 是页面级能力（得在站点自己的文档里跑），交给宿主在活动标签页上执行
+
 const translateBtn = iconButton(translateIcon(14), t("translatePage"), () => runPageCommand("page.translate"));
 const markdownBtn = iconButton(markdownIcon(14), t("copyMarkdown"), () => runPageCommand("page.markdown"));
 const settingsBtn = iconButton(gearIcon(14), t("settings"), () => showShellPanel("settings"));
@@ -371,7 +343,6 @@ pageGroup.append(starBtn, bookmarksBtn, downloadsBtn, historyBtn, translateBtn, 
 toolGroup.append(totpBtn, extensionsBtn, settingsBtn);
 toolRow.append(navGroup, pageGroup, toolGroup);
 
-/** 页面级动作：宿主把结果消息回给外壳，用 toast 报一句，不做假成功。 */
 async function runPageCommand(action: "page.translate" | "page.markdown"): Promise<void> {
 	try {
 		const message = await call<string>(action);
@@ -382,13 +353,9 @@ async function runPageCommand(action: "page.translate" | "page.markdown"): Promi
 	}
 }
 
-/**
- * 整页翻译是页面里跑的异步活（几十段、几十秒），点完按钮后轮询页面状态：
- * 翻译中不刷屏，完成/失败才再报一句——悬浮球下线后，这是唯一能“看见它到底成没成”的地方。
- */
 let translatePollTimer: ReturnType<typeof setInterval> | undefined;
 function watchPageTranslation(started: string): void {
-	// 刚点的是「显示原文」或页面不支持：没有活要等
+
 	if (!started || started.includes("原文") || started.includes("不支持") || started.includes("进行中")) return;
 	if (translatePollTimer !== undefined) clearInterval(translatePollTimer);
 	const startedAt = Date.now();
@@ -411,11 +378,10 @@ function watchPageTranslation(started: string): void {
 	}, 1000);
 }
 
-/** 工具栏下载计数：只有真在下的任务才亮徽标（下完不亮，翻面板看列表）。 */
 let downloadPollTimer: ReturnType<typeof setTimeout> | undefined;
 let downloadsCheckedAt = 0;
 async function refreshDownloadsCount(force = false): Promise<void> {
-	// 状态推送很密（每次加载进度都来一发），徽标不需要那个新鲜度：两秒内只问一次
+
 	const now = Date.now();
 	if (!force && now - downloadsCheckedAt < 2000) return;
 	downloadsCheckedAt = now;
@@ -431,12 +397,11 @@ async function refreshDownloadsCount(force = false): Promise<void> {
 			}, 1500);
 		}
 	} catch {
-		// 面板自己能报错，工具栏上的计数静默降级
+
 		downloadsCount.hidden = true;
 	}
 }
 
-// 中间可拖拽分栏线 (Direct Draggable Split Divider)
 const divider = element("div", "pb-split-divider");
 const dividerLine = element("div", "pb-split-divider-line");
 const dividerBadge = element("div", "pb-split-divider-badge");
@@ -528,7 +493,6 @@ progressBarWrap.append(progressBar);
 chrome.append(titlebar, toolRow, progressBarWrap);
 app.append(chrome);
 
-// 极简搜索浮层 (参照 E:\ai-browser\src\search.html)
 const searchOverlay = element("div", "pb-search-overlay");
 const searchCard = element("div", "pb-search-card");
 const searchForm = element("form", "pb-search-form");
@@ -648,13 +612,13 @@ function render(next: BrowserState): void {
 		if (tab.loading) {
 			mark.append(spinnerIcon(12));
 		} else if (tab.favicon) {
-			// 站点图标：http(s) 或 data:image，两类都在 shell 的 img-src 白名单里
+
 			const icon = element("img", "pb-tab-favicon");
 			icon.src = tab.favicon;
 			icon.alt = "";
 			icon.decoding = "async";
 			icon.addEventListener("error", () => {
-				// 站点图标 404 / 被拦：退回地球图标，别留一个空白框
+
 				icon.replaceWith(globeIcon(12));
 			});
 			mark.append(icon);
@@ -674,13 +638,13 @@ function render(next: BrowserState): void {
 				void call("tabs.close", { id: tab.id }).catch(reportError);
 			}
 		});
-		// 整块高亮区域都可点：激活按钮之外的左右留白（关闭键旁边那几像素）也算点标签
+
 		row.addEventListener("click", (event) => {
 			const target = event.target as Element | null;
 			if (target?.closest(".pb-tab-close, .pb-tab-activate")) return;
 			void browserAction("tabs.activate", { id: tab.id });
 		});
-		// 右键：原生菜单（引用到输入框 / 复制链接 / 重新加载 / 关闭…），菜单位置就放在鼠标那一点
+
 		row.addEventListener("contextmenu", (event) => {
 			event.preventDefault();
 			void call<string>("tabs.menu", { id: tab.id, x: event.clientX, y: event.clientY })
@@ -704,7 +668,6 @@ function render(next: BrowserState): void {
 	modeBtn.replaceChildren(cfg.icon());
 	modeBtn.title = `${cfg.title} (Ctrl+Alt+M)`;
 
-	// 后退/前进不可用时置灰：依旧可点（点了就是无操作），但看得出“到头了”
 	const activeTab = next.tabs.find((tab) => tab.id === next.activeTabId);
 	backBtn.disabled = !activeTab?.canGoBack;
 	forwardBtn.disabled = !activeTab?.canGoForward;
@@ -730,9 +693,7 @@ function updateChromePosition(next: BrowserState): void {
 		divider.style.display = "flex";
 		divider.style.left = `${left - 3}px`;
 	} else {
-		// Agent 模式下壳的 chrome 整条让位给内核界面（窗口按钮由它自己的标题栏提供）。
-		// 但内核界面起不来时它一个按钮都拿不出来，用户连关窗/最小化都做不到（实机：白页只能强杀），
-		// 所以失败态必须把壳自己的 chrome 放回来。
+
 		const agentBroken = Boolean(next.agentError || next.kernelRepair || next.kernelMissing);
 		chrome.style.display = next.mode === "browser" || agentBroken ? "" : "none";
 		chrome.style.left = "0px";
@@ -744,13 +705,6 @@ function updateChromePosition(next: BrowserState): void {
 	renderBoot(next, left);
 }
 
-/**
- * 分栏模式用内联 left/width 挪 .pb-chrome：位置一动，原生拖拽区的几何就得重算。
- * Electron 只在下一帧提交拖拽区信息时才重算，挪完位置不动它就可能留着旧矩形 ——
- * 旧矩形是浏览器模式下的整条窗宽，正好压在移位后的标签上，表现就是「标签点不动」。
- * 改一次 drag/no-drag 是成本最低的强制重算（拖拽区现在只有 .pb-drag-area 一块）。
- * 只在几何真的变了才抖：状态推送很密，每帧都抖会让空白条忽强忽不拖。
- */
 let dragNudgeFrame = 0;
 let lastChromeKey = "";
 function nudgeDragRegion(): void {
@@ -795,7 +749,7 @@ window.addEventListener("pb-settings-changed", () => {
 });
 window.addEventListener("pb-extensions-changed", () => void refreshExtensionsCount());
 window.addEventListener("pb-vault-changed", () => void refreshTotpMatch());
-// 面板开在自己的视图里，那里的改动只能由宿主转发过来
+
 listenPanelEvents((name) => {
 	if (name === "pb-settings-changed") void loadSettings().catch(reportError);
 	if (name === "pb-extensions-changed") void refreshExtensionsCount();
@@ -827,16 +781,14 @@ window.addEventListener("keydown", (event) => {
 		void call("mode", { mode: nextMode }).catch(reportError);
 		return;
 	}
-	// F12 / Ctrl+Shift+I：焦点在外壳（地址栏、面板）时也开当前标签页的开发者工具
+
 	if (event.key === "F12" || ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "i")) {
 		event.preventDefault();
 		void call("devtools.toggle", { id: state?.activeTabId }).catch(reportError);
 		return;
 	}
 	if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-	// 窗口级快捷键（Ctrl+L/K 地址栏、Ctrl+T 新标签、Ctrl+W 关标签、Ctrl+R 刷新）一律归主进程的
-	// `desktop/window-shortcuts.ts`：主进程先 `preventDefault`，此处同名分支永远收不到（曾是死代码）。
-	// 壳页面只留主进程不管的那几条。
+
 	const key = event.key.toLowerCase();
 	if (key === "d") {
 		event.preventDefault();

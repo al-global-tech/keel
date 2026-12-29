@@ -6,7 +6,6 @@ import { ImportedMessages, argumentsText, cleanImportedUserText } from "../messa
 import { asArray, asRecord, asString, pathKind, readJsonl, summarize, toMillis } from "../jsonl.js";
 import type { ImportSessionMeta, ImportSource } from "../../../shared/conversation-import-types.js";
 
-/** Codex 的会话根目录（`CODEX_HOME` 与 native CLI 探测口径一致）。 */
 export function codexHome(): string {
 	return process.env.CODEX_HOME?.trim() || join(homedir(), ".codex");
 }
@@ -41,7 +40,6 @@ interface CodexMeta {
 	timestamp: number;
 }
 
-/** 只读首行 `session_meta`：Codex 把 id / cwd / 起始时间都放在第一行。 */
 async function peekMeta(file: string): Promise<CodexMeta | undefined> {
 	let meta: CodexMeta | undefined;
 	await readJsonl(
@@ -61,7 +59,6 @@ async function peekMeta(file: string): Promise<CodexMeta | undefined> {
 	return meta;
 }
 
-/** Codex 的转录里没有标题：取第一条真人用户消息当标题。 */
 async function peekFirstUserText(file: string): Promise<string> {
 	let text = "";
 	await readJsonl(

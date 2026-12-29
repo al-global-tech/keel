@@ -1,4 +1,3 @@
-/** 激活预检：manifest、宿主 API 版本、requires、engines 与 peer 校验；只判定能否继续并登记失败原因。 */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pick, type ServerLang } from "../i18n.js";
@@ -20,7 +19,6 @@ export interface ActivationPreflightResult {
 	readonly strict: boolean;
 }
 
-/** manifest 校验；失败时登记错误条目并返回 false（发生在处理器集合创建之前）。 */
 export function preflightManifest(
 	port: ActivationPreflightPort,
 	info: UiPluginInfo,
@@ -58,7 +56,6 @@ export function preflightManifest(
 	return true;
 }
 
-/** 宿主 API / requires / engines / peer 预检；返回 null 表示激活到此为止。 */
 export function preflightCapabilities(
 	port: ActivationPreflightPort,
 	info: UiPluginInfo,

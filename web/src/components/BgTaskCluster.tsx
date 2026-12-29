@@ -3,12 +3,6 @@ import type { BgTaskEntry } from "../bg-task-entry";
 import { bgTaskStatusDotClass, bgTaskStatusKey } from "../bg-task-entry";
 import { useT } from "../i18n";
 
-/**
- * 聊天里那一条任务的紧凑卡片。
- *
- * 入参是 `BgTaskEntry`（与面板、对话级任务列表**同一种条目**），不再是「正文正则解出来的 snapshot」：
- * 老转录没有 details 时由 `bgTaskEntriesFromText()` 兑底成同一种条目，渲染层不需要知道区别。
- */
 const MAX_ROWS = 50;
 
 const Row = memo(function Row({ task }: { task: BgTaskEntry }) {

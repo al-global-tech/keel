@@ -1,12 +1,3 @@
-// scripts/release-sums.mjs
-// 给某个 Release 补 `SHA256SUMS.txt`：tag 驱动的 CI 只挂二进制资产（桌面三平台 / 扩展 / APK），
-// 不出校验和，而 `npm run release:check` 要求它齐全。这里把「已有资产 → 下载 → 算 sha256 → 上传」
-// 做成一件事，可反复跑（`--clobber`），source of truth 是 GitHub Release 上那份资产本身。
-//
-// 用法：
-//   node scripts/release-sums.mjs vX.Y.Z      # 指定 tag
-//   node scripts/release-sums.mjs             # 缺省 = package.json 的当前版本
-//   node scripts/release-sums.mjs --dry-run   # 只打印会写出什么，不上传
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,7 +29,7 @@ const names = listed
 if (names.length === 0) fail(`Release ${tag} 里没有可算校验和的资产`);
 
 const dir = mkdtempSync(join(tmpdir(), "keel-sums-"));
-// 这台机器到 GitHub CDN 的线路会偶发 EOF：每个资产重试三次再判失败。
+
 for (const name of names) {
 	let last = "";
 	for (let attempt = 1; attempt <= 3; attempt += 1) {

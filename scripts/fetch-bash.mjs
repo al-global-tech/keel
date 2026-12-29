@@ -1,6 +1,3 @@
-// 桌面安装包随附的 bash（Windows）：把 pinned busybox 落到 bin/bash/win32-x64/bash.exe。
-// 用户不会单独下载它 —— npm 版走安装期下载（bin/postinstall.mjs），桌面版走打包期预取 + extraResources。
-// 与 scripts/fetch-ffmpeg.mjs 同款：pinned url + sha256、幂等、产物进 .gitignore。
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -40,7 +37,7 @@ const response = await fetch(pinned.url, { signal: AbortSignal.timeout(120_000) 
 if (!response.ok) throw new Error(`bash download failed: HTTP ${response.status}`);
 const bytes = Buffer.from(await response.arrayBuffer());
 if (digest(bytes) !== pinned.sha256) throw new Error("bash SHA-256 mismatch");
-// busybox 按 argv[0] 分发 applet，文件名必须是 bash.exe。
+
 await mkdir(directory, { recursive: true });
 await writeFile(target, bytes);
 await writeFile(manifestPath, JSON.stringify({ ...pinned, binarySha256: pinned.sha256 }, null, 2));

@@ -1,39 +1,27 @@
-/**
- * 页面脚本（Page script）纯逻辑：类型、校验、URL 匹配、注入代码拼装。
- *
- * 设计取向：**脚本不做能力限制**——不设代码体积/条数/匹配数上限，不做正则白名单，
- * 需要多能干就让脚本多能干（它就在目标页面的主世界/隔离世界里跑，拿不到宿主桥）。
- * 这里只负责把"记录"翻译成可直接 executeJavaScript 的代码，并保证：
- * - 同一文档同一脚本只跑一次（WeakMap per-document 标记）；
- * - 重跑/删除前先调用上一轮的 cleanup（脚本顶层 `return function () {...}` 即是清理钩子）；
- * - 每次注入带 `//# sourceURL=pi-script://<id>/<name>.js`，DevTools 里可单独断点。
- */
-
 export type PageScriptRunAt = "document-start" | "dom-ready";
 export type PageScriptWorld = "main" | "isolated";
 export type PageScriptSource = "agent" | "user";
 
 export interface PageScript {
 	id: string;
-	/** 幂等键：同名同 id 视为同一条记录，重复 create 会更新而不是再注入一遍 */
+
 	name: string;
-	/** 匹配表达式；空数组 = 所有 http(s) 页面 */
+
 	matches: string[];
 	code: string;
 	css: string;
 	runAt: PageScriptRunAt;
 	world: PageScriptWorld;
-	/** 同文档路由变化后是否重跑（history/URL 轮询） */
+
 	spa: boolean;
 	enabled: boolean;
-	/** true = 落盘永久生效；false = 仅在本次浏览器进程内有效 */
+
 	persistent: boolean;
 	createdBy: PageScriptSource;
 	createdAt: string;
 	updatedAt: string;
 }
 
-/** 页面里的脚本注册表：`{ [id]: { cleanup, rerun, error } }` */
 export const PAGE_SCRIPT_REGISTRY = "__piPageScripts";
 const SEEN_REGISTRY = "__piPageScriptsSeen";
 
@@ -63,10 +51,6 @@ function source(value: unknown, fallback: PageScriptSource): PageScriptSource {
 	return value === "user" || value === "agent" ? value : fallback;
 }
 
-/**
- * 归一化一条脚本记录。`base` 是已存在的记录（更新场景），未提供的字段沿用旧值。
- * 不校验代码体积、不校验条数、不校验匹配表达式形态——按产品要求不做限制。
- */
 export function normalizePageScript(value: unknown, base?: PageScript): PageScript {
 	if (!object(value)) throw new Error("Invalid page script payload");
 	const now = new Date().toISOString();
@@ -92,7 +76,6 @@ export function normalizePageScript(value: unknown, base?: PageScript): PageScri
 	};
 }
 
-/** 读取落盘数据（容忍任意脏字段，逐条丢弃非法项而不是整体失败）。 */
 export function readPageScripts(value: unknown): PageScript[] {
 	const list = Array.isArray(value)
 		? value
@@ -147,13 +130,6 @@ export function isScriptableUrl(url: string): boolean {
 	}
 }
 
-/**
- * 匹配表达式（任意一条命中即注入）：
- * - `*` / `<all_urls>`：所有 http(s) 页面
- * - `re:<正则>`：自定义正则，匹配完整 URL
- * - 其余按"宽松 glob"：同时对比 host、host+path、完整 URL，`*` 为通配
- * 空数组 = 所有 http(s) 页面。
- */
 export function matchPageScript(script: Pick<PageScript, "matches">, url: string): boolean {
 	if (!isScriptableUrl(url)) return false;
 	let parsed: URL;
@@ -176,19 +152,11 @@ export function matchPageScript(script: Pick<PageScript, "matches">, url: string
 	});
 }
 
-/** sourceURL 里用的安全名字（DevTools 面板可读，且不会破坏注释行）。 */
 export function scriptSourceName(script: Pick<PageScript, "name">): string {
 	const safe = script.name.replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "");
 	return (safe || "script").slice(0, 60);
 }
 
-/**
- * 生成一次注入的代码。
- *
- * `token` 是"这次注入的身份"：同一 document 内 token 相同的注入只会真正执行一次，
- * 因此 dom-ready 与 document-start 两条通道同时存在也不会重复跑（两者都用自身的固定 token），
- * 而 `script.run` 用一次性 token 就能强制重跑（重跑前先调用上一轮 cleanup）。
- */
 export function buildInjectionCode(script: PageScript, token: string): string {
 	return [
 		"(function () {",
@@ -245,7 +213,6 @@ export function buildInjectionCode(script: PageScript, token: string): string {
 	].join("\n");
 }
 
-/** 生成清理代码：调用每个脚本的 cleanup 并从注册表摘掉。 */
 export function buildCleanupCode(ids: string[]): string {
 	return [
 		"(function () {",

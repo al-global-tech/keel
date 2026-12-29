@@ -62,7 +62,7 @@ describe("buildSessionTreeLayout（侧支就地展开 + 泳道）", () => {
 		expect(layout.shown).toBe(5);
 		expect(layout.maxLane).toBe(1);
 		expect(layout.rows.map((row) => row.lane)).toEqual([0, 1, 1, 0, 0]);
-		// 层级仍报真实结构深度：侧支根和主干子节点同为第 2 层，side2 第 3 层
+
 		expect(layout.rows.map((row) => row.level)).toEqual([1, 2, 3, 2, 3]);
 		expect(layout.rows.map((row) => row.isBranchRoot)).toEqual([false, true, false, false, false]);
 		expect(layout.rows.map((row) => row.branchId)).toEqual([
@@ -188,8 +188,8 @@ describe("clampTreeWidth", () => {
 		expect(clampTreeWidth(100, 1280)).toBe(TREE_MIN_WIDTH);
 		expect(clampTreeWidth(600, 1280)).toBe(600);
 		expect(clampTreeWidth(2000, 1280)).toBe(TREE_MAX_WIDTH);
-		expect(clampTreeWidth(2000, 800)).toBe(704); // 800 - 96
-		expect(clampTreeWidth(500, 300)).toBe(TREE_MIN_WIDTH); // 视口很窄也不低于最小值
+		expect(clampTreeWidth(2000, 800)).toBe(704);
+		expect(clampTreeWidth(500, 300)).toBe(TREE_MIN_WIDTH);
 		expect(clampTreeWidth(520.4, 1280)).toBe(520);
 	});
 });

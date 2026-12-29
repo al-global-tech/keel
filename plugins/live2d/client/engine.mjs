@@ -83,7 +83,7 @@ export class Live2DStage {
 		this.audioSync = new AudioLipSyncEngine({
 			sensitivity: options.lipSyncSensitivity ?? 1.25,
 			voiceOnly: options.voiceOnly !== false,
-			/** 轨道标题等界面文案跟着挂件的取词函数走（widget 注入）。 */
+
 			t: options.t,
 			onBeat: () => {
 				this.eyeBlink?.onMusicBeat();
@@ -118,12 +118,6 @@ export class Live2DStage {
 		window.addEventListener("mousemove", this._onMouseMove, { passive: true });
 	}
 
-	/**
-	 * 智能检测指定视口像素坐标是否为完全透明
-	 * @param {number} clientX
-	 * @param {number} clientY
-	 * @returns {boolean} true 为透明（应点击穿透），false 为非透明角色身体（应响应交互）
-	 */
 	isPixelTransparent(clientX, clientY) {
 		if (!this.app || !this.canvas || !this.model || this.disposed) return true;
 		const rect = this.canvas.getBoundingClientRect();

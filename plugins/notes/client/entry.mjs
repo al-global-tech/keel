@@ -134,7 +134,6 @@ function applyLang(next) {
 
 const offPrefs = onPrefs(() => applyLang(currentLang()));
 
-// Follow the host language only when the user keeps the language preference on auto.
 let offHostLocale = null;
 let onHostLocaleEvent = null;
 try {

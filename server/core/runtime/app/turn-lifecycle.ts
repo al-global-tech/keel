@@ -11,14 +11,10 @@ export interface ClientTurnLifecycleOptions {
 	events?: TurnEvents;
 	isDisposed(): boolean;
 	refreshSessions(cwd: string): Promise<void>;
-	/**
-	 * 这条对话的「每轮当前事实」（宿主端口 `HostToolPorts.claimReminder` 那一支）：缺省 = 不注入。
-	 * 只在**真会开一轮**时被问一次；投递位置、持久化与去重都在 `domains/turns`。
-	 */
+
 	turnContextFor?(conversationId: string): HostTurnContext | undefined;
 }
 
-/** 回合生命周期与历史列表补推：运行列表交给历史行时，历史列表必须同步跟上。 */
 export class ClientTurnLifecycle {
 	readonly runner: TurnRunner;
 	private readonly requestedSessionProjects = new Set<string>();
@@ -31,7 +27,7 @@ export class ClientTurnLifecycle {
 			events: {
 				...options.events,
 				onStreamingChanged: (conversationId, streaming, at) => {
-					// streaming 归位是回合收尾边界：先启动所属项目的历史刷新，再让宿主把运行行交给历史行。
+
 					if (!streaming) {
 						const conv = options.registry.get(conversationId);
 						if (conv) this.scheduleSessionsPush(conv.meta.cwd);
@@ -42,15 +38,10 @@ export class ClientTurnLifecycle {
 		});
 	}
 
-	/** 某个项目的历史列表已被客户端请求过（连接期首推也算），之后回合收尾才自动补推。 */
 	noteSessionsRequested(cwd: string): void {
 		if (cwd) this.requestedSessionProjects.add(normalizePathKey(cwd));
 	}
 
-	/**
-	 * 回合写盘后补推会话自己的项目：首轮立即推，600ms 内的后续轮次合并成一次尾部推送。
-	 * 只推客户端已经请求过的项目；推迟首轮会造成「跑完先消失、点一下项目才回来」的空窗。
-	 */
 	private scheduleSessionsPush(cwd: string): void {
 		if (this.options.isDisposed() || !cwd) return;
 		const key = normalizePathKey(cwd);

@@ -1,8 +1,3 @@
-/**
- * 文件条目 / SCM / PPTX 预览的跨端协议类型。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
-
 export interface FileSearchResult {
 	path: string;
 	name: string;

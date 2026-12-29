@@ -15,14 +15,6 @@ function isUnavailableToolCall(block: unknown, activeSet: ReadonlySet<string>): 
 	return b.type === "toolCall" && typeof b.name === "string" && !activeSet.has(b.name);
 }
 
-/**
- * 清理历史消息中「本会话未激活/未授权」的工具调用及其 toolResult：
- * 当模型幻觉调用了当前活跃集以外的工具时，内核虽会回 `Tool xxx not found`，
- * 但下一轮若带着未在 `tools` 声明的 `toolCall`/`toolResult` 发给上游模型 API，
- * 不少模型与网关会直接返回 400（例如 `(The model asked for a tool this session doesn't have.)`）
- * 导致整轮对话中断。这里在请求前把不可用的 `toolCall` 折叠为纯文本提示并移除对应 `toolResult`，
- * 让模型自动跳过不可用工具并继续回复。
- */
 export function sanitizeUnavailableToolCalls<T extends ContextMessage>(
 	messages: readonly T[],
 	activeToolNames: readonly string[],

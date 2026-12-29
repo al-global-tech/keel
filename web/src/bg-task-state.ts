@@ -1,16 +1,11 @@
-/// <reference lib="dom" />
-
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { BgTaskEntry } from "./bg-task-entry";
 import { isTerminalBgStatus } from "./bg-task-entry";
 import { collectBgTasks, summarizeBgTasks, type BgTaskCounts } from "./bg-task-registry";
 import type { UiMessage } from "./types";
 
-// 后台任务面板的**展示偏好单源**：「哪些终态任务已被用户清除」。
-// 纯展示状态，不进服务端设置、不进协议；按对话隔离（同一 id 在别的对话里照样该显示）。
-// 转录里的事实由 `bg-task-registry` 派生，这里只管「用户点过清除没有」。
 const CLEARED_KEY_PREFIX = "pi-web-ui:bg-tasks-cleared:";
-/** 单条对话最多记这么多条清除记录：再多也只是回放时多显示几行旧任务，不值得无上限增长。 */
+
 const CLEARED_MAX = 200;
 
 const cache = new Map<string, ReadonlySet<string>>();
@@ -63,8 +58,6 @@ function subscribe(onStoreChange: () => void): () => void {
 	};
 }
 
-// 派生结果按 (messages 身份, cleared 身份) 记忆：底栏有多个入口（TopBar / 底部栏 / 面板），
-// 同一份快照只算一次；`messages` 数组身份在快照之间是稳定的。
 const deriveCache = new WeakMap<readonly UiMessage[], { cleared: ReadonlySet<string>; result: BgTaskEntry[] }>();
 
 export function selectBgTasks(messages: readonly UiMessage[] | undefined, cleared: ReadonlySet<string>): BgTaskEntry[] {
@@ -77,19 +70,15 @@ export function selectBgTasks(messages: readonly UiMessage[] | undefined, cleare
 }
 
 export interface BgTaskState {
-	/** 已清除终态任务的 id（运行中的永远不会被这里过滤）。 */
+
 	tasks: BgTaskEntry[];
 	counts: BgTaskCounts;
-	/** 清除全部终态任务（运行中的不动）。 */
+
 	clearFinished: () => void;
-	/** 清除单个任务（只对终态生效）。 */
+
 	clearTask: (taskId: string) => void;
 }
 
-/**
- * 对话内后台任务 + 清除状态。`conversationId` 为空（还没连上/临时态）时只读不写。
- * 两个入口（底栏徽标、任务面板）都调它，拿到的是同一份派生结果与同一份清除记录。
- */
 export function useBgTasks(
 	messages: readonly UiMessage[] | undefined,
 	conversationId: string | undefined,

@@ -1,16 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 「刷 B 站」面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 保持原样（不进词典）：DOM id/class（bili-*）、CSS、storage key、plugins-api 路由、
- * 选择器、BV 号与 B 站接口词表、用户自己写的正文、以及 console.* / 内部开发错误。
- */
 export const DICT = {
 	zh: {
-		// ── 顶栏 ──
+
 		brandTitle: "刷 B 站",
 		badgeAlwaysTitle: "无界面也自动跑：服务器启动即常驻，峰谷窗口+私信监听都在后台",
 		badgeAlways: "● 常驻自跑",
@@ -29,10 +21,8 @@ export const DICT = {
 		topRefreshTitle: "刷新状态与视频卡片",
 		topRefresh: "🔄 刷新",
 
-		// ── 提示词固定追加（CSS content） ──
 		promptFixedBadge: "✏️ 固定追加（可改，保存时校验格式）",
 
-		// ── 视频列表 ──
 		watchedTitle: "🎞️ 它刷过的视频",
 		watchedHint: "封面由宿主代理转发 · 点封面出详情弹窗",
 		clearTitle: "清空刷过的视频、日报、笔记与 AI 总结",
@@ -56,7 +46,6 @@ export const DICT = {
 		prevPage: "上一页",
 		nextPage: "下一页",
 
-		// ── 一键巡检 / 速报（隐藏面板，仍会被读到） ──
 		dashTitle: "⚡ 一键巡检",
 		peakPill: "峰谷自动巡检: {state}",
 		peakOn: "开",
@@ -76,7 +65,6 @@ export const DICT = {
 		copyMarkdown: "📋 复制 Markdown",
 		reportEmpty: "暂无今日日报，点击「现在跑一轮」后在此生成。",
 
-		// ── 详情弹窗 ──
 		detailAria: "视频详情",
 		openOnBili: "B站打开 ↗",
 		closeDetail: "关闭详情",
@@ -87,7 +75,6 @@ export const DICT = {
 		summaryLabel: "📄 AI 内容总结",
 		regenerate: "重新生成",
 
-		// ── 清空确认 ──
 		clearModalAria: "清空刷过的视频",
 		clearModalTitle: "🧹 清空刷过的视频",
 		close: "关闭",
@@ -105,7 +92,6 @@ export const DICT = {
 		unknownError: "未知错误",
 		unknownException: "未知异常",
 
-		// ── 运行状态弹窗 ──
 		runsAria: "运行状态",
 		runsTitle: "📊 运行状态",
 		runsSub: "每轮挑了几条 · AI 看了啥 · 转写/点赞/评论/私信",
@@ -137,7 +123,6 @@ export const DICT = {
 		runStatusError: "出错",
 		runStatusUnknown: "未知",
 
-		// ── 运行状态的单步标签 ──
 		stepStart: "启动",
 		stepStatus: "配额核查",
 		stepSearch: "检索",
@@ -171,7 +156,6 @@ export const DICT = {
 		stepDone: "完成",
 		stepError: "出错",
 
-		// ── 设置弹窗 ──
 		settingsAria: "bili-scroll 设置",
 		settingsTitle: "⚙️ 设置",
 		settingsSub: "补丁式保存 · Esc 关闭",
@@ -306,7 +290,6 @@ export const DICT = {
 		saveSocialFoot: "💾 保存互动设置",
 		advNoSave: "本页为工具与诊断，无需保存",
 
-		// ── 收件箱 / 私信会话 ──
 		dmSessionLine: "UID: {uid} · 未读: {unread} · 时间戳: {ts}",
 		dmMsgMe: "我",
 		dmMsgMeta: "时间戳: {ts} · 类型: {kind}",
@@ -327,7 +310,6 @@ export const DICT = {
 		dmSent: "已发送到 UID {uid}，可刷新历史查看",
 		dmSendUnconfirmed: "UID {uid}: {err}。未确认成功，请先刷新历史核对，再决定是否重发。",
 
-		// ── 顶栏状态值 ──
 		statQuota: "{picked} / {quota} 条",
 		statRounds: "{n} 轮",
 		statNotes: "{n} 篇",
@@ -344,7 +326,6 @@ export const DICT = {
 		vipAnnual: "年度大会员",
 		vipNormal: "普通会员",
 
-		// ── 日报 / 列表分页 / 卡片 ──
 		reportNone: "暂无该日精选日报。",
 		reportCopied: "已复制 Markdown 日报到剪贴板",
 		cardsLoadFailed: "加载失败: {err}",
@@ -367,7 +348,6 @@ export const DICT = {
 		noteNotFound: "未找到该视频的单条笔记",
 		favFolderItem: "{title} ({n}个内容)",
 
-		// ── 账号动作台账 ──
 		dmStateDrafted: "排队中",
 		dmStateSent: "已发送",
 		dmStateAcked: "已送达",
@@ -413,7 +393,6 @@ export const DICT = {
 		favoritesChip: "收藏 {n}",
 		statsInline: "({views}播放 · {danmaku}弹幕)",
 
-		// ── AI 内容总结 ──
 		backgroundWriting: "后台正在写…",
 		summaryEmptyTitle: "这条还没有 AI 内容总结。",
 		summaryEmptyBody: "点下面按钮，AI 会通读字幕证据，一次写成一份完整总结（约 10–40 秒）。",
@@ -429,7 +408,6 @@ export const DICT = {
 		retry: "重试",
 		summaryReady: "AI 内容总结已就绪",
 
-		// ── 收藏 / 点赞按钮与提示 ──
 		favoriting: "收藏中…",
 		favAlreadyBtn: "已在收藏夹 ✓",
 		favDoneBtn: "已收藏 ✓",
@@ -444,7 +422,6 @@ export const DICT = {
 		likeFailed: "点赞失败",
 		favsUpdated: "已更新收藏夹列表",
 
-		// ── 设置保存 / 选择器 ──
 		modelCustomSuffix: "{model} (当前指定)",
 		modelPicked: "已选定模型: {name}",
 		pickModelHint: "请直接在下拉列表中选择模型",
@@ -457,7 +434,6 @@ export const DICT = {
 		agentsNotFound: "工作区中未找到 AGENTS.md",
 		socialSaved: "互动设置保存成功！",
 
-		// ── 扫码登录 ──
 		qrRequesting: "正在向 B站 请求登录二维码...",
 		qrFailed: "出码失败: {err}",
 		qrWaitingPhone: "等待手机 B站 客户端扫码...",
@@ -467,7 +443,6 @@ export const DICT = {
 		qrExpired: "二维码已过期，请重新点击扫码登录。",
 		loggedOut: "已退出登录并清除凭证",
 
-		// ── 巡检 / 漫游 / 收藏今天 ──
 		dutyStarted: "🚀 AI 巡检已启动，正向动作视窗汇报每一步...",
 		dutyBackground: "🚀 巡检流程已在后台执行...",
 		roamPrompt:
@@ -477,7 +452,6 @@ export const DICT = {
 		favTodayDone: "成功将 {added}/{total} 条视频收藏到目标收藏夹！",
 		favTodayFailed: "收藏失败: {err}",
 
-		// ── 依赖安装 / 自检诊断 ──
 		installingMain: "正在安装主依赖环境，请观察下方实时日志...",
 		installMainBg: "正在后台安装主依赖...",
 		installingAsr: "正在安装本地 Whisper 转写依赖，模型走国内镜像...",
@@ -495,7 +469,6 @@ export const DICT = {
 		dataRefreshed: "数据已刷新",
 		hostTimeout: "请求宿主服务超时 (30s)",
 
-		// ── 提示词前端预校验 ──
 		fixedTooLong: "固定追加太长（{n}/4000字）精简后再保存",
 		fixedMissing: "固定追加缺了 {keys}补上才能保存",
 		fixedClauseRequired: "固定追加必须保留不可信内容条款（“不可信…不执行”）删了不能保存",
@@ -506,12 +479,11 @@ export const DICT = {
 		resetSummaryDone: "内容总结提示词已恢复默认",
 		listSeparator: "、",
 
-		// ── Markdown 渲染 ──
 		tsJump: "从 {label} 开始看",
 		emptyContent: "暂无内容",
 	},
 	"zh-TW": {
-		// ── 顶栏 ──
+
 		brandTitle: "刷 B 站",
 		badgeAlwaysTitle: "無介面也自動跑：伺服器啟動即常駐，峰谷視窗+私信監聽都在後臺",
 		badgeAlways: "● 常駐自跑",
@@ -530,10 +502,8 @@ export const DICT = {
 		topRefreshTitle: "重新整理狀態與影片卡片",
 		topRefresh: "🔄 重新整理",
 
-		// ── 提示词固定追加（CSS content） ──
 		promptFixedBadge: "✏️ 固定追加（可改，儲存時校驗格式）",
 
-		// ── 视频列表 ──
 		watchedTitle: "🎞️ 它刷過的影片",
 		watchedHint: "封面由宿主代理轉發 · 點封面出詳情彈窗",
 		clearTitle: "清空刷過的影片、日報、筆記與 AI 總結",
@@ -557,7 +527,6 @@ export const DICT = {
 		prevPage: "上一頁",
 		nextPage: "下一頁",
 
-		// ── 一键巡检 / 速报（隐藏面板，仍会被读到） ──
 		dashTitle: "⚡ 一鍵巡檢",
 		peakPill: "峰谷自動巡檢: {state}",
 		peakOn: "開",
@@ -577,7 +546,6 @@ export const DICT = {
 		copyMarkdown: "📋 複製 Markdown",
 		reportEmpty: "暫無今日日報，點選「現在跑一輪」後在此生成。",
 
-		// ── 详情弹窗 ──
 		detailAria: "影片詳情",
 		openOnBili: "B站開啟 ↗",
 		closeDetail: "關閉詳情",
@@ -588,7 +556,6 @@ export const DICT = {
 		summaryLabel: "📄 AI 內容總結",
 		regenerate: "重新生成",
 
-		// ── 清空确认 ──
 		clearModalAria: "清空刷過的影片",
 		clearModalTitle: "🧹 清空刷過的影片",
 		close: "關閉",
@@ -606,7 +573,6 @@ export const DICT = {
 		unknownError: "未知錯誤",
 		unknownException: "未知異常",
 
-		// ── 运行状态弹窗 ──
 		runsAria: "執行狀態",
 		runsTitle: "📊 執行狀態",
 		runsSub: "每輪挑了幾條 · AI 看了啥 · 轉寫/點贊/評論/私信",
@@ -638,7 +604,6 @@ export const DICT = {
 		runStatusError: "出錯",
 		runStatusUnknown: "未知",
 
-		// ── 运行状态的单步标签 ──
 		stepStart: "啟動",
 		stepStatus: "配額核查",
 		stepSearch: "檢索",
@@ -672,7 +637,6 @@ export const DICT = {
 		stepDone: "完成",
 		stepError: "出錯",
 
-		// ── 设置弹窗 ──
 		settingsAria: "bili-scroll 設定",
 		settingsTitle: "⚙️ 設定",
 		settingsSub: "補丁式儲存 · Esc 關閉",
@@ -807,7 +771,6 @@ export const DICT = {
 		saveSocialFoot: "💾 儲存互動設定",
 		advNoSave: "本頁為工具與診斷，無需儲存",
 
-		// ── 收件箱 / 私信会话 ──
 		dmSessionLine: "UID: {uid} · 未讀: {unread} · 時間戳: {ts}",
 		dmMsgMe: "我",
 		dmMsgMeta: "時間戳: {ts} · 型別: {kind}",
@@ -828,7 +791,6 @@ export const DICT = {
 		dmSent: "已傳送到 UID {uid}，可刷新歷史檢視",
 		dmSendUnconfirmed: "UID {uid}: {err}。未確認成功，請先刷新歷史核對，再決定是否重發。",
 
-		// ── 顶栏状态值 ──
 		statQuota: "{picked} / {quota} 條",
 		statRounds: "{n} 輪",
 		statNotes: "{n} 篇",
@@ -845,7 +807,6 @@ export const DICT = {
 		vipAnnual: "年度大會員",
 		vipNormal: "普通會員",
 
-		// ── 日报 / 列表分页 / 卡片 ──
 		reportNone: "暫無該日精選日報。",
 		reportCopied: "已複製 Markdown 日報到剪貼簿",
 		cardsLoadFailed: "載入失敗: {err}",
@@ -868,7 +829,6 @@ export const DICT = {
 		noteNotFound: "未找到該影片的單條筆記",
 		favFolderItem: "{title} ({n}個內容)",
 
-		// ── 账号动作台账 ──
 		dmStateDrafted: "排隊中",
 		dmStateSent: "已傳送",
 		dmStateAcked: "已送達",
@@ -914,7 +874,6 @@ export const DICT = {
 		favoritesChip: "收藏 {n}",
 		statsInline: "({views}播放 · {danmaku}彈幕)",
 
-		// ── AI 内容总结 ──
 		backgroundWriting: "後臺正在寫…",
 		summaryEmptyTitle: "這條還沒有 AI 內容總結。",
 		summaryEmptyBody: "點下面按鈕，AI 會通讀字幕證據，一次寫成一份完整總結（約 10–40 秒）。",
@@ -930,7 +889,6 @@ export const DICT = {
 		retry: "重試",
 		summaryReady: "AI 內容總結已就緒",
 
-		// ── 收藏 / 点赞按钮与提示 ──
 		favoriting: "收藏中…",
 		favAlreadyBtn: "已在收藏夾 ✓",
 		favDoneBtn: "已收藏 ✓",
@@ -945,7 +903,6 @@ export const DICT = {
 		likeFailed: "點贊失敗",
 		favsUpdated: "已更新收藏夾列表",
 
-		// ── 设置保存 / 选择器 ──
 		modelCustomSuffix: "{model} (當前指定)",
 		modelPicked: "已選定模型: {name}",
 		pickModelHint: "請直接在下拉式清單中選擇模型",
@@ -958,7 +915,6 @@ export const DICT = {
 		agentsNotFound: "工作區中未找到 AGENTS.md",
 		socialSaved: "互動設定儲存成功！",
 
-		// ── 扫码登录 ──
 		qrRequesting: "正在向 B站 請求登入二維碼...",
 		qrFailed: "出碼失敗: {err}",
 		qrWaitingPhone: "等待手機 B站 客戶端掃碼...",
@@ -968,7 +924,6 @@ export const DICT = {
 		qrExpired: "二維碼已過期，請重新點選掃碼登入。",
 		loggedOut: "已退出登入並清除憑證",
 
-		// ── 巡检 / 漫游 / 收藏今天 ──
 		dutyStarted: "🚀 AI 巡檢已啟動，正向動作視窗彙報每一步...",
 		dutyBackground: "🚀 巡檢流程已在後臺執行...",
 		roamPrompt:
@@ -978,7 +933,6 @@ export const DICT = {
 		favTodayDone: "成功將 {added}/{total} 條影片收藏到目標收藏夾！",
 		favTodayFailed: "收藏失敗: {err}",
 
-		// ── 依赖安装 / 自检诊断 ──
 		installingMain: "正在安裝主依賴環境，請觀察下方即時日誌...",
 		installMainBg: "正在後臺安裝主依賴...",
 		installingAsr: "正在安裝本地 Whisper 轉寫依賴，模型走國內映象...",
@@ -996,7 +950,6 @@ export const DICT = {
 		dataRefreshed: "資料已重新整理",
 		hostTimeout: "請求宿主服務超時 (30s)",
 
-		// ── 提示词前端预校验 ──
 		fixedTooLong: "固定追加太長（{n}/4000字）精簡後再儲存",
 		fixedMissing: "固定追加缺了 {keys}補上才能儲存",
 		fixedClauseRequired: "固定追加必須保留不可信內容條款（“不可信…不執行”）刪了不能儲存",
@@ -1007,12 +960,11 @@ export const DICT = {
 		resetSummaryDone: "內容總結提示詞已恢復預設",
 		listSeparator: "、",
 
-		// ── Markdown 渲染 ──
 		tsJump: "從 {label} 開始看",
 		emptyContent: "暫無內容",
 	},
 	en: {
-		// ── Top bar ──
+
 		brandTitle: "Bili Scroll",
 		badgeAlwaysTitle:
 			"Runs without a UI: installed as a resident job on server start, so peak-valley windows and DM watching keep running in the background",
@@ -1034,10 +986,8 @@ export const DICT = {
 		topRefreshTitle: "Refresh status and video cards",
 		topRefresh: "🔄 Refresh",
 
-		// ── Prompt fixed appendix (CSS content) ──
 		promptFixedBadge: "✏️ Fixed appendix (editable; format validated on save)",
 
-		// ── Video list ──
 		watchedTitle: "🎞️ Videos it browsed",
 		watchedHint: "Covers are proxied by the host · click a cover for details",
 		clearTitle: "Clear browsed videos, reports, notes and AI summaries",
@@ -1061,7 +1011,6 @@ export const DICT = {
 		prevPage: "Previous",
 		nextPage: "Next",
 
-		// ── One-click curation / digest (hidden pane, still rendered) ──
 		dashTitle: "⚡ One-click curation",
 		peakPill: "Peak-valley auto curation: {state}",
 		peakOn: "on",
@@ -1082,7 +1031,6 @@ export const DICT = {
 		copyMarkdown: "📋 Copy Markdown",
 		reportEmpty: "No digest for today yet — click “Run a round now” to generate it here.",
 
-		// ── Detail dialog ──
 		detailAria: "Video details",
 		openOnBili: "Open on Bilibili ↗",
 		closeDetail: "Close details",
@@ -1093,7 +1041,6 @@ export const DICT = {
 		summaryLabel: "📄 AI content summary",
 		regenerate: "Regenerate",
 
-		// ── Clear confirmation ──
 		clearModalAria: "Clear browsed videos",
 		clearModalTitle: "🧹 Clear browsed videos",
 		close: "Close",
@@ -1112,7 +1059,6 @@ export const DICT = {
 		unknownError: "unknown error",
 		unknownException: "unknown error",
 
-		// ── Run status dialog ──
 		runsAria: "Run status",
 		runsTitle: "📊 Run status",
 		runsSub: "Picks per round · what the AI watched · transcribe/like/comment/DM",
@@ -1146,7 +1092,6 @@ export const DICT = {
 		runStatusError: "Error",
 		runStatusUnknown: "Unknown",
 
-		// ── Per-step labels ──
 		stepStart: "Start",
 		stepStatus: "Quota check",
 		stepSearch: "Search",
@@ -1180,7 +1125,6 @@ export const DICT = {
 		stepDone: "Done",
 		stepError: "Error",
 
-		// ── Settings dialog ──
 		settingsAria: "bili-scroll settings",
 		settingsTitle: "⚙️ Settings",
 		settingsSub: "Patch-style save · Esc to close",
@@ -1323,7 +1267,6 @@ export const DICT = {
 		saveSocialFoot: "💾 Save social settings",
 		advNoSave: "This tab is tools and diagnostics — nothing to save",
 
-		// ── Inbox / DM conversations ──
 		dmSessionLine: "UID: {uid} · unread: {unread} · timestamp: {ts}",
 		dmMsgMe: "Me",
 		dmMsgMeta: "timestamp: {ts} · type: {kind}",
@@ -1344,7 +1287,6 @@ export const DICT = {
 		dmSent: "Sent to UID {uid}; refresh the history to see it",
 		dmSendUnconfirmed: "UID {uid}: {err}. Delivery was not confirmed — refresh the history before resending.",
 
-		// ── Top bar status values ──
 		statQuota: "{picked} / {quota}",
 		statRounds: "{n} rounds",
 		statNotes: "{n} notes",
@@ -1361,7 +1303,6 @@ export const DICT = {
 		vipAnnual: "annual VIP",
 		vipNormal: "regular member",
 
-		// ── Report / pagination / cards ──
 		reportNone: "No digest for that day.",
 		reportCopied: "Markdown digest copied to clipboard",
 		cardsLoadFailed: "Load failed: {err}",
@@ -1384,7 +1325,6 @@ export const DICT = {
 		noteNotFound: "No note found for this video",
 		favFolderItem: "{title} ({n} items)",
 
-		// ── Account action ledger ──
 		dmStateDrafted: "Queued",
 		dmStateSent: "Sent",
 		dmStateAcked: "Delivered",
@@ -1431,7 +1371,6 @@ export const DICT = {
 		favoritesChip: "Favorites {n}",
 		statsInline: "({views} views · {danmaku} danmaku)",
 
-		// ── AI content summary ──
 		backgroundWriting: "Writing in the background…",
 		summaryEmptyTitle: "This video has no AI content summary yet.",
 		summaryEmptyBody:
@@ -1449,7 +1388,6 @@ export const DICT = {
 		retry: "Retry",
 		summaryReady: "AI content summary is ready",
 
-		// ── Favorite / like buttons and toasts ──
 		favoriting: "Favoriting…",
 		favAlreadyBtn: "Already in the folder ✓",
 		favDoneBtn: "Favorited ✓",
@@ -1464,7 +1402,6 @@ export const DICT = {
 		likeFailed: "Like failed",
 		favsUpdated: "Favorite folder list updated",
 
-		// ── Saving settings / pickers ──
 		modelCustomSuffix: "{model} (custom)",
 		modelPicked: "Model selected: {name}",
 		pickModelHint: "Please pick a model from the dropdown",
@@ -1477,7 +1414,6 @@ export const DICT = {
 		agentsNotFound: "No AGENTS.md found in the workspace",
 		socialSaved: "Social settings saved!",
 
-		// ── QR sign-in ──
 		qrRequesting: "Requesting a Bilibili login QR code...",
 		qrFailed: "QR request failed: {err}",
 		qrWaitingPhone: "Waiting for the Bilibili mobile app to scan...",
@@ -1487,7 +1423,6 @@ export const DICT = {
 		qrExpired: "The QR code expired — click scan-to-sign-in again.",
 		loggedOut: "Signed out and cleared credentials",
 
-		// ── Curation / roaming / favorite today ──
 		dutyStarted: "🚀 AI curation started; every step streams into the action view...",
 		dutyBackground: "🚀 The curation round is running in the background...",
 		roamPrompt:
@@ -1497,7 +1432,6 @@ export const DICT = {
 		favTodayDone: "Favorited {added}/{total} videos into the target folder!",
 		favTodayFailed: "Favorite failed: {err}",
 
-		// ── Dependency install / diagnostics ──
 		installingMain: "Installing the main dependency environment; watch the live log below...",
 		installMainBg: "Installing the main dependencies in the background...",
 		installingAsr: "Installing the local Whisper transcription dependencies (models come from a domestic mirror)...",
@@ -1515,7 +1449,6 @@ export const DICT = {
 		dataRefreshed: "Data refreshed",
 		hostTimeout: "Host service request timed out (30s)",
 
-		// ── Prompt client-side pre-validation ──
 		fixedTooLong: "The fixed appendix is too long ({n}/4000 characters) — trim it before saving",
 		fixedMissing: "The fixed appendix is missing {keys} — add them before saving",
 		fixedClauseRequired:
@@ -1527,18 +1460,15 @@ export const DICT = {
 		resetSummaryDone: "Summary prompt reset to default",
 		listSeparator: ", ",
 
-		// ── Markdown renderer ──
 		tsJump: "Watch from {label}",
 		emptyContent: "No content",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

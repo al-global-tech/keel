@@ -1,6 +1,3 @@
-/// <reference path="../chrome.d.ts" />
-/// <reference lib="dom" />
-
 import {
 	PICK_SECTIONS,
 	SECTION_PRESETS,

@@ -1,13 +1,3 @@
-/**
- * Bot 执行的固定指令（平台规则层，和 Bot 自己的 systemPrompt 分开）。
- *
- * - `primary`：群里的主播 Bot，负责协调成员——**只在群聊成立**；
- * - `direct`：一对一直聊（私聊就是这一类，历史 `kind:"direct"` 房间同义）——
- *   不注入群、黑板、`current_task`、`reply_to_request` 等任何群协作内容。
- *
- * 这两个维度必须由调用方明确给：私聊过去被当成"没有 groupContext 的群任务"，
- * 结果拿到"你的答复会自动发到群里 / 你是本群主播"的指令，模型行为直接跑偏。
- */
 export function getBotExecutionInstructions(primary: boolean, direct = false): string {
 	const delivery = direct
 		? "Your final answer is delivered automatically to the user in this chat. Reply directly; there is no broadcast channel to duplicate it into."

@@ -1,7 +1,6 @@
 import { defineView, esc } from "./sdk/client.mjs";
 import { t } from "./i18n.mjs";
 
-/** Bookmarklet source (__EP__/__MSK__ replaced at render): dependency-free, Image beacon = preflight-free GET, cross-origin safe. */
 const BOOKMARKLET_SRC = `(()=>{const EP='__EP__';const MSK='__MSK__'==='1';const B=o=>{new Image().src=EP+'/collect?d='+encodeURIComponent(JSON.stringify(o)).slice(0,7000)};const css=e=>{if(e.id)return '#'+e.id;const p=[];let n=e;for(let d=0;n&&n.nodeType===1&&d<5;n=n.parentNode,d++){let s=n.tagName.toLowerCase();if(n.className&&typeof n.className==='string'){const c=n.className.trim().split(/\\s+/).slice(0,2).join('.');if(c)s+='.'+c}const sib=[... (n.parentNode?.children||[])].filter(x=>x.tagName===n.tagName);if(sib.length>1)s+=':nth-of-type('+(sib.indexOf(n)+1)+')';p.unshift(s)}return p.join('>')};const txt=e=>{if(MSK&&(e.type==='password'||e.getAttribute?.('type')==='password'))return '(typed, masked)';return (e.innerText||e.value||e.placeholder||e.getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ').slice(0,80)};const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.right>0};const els=[...document.querySelectorAll('a,button,input,select,textarea,[role=button],[onclick]')].filter(vis).slice(0,60).map((e,i)=>({i,tag:e.tagName.toLowerCase(),text:txt(e),sel:css(e),href:e.href?.slice(0,300),name:e.name,type:e.type}));B({type:'snapshot',url:location.href,title:document.title,count:els.length,elements:els});if(!window.__WI_LOGGED){window.__WI_LOGGED=1;for(const[ev,fn]of[['click',e=>txt(e.target)],['input',e=>e.target.name||e.target.placeholder||txt(e.target)],['submit',e=>txt(e.target)],['change',e=>e.target.name||txt(e.target)]])document.addEventListener(ev,e=>{const tgt=e.target.closest('a,button,input,select,textarea,[role=button]');B({type:'event',ev,url:location.href,text:fn(e).slice(0,120),sel:tgt?css(tgt):''})},true)}if(window.__WI_PICK)return;window.__WI_PICK=1;const box=document.createElement('div');box.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #f00;background:#f002';document.body.appendChild(box);const mv=e=>{const tgt=e.target.closest('a,button,input,select,textarea,[role=button],div,span,li,td,h1,h2,h3,p');if(!tgt)return;window.__WI_T=tgt;const r=tgt.getBoundingClientRect();Object.assign(box.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})};const done=e=>{if(e.key==='Escape'){cleanup()}};const pick=e=>{e.preventDefault();e.stopPropagation();const tgt=window.__WI_T||e.target;const md='['+tgt.tagName.toLowerCase()+'] '+txt(tgt)+'\\n sel: '+css(tgt)+'\\n @ '+location.href;B({type:'pick',url:location.href,tag:tgt.tagName.toLowerCase(),text:txt(tgt),sel:css(tgt),path:css(tgt)});try{navigator.clipboard.writeText(md)}catch{}cleanup();alert(('Sent back to pi-web-ui ✅\n')+md)};function cleanup(){window.__WI_PICK=0;document.removeEventListener('mousemove',mv,true);document.removeEventListener('click',pick,true);document.removeEventListener('keydown',done,true);box.remove()}document.addEventListener('mousemove',mv,true);document.addEventListener('click',pick,true);document.addEventListener('keydown',done,true);})()`;
 
 function apiBase() {
@@ -98,10 +97,8 @@ export default defineView({
 		let frame = null;
 		let pickCleanup = null;
 		let pendingVisit = false;
-		let shownBrowser = ""; // "" | "empty" | "frame" — never re-append the iframe
+		let shownBrowser = "";
 
-		// Skeleton: built ONCE. Re-appending an iframe reloads it, which used
-		// to cause an infinite load→broadcast→render loop (frozen tabs).
 		const main = document.createElement("div");
 		main.className = "wi-main";
 		main.innerHTML = `<div class="wi-browser"></div><div class="wi-grip" title="⇔"></div><div class="wi-side" style="width:${sideW}px"></div>`;
@@ -245,8 +242,6 @@ export default defineView({
 			ctx.send({ action: "steps", steps: state.steps });
 		}
 
-		// Follow URL changes inside the iframe (link clicks, redirects).
-		// Cross-origin reads throw → keep the last known URL instead of hanging.
 		function sameOrigin(a, b) {
 			try {
 				return new URL(a).origin === new URL(b).origin;
@@ -286,7 +281,7 @@ export default defineView({
 					stillProxied = false;
 				}
 				if (stillProxied) return;
-				// left the proxy (a link led out): back to direct mode
+
 				proxyMode = false;
 				bannerOff = false;
 				ctx.send({ action: "clear" });
@@ -498,8 +493,7 @@ export default defineView({
 		}
 
 		function visit(url) {
-			// default: auto-proxy (same-origin => full auto record on any
-			// site incl. mobile; login pages still need the bookmarklet)
+
 			visitProxy(url);
 		}
 

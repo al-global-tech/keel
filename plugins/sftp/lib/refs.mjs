@@ -4,11 +4,6 @@ export function looksLikeRef(v) {
 	return typeof v === "string" && v.trim().startsWith("${");
 }
 
-/**
- * 解析引用为 `{ scheme, arg }`；不是引用返回 null；像引用但写错则抛错。
- * @param {string} raw
- * @param {string} label 报错里用的字段名（如 `prod.auth.password`）
- */
 export function parseRef(raw, label = "value") {
 	if (!looksLikeRef(raw)) return null;
 	const m = REF.exec(String(raw).trim());
@@ -30,12 +25,6 @@ export function describeRef(raw) {
 	return `${m[1]}:${m[2]}`;
 }
 
-/**
- * 解析成真实值。
- * @param {string} raw
- * @param {{ secrets?: { get(name: string): string | undefined }, label?: string }} ctx
- * @returns {Promise<{ value: string, source: "plain"|"env"|"secret"|"file" }>}
- */
 export async function resolveRef(raw, ctx = {}) {
 	const label = ctx.label ?? "value";
 	if (raw === undefined || raw === null || raw === "") return { value: "", source: "plain" };

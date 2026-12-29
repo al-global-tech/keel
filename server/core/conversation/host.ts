@@ -1,9 +1,3 @@
-/**
- * 宿主门面：外界只通过这里用组件。
- *
- * 装配就是「默认实现 + 你传的覆盖项」，没有容器、没有激活顺序、没有全局单例：
- * `createConversationHost({})` 就能用（内存实现），传 `ports` 就换实现。
- */
 import { createDefaultBundleCodec } from "./bundle.js";
 import { exportConversation, importConversation } from "./archive.js";
 import { createDefaultDigest } from "./digest.js";
@@ -38,15 +32,15 @@ export interface ImportBundleOptions {
 export interface ConversationApi {
 	list(query?: { scope?: string; limit?: number }): Promise<ConversationSummary[]>;
 	get(id: string): Promise<ConversationRecord | null>;
-	/** 追加消息：时间由组件保证单调，`updatedAt` 同步刷新。 */
+
 	append(id: string, messages: readonly MessageRecord[]): Promise<ConversationRecord>;
 	engines(): Promise<EngineCapability[]>;
-	/** 预览：会写到哪、会丢什么。不产生任何副作用。 */
+
 	plan(id: string, target: EngineId): Promise<ConvertPreview>;
 	convert(id: string, target: EngineId): Promise<ConvertResult>;
-	/** 导出归档（双表示：规范日志 + 随行的原生转录）。 */
+
 	exportBundle(id: string, options?: ExportBundleOptions): Promise<Uint8Array>;
-	/** 导入归档：同引擎可还原（R 级），否则落记录 + 给交接素材。 */
+
 	importBundle(bytes: Uint8Array, options?: ImportBundleOptions): Promise<ImportResult>;
 }
 
@@ -59,17 +53,13 @@ export interface ConversationHost extends ConversationApi {
 }
 
 export interface ConversationHostConfig {
-	/** 只传覆盖项：不传的端口用默认实现（内存）。 */
+
 	ports?: Partial<ConversationPorts>;
-	/** 引擎适配器清单；不传 = 空清单（只读/测试场景）。 */
+
 	engines?: readonly EngineAdapter[];
 	hooks?: ConversationHooks;
 }
 
-/**
- * 同一会话的转换串行化：并发转换同一份会话 = 两份 tmp + 两个 receipt，
- * 最后落盘的那一份会把另一份的记账冲掉。锁只住在门面上，适配器不需要知道。
- */
 function createLockTable(): <T>(key: string, run: () => Promise<T>) => Promise<T> {
 	const tails = new Map<string, Promise<unknown>>();
 	return <T>(key: string, run: () => Promise<T>): Promise<T> => {
@@ -109,7 +99,7 @@ export function createConversationHost(config: ConversationHostConfig = {}): Con
 			try {
 				listener(payload);
 			} catch {
-				// 观测回调不许影响主流程。
+
 			}
 		}
 	};

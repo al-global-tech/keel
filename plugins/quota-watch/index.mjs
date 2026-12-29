@@ -3,42 +3,30 @@ import { formatBadge, formatHint, providerFromContext, providerFromModel, resolv
 import { collectActive, isBalanceSource, toText } from "./providers/index.mjs";
 
 const CACHE_DEFAULT_MINUTES = 5;
-/**
- * 余额型来源的缓存时长：60 秒。
- *
- * 订阅窗口是「5 小时 / 每周」量级的数字，5 分钟缓存完全够用；余额是「每发一次请求就变」的现金流，
- * 5 分钟太钝 —— 用户看到的就是「更新太不及时」。分档而不是一律调短：订阅型接口有频控，没必要跟着出网。
- */
+
 const BALANCE_TTL_MS = 60_000;
 const SUMMARY_PATH = "/summary";
-/** 缓存预热节拍：cron 每分钟叫一次，但只有缓存过期才真出网（底栏由客户端按同一份缓存渲染）。 */
+
 const REFRESH_CRON = "* * * * *";
 
-/**
- * @param {Record<string, unknown>} settings
- */
 function cacheMinutes(settings) {
 	const raw = Number(settings?.refreshMinutes);
 	if (!Number.isFinite(raw) || raw <= 0) return CACHE_DEFAULT_MINUTES;
 	return Math.min(120, Math.max(1, raw));
 }
 
-/**
- * @param {unknown} snap
- */
 function modelOf(snap) {
-	const record = /** @type {any} */ (snap);
+	const record =  (snap);
 	if (!record || typeof record !== "object") return "";
 	return String(record.model ?? record.modelId ?? "");
 }
 
 function engineOf(snap) {
-	const record = /** @type {any} */ (snap);
+	const record =  (snap);
 	if (!record || typeof record !== "object") return "";
 	return String(record.engine ?? "");
 }
 
-/** 空快照：认不出当前供应商时既不出网，也不显示。 */
 function emptySnapshot() {
 	return { providers: [], updatedAt: new Date().toISOString() };
 }
@@ -46,18 +34,14 @@ function emptySnapshot() {
 export default {
 	activate(host) {
 		const state = {
-			/** @type {any} */
+
 			snapshot: null,
 			cachedAt: 0,
-			/** 这份快照属于哪家供应商 —— 换模型就必须重取，不能拿别家的数字糊弄。 */
+
 			cachedId: "",
-			/**
-			 * 上次**成功**读到的供应商记录（{ id, at, provider }）。
-			 * 查询失败时拿它把余额/窗口补回来并标记 stale：宁可标「这是旧的」，也不要抹掉数字让人以为余额清零。
-			 * @type {{ id: string, at: string, provider: any } | null}
-			 */
+
 			lastGood: null,
-			/** @type {{ id: string, promise: Promise<any> } | null} */
+
 			inflight: null,
 			model: "",
 			engine: "",
@@ -73,7 +57,6 @@ export default {
 			}
 		};
 
-		/** 从宿主读一次当前会话的模型和引擎（只在初始 / 切对话时用，别在每个请求里覆写）。 */
 		const readContext = () => {
 			try {
 				const conv = host.getActiveConversation?.();
@@ -83,7 +66,6 @@ export default {
 			}
 		};
 
-		/** 当前供应商 id（空 = 这个模型/引擎没有对应的额度来源）。 */
 		const activeId = () => {
 			if (!state.model && !state.engine) {
 				const ctx = readContext();
@@ -93,18 +75,8 @@ export default {
 			return providerFromContext(state.model, state.engine);
 		};
 
-		/**
-		 * 当前供应商的缓存时长：余额型 60 秒（可短）、订阅型按设置里的分钟数。
-		 * @param {string} id
-		 */
 		const ttlMsFor = (id) => (isBalanceSource(id) ? BALANCE_TTL_MS : cacheMinutes(settings()) * 60_000);
 
-		/**
-		 * 失败时把「上次成功读到的数字」带回来，并且只带数字 —— 状态仍是失败，
-		 * 所以底栏徽标不会伪造一个健康的数，卡片则可以诚实地说「上次成功 X 前」。
-		 * @param {any} snapshot
-		 * @param {string} id
-		 */
 		function withLastGood(snapshot, id) {
 			const provider = Array.isArray(snapshot?.providers) ? snapshot.providers[0] : null;
 			if (!provider) return snapshot;
@@ -128,10 +100,6 @@ export default {
 			return { ...snapshot, providers: [carried] };
 		}
 
-		/**
-		 * 取一份「当前供应商」的快照。换供应商 / 缓存过期 / force 才真出网。
-		 * @param {boolean} force
-		 */
 		function load(force = false) {
 			const id = activeId();
 			if (!id) return Promise.resolve(emptySnapshot());
@@ -155,33 +123,18 @@ export default {
 			return promise;
 		}
 
-		/**
-		 * 底栏那段文本（由客户端通过 `host.setFooterStatus` 交给宿主内置条目 `host:quota`）。
-		 * 服务端只算文本，不碰 UI —— 位置与样式归宿主。
-		 * 认不出当前供应商时 text 为空，客户端据此把槽清掉（底栏不留残片）。
-		 * @returns {{ text: string, tip: string }}
-		 */
 		function footerPayload(snapshot, id) {
 			const zh = isZh();
 			const { label, badge } = formatBadge(snapshot, id, zh);
 			return { text: `${label} ${badge}`.trim(), tip: formatHint(snapshot, id, zh) };
 		}
 
-		/**
-		 * 拉一次数据（客户端轮询 / 打开看板时走同一份缓存）。
-		 * @param {boolean} force
-		 */
 		function refresh(force) {
 			return load(force).catch((error) => {
 				host.log?.("warn", "[quota-watch] 刷新失败：", error instanceof Error ? error.message : String(error));
 			});
 		}
 
-		/**
-		 * `/summary` 的完整载荷：一份快照 + 「它有多旧」的元数据。
-		 * 客户端拿这一份同时画底栏与浮层 —— 两个视图不会各持一个时间戳。
-		 * @param {any} snapshot
-		 */
 		function buildPayload(snapshot) {
 			const activeProvider =
 				resolveActiveProvider(state.model, snapshot) || providerFromContext(state.model, state.engine);
@@ -206,8 +159,7 @@ export default {
 			const force = String(req?.query?.force ?? "") === "1";
 			void load(force)
 				.then((snapshot) => {
-					// activeProvider 从「正在渲染的这份快照 + 当前模型」现算：
-					// 模型刚换、快照还是上一家的那一瞬，宁可空着也不冒充
+
 					res.json(buildPayload(snapshot));
 				})
 				.catch((error) => {
@@ -216,7 +168,6 @@ export default {
 				});
 		});
 
-		/** 模型变了 → 按新供应商重取（同一家的不同型号共用一份缓存，不为了型号名多打一次厂商接口）。 */
 		const offModel =
 			host.onClientModelChanged?.((snap) => {
 				const model = modelOf(snap);
@@ -230,7 +181,7 @@ export default {
 
 		const offConversation =
 			host.onConversationChanged?.(() => {
-				// 切对话可能换了供应商；这里才是重新读宿主的时机（读到的已是新对话的快照）
+
 				const before = providerFromContext(state.model, state.engine);
 				const ctx = readContext();
 				if (ctx.model) state.model = ctx.model;
@@ -277,7 +228,6 @@ export default {
 			},
 		});
 
-		// 预热缓存：先拿一次当前模型，再按当前供应商取一次数据（成功则客户端一挂载就能拿到 footer 文本）
 		const ctx = readContext();
 		state.model = ctx.model;
 		state.engine = ctx.engine;

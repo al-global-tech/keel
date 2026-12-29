@@ -1,6 +1,5 @@
 import type { ConversationOrderState } from "./core/runtime/projects-schema.js";
 
-/** 从持久化存储中解析并清洗 `conversationOrder`（过滤占位 `conversation:` 键与非法数值）。 */
 export function parseConversationOrderState(
 	raw: Partial<ConversationOrderState> | null | undefined,
 ): ConversationOrderState {
@@ -21,7 +20,6 @@ export function parseConversationOrderState(
 	return { version, entries };
 }
 
-/** 合并客户端上报的排序账本并按最近 512 条截断，返回合并结果与是否发生变更。 */
 export function mergeConversationOrderState(
 	current: ConversationOrderState,
 	patch: Partial<ConversationOrderState> | null | undefined,

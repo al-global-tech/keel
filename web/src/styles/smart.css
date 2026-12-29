@@ -281,7 +281,7 @@
 	gap: 6px;
 	flex-shrink: 0;
 }
-/* 空槽位：没有官网链接的行也占位，保证每行按钮列对齐 */
+
 .smart-icon-slot {
 	display: inline-block;
 	width: 26px;

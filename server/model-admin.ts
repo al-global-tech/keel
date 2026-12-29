@@ -69,10 +69,6 @@ export function graduateOverlayModels(
 	return graduated;
 }
 
-/**
- * 凭据 / 模型配置的落盘队列：同一个文件只能有一个写入队列，否则「先提交后被覆盖」就是迟早的事。
- * 排队与等待由同一个链持有，所以 `writeNow` 既保证顺序，也保证落盘成功才返回。
- */
 const credentialWriters = new Map<string, SerializedJsonWriter>();
 
 function credentialWriter(path: string): SerializedJsonWriter {
@@ -84,13 +80,11 @@ function credentialWriter(path: string): SerializedJsonWriter {
 	return writer;
 }
 
-/** 凭据文件只给属主读写；FAT 这类存不住权限位的文件系统上告警而非失败（与旧行为一致）。 */
 async function atomicWriteCredentialJson(path: string, data: unknown): Promise<void> {
 	try {
 		await credentialWriter(path).writeNow(data);
 	} catch (error) {
-		// 队列的链一经拒绝就永久拒绝（见 `serialized-json-writer`）：换一条新链，
-		// 否则一次磁盘抖动之后所有凭据写入都只能拿到旧错误。
+
 		credentialWriters.delete(path);
 		throw error;
 	}
@@ -99,23 +93,16 @@ async function atomicWriteCredentialJson(path: string, data: unknown): Promise<v
 	} catch {}
 }
 
-/** 可重建的播种投影（provider-keys.json 缺失时从 auth.json 重建）：排队写即可，不阻塞事件循环。 */
 function queueCredentialJson(path: string, data: unknown): void {
 	void atomicWriteCredentialJson(path, data).catch((error: unknown) => {
 		console.error(`[model-admin] 后台写入 ${path} 失败：`, error);
 	});
 }
 
-/**
- * 无密钥服务商的占位 apiKey：SDK 只有能解析出非空 apiKey 才把服务商当成已配置，
- * 否则它的模型会被 `getAvailable()` 整个过滤掉；本地端点不校验收到的值（与 llama.cpp 同口径）。
- */
 export const KEYLESS_API_KEY = "local";
 
-/** SDK 内置目录里的服务商 ID：它们的空 apiKey 走环境变量 / auth.json，占位值会遮蔽环境变量。 */
 const SDK_BUILTIN_PROVIDER_IDS: ReadonlySet<string> = new Set(getBuiltinProviders());
 
-/** models.json 条目里实际可用的密钥：占位值不算（UI 视为未保存密钥，探测请求不带认证头）。 */
 function configuredApiKeyOf(entry: Record<string, unknown> | undefined): string | undefined {
 	const raw = entry?.apiKey;
 	if (typeof raw !== "string") return undefined;
@@ -631,8 +618,7 @@ export class ModelAdminService {
 		const data = this.readProviderKeys();
 		if (!existsSync(path)) {
 			for (const pid of this.builtinProviderIds()) this.seedProviderKeysFromAuth(pid, data);
-			// 播种只是投影（auth.json 才是真值），而 `listProviderKeys()` 是同步 API：排队写即可。
-			// 队列与真正的写共用同一个 writer，所以后续 `writeNow` 不会被这笔播种覆盖。
+
 			queueCredentialJson(path, data);
 		}
 		this.host.emit({ type: "provider_keys", ...this.providerKeysInfo(data) });
@@ -1849,7 +1835,7 @@ export class ModelAdminService {
 		try {
 			const { providers } = this.readModelsConfig();
 			const merged = mergeProviderConfigEntry(providers[pid], config, models);
-			// 留空密钥 = 无密钥本地端点：纯自定义服务商落占位密钥，否则 SDK 判它未配置、模型直接消失。
+
 			if (!configuredApiKeyOf(merged) && !this.hasOwnAuth(pid)) merged.apiKey = KEYLESS_API_KEY;
 			providers[pid] = merged;
 			await this.writeModelsConfigAndReload(providers, pid);
@@ -1870,7 +1856,6 @@ export class ModelAdminService {
 		this.host.flushSnapshot();
 	}
 
-	/** 内置 / 扩展注册的服务商有自己的认证来源（环境变量、扩展 apiKey），占位密钥会遮住它们。 */
 	private hasOwnAuth(pid: string): boolean {
 		if (SDK_BUILTIN_PROVIDER_IDS.has(pid)) return true;
 		try {

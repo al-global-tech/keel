@@ -1,7 +1,3 @@
-/* 更新中心弹窗（web/src/components/UpdateModal.tsx）。
-   独立文件而不是继续堆进 styles.css：这块是新布局，和旧 .dd-* 下拉没有任何共享规则。
-   红线：不写死 z-index（组件用 useOverlayZIndex 内联）；长文本三件套；独立浮层才 overscroll-behavior。 */
-
 .uc-backdrop {
 	position: fixed;
 	inset: 0;
@@ -99,7 +95,6 @@
 	gap: 12px;
 }
 
-/* ── 结论条：整个弹窗只有这一处说「该怎么办」 ───────────────────────────── */
 .uc-verdict {
 	display: flex;
 	align-items: center;
@@ -165,7 +160,6 @@
 	flex: none;
 }
 
-/* ── 通道轴 ─────────────────────────────────────────────────────────────── */
 .uc-axes {
 	list-style: none;
 	margin: 0;
@@ -246,7 +240,6 @@
 	color: var(--amber);
 }
 
-/* 这些块横跨两列：错误/提示/更多选项都不应被挤在左半边 */
 .uc-axis > .uc-hint,
 .uc-axis > .uc-error,
 .uc-axis > .uc-fold {
@@ -283,7 +276,6 @@
 	color: var(--text-faint);
 }
 
-/* ── 组件 / 发布说明 ─────────────────────────────────────────────────────── */
 .uc-fold {
 	border: 1px solid var(--border);
 	border-radius: 11px;
@@ -406,7 +398,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* ── 状态 pill ──────────────────────────────────────────────────────────── */
 .uc-pill {
 	display: inline-flex;
 	align-items: center;
@@ -456,7 +447,6 @@
 	display: none;
 }
 
-/* ── 按钮 ───────────────────────────────────────────────────────────────── */
 .uc-btn {
 	display: inline-flex;
 	align-items: center;
@@ -539,7 +529,6 @@
 	text-decoration: underline;
 }
 
-/* ── 窄屏：底部抽屉（现在的移动端主流） ─────────────────────────────────── */
 @media (max-width: 640px) {
 	.uc-backdrop {
 		align-items: flex-end;

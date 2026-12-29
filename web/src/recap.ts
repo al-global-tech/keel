@@ -1,7 +1,3 @@
-/*
- * 会话 recap 的客户端单源：设置存储、结果缓存、租约/冷却，以及唯一的请求出口。
- * 边界：不做触发判断（那是 `use-recap.ts` 的事），也不渲染任何 UI；所有展示文本由调用方本地化。
- */
 import { useSyncExternalStore } from "react";
 import { requestJson } from "./api-client";
 
@@ -16,14 +12,14 @@ export interface RecapEntry {
 	segments: RecapSegments | null;
 	model: string;
 	at: number;
-	/** 生成时的对话版本（消息总数）；和当前值不同即“已过期”。 */
+
 	revision: number;
 }
 
 export interface RecapSettings {
 	enabled: boolean;
 	model: string;
-	/** 展开偏好：写进同一份设置，组件重挂载（切视图/移动端重组）后不会丢。 */
+
 	expanded: boolean;
 }
 
@@ -58,11 +54,9 @@ function writeJson(key: string, value: unknown): void {
 	try {
 		localStorage.setItem(key, JSON.stringify(value));
 	} catch {
-		// 隐私模式/配额满：缓存与设置都只是 best-effort，不阻塞对话。
+
 	}
 }
-
-/* ── 设置（localStorage 一份源；服务端 settings schema 不动） ── */
 
 function loadSettings(): RecapSettings {
 	const raw = readJson(SETTINGS_KEY);
@@ -105,12 +99,9 @@ if (typeof window !== "undefined") {
 	});
 }
 
-/** 订阅设置；`getSnapshot` 返回同一对象引用，避免 useSyncExternalStore 死循环。 */
 export function useRecapSettings(): RecapSettings {
 	return useSyncExternalStore(subscribeSettings, readRecapSettings, readRecapSettings);
 }
-
-/* ── 结果缓存（按会话 id 存；canonical key 由服务端带回，仅作调试与未来迁移） ── */
 
 type CacheMap = Record<string, RecapEntry>;
 
@@ -155,12 +146,9 @@ export function clearRecapCache(): void {
 	writeJson(CACHE_KEY, {});
 }
 
-/** 缓存落后于当前对话版本（或多出/少了一轮）即视为过期。 */
 export function recapIsStale(entry: RecapEntry | null, revision: number): boolean {
 	return !entry || entry.revision !== revision;
 }
-
-/* ── 多标签页租约 + 自动生成冷却（best-effort，不保证原子） ── */
 
 const lastAttempt = new Map<string, number>();
 
@@ -181,8 +169,6 @@ export function claimRecapLease(key: string, now = Date.now()): boolean {
 	writeJson(LEASE_KEY, map);
 	return true;
 }
-
-/* ── 请求 ── */
 
 interface RecapResponse {
 	text?: unknown;
@@ -236,7 +222,6 @@ function recapErrorKind(status: number, message: string): RecapErrorKind {
 	return "failed";
 }
 
-/** “2 分钟前” 一类相对时间；不新增文案键，直接吃当前 locale。 */
 export function formatRecapAge(at: number, locale: string, now = Date.now()): string {
 	const minutes = Math.round((at - now) / 60_000);
 	try {

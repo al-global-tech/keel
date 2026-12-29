@@ -87,7 +87,7 @@ export interface WorkspaceShellProps {
 	locale: string;
 	view: ViewName;
 	setView: Dispatch<SetStateAction<ViewName>>;
-	/** 工作树浮层开关（入口不再把聊天区换成 `worktrees` 页）。 */
+
 	worktreeOpen: boolean;
 	setWorktreeOpen: Dispatch<SetStateAction<boolean>>;
 	handleViewChange: (v: ViewName) => void;
@@ -221,7 +221,6 @@ export interface WorkspaceShellProps {
 	children?: ReactNode;
 }
 
-/** 主工作区布局壳：TopBar、通知栏、左右侧栏、主对话/画布/设备/插件视图、底栏与底部停靠区。 */
 export function WorkspaceShell({
 	chat,
 	terminal,
@@ -363,14 +362,13 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
 	const t = useT();
 	const [memoryOpen, setMemoryOpen] = useState(false);
-	// 打开面板时要落到哪（`bot/<id>` 等 memory 相对路径）；空 = 打开第一篇。
+
 	const [memoryTarget, setMemoryTarget] = useState("");
 	const openEntryMenu = useUiEntryMenu();
 	const terminalDock = useTerminalDock();
-	// 会话归属不明（#1241）：服务端不静默绑定，这里弹目录选择器让用户指认。
+
 	const sessionCwdPrompt = useSessionCwdPrompt();
 
-	// 记忆面板的打开只有一个入口（`web/src/memory-open.ts`）：谁要开，就说出要落到哪。
 	useEffect(
 		() =>
 			subscribeMemoryOpenRequest((path) => {
@@ -381,14 +379,11 @@ export function WorkspaceShell({
 	);
 	const terminalSide = isMobile ? "bottom" : terminalDock.side;
 
-	// 进行中的上传：作为附件行（`ComposerAttachmentChips`）里的 pending 芯片原地显示。
-	// 数组必须引用稳定，否则 ChatInput 的 memo 每帧都失效；只在 `attachmentProgress` 变化时重建。
 	const pendingUploads = useMemo(
 		() => Object.entries(attachmentProgress).map(([id, item]) => ({ id, ...item })),
 		[attachmentProgress],
 	);
 
-	// recap 只认会话身份 + 消息总数；对象保持引用稳定，否则 ChatInput 的 memo 每帧都失效。
 	const recapContext = useMemo(
 		() => ({
 			conversationId: chat.activeConversationId || chat.state?.conversationId || "",
@@ -405,8 +400,6 @@ export function WorkspaceShell({
 		],
 	);
 
-	// 心跳每 2s 会换新 ChatState 顶层对象；这两个回调若写成内联箭头，
-	// 会让 MessageList → Message → 数百个 ToolCallBlock 的 memo 全部失配（issue #1070）。
 	const onKillBash = useCallback(() => {
 		const conversationId = chat.state?.conversationId;
 		if (conversationId && !chat.transition) send({ type: "abort_bash", conversationId });
@@ -530,7 +523,7 @@ export function WorkspaceShell({
 					onSelectDirectory={(path) => {
 						const target = sessionCwdPrompt.path;
 						clearSessionCwdPrompt();
-						// 服务端只在转录归属读不出来时才认这个 `cwd`（#1241）。
+
 						send({ type: "switch_session", path: target, cwd: path });
 					}}
 				/>
@@ -889,7 +882,7 @@ export function WorkspaceShell({
 																(id) => id !== curConvId && Boolean(chat.cachedStates?.[id]),
 															);
 															const keepIds = [...recentIds.slice(-2), curConvId];
-															// 工作区切换期间旧对话先离场：避免它对切换过程持续重绘/测量，也给用户一个明确的骨架态。
+
 															const switchingWorkspace =
 																!hasPreview &&
 																chat.transition !== null &&
@@ -1436,7 +1429,6 @@ export function WorkspaceShell({
 		</div>
 	);
 
-	// 右键「隐藏」的唯一注入点：会话级 `uiLayout` + 顶栏插件菜单项，渲染层用 hook / 锚点自取。
 	return (
 		<UiEntryMenuProvider layout={chat.settings?.uiLayout} uiContextEntries={uiSlots["contextmenu.topbar"]}>
 			{shell}

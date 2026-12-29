@@ -53,7 +53,7 @@ describe("createConversationStateHandlers.dismissFinishedSubagents", () => {
 		expect(registry.has("c-2")).toBe(false);
 		expect(registry.has("c-1")).toBe(true);
 		expect(closed).toEqual(["c-2"]);
-		// 行帧必须重发：否则侧栏那条子代理行要等刷新网页才消失。
+
 		expect(counts().resends).toBe(1);
 		expect(counts().flushes).toBe(1);
 	});

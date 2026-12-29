@@ -171,7 +171,7 @@ export function matchApprovalRuleDetail(
 	if (rule.match === "outside_workspace") {
 		const targetPath = extractRuleFieldValue("path", toolName, params);
 		if (!targetPath) return null;
-		// 边界单源（server/path-boundary.ts）：target 用原始串（含 `..`/链接）判，不能先 resolve 折叠。
+
 		if (!isInsideRoots(targetPath, [cwd, ...workspaceRoots], cwd)) {
 			return { index: 0, length: targetPath.length, text: targetPath };
 		}
@@ -395,7 +395,7 @@ export function normalizeApprovalRule(raw: unknown): ApprovalRule | null {
 export class ApprovalRulesStore {
 	private rules: ApprovalRule[] | null = null;
 	private lastMtime = 0;
-	/** `.seeded.json` 的可重建标记：`load()` 是同步读，所以只能排队写，但同一文件必须只有一个队列。 */
+
 	private seededWriter: SerializedJsonWriter | null = null;
 
 	constructor(private readonly filePath: string) {}
@@ -427,9 +427,7 @@ export class ApprovalRulesStore {
 	}
 
 	private saveSeeded(names: Set<string>): void {
-		// 播种标记只是「这些默认规则已经露过面」的投影（丢了顶多多露一次），本身不是真值：
-		// 因此排队写 + 失败只重建队列，不能让一次同步退避卡住事件循环。
-		// 队列的链一经拒绝就永久拒绝（见 `serialized-json-writer`），所以失败后换新链。
+
 		void this.writer()
 			.writeNow([...names].sort())
 			.catch(() => {
@@ -485,20 +483,18 @@ export class ApprovalRulesStore {
 
 	private async persist(): Promise<void> {
 		try {
-			// 主文件排队写：`save_approval_rules` / `delete_approval_rule` 都是 fire-and-forget 派发，
-			// 两笔裸写并发时旧快照可能后落盘（删掉的规则被上一笔刚写的列表盖回去）。
+
 			this.mainWriter ??= createSerializedJsonWriter(this.filePath, { label: "approval-rules" });
 			await this.mainWriter.writeNow(this.rules ?? []);
 			try {
 				this.lastMtime = statSync(this.filePath).mtimeMs;
 			} catch {}
 		} catch {
-			// 落盘失败不向调用方抛（老口径同一 catch）：队列链自愈，下一笔重新排队。
+
 			this.mainWriter = null;
 		}
 	}
 
-	/** 主文件写入器（懒建）：与 `.seeded.json` 各自的队列互不影响。 */
 	private mainWriter: SerializedJsonWriter | null = null;
 
 	list(): ApprovalRule[] {

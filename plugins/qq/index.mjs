@@ -17,24 +17,17 @@ import {
 } from "./media.mjs";
 
 export const SECRET_CLIENT_SECRET = "qq.clientSecret";
-/**
- * 会话单元（见 `conversationScope`）：单聊按人、群按群、频道按子频道，一个单元一条对话；
- * 身份靠会话文件（`sessionId`）持久化，重启续开同一条，`/new` 换 id 但标题不变。
- */
+
 const QQ_AUTH_URL = "https://bots.qq.com/app/getAppAccessToken";
 const QQ_API_BASE = "https://api.sgroup.qq.com";
-/** /gateway 的 URL 对同一个 bot 是稳定的：缓存期内重连直接复用，不再每次打一次 /gateway。 */
+
 const QQ_GATEWAY_URL_TTL_MS = 30 * 60 * 1000;
 const QQ_RECONNECT_BASE_MS = 5000;
 const QQ_RECONNECT_MAX_MS = 120 * 1000;
-/** 限流（100017）时至少等 60s 再试，杜绝固定 5s 重连把 /gateway 打到限流。 */
+
 const QQ_RATE_LIMIT_MIN_MS = 60 * 1000;
 const QQ_RATE_LIMIT_MAX_MS = 5 * 60 * 1000;
 
-/**
- * QQ 发送失败分类：决定「值得重试」还是「重试也没用」。
- * 顺序有讲究 —— 304023/40040003 这类要先于泛化的 400 规则命中。
- */
 export function classifyQqDeliveryError(err) {
 	const msg = String(err?.message || err || "").toLowerCase();
 	if (/(expire|304023|304024|304026|40040003|50006|超时)/.test(msg)) return "expired";
@@ -92,11 +85,6 @@ export function peerAccountId(userId, seq = 0, prefix = "qq") {
 	return `${prefix}_${hash}`;
 }
 
-/**
- * 消息正文里是否带 `<@!botId>` 标签（频道 / 老格式用）。
- * 注意：QQ 群事件的 `content` 已被平台剥掉 @ 前缀，判群消息「有没有 @ 我」不能用它。
- * 还没拿到 botId（READY 之前）时无法精确判定：事件本身只出现在 @ 场景，按「提到了」处理。
- */
 export function mentionsBot(content, botId = "") {
 	const text = String(content ?? "");
 	const id = String(botId ?? "").replace(/[^\w-]/g, "");
@@ -104,12 +92,6 @@ export function mentionsBot(content, botId = "") {
 	return new RegExp(`<@!?${id}>`).test(text);
 }
 
-/**
- * 群消息事件里是否 @ 了本机器人（区分两种群事件的平台语义）。
- * - `GROUP_AT_MESSAGE_CREATE` 只在 @ 机器人时下发，事件本身就是证据；
- * - `GROUP_MESSAGE_CREATE` 是「接收群内全部消息」模式下的全量事件：`content` 同样已去掉
- *   @ 前缀，只能看 `mentions` 列表（`bot: true` 或 id 命中 botId），正文标签仅作兜底。
- */
 export function eventMentionsBot(data, botId = "") {
 	const id = String(botId ?? "").replace(/[^\w-]/g, "");
 	const mentions = Array.isArray(data?.mentions) ? data.mentions : [];
@@ -189,12 +171,6 @@ export async function qqApi(
 	return await res.json().catch(() => ({}));
 }
 
-/**
- * 下载 QQ 附件（腾讯 CDN，url 有时效）。超过上限直接放弃，不把服务内存拖坏。
- * @param {string} url
- * @param {number} [declaredSize] 事件里带的 size 字节数（可选，先做一次快判）
- * @param {number} [maxBytes]
- */
 export async function downloadInbound(url, declaredSize, maxBytes = QQ_INBOUND_MAX) {
 	if (Number(declaredSize) > maxBytes) {
 		throw new Error(
@@ -270,12 +246,7 @@ export async function sendMediaToTarget({ cfg, target, media, content = "", canD
 }
 
 export class QqBotBridge {
-	/**
-	 * @param {object} options
-	 * @param {any} options.host
-	 * @param {() => any} options.getConfig
-	 * @param {(level: string, msg: string) => void} [options.log]
-	 */
+
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;
@@ -294,41 +265,32 @@ export class QqBotBridge {
 		this.tokenRefreshInFlight = null;
 		this.botUser = null;
 
-		/** 重连退避状态：定时器必须可取消，否则 stop→start 后旧定时器仍会再拉起一条 socket。 */
 		this.reconnectTimer = null;
 		this.reconnectAttempt = 0;
 		this.gatewayUrl = "";
 		this.gatewayUrlAt = 0;
-		/** 进程内实例身份 + 跨进程单实例锁，避免多宿主同 AppID 互相踢下线。 */
+
 		this.instanceId = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 		this.instanceLockPath = "";
 
 		this.seenMessageIds = new Set();
 		this.lastDispatch = null;
-		/** 仅用于本地并发闸 / /abort / /status；跨端关联与结果投递已归宿主 ConversationDeliveryRouter。 */
+
 		this.pendingRuns = new Map();
-		/** 按会话单元（群/私聊/频道）记录入站 msg_id 目标与本轮是否已通过 qq_reply 主动回复。 */
+
 		this.replyTargets = new ReplyTargetStore();
-		/** 同一会话单元首次起轮的初始化 Promise（防止群聊并发消息同时新建两条会话）。 */
+
 		this.activeScopeInits = new Map();
-		/** `/abort` 已自行回执的 runId：随后到达的结果信封不再重复回一条。 */
+
 		this.suppressedResults = new Set();
-		/**
-		 * 同一条入站消息（`msg_id`）的被动回复序号。
-		 * QQ 用 `msg_id + msg_seq` 做幂等去重，同一 msg_id 下所有出站消息（心跳/进度/多分块/终稿）
-		 * 必须共用一条严格递增的序号；投递信封每次会 clone 一份 target（`__nextSeq` 不共享），
-		 * 序号只能记在这里，否则进度和最终答复都拿 seq=1，终稿被 QQ 静默丢弃。
-		 */
+
 		this.replySeqByMsgId = new Map();
-		/** 群成员昵称 / 群名缓存（会话标题与「谁在说话」用）。 */
+
 		this.speakerLabels = new Map();
 		this.groupTitles = new Map();
-		/**
-		 * 身份 → 可读昵称。平台给的昵称只在某个场景（群成员 / 频道成员 / 事件字段）出现，
-		 * 但同一个人的 union_openid 在各场景一致：记下来就能在单聊里复用，避免界面只剩一串 openid/hash。
-		 */
+
 		this.peerNames = new Map();
-		/** 会话身份 → 最近一次可读标签（最近聊天列表用）。 */
+
 		this.peerLabels = new Map();
 
 		this.userWorkspaces = new Map();
@@ -338,7 +300,7 @@ export class QqBotBridge {
 		this.userActiveConvs = new Map();
 		this.peerSessionSeq = new Map();
 		this.userActiveSeq = new Map();
-		/** 聊天对象 → 稳定会话文件（`sessionId`）+ 当时绑定的账号/沙箱：重启后靠它接回同一段对话。 */
+
 		this.peerSessions = new Map();
 		this.peerSaveTimer = null;
 		this.peerSavePromise = Promise.resolve();
@@ -358,7 +320,7 @@ export class QqBotBridge {
 			lastReplyAt: null,
 			lastError: null,
 			lastVoiceError: null,
-			/** 被白名单拦下的最近几个发送者（工作台可一键放行，空名单 = 拒所有人）。 */
+
 			blockedSenders: [],
 		};
 	}
@@ -367,7 +329,6 @@ export class QqBotBridge {
 		return { ...this.status, blockedSenders: [...(this.status.blockedSenders || [])] };
 	}
 
-	/** 记下被拦的发送者：默认拒收时用户能看见「谁想跟我说话」，并能一键放行。 */
 	noteBlockedSender(authorId, label = "") {
 		const id = String(authorId || "").trim();
 		if (!id) return;
@@ -384,10 +345,6 @@ export class QqBotBridge {
 		this.status.blockedSenders = next;
 	}
 
-	/**
-	 * 聊天对象账本落盘（`peers`）：`conversationId` 只是本进程运行时的句柄，重启就变；
-	 * 真正稳定的是会话文件 `sessionId`。这里两份都存，重启后拿 `sessionId` 续开同一段对话。
-	 */
 	async loadPeers() {
 		let saved = null;
 		try {
@@ -424,7 +381,7 @@ export class QqBotBridge {
 			.slice(0, 20)
 			.map((item) => ({
 				...item,
-				// 旧账本只有裸 openid/hash：升级后至少给一个可读标签，下一次消息会刷新成昵称。
+
 				authorLabel: item.authorLabel || `QQ ${this.peerTail(item.authorId)}`,
 			}));
 		const names = saved.names && typeof saved.names === "object" ? saved.names : {};
@@ -433,7 +390,6 @@ export class QqBotBridge {
 		}
 	}
 
-	/** 这条聊天对象上次用的会话文件（只认同一账号 / 同一沙箱，换了机器人不能续旧会话）。 */
 	peerSessionFor(authorId, seq, cfg, workspace = "") {
 		const entry = this.peerSessions.get(authorId);
 		if (!entry || entry.seq !== seq) return "";
@@ -454,7 +410,7 @@ export class QqBotBridge {
 			sandbox: cfg?.useSandbox === true,
 			...(targetWs ? { workspace: targetWs } : {}),
 		});
-		// 会话身份变更立即落盘，避免刚建完会话就重启服务时丢掉 500ms 防抖窗口里的 sessionId。
+
 		void this.flushSavePeers();
 	}
 
@@ -465,7 +421,6 @@ export class QqBotBridge {
 		void this.flushSavePeers();
 	}
 
-	/** 合并写：一条消息里四处变更也只落一次盘。 */
 	scheduleSavePeers() {
 		if (this.peerSaveTimer) return;
 		this.peerSaveTimer = setTimeout(() => {
@@ -605,10 +560,6 @@ export class QqBotBridge {
 		return Boolean(this.gatewayUrl) && Date.now() - this.gatewayUrlAt < QQ_GATEWAY_URL_TTL_MS;
 	}
 
-	/**
-	 * 退避重连：失败越多、等越久；命中限流（100017）时至少 60s 起跳。
-	 * 每次只保留一个定时器，stop() 能真正取消，不再出现「旧 socket 的 onclose 再拉一条连接」。
-	 */
 	scheduleReconnect(reason = "") {
 		if (!this.running || this.reconnectTimer) return;
 		const text = `${reason} ${this.status.lastError || ""}`;
@@ -638,7 +589,6 @@ export class QqBotBridge {
 		this.reconnectTimer.unref?.();
 	}
 
-	/** 单实例锁的锁文件路径（按 AppID 分桶，同一 dataDir 的所有宿主共享）。 */
 	instanceLockFile() {
 		const dataDir = String(this.host?.dataDir ?? "").trim();
 		const appId = String(this.getConfig()?.appId ?? "").trim();
@@ -646,10 +596,6 @@ export class QqBotBridge {
 		return join(dataDir, "qq", `bot-${createHash("sha1").update(appId).digest("hex").slice(0, 12)}.lock`);
 	}
 
-	/**
-	 * 同一 AppID 只允许一条 Gateway 长连：两个宿主同时登录会互相踢下线，
-	 * 被踢的一方重连又踢回去 —— 这就是 /gateway 被打到限流（100017）的根源。
-	 */
 	acquireInstanceLock() {
 		const file = this.instanceLockFile();
 		if (!file) return { ok: true };
@@ -699,10 +645,7 @@ export class QqBotBridge {
 				this.log("warn", `QQ instance lock write failed: ${err.message}`);
 				return { ok: true };
 			}
-			// 抢锁竞争：再确认一次，仍被别人持有就让步，陈旧锁删掉后重新申领。
-			// 不能直接覆盖写：两个宿主在持锁者死后同时进来，各自读到同一份陈旧内容、
-			// 又各自裸写覆盖，会双双认为自己持锁并互踢重连（正是本锁要消灭的 100017 风暴）。
-			// EEXIST 后必须重读并验活：谁先写成功谁就是活 owner，其余一律重新裁决。
+
 			const again = readOwner();
 			if (again?.instanceId === this.instanceId) {
 				this.instanceLockPath = file;
@@ -711,8 +654,7 @@ export class QqBotBridge {
 			if (again && alive(Number(again.pid))) return refuse(again);
 			let claimed = false;
 			for (let attempt = 0; attempt < 3 && !claimed; attempt++) {
-				// 删之前必须重读：从上面的 again 到这里的 rm 之间，另的宿主可能已经申领成功；
-				// 直接 rm 会把对方刚写的活锁删掉，双方各自认为持锁（互踢风暴的老病根）。
+
 				const current = readOwner();
 				if (current?.instanceId === this.instanceId) {
 					claimed = true;
@@ -734,7 +676,7 @@ export class QqBotBridge {
 					} else if (winner && alive(Number(winner.pid))) {
 						return refuse(winner);
 					}
-					// winner 是陈旧锁（读不到或已死）：删掉进入下一轮重新申领
+
 				}
 			}
 			if (!claimed) {
@@ -784,13 +726,13 @@ export class QqBotBridge {
 			this.status.connected = false;
 			this.status.lastError = lock.message;
 			this.log("warn", lock.message);
-			// 保持 running：等对方释放后由退避重连自动接管，不靠用户手动点。
+
 			this.scheduleReconnect(lock.message);
 			return;
 		}
 
 		try {
-			// 限流友好：token 仍在有效期内就复用（save_config / 手动启停 不再每次新振一个 token）。
+
 			if (!this.accessToken || this.tokenAppId !== cfg.appId || Date.now() >= this.tokenExpiresAt - 5 * 60 * 1000) {
 				const auth = await getQqAccessToken(cfg.appId, cfg.clientSecret);
 				this.accessToken = auth.accessToken;
@@ -814,7 +756,7 @@ export class QqBotBridge {
 			this.status.state = "error";
 			this.status.lastError = err.message;
 			this.log("warn", `QQ Gateway start failed: ${err.message}`);
-			// 失败不再静默：进退避队列自愈，用户也能用「启停服务」强制重试。
+
 			this.scheduleReconnect(err.message);
 		}
 	}
@@ -836,7 +778,7 @@ export class QqBotBridge {
 		}
 
 		if (this.ws) {
-			// 先摘引用再关：旧 socket 的 onclose 因 this.ws !== ws 而不再排重连（stop→start 不再多出一条连接）。
+
 			const stale = this.ws;
 			this.ws = null;
 			try {
@@ -885,11 +827,9 @@ export class QqBotBridge {
 		const apiBase = cfg.useSandbox ? "https://sandbox.api.sgroup.qq.com" : QQ_API_BASE;
 		this.clearReconnect();
 
-		// 跨进程再确认一次所有权：另一个宿主早已关掉时，退避重连在这里接镐。
 		const lock = this.acquireInstanceLock();
 		if (!lock.ok) throw new Error(lock.message);
 
-		// /gateway 对同一 bot 是稳定的：缓存期内重用上次的 URL，重连不再每次新拉一次。
 		let wssUrl = this.gatewayUrlFresh() ? this.gatewayUrl : "";
 		if (!wssUrl) {
 			try {
@@ -911,7 +851,6 @@ export class QqBotBridge {
 			throw new Error("Node environment missing globalThis.WebSocket");
 		}
 
-		// 同一时刻只保留一条 socket：旧连接先摘引用再关，避免它的 onclose 再排一次重连。
 		if (this.ws) {
 			const stale = this.ws;
 			this.ws = null;
@@ -940,7 +879,7 @@ export class QqBotBridge {
 		};
 
 		ws.onclose = (event) => {
-			// 被新连接替换、或被 stop() 主动关闭的旧 socket：不负责重连。
+
 			if (this.ws !== ws) return;
 			this.ws = null;
 			this.status.connected = false;
@@ -1010,7 +949,7 @@ export class QqBotBridge {
 
 		if (op === 0) {
 			if (t === "READY") {
-				// 只有真正握手成功才清零退避：连得上但一直被踢的场景仍会逐次加大间隔。
+
 				this.reconnectAttempt = 0;
 				this.botUser = d?.user || {};
 				this.status.botUsername = this.botUser.username || "QQBot";
@@ -1031,7 +970,7 @@ export class QqBotBridge {
 					this.log("warn", `Inbound message handling error: ${err.message}`);
 				});
 			} else if (t && t !== "RESUMED") {
-				// 以前未知事件（例如全量模式事件）被静默丢掉，排障时完全看不见；至少留一行。
+
 				this.log("info", `QQ dispatch event ignored: ${String(t)}`);
 			}
 		}
@@ -1039,13 +978,12 @@ export class QqBotBridge {
 
 	async onInboundMessage(data, eventType) {
 		if (!data) return;
-		// 投递账本：按消息 id 幂等占位（跨重启有效），避免重启/断线重连后重复处理同一条消息。
-		// 群事件有两个类型（@ 事件 / 全量事件）指向同一条消息：统一按 group 归一化，避免同 id 双处理。
+
 		const inbox = this.host?.inbox;
 		const isGroupEvent = eventType === "GROUP_AT_MESSAGE_CREATE" || eventType === "GROUP_MESSAGE_CREATE";
 		const inboxKey = data.id ? `msg:${isGroupEvent ? "group" : eventType}:${data.id}` : "";
 		if (!inbox && data.id) {
-			// 老宿主（无 host.inbox）：退回内存去重（上限 500，重启即失）。
+
 			if (this.seenMessageIds.has(data.id)) return;
 			this.seenMessageIds.add(data.id);
 			if (this.seenMessageIds.size > 500) {
@@ -1091,7 +1029,7 @@ export class QqBotBridge {
 	async handleInboundMessage(data, eventType) {
 		const messageId = data.id;
 		const author = data.author && typeof data.author === "object" ? data.author : {};
-		// 群消息只有 member_openid（群内身份）；单聊是 user_openid；频道是 id。
+
 		const authorId = String(
 			data.group_openid
 				? author.member_openid || author.user_openid || author.id || ""
@@ -1104,13 +1042,13 @@ export class QqBotBridge {
 		const allowedUsers = Array.isArray(cfg.allowedUsers)
 			? cfg.allowedUsers.map((u) => String(u).trim()).filter(Boolean)
 			: [];
-		// 同一用户在不同场景的 openid 不同（单聊 user_openid / 群 member_openid）：任一命中白名单即放行。
+
 		const authorOpenids = new Set(
 			[author.id, author.user_openid, author.member_openid, author.union_openid]
 				.map((v) => String(v ?? "").trim())
 				.filter(Boolean),
 		);
-		// 开关语义与面板提示一致：allowAllSenders=true = 任何人；否则只认白名单；白名单为空 = 全部拒绝。
+
 		const allowAll = cfg.allowAllSenders === true;
 		const whitelisted = allowedUsers.some((u) => authorOpenids.has(u));
 		if (!allowAll && !whitelisted) {
@@ -1136,16 +1074,12 @@ export class QqBotBridge {
 			msgId: messageId,
 		};
 
-		// 群名进会话标题（取不到就退回短 id，不阻塞对话）
 		if (replyTarget.groupOpenid) {
 			replyTarget.title = await this.groupTitle(replyTarget.groupOpenid, cfg).catch(() => "");
 		}
 
 		const botId = this.botUser?.id || "";
-		// 群消息两类事件：
-		// - GROUP_AT_MESSAGE_CREATE：平台只在 @ 机器人时下发，且 content 已剥离 @ 前缀（不能看正文！）；
-		// - GROUP_MESSAGE_CREATE：开启「接收全部消息」后的全量事件，@ 与否只能看 mentions 列表。
-		// requireMention=false 时全量事件也进回合；默认只回 @ 我的。
+
 		let isGroupMentioned = true;
 		if (eventType === "GROUP_AT_MESSAGE_CREATE" || eventType === "GROUP_MESSAGE_CREATE") {
 			isGroupMentioned = eventType === "GROUP_AT_MESSAGE_CREATE" || eventMentionsBot(data, botId);
@@ -1156,8 +1090,7 @@ export class QqBotBridge {
 		}
 		const cleanText = extractQqText(data.content, botId);
 		const sessionPeer = this.sessionPeer(authorId, replyTarget);
-		// 可读身份：事件字段 → 其它场景记下的昵称（union_openid 跨单聊/群聊一致）→ 群成员接口。
-		// 界面上永远不再直接露 openid / hash：最近聊天与会话标题共用这份标签。
+
 		const identityKeys = [author.union_openid, author.user_openid, author.member_openid, author.id, sessionPeer].filter(
 			Boolean,
 		);
@@ -1180,8 +1113,7 @@ export class QqBotBridge {
 			attachments.length > 0
 				? await this.collectInboundMedia(attachments, { authorId: sessionPeer, cfg })
 				: { text: "", attachments: [] };
-		// 群聊里一条对话装的是整个群：标题用群名，正文标出说话人与 msg_id，
-		// 方便模型在多人群聊中分清发言者并按 msg_id 分别调用 qq_reply。
+
 		const bodyText = replyTarget.groupOpenid
 			? `${speaker ? `【${speaker}${messageId ? ` | msg_id:${messageId}` : ""}】` : messageId ? `【msg_id:${messageId}】` : ""}${cleanText}`
 			: speaker
@@ -1199,8 +1131,6 @@ export class QqBotBridge {
 			return;
 		}
 
-		// 开启了“不 @ 也可对话”且启用了群聊智能接入判断：未 @ 时先过决策模型。
-		// 判定不接入时只保留入站 target 与上下文缓冲，不唤醒主 AI 也不打断当前生成。
 		if (
 			replyTarget.groupOpenid &&
 			cfg.requireMention === false &&
@@ -1322,10 +1252,6 @@ export class QqBotBridge {
 		return scope ? peerAccountId(`${authorId}:${scope}:thread:${target.threadId || ""}`) : authorId;
 	}
 
-	/**
-	 * 会话单元：**单聊按人、群按群、频道按子频道**——同一个单元里的消息共用一条对话。
-	 * `title` 由 `replyTarget.title`（群名等，可能来自接口）覆盖，否则用短 id 兜底。
-	 */
 	conversationScope(target = {}) {
 		const short = (v) => String(v || "").slice(-6) || "?";
 		if (target.groupOpenid)
@@ -1339,7 +1265,6 @@ export class QqBotBridge {
 		return { key: `dm:${uid || "unknown"}`, title: target.title || `QQ 私聊 ${short(uid)}` };
 	}
 
-	/** 会话单元上次用的会话文件（重启靠它续开同一条对话；切换项目目录后不再复用旧项目下的会话）。 */
 	convSessionFor(key, cfg, workspace = "") {
 		return this.peerSessionFor(key, 0, cfg, workspace);
 	}
@@ -1352,10 +1277,6 @@ export class QqBotBridge {
 		this.forgetPeerSession(key);
 	}
 
-	/**
-	 * 群里「谁在说话」：宿主事件只给 openid，取成员昵称（失败/超时退回短 id）。
-	 * 结果进缓存，避免每条消息都打一次接口。
-	 */
 	async groupSpeakerLabel(target = {}, data = {}, cfg = {}) {
 		const memberOpenid = String(data.author?.member_openid || data.author?.id || "").trim();
 		if (!target.groupOpenid || !memberOpenid) return "";
@@ -1384,12 +1305,10 @@ export class QqBotBridge {
 		return label;
 	}
 
-	/** 事件自带的昵称字段（频道 / 新版事件可能有，单聊与群聊通常只有 openid）。 */
 	eventAuthorName(author = {}) {
 		return String(author?.nick || author?.card || author?.username || author?.name || "").trim();
 	}
 
-	/** 把同一个人的多个身份（union_openid / user_openid / member_openid / 会话身份）都映射到昵称。 */
 	rememberPeerName(keys = [], name = "") {
 		const label = String(name || "").trim();
 		if (!label) return;
@@ -1413,7 +1332,6 @@ export class QqBotBridge {
 		return text.length > 6 ? text.slice(-6) : text || "?";
 	}
 
-	/** 最近聊天列表 / 会话标题共用的一份可读标签。 */
 	peerLabelFor({ target = {}, authorId = "", identityKeys = [], speaker = "" } = {}) {
 		const name = this.lookupPeerName(identityKeys);
 		const tail = this.peerTail(authorId);
@@ -1422,7 +1340,6 @@ export class QqBotBridge {
 		return name ? `${name} · ${tail}` : `QQ 用户 ${tail}`;
 	}
 
-	/** 群名（会话标题用）：取不到就退回短 id，绝不阻塞对话。 */
 	async groupTitle(groupOpenid, cfg = {}) {
 		const cached = this.groupTitles.get(groupOpenid);
 		if (cached && Date.now() - cached.at < 60 * 60 * 1000) return cached.title;
@@ -1442,19 +1359,19 @@ export class QqBotBridge {
 
 	async driveAuthor(authorId, cleanText, replyTarget, attachments = []) {
 		const cfg = this.getConfig();
-		// `seq` 只用来做本 peer 的并发/归属判定；会话身份由「会话单元」决定（单聊按人、群按群）。
+
 		const seq = this.peerSessionSeq.get(authorId) || 0;
 		const scope = this.conversationScope(replyTarget);
 		const accountId = peerAccountId(scope.key);
-		// 记录入站目标（供 qq_reply 按 msg_id 分别回复，或回退到本会话最新消息）。
+
 		this.replyTargets.record(scope.key, replyTarget);
-		// 若此前有因「不接入」而缓冲的群聊上下文，合并到本次提示词前面，保证 AI 不丢失群上下文。
+
 		const bufferedContext = this.replyTargets.drainContext(scope.key);
 		const effectiveText =
 			bufferedContext.length > 0
 				? `[以下是群里刚才的对话记录（仅供上下文参考）：\n${bufferedContext.join("\n")}\n]\n\n${cleanText}`
 				: cleanText;
-		// 占位句柄：真正接回哪条对话靠下面的 `sessionId`（会话文件），重启也认。
+
 		let conversationId = peerAccountId(scope.key, 0, "qqc");
 		const dispatchKey = `peer:${authorId}:${seq}`;
 		let bindCid = null;
@@ -1469,7 +1386,6 @@ export class QqBotBridge {
 			} catch {}
 		}
 
-		// 若该会话单元正在初始化，先等首轮建好会话再插队，避免并发消息同时新建两条会话。
 		const inflightInit = this.activeScopeInits.get(scope.key);
 		if (inflightInit) {
 			await inflightInit.catch(() => {});
@@ -1477,7 +1393,7 @@ export class QqBotBridge {
 
 		const activeScopeRun = [...this.pendingRuns.values()].find((run) => run.scopeKey === scope.key);
 		if (activeScopeRun) {
-			// 会话仍在生成中：不拒绝、不丢消息，直接以插队（steer）方式喂进同一会话。
+
 			const workspace = this.resolveWorkspace(authorId, cfg);
 			const resumeSessionId = this.convSessionFor(scope.key, cfg, workspace);
 			const model = this.resolveModel(authorId, cfg);
@@ -1540,11 +1456,9 @@ export class QqBotBridge {
 				text: effectiveText,
 				accountId,
 				conversationId,
-				// 会话标题（QQ 私聊 xx / QQ 群 xx / QQ 频道 xx）：宿主写进会话文件，
-				// `/new` 换了会话 id 之后标题仍然是它。
+
 				title: scope.title,
-				// 通用投递：过程 / 交互 / 结果全部由宿主 ConversationDeliveryRouter 收口，
-				// 插件只负责在 sender 里把信封发到 QQ。followSession 覆盖原 webRunTexts / sessionRoutes。
+
 				delivery: {
 					channel: "qq",
 					target: deliveryTarget,
@@ -1555,7 +1469,7 @@ export class QqBotBridge {
 						minIntervalMs: 5000,
 					},
 				},
-				// 会话级档案：QQ 专属提示词（含当前群聊/私聊身份） / 工具白名单 / 技能白名单。
+
 				agentProfile: qqAgentProfileFromConfig(cfg, { scope, replyTarget }),
 			};
 			if (resumeSessionId) chatReq.sessionId = resumeSessionId;
@@ -1584,7 +1498,7 @@ export class QqBotBridge {
 				dispatchedRun.canonicalId = r.conversationId;
 				this.recordRecentChat(dispatchKey, authorId, { userText: cleanText });
 			}
-			// 会话文件是本进程也认、重启也认的稳定身份：按会话单元落盘，下次（含重启后）续开同一条。
+
 			if (r?.sessionId) this.rememberConvSession(scope.key, cfg, r.sessionId, workspace);
 			const runKey = dispatchKey;
 			const pending = this.pendingRuns.get(runKey);
@@ -1638,7 +1552,6 @@ export class QqBotBridge {
 		return canDeliver();
 	}
 
-	/** 取下一条发往同一目标的 msg_seq（有 `msg_id` 时跨信封按 msgId 严格递增）。 */
 	nextMsgSeq(target) {
 		const msgId = String(target?.msgId ?? "").trim();
 		if (!msgId) {
@@ -1654,7 +1567,6 @@ export class QqBotBridge {
 		return next;
 	}
 
-	/** 构造平台 payload（msg_seq 单调递增，被动回复带 msg_id）。 */
 	async buildMessagePayload(target, text, explicitSeq = null) {
 		const msgSeq = explicitSeq !== null && explicitSeq !== undefined ? explicitSeq : this.nextMsgSeq(target);
 		const payload = {
@@ -1667,10 +1579,6 @@ export class QqBotBridge {
 		return payload;
 	}
 
-	/**
-	 * 真正发送一次（含「被动回复过期 → 改发主动消息」的降级）。
-	 * 也是 host.delivery 的 sender —— 重试时复用同一条路径。
-	 */
 	async sendRaw(target, payload) {
 		const cfg = this.getConfig();
 		const apiBase = cfg.useSandbox ? "https://sandbox.api.sgroup.qq.com" : QQ_API_BASE;
@@ -1713,10 +1621,6 @@ export class QqBotBridge {
 		}
 	}
 
-	/**
-	 * 回一条消息。优先走 host.delivery（失败有账本、可重试、可观测）；
-	 * 老宿主没有 delivery 时退回直接发送（行为与改造前完全一致）。
-	 */
 	async replyMessage(target, text, explicitSeq = null) {
 		const payload = await this.buildMessagePayload(target, text, explicitSeq);
 		const delivery = this.host?.delivery;
@@ -1738,23 +1642,17 @@ export class QqBotBridge {
 			await this.handleSlashCommand("/abort", { authorId, replyTarget, cfg });
 			if ([...this.pendingRuns.values()].some((run) => run.authorId === authorId)) return false;
 		}
-		// `/new` 的语义：**新开一条会话（id 会变）但标题不变**。
-		// 做法是忘掉这个「会话单元」的会话文件——下一条消息里宿主会新建一条对话，
-		// 而每次请求都带同一个 `title`，所以标题仍然是「QQ 群 xx / QQ 私聊 xx」。
+
 		this.forgetConvSession(this.conversationScope(replyTarget || {}).key);
 		for (const [key, binding] of this.conversationBindings) {
 			if (binding.authorId === authorId) this.conversationBindings.delete(key);
 		}
-		// 旧句柄不属于新会话：不清理的话最近聊天列表/回传仍会指向刚被重置的那条对话。
+
 		this.userActiveConvs.delete(authorId);
 		this.userActiveSeq.delete(authorId);
 		return true;
 	}
 
-	/**
-	 * `/new` 的「立刻建出来」：宿主 `newChat` 只建会话不发消息，返回稳定 `sessionId`。
-	 * 老宿主没有这个能力时静默跳过，下一条消息仍会按懒创建路径新建会话。
-	 */
 	async precreateConversation(authorId, replyTarget, cfg) {
 		const newChat = this.host?.newChat;
 		if (typeof newChat !== "function") return;
@@ -1885,7 +1783,7 @@ export class QqBotBridge {
 					await this.driveAuthor(authorId, args, replyTarget);
 					return true;
 				}
-				// 先真的开出来：网页侧栏立刻见行，而不是等下一条消息才懒创建。
+
 				await this.precreateConversation(authorId, replyTarget, cfg);
 				await this.replyMessage(replyTarget, "✨ 已新开一条会话（标题不变），接着聊即可。").catch(() => {});
 				return true;
@@ -2035,7 +1933,7 @@ export class QqBotBridge {
 					if (run.authorId !== authorId) continue;
 					const key = [...this.pendingRuns].find(([, value]) => value === run)?.[0];
 					try {
-						// 宿主对 `pr-…` 句柄走精确中止（`runAborter` 按前缀分流），没句柄才退回会话 id。
+
 						const result = await this.host.abortRun?.(run.hostRunId || run.canonicalId || key);
 						if (!result?.ok) throw new Error(result?.error || "宿主未确认中止");
 						if (run.hostRunId) {
@@ -2075,15 +1973,11 @@ export class QqBotBridge {
 		}
 	}
 
-	/**
-	 * 通用投递信封入口（也是 host.delivery 的 sender）：
-	 * 老 raw payload 仍直发；信封按 kind 分发（过程 / 交互 / 结果）。
-	 */
 	async sendDeliveryItem(item) {
 		try {
 			return await this.sendDeliveryItemInner(item);
 		} catch (err) {
-			// 队列会按 classify 决定重试/死信；这里同时把失败写进面板状态（lastError 可见）。
+
 			this.status.lastError = `QQ reply delivery failed: ${err?.message || err}`;
 			this.host?.broadcast?.({ type: "bot_status", status: this.getStatus() });
 			throw err;
@@ -2106,7 +2000,7 @@ export class QqBotBridge {
 			if (rid && this.suppressedResults.delete(rid)) return;
 			const failed = payload.stopReason === "error" || payload.isError === true;
 			if (alreadyReplied && !failed) {
-				// 本轮已通过 qq_reply 主动分别回复过，不再重复发送兜底全文。
+
 				this.host?.broadcast?.({ type: "bot_status", status: this.getStatus() });
 				return;
 			}
@@ -2140,8 +2034,7 @@ export class QqBotBridge {
 			return;
 		}
 		if (payload.kind === "progress") {
-			// QQ 不支持原地编辑消息：streaming 增量与工具阶段摘要都不外发（群聊里只会变成刷屏的「正在使用工具」），
-			// 只保留超时心跳安抚；正式回答一律等 result 信封。
+
 			if (payload.stage !== "heartbeat") return;
 			await this.replyMessage(target, "⏳ 任务还在深度执行中，稍后把结果推给您…");
 			return;
@@ -2159,8 +2052,7 @@ export class QqBotBridge {
 			}
 		}
 		if (!found && (payload?.conversationId || payload?.sessionFile)) {
-			// 本轮可能是本端消息插入了另一端点已跑起来的同一轮（消息转为共享结果回来）：
-			// 按对话 / 会话文件找到本地待决项并释放，不让本端卡在「仍在执行」。
+
 			for (const [key, run] of [...this.pendingRuns]) {
 				const sameConv = payload.conversationId && run.canonicalId === payload.conversationId;
 				const sameSession = payload.sessionFile && run.sessionId === payload.sessionFile;
@@ -2201,12 +2093,6 @@ export class QqBotBridge {
 		}
 	}
 
-	/**
-	 * 把一轮的结局翻成给用户看的话。
-	 *
-	 * `run_end` 现在带结局（`stopReason` / `errorMessage` / `isError`）：失败轮（比如模型 403）正文是空的，
-	 * 以前和「正常完成但没正文」长得一模一样，于是回出去的是「✅ 任务已完成（无文本输出）」——用户以为成了。
-	 */
 	formatRunReply(cleanText, ev = {}) {
 		const reason = String(ev.errorMessage || "").trim();
 		const failed = ev.stopReason === "error" || ev.isError === true;
@@ -2259,10 +2145,6 @@ export function stripSecretsFromConfig(cfg) {
 	return c;
 }
 
-/**
- * 会话级档案字段的归一（存盘前）：数组存在才写（空数组 = 白名单为空），
- * 清空时删掉键（undefined = 跟随全局）。
- */
 export function normalizeAgentConfigFields(cfg) {
 	const out = { ...(cfg && typeof cfg === "object" ? cfg : {}) };
 	out.agentPromptPreset = String(out.agentPromptPreset ?? "")
@@ -2288,7 +2170,6 @@ export function normalizeAgentConfigFields(cfg) {
 	return out;
 }
 
-/** 生成 QQ 渠道会话身份提示词（私聊对象 / 群名与群 ID / 频道），让模型明确当前对话场景。 */
 export function formatQqChannelContextPrompt({ scope = {}, replyTarget = {} } = {}) {
 	if (replyTarget.groupOpenid) {
 		const title = String(scope.title || replyTarget.title || "QQ 群").trim();
@@ -2304,7 +2185,6 @@ export function formatQqChannelContextPrompt({ scope = {}, replyTarget = {} } = 
 	return `当前对话场景：QQ 私聊（${peer || "QQ 用户"}${uid && !peer.includes(uid) ? `，user_openid: ${uid}` : ""}）。`;
 }
 
-/** 把 QQ 配置投影成 host.chat 的 agentProfile（无配置 = null，显式清掉会话旧档案）。 */
 export function qqAgentProfileFromConfig(cfg, contextMeta) {
 	const profile = {};
 	const preset = String(cfg?.agentPromptPreset ?? "")
@@ -2354,10 +2234,6 @@ export function mergeSavedSecrets(incoming, prev = {}, savedSecrets = {}) {
 
 export const VERSION = "0.6.10";
 
-/**
- * 扫码绑定 = 你本人给这台机器授权：把扫码者的 openid 写进白名单。
- * 不写就掉进「绑定成功但一句话都进不来」——空名单 = 拒接所有发送者（安全默认，见 `handleInboundMessage`）。
- */
 export function seedQrOwnerWhitelist(localConfig, userOpenid) {
 	const owner = String(userOpenid ?? "").trim();
 	if (!owner) return localConfig;
@@ -2377,7 +2253,6 @@ export default async function activate(host) {
 		log: (lvl, msg) => host.log?.(lvl, msg),
 	});
 
-	// 扫码绑定：官方 SDK 拿到的凭据与手填 AppID/ClientSecret 完全等价，落盘后走同一条连接路径。
 	const qrConnector = createQrConnector({
 		host,
 		log: (lvl, msg) => host.log?.(lvl, msg),
@@ -2386,8 +2261,7 @@ export default async function activate(host) {
 			localConfig.appId = String(first.appId).trim();
 			localConfig.clientSecret = String(first.appSecret).trim();
 			localConfig.botEnabled = true;
-			// 扫码绑定 = 你本人在给这台机器授权：把扫码者的 openid 直接写进白名单。
-			// 不写就掉进「绑定成功但一句话都进不来」——空名单 = 拒绝所有发送者（安全默认）。
+
 			localConfig = seedQrOwnerWhitelist(localConfig, first.userOpenid);
 			if (host.secrets) await host.secrets.set(SECRET_CLIENT_SECRET, localConfig.clientSecret);
 			await host.storage.set("config", stripSecretsFromConfig(localConfig));
@@ -2404,8 +2278,6 @@ export default async function activate(host) {
 		},
 	});
 
-	// 磁盘上的路由 / 聊天对象账本必须在开 socket 之前回填：否则「重启后第一条消息」就会
-	// 拿不到旧的会话文件，于是另起一段对话（而重启只是重启，对话还是同一段）。
 	const savedRoutes = await host.storage.get("sessionRoutes");
 	if (savedRoutes && typeof savedRoutes === "object") {
 		for (const entry of Array.isArray(savedRoutes.epochs) ? savedRoutes.epochs.slice(-200) : []) {
@@ -2421,7 +2293,6 @@ export default async function activate(host) {
 		});
 	}
 
-	// 出站交给宿主投递队列：失败有账本、按错误类别退避、死信可观测。
 	let offDelivery = null;
 	try {
 		offDelivery = host.delivery?.register?.({
@@ -2517,7 +2388,7 @@ export default async function activate(host) {
 							2,
 						);
 					}
-					// 走缓存 token（ensureAccessToken），避免每次工具/面板调用都新振一个 access_token。
+
 					const token = await botBridge.ensureAccessToken();
 					const apiBase = localConfig.useSandbox ? "https://sandbox.api.sgroup.qq.com" : QQ_API_BASE;
 					const res = await qqApi(
@@ -2695,7 +2566,7 @@ export default async function activate(host) {
 				}
 
 				case "allow_sender": {
-					// 工作台里「刚才那个人被拦了」的一键放行：只动白名单，不重启连接（配置是活读的）。
+
 					const target = String(msg.authorId ?? "").trim();
 					if (!target) {
 						reply({ type: "allow_sender_done", success: false, message: "缺少发送者 openid" });
@@ -2866,7 +2737,7 @@ export default async function activate(host) {
 				case "start_bot": {
 					localConfig.botEnabled = true;
 					await host.storage.set("config", stripSecretsFromConfig(localConfig));
-					// force：即使处于 error / 退避等待中也立即重试（旧行为被 running 挡住，点了没反应）。
+
 					await botBridge.start({ force: true });
 					reply({ type: "bot_status", success: true, status: botBridge.getStatus() });
 					break;

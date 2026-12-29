@@ -65,7 +65,7 @@ export interface ToolStatusState {
 	running: boolean;
 	done: boolean;
 	waitingModel: boolean;
-	/** 没有结果、没有状态、消息也不再流式：这一轮被中断了（#1113）。 */
+
 	interrupted: boolean;
 	isError: boolean;
 	statusClass: ToolStatusClass;
@@ -88,9 +88,7 @@ export function resolveToolStatusState({
 	const running = !view.result && view.streaming && !view.status;
 	const done = view.result !== undefined;
 	const waitingModel = !view.result && !!view.status;
-	// 历史转录里的孤儿 toolCall（回合被 stop / 驱动报错中断，从未落过结果）靠这条自愈（#1113）。
-	// 判据必须用**回合级** streaming：pi 引擎会把中间那条 assistant 消息先落进 messages，
-	// 多工具回合里第一个结果到达后，该消息不再是 streamingMessage，消息级标记会误判「已中断」。
+
 	const interrupted = !view.result && !view.status && !view.streaming && !view.turnStreaming;
 	const isError = view.result?.isError ?? view.status?.isError ?? false;
 

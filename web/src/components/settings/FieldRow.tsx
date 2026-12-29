@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useT } from "../../i18n";
 
-/** 设置项行布局：单行简洁标题（细节通过鼠标跟随提示展示）+ 右侧控件。 */
 export function FieldRow({
 	label,
 	tip,

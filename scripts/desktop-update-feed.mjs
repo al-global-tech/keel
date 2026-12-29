@@ -1,18 +1,3 @@
-// scripts/desktop-update-feed.mjs
-// 对着本地服务器实机测桌面更新：把某个目录当成 GitHub Release 的替代 feed。
-//
-// 由来：桌面自更新走 electron-updater 读 `latest*.yml`，要验证「检查 → 下载 → 安装」只能真的
-// 有个更高版本可下。发真包会污染 Release，所以给一个测试开关（参考 magpie 的
-// MAGPIE_UPDATE_FEED）：桌面壳认 `PI_DESKTOP_UPDATE_FEED`，指向这里起的本地 feed；
-// `PI_DESKTOP_UPDATE_MODE=auto` 允许在「解压包 / 无 app-update.yml」的拷贝上强行打开自更新。
-//
-// 用法（服务要长跑，按仓库规矩用后台任务）：
-//   node scripts/desktop-update-feed.mjs --dir release --version 0.121.1 --port 8799
-//   # 另一个终端：
-//   PI_DESKTOP_UPDATE_MODE=auto PI_DESKTOP_UPDATE_FEED=http://127.0.0.1:8799 <桌面可执行文件>
-//
-// 产物选择：win 取 `*-setup.exe`（没有就取任意 `*.exe`），mac 取 `*.zip`（Squirrel 用 zip，
-// 不用 dmg），linux 取 `*.AppImage`。也可以 `--file <文件名>` 指定。
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -21,14 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** feed 文件名：electron-updater 按平台读不同名字。 */
 export function manifestName(platform) {
 	if (platform === "darwin" || platform === "mac") return "latest-mac.yml";
 	if (platform === "linux") return "latest-linux.yml";
 	return "latest.yml";
 }
 
-/** electron-builder 的 latest*.yml 就这几行；字段名与 electron-updater 的解析一一对应。 */
 export function manifestFor({ version, file, sha512, size, releaseDate = new Date(), releaseNotes }) {
 	const when = releaseDate instanceof Date ? releaseDate.toISOString() : String(releaseDate);
 	const lines = [

@@ -1,17 +1,3 @@
-/**
- * 远程 SSH 载体的**真机验收**（手工步骤，不进 CI）。
- *
- * 为什么要有它：`keel-ssh-backend.test.ts` 只验协议面与边界语义（假 transport），从没连过真主机。
- * 载体是唯一能读写工作区之外数据的通道，所以发布前必须有一次真连接把四个入口跑一遍。
- *
- * 用法（任一凭据方式）：
- *   KEEL_SSH_URI="ssh://deploy@example.com:22/srv/app" KEEL_SSH_KEY=~/.ssh/id_ed25519 \
- *     npm run verify:remote-ssh
- *   KEEL_SSH_URI=... KEEL_SSH_PASSWORD=... npm run verify:remote-ssh   # 仅限一次性环境
- *
- * 退出码：0 = 全部通过，1 = 有失败项，2 = 缺环境变量（跳过，不算失败）。
- * 边界：只写一个 `.keel-verify-*.txt` 临时文件并立刻删掉；不碰仓库里的任何远端文件。
- */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -69,7 +55,7 @@ try {
 	const probed = await service.probe(params);
 	if (!probed.ok) {
 		if (!probed.hostTrust) throw new Error(probed.error ?? "probe failed");
-		// 首次连接：先把指纹打出来（人工确认这一步就是验收的一部分），再信任它。
+
 		console.log(`Host key not trusted yet: ${probed.hostTrust.fingerprint}`);
 		const trusted = await service.trustHostKey({
 			host: parsed.host,

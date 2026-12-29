@@ -1,14 +1,5 @@
 import { DeviceGroupRequestError } from "./components/DeviceGroupSection";
 
-/**
- * 确认/取消草案失败时讲人话。
- *
- * 本地草案接口（`bot-drafts/*`）是唯一会下发 `detail` 的路径（见 `server/device-center/local.ts` 的
- * `draftDetail`）：有 detail 就照原样展示；没有就按 `code` 给一句可操作的原因；最后才落到兜底文案。
- * 这样界面上不会再只看到 `Device group request failed (409)` 这种没法行动的提示。
- *
- * 草案失败后服务端仍保留草案（可重试），所以这里的文案要能直接指向"下一步做什么"。
- */
 export type BotDraftActionFailure = "needs-approval" | "cwd-invalid" | "busy" | "missing" | "failed";
 
 const CODE_KIND: Record<string, BotDraftActionFailure> = {

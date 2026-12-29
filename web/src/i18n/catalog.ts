@@ -30,7 +30,6 @@ function placeholders(value: string): string {
 	);
 }
 
-/** Merge built-in sources, retaining the literal key union used by Translate/useT. */
 export function createCatalog<const T extends readonly MessageModule[]>(modules: T) {
 	type Key = ModuleKey<T[number]>;
 	const zh: Record<string, string> = Object.create(null);
@@ -63,8 +62,6 @@ export function createCatalog<const T extends readonly MessageModule[]>(modules:
 	return { zh: zh as Record<Key, string>, en: en as Record<Key, string> };
 }
 
-// Keep this list explicit: JSON imports preserve key types and bundle only built-in zh/en.
-// Tooling discovers all modules through scripts/lib/i18n-catalog.mjs in the same order.
 export const { zh, en } = createCatalog([
 	{ name: "core", zh: coreZh, en: coreEn },
 	{ name: "agent-bots", zh: agentBotsZh, en: agentBotsEn },

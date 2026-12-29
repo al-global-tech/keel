@@ -1,14 +1,6 @@
 import { isLoopbackAddress } from "./server-config.js";
 import { hostWithoutPort, isLoopbackHost } from "./host-guard.js";
 
-/**
- * `/setup` 的门禁（只允许本机、禁反代、禁跨站）。
- *
- * 单独成模块是为了**可测**：它原来是 `server/index.ts` 里的导出，而 `index.ts` 在模块顶层
- * 就会抢内核锁并 `httpServer.listen()`，任何想测这个判据的用例都会顺带起一个真服务
- * （实例锁被占时还会直接 `process.exit(1)`，整批用例红）。判据本身与启动无关，就该住在
- * 一个没有副作用的模块里。
- */
 export function setupGate(
 	req: { socket?: { remoteAddress?: string }; headers: Record<string, string | string[] | undefined> },
 	res: { status: (c: number) => { end: (m: string) => void } },

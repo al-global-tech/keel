@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// 运行时归档验收（P1）：签名 → 清单结构 → 归档摘要 → 逐条白名单。任何一项不过就退出 1。
-//
-// 用法：
-//   node scripts/verify-desktop-runtime.mjs --manifest release/runtime/runtime.json \
-//     --signature release/runtime/runtime.json.sig --archive release/runtime/core-0.121.0-win32-x64.tar.zst \
-//     --public-key release/runtime/runtime.json.pub.pem
-//
-// 没有公钥又想跑本地流水线时加 --allow-unsigned（CI 里禁止）。
 
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";

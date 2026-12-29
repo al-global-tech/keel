@@ -5,9 +5,7 @@
 	min-height: 0;
 	height: 100%;
 	overflow: hidden;
-	/* 左栏区块标题（智能体 / 群组 / 项目）的左对齐契约：
-		   文字起点 = 左内边距 + 图标盒 + 图标与文字间距，三块必须用同一组令牌，
-		   `agent-bots.css` 里的 `.lp-bots-toggle` 读同名变量（带同一份默认值作兜底）。 */
+
 	--lp-title-pad: 10px;
 	--lp-title-icon: 13px;
 	--lp-title-gap: 5px;
@@ -44,8 +42,6 @@
 	border-bottom-width: 2px;
 }
 
-/* 与项目树同层的块（群组）：高度跟着内容走，超过上限时自身滚动，
-	   不参与 lp-section 的弹性分配，也不把项目树挤没。 */
 .lp-panel .lp-section.lp-section-auto {
 	flex: 0 0 auto;
 	max-height: 40%;
@@ -163,8 +159,7 @@ body.rp-resizing .rp-sash.dragging::after {
 }
 
 .lp-workspace-menu {
-	/* 定位由 useFloatingPanel 提供（fixed + 翻转），这里只管外观：
-		   左栏区块是 overflow: hidden 的滚动容器，内联下拉必被裁切。 */
+
 	min-width: 105px;
 	max-width: 140px;
 	max-height: calc(100vh - 16px);
@@ -258,7 +253,7 @@ body.rp-resizing .rp-sash.dragging::after {
 	align-items: center;
 	line-height: 1;
 }
-/* 左栏顶部三块（智能体 / 群组 / 项目）同层：标题统一成「图标 + 名称 + 数量」的 chip 观感。 */
+
 .lp-section-title-text.lp-section-title-chip {
 	gap: var(--lp-title-gap, 5px);
 	font-size: var(--fs-12);
@@ -863,7 +858,7 @@ button.session-item.elsewhere-item.confirm {
 	display: flex;
 	flex-direction: column;
 	margin-bottom: 2px;
-	/* 拖拽插入指示线是绝对定位的，需要节点当定位上下文 */
+
 	position: relative;
 }
 .lp-project-node + .lp-project-node {
@@ -875,14 +870,7 @@ button.session-item.elsewhere-item.confirm {
 .lp-project-node.dragging {
 	opacity: 0.45;
 }
-/*
-	 * 插入指示线统一落在「节点之间的分割线」上。
-	 *
-	 * 不猜缝隙中心：缝隙高度随上一节点末行的 padding-bottom 在 13~17px 之间浮动，
-	 * 任何写死的偏移（旧版 -10px）都会在一半节点上越出缝隙、压到上一行文字。
-	 * 改用同一个几何锚点：drop-before 画在自身 border-top，drop-after 画在下一节点的
-	 * border-top —— 两者本来就是同一个落点，前后天然对称，且不可能越界到行内容上。
-	 */
+
 .lp-project-node.drop-before::before,
 .lp-project-node.drop-after + .lp-project-node::before {
 	content: "";
@@ -895,10 +883,7 @@ button.session-item.elsewhere-item.confirm {
 	background: var(--accent);
 	pointer-events: none;
 }
-/*
-	 * 列表末尾的 drop-after 没有下一个项目节点可以承载这条线，退回贴在自身底边，
-	 * 免得越界压到列表下方的历史会话行。
-	 */
+
 .lp-project-node.drop-after:not(:has(+ .lp-project-node))::after {
 	content: "";
 	position: absolute;
@@ -1812,8 +1797,6 @@ svg.status-spinner-right {
 	box-shadow: 0 0 4px var(--red);
 }
 
-/* 悬停时右栏只留「改名 / 关闭」两个按钮：状态指示（转圈圆环 / 徽章 / 时间）先让位，
-   否则按钮压在上面会透出来叠成一团。仅 hover / 键盘聚焦（`:focus-visible`，鼠标点击不残留焦点态），避免点过一行后指示长期消失。 */
 @media (hover: hover) {
 	.lp-row:hover .session-item .conv-meta-zone {
 		visibility: hidden;
@@ -1833,7 +1816,7 @@ svg.status-spinner-right {
 	padding: 0;
 	border-radius: 5px;
 	border: none;
-	/* 必须实色：按钮悬浮在状态指示之上，半透会把下面的转圈圆环透出来。 */
+
 	background: var(--bg-elev2, #1c1f28);
 	color: var(--text-dim);
 	cursor: pointer;
@@ -1873,7 +1856,6 @@ svg.status-spinner-right {
 	background: color-mix(in srgb, var(--amber) 22%, var(--bg-elev2, #1c1f28));
 }
 
-/* Native subagent rows: stop the child's own run without dismissing the row. */
 .lp-row .lp-del.lp-stop {
 	right: 58px;
 }
@@ -1954,17 +1936,11 @@ svg.status-spinner-right {
 	color: color-mix(in srgb, #06b6d4 78%, var(--text-dim));
 }
 
-/* =========================================================
-   顶部工具行（contribute：+ 新建对话 主按钮 / 引擎下拉 / 搜索 / 打开项目 / 收起）
-   —— 窄栏按容器宽度逐级降级：先收引擎图标，再只留「+」，行间距同步压缩
-   ========================================================= */
-/* 顶部工具行按面板宽度自行降级（窄栏压缩间距 / 新建按钮收成图标） */
 .lp-panel .panel-projects {
 	container-type: inline-size;
 	container-name: lp-projects;
 }
 
-/* 顶部第一行：+ 新建对话 主按钮 + 搜索 + 打开项目 + 收起 */
 .lp-c-top-header {
 	display: flex;
 	align-items: center;
@@ -2159,15 +2135,12 @@ svg.status-spinner-right {
 	outline-offset: 2px;
 }
 
-/* ---- 窄栏降级阶梯（容器宽度 → 只按「还能放下什么」收，不靠 JS 量尺寸） ----
-   不变量：主按钮右侧的直角只在引擎下拉还可见时成立；下拉一收，主按钮恢复整块圆角。 */
-/* 第一级：先收主按钮里的引擎图标，文字仍单行省略 */
 @container (max-width: 112px) {
 	.lp-new-chat-primary > .lp-new-chat-engine-glyph {
 		display: none;
 	}
 }
-/* 第二级：只留「+」，引擎下拉整体收起（引擎仍可在会话行 / 设置里切换） */
+
 @container (max-width: 76px) {
 	.lp-new-chat-primary {
 		padding: 0;
@@ -2180,14 +2153,13 @@ svg.status-spinner-right {
 		border-radius: 8px;
 	}
 }
-/* 面板拖到最窄（180px）时压缩顶部行间距，保证 4 个图标 + 新建按钮都不外溢 */
+
 @container lp-projects (max-width: 210px) {
 	.lp-c-top-header {
 		gap: 4px;
 	}
 }
 
-/* 折叠子代理徽标在 hover 时被修改/关闭按钮遮蔽 → hover 时留住徽标并把 meta 区左移让位。 */
 @media (hover: hover) {
 	.lp-row:hover .session-item .conv-meta-zone {
 		visibility: visible;
@@ -2201,10 +2173,6 @@ svg.status-spinner-right {
 	}
 }
 
-/* 行归属（「打开」= 运行中对话 / 「历史」= 磁盘会话）不再用行内文字徽标常驻刷屏——
-   左栏绝大多数行都是历史行，满屏「历史」信息增益为零；× 的语义由图标（× 移出 / 垃圾桶删除）
-   与按钮 title 说明：`dismissConversation`「从运行列表移出（历史记录保留）」vs
-   `deleteSession`「删除该对话记录（不可恢复）」。判定单源仍是 `data-row-kind`。 */
 @media (hover: hover) {
 	.lp-row:has(:focus-visible) .session-item .conv-meta-zone > *:not(.subagents-toggle-badge) {
 		visibility: hidden;
@@ -2215,13 +2183,10 @@ svg.status-spinner-right {
 	}
 }
 
-/* 子代理历史行缩进（挂在父会话行下面显示层级，不加载进运行列表）。 */
 .lp-row.lp-sub[data-row-kind="history"] .session-item {
 	padding-left: calc(8px + var(--depth, 0) * 12px);
 }
 
-/* 项目收起时，历史块已是 0 高（grid 0fr）但仍是 flex 子项——容器 gap:1px 对每个不可见块都留 1px，
-   收起态下几十条历史会叠出一段空隙。收起时直接把不可见块从布局里拿走。 */
 .lp-project-tree-children.is-collapsed > .lp-history-collapsible.collapsed {
 	display: none;
 }

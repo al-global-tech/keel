@@ -1,7 +1,3 @@
-/**
- * 统一会话命令的宿主执行桥：把纯决策器（`createSessionOpener` / `createSessionManager`）接到单个引擎的
- * `DispatchSession` 与 `EngineService` 上。只依赖窄接口，由 `multi-engine.ts` 选好目标引擎后调用。
- */
 import type {
 	OpenSessionCommand,
 	SessionCommand,
@@ -18,16 +14,16 @@ import { createSessionManager } from "./manage.js";
 import { createSessionOpener, type ResolvedOpenTarget } from "./open.js";
 
 export interface ConversationBridgePorts {
-	/** 目标引擎池：pi 或 universal（由 MultiEngineBroker 选定）。 */
+
 	engineId: string;
 	clientId: string;
 	cs: DispatchSession;
 	service: EngineService;
 	send(message: ServerMessage): void;
 	sessionDirectory?: SessionDirectory;
-	/** 关掉本客户端在**所有引擎**上的共享视图（聚合入口；单引擎 `service.closeSharedConversation` 只管自己）。 */
+
 	closeAllShared?: () => void;
-	/** 查询当前跨端运行（别处持有）列表。 */
+
 	listExternalRunning(): readonly {
 		convId: string;
 		sessionId?: string;
@@ -35,9 +31,9 @@ export interface ConversationBridgePorts {
 		owner: string;
 		ownerClientId?: string;
 	}[];
-	/** 按 sessionId 精确查找转录文件路径。 */
+
 	findSessionFileById(sessionId: string): string | undefined;
-	/** 常驻注册表按 id/句柄查驻留会话 meta（无则 undefined）。 */
+
 	findLocalSession(key: SessionKey): { convId?: string; sessionFile?: string; cwd?: string } | undefined;
 }
 
@@ -57,7 +53,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 		if (ports.engineId !== "pi") return { convId: canonical.id };
 		const running = ports.sessionDirectory?.findRunningConversation(canonical.id);
 		if (running) {
-			// pi 的行账 id 就是 session id，不是驻留句柄；只取转录路径。
+
 			const sessionFile = running.conv.sessionFile ?? ports.findLocalSession(canonical)?.sessionFile;
 			if (sessionFile) {
 				aliasIndex.register(canonical, [running.conv.id, sessionFile].filter(Boolean) as string[]);
@@ -75,8 +71,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 		if (resolved.convId) {
 			try {
 				await ports.cs.switchConversation(resolved.convId);
-				// 通用引擎的 `switchConversation` 被别的席位占着时会「拒切 + 发提示」而不抛错：
-				// 不核对活动对话就报 ok，前端会一直等落地快照直到 30 秒超时（静默失败）。
+
 				if (ports.engineId !== "pi" && ports.cs.activeConversationId) {
 					const active = ports.cs.activeConversationId();
 					if (active && active !== resolved.convId) {
@@ -90,7 +85,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 				}
 				return { ok: true, key: target.key };
 			} catch {
-				// 句柄已失效则继续按文件/会话 id 重开
+
 			}
 		}
 		if (ports.engineId !== "pi") {
@@ -98,7 +93,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 			await ports.cs.switchSession(path);
 			return { ok: true, key: target.key };
 		}
-		// pi：按转录文件开（switchConversation 对未驻留会话是静默 no-op，不能当作打开成功）。
+
 		const path = resolved.sessionFile || ports.findSessionFileById(target.key.id);
 		if (!path) return { ok: false, code: "session_not_found", error: "会话不存在或已删除", key: target.key };
 		try {
@@ -154,7 +149,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 			return buildTarget(key, local, ext ? { owner: ext.owner, convId: ext.convId } : undefined);
 		},
 		closeShared: () => {
-			// 跨引擎打开本地会话时，旧共享视图可能挂在别的引擎上——只关单引擎会让帧过滤器继续丢快照。
+
 			ports.closeAllShared?.();
 			ports.service.closeSharedConversation?.(ports.clientId);
 		},
@@ -204,7 +199,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 				target.key.id;
 			const ok = await ports.service.takeOverConversation(ports.clientId, ownerId, ownerConvId);
 			if (!ok) return { ok: false, code: "error", error: "过户失败" };
-			// takeOverConversation 成功后宿主已把会话切到本端；不再重复 openLocal（避免二次 resume 打断）。
+
 			return { ok: true, alreadyOpen: true };
 		},
 		isClosed: () => false,
@@ -214,7 +209,7 @@ export function createConversationBridge(ports: ConversationBridgePorts) {
 		resolveAlias: (key) => aliasIndex.resolve({ key }) ?? key,
 		close: (key) => {
 			const local = resolveLocalKey(key);
-			// pi 的会话行 id 是 session id；没有驻留句柄时传转录路径，由 dismissConversation 按 sessionFile 解析。
+
 			const target = local.convId || local.sessionFile || key.id;
 			return Promise.resolve(ports.cs.dismissConversation(target, true, false));
 		},

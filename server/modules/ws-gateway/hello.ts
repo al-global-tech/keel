@@ -1,6 +1,3 @@
-/**
- * WebSocket `hello` 握手与会话初始化（从 `server/modules/ws-gateway/index.ts` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 import type { ClientMessage, EngineId, EngineStatus, ServerMessage } from "../../../shared/protocol.js";
@@ -184,7 +181,7 @@ export function handleHelloHandshake(deps: HelloHandshakeDeps): void {
 				return;
 			}
 			if (!brokerNow) cs.setEngineActive?.(true);
-			// 附着完成就排空握手期排队的用户命令：插件加载可能很慢，不能拿它挡住首屏交互。
+
 			markAttachDoneAndDrain();
 			pluginMgr
 				.ensureLoaded(() => service.get(cid)?.getLang() ?? "en")

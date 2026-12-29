@@ -1,8 +1,3 @@
-/**
- * 插件日志：等级归一、文本截断、宿主日志请求 / 回包的线上类型。
- * 从 server/plugins.ts 拆出（纯函数与类型）。
- */
-
 export type PluginLogLevel = "debug" | "info" | "warn" | "error";
 
 export interface PluginLogEntry {

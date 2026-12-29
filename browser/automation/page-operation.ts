@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 export async function runPageOperation(op: string, args: Record<string, unknown>): Promise<unknown> {
 	const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 	const num = (value: unknown, fallback: number, min: number, max: number): number =>

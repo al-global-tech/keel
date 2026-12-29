@@ -3,16 +3,6 @@ import { dirname, join } from "node:path";
 import { writeAtomic } from "../atomic-file.js";
 import { botMemoryRoot, createBotMemory, findSecret } from "./bot-memory.js";
 
-/**
- * Bot 的"家"迁移：把身份 + 记忆打包成可带走的 JSON，在另一台设备导入。
- *
- * 边界（都很窄，故意）：
- *   - 只搬 `bot-agents/<id>/`（身份与记忆），不搬工作目录内容（那是项目，走文件同步/git）；
- *   - 导入时**强制** `trigger: "on_demand"`，不允许一个包把新设备变成常驻消耗；
- *   - 记忆条目仍然过写入校验（scope / 长度 / 机密 / 去重 / 容量），非法条目跳过并计数；
- *   - profile 与 changes 有大小上限，且拒绝含机密的 profile。
- */
-
 export const BOT_HOME_BUNDLE_VERSION = 1;
 export const BOT_HOME_PROFILE_MAX_BYTES = 16 * 1024;
 export const BOT_HOME_CHANGES_MAX_LINES = 200;
@@ -100,7 +90,6 @@ export async function exportBotHome(dataDir: string, bot: BotHomeBot & { id: str
 	};
 }
 
-/** 导入前的结构校验：只允许已知字段，避免把任意 JSON 写进 Bot 目录。 */
 export function parseBotHomeBundle(raw: unknown): BotHomeBundle {
 	const fail = (message: string): never => {
 		throw Object.assign(new Error(message), { code: "BOT_IMPORT_INVALID", status: 400 });
@@ -181,7 +170,6 @@ export function parseBotHomeBundle(raw: unknown): BotHomeBundle {
 	};
 }
 
-/** 把包写进本机 `bot-agents/<id>/`（记忆走同一套写入校验）。 */
 export async function importBotHome(
 	dataDir: string,
 	bundle: BotHomeBundle,

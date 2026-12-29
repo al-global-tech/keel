@@ -21,7 +21,6 @@ export interface OpenCodeAcpDriverOptions {
 	dataDir?: string;
 }
 
-/** 探测本机 OpenCode (`opencode`) CLI 是否可用及版本号。 */
 export async function probeOpenCode(
 	executablePath?: string,
 	refresh = false,
@@ -32,10 +31,6 @@ export async function probeOpenCode(
 		: result;
 }
 
-/**
- * 解析 `opencode models` 输出中的模型行（每行通常为 `<provider>/<model>`，
- * 末尾可能附带空格分隔的描述或标签）。
- */
 export function parseOpenCodeModelsOutput(stdout: string): DiscoveredCliModel[] {
 	const models: DiscoveredCliModel[] = [
 		{

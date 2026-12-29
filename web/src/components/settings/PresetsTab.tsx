@@ -5,7 +5,6 @@ import { useT } from "../../i18n";
 import type { UiSettingsPreset } from "../../types";
 import type { PresetShareTab } from "../PresetShareModal";
 
-/** 设置页「预设（Pi）」Tab。 */
 export function PresetsTab({
 	presets,
 	onSharePreset,

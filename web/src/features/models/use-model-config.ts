@@ -454,7 +454,7 @@ export function useModelConfig({
 		setEditing((prev) => {
 			const existingId = prev?.originalProviderId ?? "";
 			const typedId = prev?.providerId.trim() ?? "";
-			// 编辑已有服务商时 ID 是身份不能改；新建草稿手写 ID 优先，留空才用预设，被占用则自动加后缀。
+
 			const pid =
 				existingId ||
 				typedId ||
@@ -484,7 +484,7 @@ export function useModelConfig({
 		if (!editing) return;
 		const providerId = editing.providerId.trim();
 		if (!providerId) return;
-		// 新建草稿撞已有 ID 会覆盖旧服务商配置：拦住；编辑已有服务商由 originalProviderId 区分。
+
 		if (!editing.originalProviderId && providers.some((p) => p.providerId === providerId)) return;
 		const models: UiModelConfigEntry[] = editing.models
 			.filter((m) => m.id.trim())

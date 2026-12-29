@@ -9,25 +9,25 @@ export interface MockLlmToolCall {
 }
 
 export interface MockLlmStep {
-	/** 只匹配最后一条 user 消息文本（推荐，避免历史消息里的旧关键词抢规则）。 */
+
 	matchLast?: string;
-	/** 匹配最后一条 role="tool" 消息内容（用于工具结果回来后的续轮规则）。 */
+
 	matchTool?: string;
-	/** 仅匹配非流式请求（如标题生成/摘要）；默认 undefined 表示只匹配流式主对话请求。 */
+
 	nonStream?: boolean;
-	/** 匹配整个 messages 序列化文本。 */
+
 	match?: string;
 	text?: string;
 	reasoning?: string;
 	toolCalls?: MockLlmToolCall[];
-	/** 每个 chunk 之间的延时（ms），用于构造可控慢流式窗口。 */
+
 	delayMs?: number;
-	/** HTTP 错误状态码（如 502/429），触发真实报错链路。 */
+
 	status?: number;
 	errorMessage?: string;
-	/** 输出到指定 chunk 数后直接掐断 socket（模拟流式中途断流）。 */
+
 	truncateAfterChunks?: number;
-	/** 消费后是否保留该规则供后续匹配。 */
+
 	sticky?: boolean;
 }
 
@@ -64,8 +64,7 @@ function pickRule(rules: MockLlmStep[], messages: RecordedLlmRequest["messages"]
 	const lastUser = users.length ? contentToText(users[users.length - 1].content) : "";
 	const lastTool = tools.length ? contentToText(tools[tools.length - 1].content) : "";
 	const blob = JSON.stringify(messages);
-	// 输入框的 AI 续写提示（「请直接输出紧接在…末尾的续写文本」）属于后台辅助请求，
-	// 不消费面向用户主对话的规则，且返回空串避免在输入框生成灰色补全词干扰发送。
+
 	const isContinuationProbe = blob.includes("续写文本");
 	if (isContinuationProbe) return { text: "" };
 	return (
@@ -81,7 +80,6 @@ function pickRule(rules: MockLlmStep[], messages: RecordedLlmRequest["messages"]
 	);
 }
 
-/** 自包含 OpenAI 兼容 Mock LLM（动态空闲端口，无任何外部依赖）。 */
 export async function startMockOpenAiLlm(): Promise<MockOpenAiServer> {
 	const rules: MockLlmStep[] = [];
 	const requests: RecordedLlmRequest[] = [];
@@ -108,16 +106,16 @@ export async function startMockOpenAiLlm(): Promise<MockOpenAiServer> {
 			try {
 				body = JSON.parse(raw) as RecordedLlmRequest & Record<string, unknown>;
 			} catch {
-				// keep empty messages
+
 			}
 			const messages = Array.isArray(body.messages) ? body.messages : [];
 			const rawBlob = JSON.stringify(messages);
 			const isProbe = rawBlob.includes("续写文本") || (body.stream === false && !rules.some((r) => r.nonStream));
-			// 只把面向主对话的请求记入 requests，避免输入框续写探测污染请求计数与顺序断言。
+
 			if (!isProbe) requests.push({ model: body.model, stream: body.stream, messages });
 			const step = pickRule(rules, messages, body.stream !== false);
 			if (!step.sticky && !("matchLast" in step) && !("matchTool" in step) && !("match" in step)) {
-				// 未命中显式规则的兜底回复不消费队列
+
 			} else if (!step.sticky) {
 				const idx = rules.indexOf(step);
 				if (idx >= 0) rules.splice(idx, 1);

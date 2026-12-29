@@ -151,7 +151,6 @@ export default {
 		const dsSessionFile = path.join(host.dir, "deepseek_bridge_session.json");
 		const extDir = path.join(host.dir, "extension");
 
-		// 豆包 / DeepSeek 的凭据也在插件页面配置（加密存入 host.secrets），文件与系统设置保留为兼容回退。
 		const VOICE_CREDENTIAL_PROVIDERS = [
 			{
 				id: "doubao",
@@ -653,7 +652,6 @@ export default {
 		};
 		const engineId = (id) => LEGACY_ENGINE_IDS[id] ?? id;
 
-		// 在线引擎配置由插件自己拥有：非机密字段进 storage，API Key 进加密 secrets，在插件页面编辑。
 		const ENGINE_CONFIG_KEY = "engineConfig";
 		function readEngineConfig() {
 			const stored = host.storage?.get?.(ENGINE_CONFIG_KEY, {}) ?? {};
@@ -685,7 +683,6 @@ export default {
 			syncHttpEngines();
 		}
 
-		// 在线引擎随配置增删：只在真正影响引擎的字段变化时重建，避免无谓打断进行中的合成。
 		let httpEngineOffs = [];
 		let httpEngineSignature = null;
 		function syncHttpEngines() {

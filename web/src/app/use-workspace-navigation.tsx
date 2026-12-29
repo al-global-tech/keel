@@ -32,7 +32,6 @@ import type { usePluginHostBridge } from "./use-plugin-host-bridge";
 const TerminalPanel = lazy(() => import("../components/TerminalPanel").then((m) => ({ default: m.TerminalPanel })));
 const ScmPanel = lazy(() => import("../components/SCMPanel").then((m) => ({ default: m.ScmPanel })));
 
-/** 管理视图切换、终端/Git 抽屉、Zen 模式、全局快捷键、底部/右栏动态标签以及 Native CLI 创建。 */
 export function useWorkspaceNavigation({
 	chat,
 	terminal,
@@ -87,7 +86,7 @@ export function useWorkspaceNavigation({
 	sharedReadOnly: boolean;
 	view: ViewName;
 	setView: Dispatch<SetStateAction<ViewName>>;
-	/** 工作树是浮层不是视图：开关只管窗口在不在，`view` 保持 chat。 */
+
 	worktreeOpen: boolean;
 	setWorktreeOpen: Dispatch<SetStateAction<boolean>>;
 	isMobile: boolean;
@@ -292,7 +291,7 @@ export function useWorkspaceNavigation({
 				setNativeCliCreateCwd(cwd);
 				return;
 			}
-			// 工作树只开浮层（再点一次同一个入口就关），不动 view / 抽屉。
+
 			if (v === "worktrees") {
 				setWorktreeOpen((prev) => !prev);
 				setDrawer(null);
@@ -360,7 +359,6 @@ export function useWorkspaceNavigation({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [setGlobalSearchOpen]);
 
-	// 工作区循环切换（#1208）：快捷键与横滑共用一条路径，顺序与侧栏项目列表一致。
 	const cycleWorkspace = useCallback(
 		(delta: number) => {
 			if (sharedReadOnly) return;
@@ -393,7 +391,6 @@ export function useWorkspaceNavigation({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [cycleWorkspace]);
 
-	// 移动端横滑切换工作区：只在对话正文上起手，纵向滚动与可横滚内容一律让路。
 	useEffect(() => {
 		let start: { x: number; y: number; at: number; id: number } | null = null;
 		let horizontal = false;

@@ -11,7 +11,6 @@ const LEGACY_DONE_ID = "pi-web-ui-compaction-done";
 
 export type MarkerKind = "pending" | "done";
 
-/** 长行快路径只扫行首这么多字符（修复与打开前扫描共用同一口径） */
 const TRANSCRIPT_LINE_HEAD_CHARS = 260;
 
 export function makeCompactionMarkerId(kind: MarkerKind): string {
@@ -37,7 +36,7 @@ export interface TranscriptRepairResult {
 	rewiredParents: number;
 	cyclesBroken: number;
 	interrupted: boolean;
-	/** 完整行里读不懂（不是合法 JSON）的条数：这些行原样保留，修不了也绝不删，只如实上报。 */
+
 	unparsableLines: number;
 	reorderedBranches?: boolean;
 	reorderedReason?: string;
@@ -82,14 +81,8 @@ function parseFastMessageSlotHeader(line: string): Record<string, unknown> | nul
 	return parseFastMessageHead(line.slice(0, TRANSCRIPT_LINE_HEAD_CHARS));
 }
 
-/**
- * 一行在 `repairSessionTranscript` 眼里会变成什么。
- *
- * 打开前的流式扫描（`server/transcript-scan.ts`）靠这份口径判断「这次修复会不会动文件」，
- * 必须与修复本体的槽位分类逐字一致：空行 / 坏行不产生实体，长行只看行首 260 字符。
- */
 export interface TranscriptLineMeta {
-	/** repair 会为这一行建立实体（槽位 entry !== null） */
+
 	entity: boolean;
 	id: string | null;
 	parentId: string | null;
@@ -115,7 +108,6 @@ function metaOfEntry(entry: Record<string, unknown>): TranscriptLineMeta {
 	};
 }
 
-/** 整行元信息（与修复的槽位分类等价；不做实体保留）。 */
 export function classifyTranscriptLine(line: string): TranscriptLineMeta {
 	if (!line.trim()) return NO_ENTITY_META;
 	const fast = parseFastMessageSlotHeader(line);
@@ -165,7 +157,7 @@ export function repairSessionTranscript(raw: string): TranscriptRepairResult {
 				};
 			}
 		} catch {
-			// 读不懂的完整行：原样保留（绝不删），只计数上报。
+
 			result.unparsableLines += 1;
 		}
 		return { raw: line, entry: null, removed: false, dirty: false, finalId: null };
@@ -377,12 +369,6 @@ export function rememberHealthyTranscriptSig(filePath: string, sig: string): voi
 	}
 }
 
-/**
- * 修复结果：**成败两种结果显式可辨**（issues #976）。
- *
- * 旧版回 `null`，调用方一律当成「没事」「文件不存在」「修不了」的混合体：写盘失败与无需修复无法区分，
- * 于是「没有报错」被当成「已经修好」，下一次打开继续撞同一条坏链。现在失败必带原因。
- */
 export type TranscriptRepairOutcome = { ok: true; repair: SessionFileRepair } | { ok: false; error: string };
 
 export async function repairSessionFile(filePath: string): Promise<TranscriptRepairOutcome> {
@@ -424,11 +410,6 @@ export function healthyRepairResult(filePath: string): SessionFileRepair {
 	};
 }
 
-/**
- * 把修复结果落盘：`.bak` 只在第一次用**原字节**留一份（`copyFileSync`，不重新序列化），
- * 主文件走 `writeAtomic`（临时文件 + 原子发布，重试等待是异步的）——半写的转录比坏转录更难救（issues #967）。
- * 落盘是**必须 await 的一步**：调用方拿到的 `ok` 只在这笔写入成功后成立，写失败一律回 `ok:false`。
- */
 export async function repairSessionFileFromText(filePath: string, raw: string): Promise<TranscriptRepairOutcome> {
 	const r = repairSessionTranscript(raw);
 	if (!r.changed) {
@@ -437,7 +418,7 @@ export async function repairSessionFileFromText(filePath: string, raw: string): 
 	}
 	const bak = `${filePath}.bak`;
 	try {
-		// 已有 `.bak` 才叫「有备份」：同名目录 / 其它类型都不算，本次 copy 会如实失败。
+
 		let hasBackup = false;
 		try {
 			hasBackup = statSync(bak).isFile();
@@ -446,7 +427,7 @@ export async function repairSessionFileFromText(filePath: string, raw: string): 
 		}
 		if (!hasBackup) copyFileSync(filePath, bak);
 	} catch (error) {
-		// 备份不了就不动主文件：没有备份资格的「修复」等于拿用户数据赌一次。
+
 		return { ok: false, error: `无法备份原转录（${bak}）：${String((error as Error)?.message ?? error)}` };
 	}
 	try {

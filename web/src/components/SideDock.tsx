@@ -10,27 +10,12 @@ import { BarItem, type BarHostProps } from "./BarItem";
 interface SideDockProps {
 	side: "left" | "right";
 	items: UiSlotEntry[];
-	/**
-	 * 宿主回调整体透传给 `BarItem`（`entry` / `bar` 由本组件补）。
-	 *
-	 * 不要再把回调在这里逐个手抄一遍：漏一个就意味着该宿主按钮移进停靠栏后
-	 * 点下去没有任何反应（旧版就漏了 `onOpenSandboxModal` / `onOpenProjectPicker`）。
-	 */
+
 	barProps: BarHostProps;
 }
 
 const TIP_DELAY_MS = 220;
 
-/**
- * 侧栏停靠栏（贯通列）。
- *
- * 整列从顶栏下沿一直贯通到底部状态栏：与顶栏/面板同底色，只留一条 1px 发丝线，
- * 不画外框、不画阴影 —— 旧版「贴边胶囊」的两层卡片语言是割裂感的来源。
- *
- * tooltip 走 `.rail-tip` 单例 fixed 浮层，**不**放进 `.side-dock-seg`：
- * 那一层为了容纳超量图标是滚动容器（`overflow-y: auto` 会把横向也算成 `auto`），
- * 伪元素 tooltip 往侧向伸出会直接撑出横向滚动条。
- */
 export function SideDock({ side, items, barProps }: SideDockProps) {
 	const { t } = useI18n();
 	const chat = barProps.chat;
@@ -58,10 +43,9 @@ export function SideDock({ side, items, barProps }: SideDockProps) {
 		setTip(null);
 	};
 
-	/** 悬停 220ms 后弹标签；触屏（粗指针）不弹，避免点击后浮层挡在图标上。 */
 	const scheduleTip = (el: HTMLElement) => {
 		if (coarse) return;
-		// 同一按钮内部的移动（图标 → 角标）不重置计时，否则永远弹不出来
+
 		if (pendingRef.current === el) return;
 		const label = el.getAttribute("data-tip");
 		if (!label) return;
@@ -76,9 +60,6 @@ export function SideDock({ side, items, barProps }: SideDockProps) {
 		}, TIP_DELAY_MS);
 	};
 
-	// 自绘 tooltip 已经承担提示职责，去掉原生 title 免得两个提示先后叠着出现。
-	// 触屏没有 hover，保留 title 让长按提示仍然可用。
-	// 不带依赖数组：每次渲染后重扫（BarItem 重渲染可能把 title 写回来）。
 	useEffect(() => {
 		if (coarse) return;
 		dockRef.current?.querySelectorAll("[title]").forEach((el) => el.removeAttribute("title"));
@@ -120,7 +101,7 @@ export function SideDock({ side, items, barProps }: SideDockProps) {
 			onPointerOut={(e) => {
 				const el = (e.target as HTMLElement).closest?.("[data-tip]");
 				if (!el) return;
-				// 在同一按钮内部移动（图标 → 角标）不算离开，否则 tooltip 会闪一下
+
 				const next = e.relatedTarget;
 				if (next instanceof Node && el.contains(next)) return;
 				clearTip();

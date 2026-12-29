@@ -1,10 +1,3 @@
-/**
- * 通用引擎会话的左栏投影：会话行帧（`session_rows`）与运行列表副作用（插件/UI 桥）。
- * 旧 `conversations` 帧已退场：运行态（在跑 / 待答提问 / elsewhere / activeId）全由行帧承载。
- *
- * 为什么单列一个邻居文件：这里只做「内存 + 磁盘会话 → 帧」的投影与分页记账；
- * 会话表、历史行记账与发送端仍归 `UniversalSession`（端口 `SessionListHost`）。
- */
 import type {
 	ElsewhereRunning,
 	EngineId,
@@ -25,7 +18,7 @@ export interface SessionListHost {
 	listConversations(cwd: string): UniversalConversation[];
 	listSubagentConversationsAcrossProjects?: () => UniversalConversation[];
 	isStreaming(conv: UniversalConversation): boolean;
-	/** 这一对话正在排队 / 收尾（无输出但仍有活）：行状态「运行」脉冲。 */
+
 	isPending?(conv: UniversalConversation): boolean;
 	activeConversationId(): string;
 	engineActive(): boolean;
@@ -41,7 +34,6 @@ export interface SessionListHost {
 	isDefaultTitle(title?: string): boolean;
 }
 
-/** 有真实内容的会话才进历史行（空白/默认标题的会话由行帧画成草稿行）。 */
 function hasHistoryRow(host: SessionListHost, c: UniversalConversation): boolean {
 	return (
 		(!c.isSubagent || !c.isEphemeral) && (c.messages.length > 0 || Boolean(c.pinned) || !host.isDefaultTitle(c.title))
@@ -61,44 +53,36 @@ export function sessionConversations(host: SessionListHost, targetCwd: string): 
 	for (const c of memoryConvs) {
 		convMap.set(c.id, c);
 	}
-	// 标题只认会话存储（会话 JSON 里的 `title`）：不再从 `client-state.json` 的 `sessionTitles` 双写取覆盖值。
+
 	return Array.from(convMap.values()).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-/**
- * 运行列表（旧 `conversations` 帧）的残留副作用：通知插件活跃对话变了、刷新 UI 桥。
- * 不再发帧 —— 行帧由调用方用 `emitUniversalShadowSessionRows` 重发（见 `refreshUniversalSessions`
- * 与 `UniversalSession.emitConversations`）。返回当前项目的会话清单（含跨引擎子代理）。
- */
 export function emitUniversalConversations(host: SessionListHost): UniversalConversation[] {
 	const allList = sessionConversations(host, host.cwd());
-	// 跨引擎子代理（父是 pi 会话、cwd 在别的项目）：不在本席位当前 cwd 的列表里，
-	// 也要带进清单（cwd 用本席位 cwd → 归到父行所在项目），否则左栏整条消失。
+
 	try {
 		const have = new Set(allList.map((c) => c.id));
 		for (const extra of host.listSubagentConversationsAcrossProjects?.() ?? []) {
 			if (have.has(extra.id)) continue;
 			if (!extra.isSubagent || !extra.subagentParentId) continue;
-			// 只捞「父不在通用引擎里」的（跨引擎）；通用引擎原生子会话归它自己项目管。
+
 			if (subagentParentIsUniversal(extra)) continue;
 			allList.push(extra);
 			have.add(extra.id);
 		}
 	} catch {}
 	host.notifyPluginConversationChanged(host.activeConversationId());
-	// 与 core 的 `pushConversations() → uiBridge.refresh()` 同一口径（切到没有条目的对话也要清空面板）。
+
 	host.refreshUiBridge();
 	return allList;
 }
 
 export function refreshUniversalSessions(host: SessionListHost, engine: EngineId): void {
 	emitUniversalConversations(host);
-	// 旧 `sessions` 帧已停发：会话行（一条会话一行）是历史列表的唯一帧，
-	// 分页下界 `hasMore` 仍由历史行分页记账给出。
+
 	emitUniversalSessionRowsForProject(host, engine, host.cwd());
 }
 
-/** 一次状态变更要重推全部相关项目的行帧（当前项目 + 持有会话 / 别处会话的项目）。 */
 export function emitUniversalSessionState(host: SessionListHost, engine: EngineId): UniversalConversation[] {
 	const projects = new Map<string, string>();
 	const addProject = (cwd?: string) => {
@@ -114,7 +98,6 @@ export function emitUniversalSessionState(host: SessionListHost, engine: EngineI
 	return allList;
 }
 
-/** 某一项目的会话行帧（含分页下界）：首屏、展开项目、运行态推送共用这一个出口。 */
 export function emitUniversalSessionRowsForProject(host: SessionListHost, engine: EngineId, targetCwd: string): void {
 	const frame = historyRowsFor(host, targetCwd, sessionConversations(host, targetCwd));
 	emitUniversalShadowSessionRows(host, engine, { project: targetCwd, hasMore: frame.hasMore });
@@ -143,7 +126,6 @@ export async function pushUniversalSessionsForCwd(
 	}
 }
 
-/** 这一轮历史行：返回的就是这一页的记账（截断 + `hasMore` 供 `session_rows` 使用）。 */
 function historyRowsFor(host: SessionListHost, targetCwd: string, allList: UniversalConversation[]): HistoryRowsPage {
 	for (const c of allList) host.sessionCwdById().set(c.id, targetCwd);
 	const sources: HistoryRowSource[] = allList
@@ -154,7 +136,7 @@ function historyRowsFor(host: SessionListHost, targetCwd: string, allList: Unive
 				firstText && "text" in firstText && typeof (firstText as UiTextBlock).text === "string"
 					? (firstText as UiTextBlock).text
 					: c.title;
-			// `updatedAt` 是「最近活动」：引擎在流式输出里会一直推它，不能当排序键。
+
 			const editedAt = lastUserMessageAt(c.messages);
 			return {
 				id: c.id,
@@ -185,7 +167,6 @@ export function resolveUniversalSessionDisplayName(
 	return conv.title || (host.lang() === "zh" ? "新对话" : "New chat");
 }
 
-/** 左栏搜索：内存 + 磁盘会话按标题/消息全文匹配，返回最多 50 条锚点结果。 */
 export async function searchUniversalSessions(host: SessionListHost, query: string, reqId: number): Promise<void> {
 	const q = query.trim().toLowerCase();
 	if (!q) {

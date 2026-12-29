@@ -29,7 +29,6 @@ export interface DshAcpDriverOptions {
 	dataDir?: string;
 }
 
-/** 探测本机 DSH (`dsh`) CLI 是否可用及版本号。 */
 export async function probeDsh(
 	executablePath?: string,
 	refresh = false,
@@ -68,10 +67,6 @@ export function toDshConfigModelValue(modelId: string, rawValues?: ReadonlyMap<s
 	return trimmed;
 }
 
-/**
- * 解析 `dsh acp` `session/new` 返回的 `configOptions` 中的模型列表。
- * `dsh acp` 通常以分组 select 返回，`value` 为 `["provider","model"]` JSON 字符串。
- */
 export function parseDshAcpConfigModels(configOptions: unknown): {
 	models: DiscoveredCliModel[];
 	rawValues: Record<string, string>;
@@ -245,11 +240,6 @@ export class DshAcpDriver extends AcpAgentDriver {
 		return this.patchDir;
 	}
 
-	/**
-	 * 插件行覆盖层是**我们自己的**一层（`<dataDir>/dsh/overlay.json`，由 `engine_plugin` 工具写）。
-	 * 它排在最后一层，所以开关以我们为准；用户 `~/.dsh` 里的 patch 文件一个字都不改。
-	 * 读覆盖层要 IO，所以走 async 启动钩子，而不是在 `resolveLaunch` 里同步读盘。
-	 */
 	protected override async resolveLaunchAsync(cwd: string): Promise<AcpLaunchSpec> {
 		const base = this.resolveLaunch(cwd);
 		if (!this.options.dataDir) return base;
@@ -296,7 +286,7 @@ export class DshAcpDriver extends AcpAgentDriver {
 		const noDeepSeekKey = !this.hasDeepSeekCredential();
 		const fallbackCustom = noDeepSeekKey ? this.getCustomModels()[0] : undefined;
 		if (fallbackCustom && (!this.model || this.model === "default" || this.model.startsWith("deepseek-official/"))) {
-			// When no DeepSeek API key is available, route default / unauthenticated deepseek-official to the first global model.
+
 			await this.trySetConfigOption(
 				connection,
 				sessionId,
@@ -307,7 +297,7 @@ export class DshAcpDriver extends AcpAgentDriver {
 			const configValue = this.resolveConfigModelValue(this.model);
 			await this.trySetConfigOption(connection, sessionId, "model", configValue);
 		}
-		// `dsh acp` resets `reasoning_effort` when `model` changes, so apply effort after model.
+
 		if (this.thinkingLevelExplicit && this.thinkingLevel) {
 			await this.trySetConfigOption(connection, sessionId, "reasoning_effort", this.thinkingLevel);
 		}
@@ -394,8 +384,7 @@ export class DshAcpDriver extends AcpAgentDriver {
 					await connection.request("session/close", { sessionId: sessionResult.sessionId }, 2_000).catch(() => {});
 				}
 			} finally {
-				// 探测完必须收掉子进程：`close()` 只拒 pending、清缓冲，不发 kill，
-				// 用它会每次列模型都留一个常驻 `dsh acp`（`stop()` 是唯一收场出口）。
+
 				await connection.stop();
 			}
 		} catch (err) {

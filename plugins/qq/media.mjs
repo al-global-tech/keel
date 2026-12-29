@@ -174,19 +174,6 @@ export function mediaScopePath(scope) {
 	throw new Error(`未知上传场景：${type}（只支持 user / group）`);
 }
 
-/**
- * 上传一份媒体，返回 file_info 字符串。
- * @param {object} opts
- * @param {(method: string, path: string, body?: unknown) => Promise<any>} opts.api 已带鉴权的 API 调用
- * @param {{type: "user"|"group", openid: string}} opts.scope
- * @param {{url?: string, buffer?: Buffer}} opts.source 公网 URL 或本地字节
- * @param {string} [opts.fileName]
- * @param {"image"|"video"|"voice"|"file"} [opts.kind]
- * @param {(url: string, chunk: Buffer, index: number) => Promise<void>} [opts.put] 分片 PUT（默认走 fetch）
- * @param {(buf: Buffer) => {md5: string, sha1: string, md5_10m: string}} [opts.digests]
- * @param {number} [opts.fileDataMax] base64 直传上限（测试可调小）
- * @param {number} [opts.hardLimit] 硬限制（超过直接拒绝）
- */
 export async function uploadQqMedia({
 	api,
 	scope,
@@ -269,16 +256,12 @@ export async function uploadQqMedia({
 	return fileInfoOf(done);
 }
 
-/**
- * 发一条富媒体消息（msg_type=7）。带 msg_id = 被动回复；不带 = 主动消息（受频次限制）。
- * @param {{api: (method: string, path: string, body?: unknown) => Promise<any>, scope: {type: "user"|"group", openid: string}, fileInfo: string, msgId?: string, msgSeq?: number, content?: string}} args
- */
 export async function sendQqMediaMessage({
 	api,
 	scope,
 	fileInfo,
 	msgId = "",
-	/** @type {number|undefined} */ msgSeq = undefined,
+	 msgSeq = undefined,
 	content = "",
 }) {
 	const info = String(fileInfo ?? "").trim();

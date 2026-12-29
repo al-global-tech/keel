@@ -13,7 +13,7 @@ export type DesktopPreferences = {
 	viewOnly?: boolean;
 	clipboard?: "off" | "send" | "receive" | "both";
 };
-/** Self-contained validation/storage for React and trusted standalone portals. */
+
 export function desktopPreferences(scope: string) {
 	const key = "pi-web-ui:desktop-preferences:" + encodeURIComponent(scope);
 	function clean(value: unknown): DesktopPreferences {
@@ -63,7 +63,6 @@ export function desktopPreferences(scope: string) {
 	};
 }
 
-/** Preferences contain no credentials; nested pages can only address this bounded namespace. */
 export function desktopPreferencesPortalScript(scope?: string) {
 	return String.raw`
 const desktopPreferenceStore=(()=>{const __name=fn=>fn;return (${desktopPreferences.toString()})})()(${JSON.stringify(scope ?? "desktop")});

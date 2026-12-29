@@ -38,7 +38,6 @@ export interface SessionSearchMatch {
 	anchors: MessageAnchor[];
 }
 
-/** 增量扫描时每条记录只需留这些字段：叶链判定（id/parentId/type/timestamp/customType）+ 命中。 */
 interface ScanEntry {
 	[key: string]: unknown;
 	id?: string;
@@ -46,18 +45,13 @@ interface ScanEntry {
 	type?: string;
 	customType?: string;
 	timestamp?: string;
-	/** context_edit 专用：被编辑的目标 + null 表示抹掉（不存替换后的正文）。 */
+
 	targetId?: string;
 	replacement?: unknown;
 	role?: "user" | "assistant";
 	messageTimestamp?: number;
 }
 
-/**
- * 会话内检索：流式扫完整份文件（叶链要扫完才能判定），再按投影口径过滤。
- * 只留轻量记录（不保留消息正文），所以不受整份文件字节数限制；
- * 但也不能在命中满 cap 时提前 break——那会把后续条目从叶链判定里漏掉。
- */
 export async function scanSessionForSearch(
 	filePath: string,
 	query: string,
@@ -86,7 +80,7 @@ export async function scanSessionForSearch(
 				continue;
 			}
 			if (!entry || typeof entry !== "object") continue;
-			// 所有条目都要进叶链（压缩/标签条目也是消息的父节点），只不保留正文。
+
 			const record: ScanEntry = {};
 			if (typeof entry.id === "string") record.id = entry.id;
 			if (typeof entry.parentId === "string" || entry.parentId === null) record.parentId = entry.parentId;
@@ -170,11 +164,6 @@ export function isInsideSessionsDir(agentDir: string, targetPath: string): boole
 	return roots.some((root) => abs.startsWith(root + sep));
 }
 
-/**
- * 按稳定会话 id（转录文件名里的 `<sessionId>`，支持 UUID 与 `sched-*` 等合法 id）找 pi 转录文件：
- * 会话没加载 / 进程重启后，只知道 session id 时用它定位（深链接恢复、子代理完成通知回投）。
- * 同一 id 存在多份历史转录时返回最近修改的那一份，避免恢复到旧记录。
- */
 export async function findSessionFileBySessionId(sessionId: string, agentDir: string): Promise<string | undefined> {
 	const raw = String(sessionId ?? "").trim();
 	if (!isValidSessionIdShape(raw)) return undefined;
@@ -212,7 +201,6 @@ export async function findSessionFileBySessionId(sessionId: string, agentDir: st
 	return undefined;
 }
 
-/** 在已知会话目录（含子目录）中查找某会话 id 最近的一份转录，供定时任务重启续聊复用原文件。 */
 export async function findSessionFileInRoot(sessionId: string, root: string | undefined): Promise<string | undefined> {
 	if (!root || !isValidSessionIdShape(sessionId)) return undefined;
 	const suffix = `_${sessionId.toLowerCase()}.jsonl`;
@@ -237,16 +225,8 @@ export async function findSessionFileInRoot(sessionId: string, root: string | un
 	return best?.path;
 }
 
-// 会话 header 读取上限：覆盖带超长 cwd / 附加字段的 header，又不为坏文件扫全盘。
 export const MAX_SESSION_HEADER_BYTES = 64 * 1024;
 
-/**
- * 从转录文件里读会话 header 的 cwd。
- *
- * 只认**第一条非空记录**：跳过前导空行、BOM 与 CRLF，分段读取（不再卡在 2KB 硬上限），
- * 并校验该记录确实是 session header（`type === "session"`）——否则返回 null，
- * 不把后续聊天记录里的 cwd 当成会话归属。
- */
 export async function readCwdFromSessionHeader(filePath: string): Promise<string | null> {
 	let handle: fsPromises.FileHandle | undefined;
 	try {
@@ -275,7 +255,7 @@ export async function readCwdFromSessionHeader(filePath: string): Promise<string
 				nl = pending.indexOf("\n");
 			}
 		}
-		// 文件没有结尾换行（或读到上限仍无换行）：把剩下的当第一条非空记录试一次。
+
 		const tail = (pending + decoder.end()).trim();
 		return tail ? parseSessionHeaderCwd(tail) : null;
 	} catch {
@@ -285,7 +265,6 @@ export async function readCwdFromSessionHeader(filePath: string): Promise<string
 	}
 }
 
-/** 解析一条记录；不是 session header、坏 JSON、没有 cwd 都返回 null。 */
 function parseSessionHeaderCwd(line: string): string | null {
 	let parsed: unknown;
 	try {
@@ -299,13 +278,6 @@ function parseSessionHeaderCwd(line: string): string | null {
 	return typeof header.cwd === "string" && header.cwd.trim() ? header.cwd : null;
 }
 
-/**
- * 转录的**归属目录**（单源）：header 里的 cwd 优先，远程工作区 URI 目录名还原成本地路径兜底。
- *
- * 读不出 header（缺失/损坏/前导垃圾）或 header 没有 cwd 时返回 `null`——**不拿「当前打开的项目」顶上**：
- * 那会把这份转录的历史根和写操作静默落到无关仓库（#1241）。调用方拿到 null 要自己决定
- * 「问用户要目录」还是「只做展示兜底」。
- */
 export async function ownerCwdOf(sessionFile: string): Promise<string | null> {
 	const raw = await readCwdFromSessionHeader(resolve(sessionFile));
 	if (!raw) return null;

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { OpenCC } from "./opencc.mjs";
 import { extractPlaceholders as ph, readCatalog } from "../lib/i18n-catalog.mjs";
-// 用法：node verify.mjs <tw.json> [zh.json]（省略 zh 時讀取模組目錄）
+
 const [twPath, zhPath] = process.argv.slice(2);
 const zh = zhPath ? JSON.parse(readFileSync(zhPath, "utf8")) : Object.fromEntries(readCatalog().zh.map);
 const tw = JSON.parse(readFileSync(twPath, "utf8"));

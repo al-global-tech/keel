@@ -32,14 +32,6 @@ export function findVisionModels(runtime: ModelRuntime): VisionModelRef[] {
 	return out;
 }
 
-/**
- * Evidence-first transcription prompt, modeled on modlens' output contract:
- * full verbatim text, reading-order layout blocks, entities/relations, chart
- * axes & data. Emphasizes honesty over hallucination.
- *
- * Exported so the settings panel can offer a custom prompt (append to this
- * default or replace it entirely).
- */
 export const SYSTEM_PROMPT = `You are a vision bridge for a text-only language model. You receive one or more images and must transcribe them into precise, structured text evidence so another model that cannot see images can answer questions about them accurately.
 
 Follow these rules:

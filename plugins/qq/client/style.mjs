@@ -1,16 +1,3 @@
-/**
- * QQ 工作台的视觉单源。
- *
- * 设计约束（评审定稿的方案 A）：
- *   · 只有一处强调色（主题 `--accent`），其余全靠灰阶与层次；
- *   · 区块之间不画边框，用留白 + 两级极浅面（surface/raised）分层；
- *   · 弹窗是居中玻璃浮层（backdrop-filter），遮罩只做轻模糊，不压暗成黑屏；
- *   · 叠层只在这里写一次层号，落在宿主静态浮层上限（10000）之下，与同侪插件一致。
- *
- * 类名沿用改造前的 `qq-*` 钩子（`.qq-ws-input` / `.qq-cfg-appid` / `.qq-metric-*` …），
- * so：逻辑不动，只换皮。
- */
-
 export const QQ_STYLE_ID = "qq-workbench-style";
 
 export const QQ_CSS = `
@@ -376,7 +363,6 @@ export const QQ_CSS = `
 }
 `;
 
-/** 幂等注入：多次挂载/卸载只保留一份样式。 */
 export function ensureQqStyles() {
 	if (typeof document === "undefined") return;
 	if (document.getElementById(QQ_STYLE_ID)) return;

@@ -18,7 +18,7 @@ afterEach(() => {
 		try {
 			rmSync(tempDirs.pop()!, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 		} catch {
-			// Windows 临时目录偶发占用，忽略清理失败
+
 		}
 	}
 });
@@ -55,25 +55,21 @@ describe("通用引擎改名 / 钉住 / 删除后行帧刷新（旧 conversation
 			await session.prompt("hello row refresh");
 			await waitFor(() => Boolean(rowFrameWith(frames, (f) => f.rows.some((r) => r.key.id === id))));
 
-			// 改名
 			frames.length = 0;
 			await session.renameConversation(id, "改名后的会话");
 			const renamed = rowFrameWith(frames, (f) => f.rows.some((r) => r.key.id === id && r.title === "改名后的会话"));
 			expect(renamed?.rows.find((r) => r.key.id === id)?.title).toBe("改名后的会话");
 
-			// 钉住
 			frames.length = 0;
 			await session.setConversationPinned!(id, true);
 			const pinned = rowFrameWith(frames, (f) => f.rows.some((r) => r.key.id === id && r.pinned));
 			expect(pinned?.rows.find((r) => r.key.id === id)?.pinned).toBe(true);
 
-			// 删除
 			frames.length = 0;
 			await session.deleteSession!(id);
 			await waitFor(() => Boolean(rowFrameWith(frames, (f) => f.rows.every((r) => r.key.id !== id))));
 			expect((frames as { type: string }[]).some((m) => m.type === "conversations")).toBe(false);
 
-			// 删除后补位的新对话不应落盘成「新对话」历史，盘上应为空
 			expect(new UniversalSessionStore(join(root, "data"), "claude").listConversations(cwd)).toEqual([]);
 			const afterDeleteFrame = rowFrameWith(frames, (f) => f.rows.every((r) => r.key.id !== id));
 			expect(afterDeleteFrame?.rows.every((r) => !r.persisted)).toBe(true);

@@ -8,20 +8,12 @@ import {
 	type CompiledChatDecoration,
 } from "../../shared/chat-decorations.js";
 
-// 聊天正文装饰（issue #956 评论里的「内置输出正则」诉求）的渲染层。
-// 宿主统一执行：插件只在 manifest 里声明 `chatDecorations`，不写代码、不拿 DOM 权限。
-//
-// 为什么是 CSS Custom Highlight API 而不是包一层 <span>：正文由 React/ReactMarkdown 渲染且流式
-// 反复重写，拆文本节点会和它抢 DOM；Highlight 只是 Range + `::highlight()`，DOM 结构零改动，
-// 复制 / 搜索 / 导出 / TTS 也都读不到任何变化。
-
-/** 正文作用域契约：宿主只装饰 `[data-chat-transcript]` 里的 `.md`，插件页 / 笔记等 markdown 不受影响。 */
 export const CHAT_TRANSCRIPT_ATTR = "data-chat-transcript";
 
 const SKIP_SELECTOR = "pre, code, kbd, samp, script, style, textarea, .codeblock";
 const BLOCK_SELECTOR = "p, li, blockquote, td, th, h1, h2, h3, h4, h5, h6";
 const STYLE_ATTR = "data-pi-chat-decorations";
-/** 每帧最多花在扫描上的时间：超了就把剩下的根留到下一帧，长会话不卡输入。 */
+
 const FRAME_BUDGET_MS = 6;
 const MAX_RANGES_PER_ROOT = 20_000;
 
@@ -51,14 +43,13 @@ function collectBlocks(root: Element): Element[] {
 	const out: Element[] = [];
 	for (const block of all) {
 		if (block.closest(SKIP_SELECTOR)) continue;
-		// 嵌套块（li > p）只扫最内层，避免同一段文字被两条规则重复命中。
+
 		if (block.querySelector(BLOCK_SELECTOR) && block.tagName !== "BLOCKQUOTE") continue;
 		out.push(block);
 	}
 	return out;
 }
 
-/** 一个块里的全部文本节点（跳过代码），顺序即文本顺序。 */
 function collectTextNodes(block: Element, doc: Document): Text[] {
 	const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
 		acceptNode(node): number {
@@ -74,15 +65,11 @@ function collectTextNodes(block: Element, doc: Document): Text[] {
 }
 
 export interface ChatDecorationsMount {
-	/** 立刻扫一遍（测试 / 强制刷新用；正常路径由 rAF 合批驱动）。 */
+
 	flush(): void;
 	dispose(): void;
 }
 
-/**
- * 把编译好的规则挂到窗口上：一个 `<style>` + 每规则一个 `Highlight`，MutationObserver 合批重扫。
- * 调用方负责在规则变化 / 卸载时 `dispose()`。
- */
 export function mountChatDecorations(
 	rules: readonly CompiledChatDecoration[],
 	options: { doc?: Document } = {},
@@ -103,7 +90,6 @@ export function mountChatDecorations(
 		highlights.set(rule.name, highlight);
 	}
 
-	/** 每个正文根当前挂着的 Range（换行/重扫前统一回收，避免旧节点泄漏）。 */
 	const rangesByRoot = new Map<Element, Range[]>();
 	const dirty = new Set<Element>();
 	let raf = 0;
@@ -117,7 +103,6 @@ export function mountChatDecorations(
 		return el.querySelectorAll ? [...el.querySelectorAll(`[${CHAT_TRANSCRIPT_ATTR}]`)] : [];
 	};
 
-	/** 被整颗移除的正文根（切会话 / 关抽屉）：必须主动回收 Range，否则旧节点会被 Range 钉住不释放。 */
 	const transcriptsIn = (node: Node): Element[] => {
 		if (node.nodeType !== Node.ELEMENT_NODE) return [];
 		const el = node as Element;
@@ -137,12 +122,11 @@ export function mountChatDecorations(
 		dropRanges(root);
 		if (!root.isConnected) return;
 		const fresh: Range[] = [];
-		// 只扫正文块：答案与用户消息都是 `.md`（`Markdown` / `StreamMarkdown` 同位），
-		// 没包在 `.md` 里的东西（按钮、空状态文案）不参与装饰。
+
 		const bodies = root.querySelectorAll(".md");
 		const targets = bodies.length > 0 ? [...bodies] : [];
 		for (const target of targets) {
-			// scope：消息角色挂在整条消息的根上（`Message` 的 `data-role`），按正文体算一次即可。
+
 			const role = target.closest("[data-role]")?.getAttribute("data-role") ?? "";
 			const scoped = rules.filter((rule) => rule.scope === "all" || rule.scope === role);
 			if (scoped.length === 0) continue;
@@ -175,7 +159,6 @@ export function mountChatDecorations(
 		rangesByRoot.set(root, fresh);
 	};
 
-	/** 取一个待扫描根：边扫边删，避免快照数组（也避免在遍历中改 Set）。 */
 	const takeDirty = (): Element | null => {
 		const next = dirty.values().next();
 		if (next.done) return null;
@@ -188,7 +171,7 @@ export function mountChatDecorations(
 		if (disposed) return;
 		const started = Date.now();
 		while (dirty.size > 0) {
-			// 没扫完的留给下一帧，而不是一次性把主线程占死。
+
 			if (Date.now() - started > FRAME_BUDGET_MS) {
 				schedule();
 				return;
@@ -233,7 +216,7 @@ export function mountChatDecorations(
 				if (!root) return;
 				scanRoot(root);
 			}
-			// 已挂载的根也重扫一遍：不依赖 MutationObserver 的微任务时机，测试/强制刷新才确定。
+
 			for (const root of Array.from(rangesByRoot.keys())) scanRoot(root);
 		},
 		dispose() {
@@ -261,10 +244,6 @@ function toSource(plugin: UiPluginInfo): ChatDecorationSource {
 	};
 }
 
-/**
- * App 里调一次：插件清单（已过滤掉被禁用的）变化时重新编译并重挂。
- * 纯展示能力，不读会话状态，也不进协议。
- */
 export function useChatDecorations(plugins: readonly UiPluginInfo[] | undefined): void {
 	const compiled = useMemo(() => compileChatDecorations((plugins ?? []).map(toSource)), [plugins]);
 	useEffect(() => {

@@ -56,10 +56,6 @@ export function ToolInspectorModal() {
 	return <ToolInspectorPortal state={state} />;
 }
 
-/**
- * 详情弹窗自己的叠栈层号要罩住里面的所有子浮层：用一个 fixed 壳子开 stacking context，
- * 内部背景层/全屏视图就算写了 z-index 100000+ 也只在这个壳子里排序。
- */
 function ToolInspectorPortal({ state }: { state: ToolInspectorState }) {
 	const zIndex = useOverlayZIndex();
 	return createPortal(

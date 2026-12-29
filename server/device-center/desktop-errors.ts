@@ -1,4 +1,3 @@
-/** Stable native failure codes shared by the standalone pages and chat preview. */
 export const DESKTOP_ISSUES = {
 	"Desktop display stopped acknowledging frames. Reconnect to resume.": [
 		"桌面画面确认超时，正在重连…",

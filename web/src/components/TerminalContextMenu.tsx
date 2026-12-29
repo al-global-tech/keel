@@ -12,13 +12,6 @@ import { useOverlayZIndex } from "../overlay-stack";
 import { useClickOutside } from "../use-click-outside";
 import { useEscapeKey } from "../shortcut-stack";
 
-/**
- * 终端里的右键菜单（光标位置弹出）。
- *
- * 为什么不走全局 `context-menu-state`：那套菜单按 `UiSlotId`（`contextmenu.*`）分发、条目来自插件槽位，
- * 新增一个槽位要同步协议、界面布局页文案和多语言清单；这里只有终端自己的两三条固定动作，
- * 复用同一套 `.ctx-menu` 样式与 `clampMenuPosition`，不引入插槽语义。
- */
 export interface TerminalMenuEntry {
 	id: string;
 	label: string;
@@ -50,7 +43,7 @@ export function TerminalContextMenu({ x, y, entries, onSelect, onClose }: Termin
 	useEscapeKey(() => onClose());
 
 	useEffect(() => {
-		// 终端自己会滚动（视口内部滚，不冒泡）——捕获阶段一并收起，避免菜单挂在旧内容上。
+
 		const close = () => onClose();
 		window.addEventListener("scroll", close, true);
 		window.addEventListener("resize", close);

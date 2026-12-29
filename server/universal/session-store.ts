@@ -12,27 +12,17 @@ interface CachedConversationFile {
 	conv: UniversalConversation;
 }
 
-/** 深度拷贝一份会话：`listConversations` 返回的是缓存快照的外壳（`messages` 共享只读），进内存的活跃对话必须独立一份。 */
 export function cloneUniversalConversation(conv: UniversalConversation): UniversalConversation {
 	return structuredClone(conv);
 }
 
 export class UniversalSessionStore {
 	private readonly baseDir: string;
-	/**
-	 * 同一文件的写入串成一条链：排队顺序就是落盘顺序。
-	 * 异步落盘不会自发保序，而「后写的旧快照盖掉先写的新快照」等于丢消息；
-	 * 排队顺序只能由一处持有，不能交给各调用点各自 `void writeJsonAtomic()`。
-	 */
+
 	private readonly writeChains = new Map<string, Promise<void>>();
-	/**
-	 * 读盘缓存：`file → { mtimeMs, size, conv }`。会话 JSON 一个文件一条会话，
-	 * `listConversations` / `loadConversation` / 跨项目查 id 都从这里读（读盘收成一个入口）：
-	 * mtime 与 size 都没变就**不重新解析**（P0 验收：解析文件数 = 0）。
-	 * 返回给调用方的是一层外壳拷贝（`{ ...conv }`），缓存里的对象不被调用方改写。
-	 */
+
 	private readonly fileCache = new Map<string, CachedConversationFile>();
-	/** 子代理列表只缓存轻量元数据，绝不把完整 messages 留进内存。 */
+
 	private readonly metadataCache = new Map<string, CachedConversationFile>();
 
 	constructor(
@@ -78,7 +68,6 @@ export class UniversalSessionStore {
 		return list.sort((a, b) => b.updatedAt - a.updatedAt);
 	}
 
-	/** 全部项目桶里的会话（跨项目检索兜底用）：与按项目读共用同一份 mtime 缓存。 */
 	listAllConversations(): UniversalConversation[] {
 		if (!existsSync(this.baseDir)) return [];
 		const out: UniversalConversation[] = [];
@@ -110,7 +99,6 @@ export class UniversalSessionStore {
 		return cloneUniversalConversation(conv);
 	}
 
-	/** 跨项目目录按会话 ID 兜底查找：当当前已切到新项目、用户点击旧项目会话时使用。 */
 	findConversationById(convId: string): { cwd?: string; conv: UniversalConversation } | null {
 		if (!existsSync(this.baseDir)) return null;
 		const safeId = convId.replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -128,12 +116,6 @@ export class UniversalSessionStore {
 		return null;
 	}
 
-	/**
-	 * 跨项目扫各 cwd 桶里的子会话（按元数据 `isSubagent` 认，不看文件名）。
-	 * 跨引擎子代理的父在别的引擎（pi）里，cwd 又属于别的项目：本席位当前 cwd 的列表看不到它，
-	 * 左栏就会整条消失——这里把它们捞出来交给 `emitConversations` 露面。
-	 * 只解析并缓存列表元数据；完整会话等用户真正打开时才走 `loadConversation`。
-	 */
 	listSubagentConversationsAcrossProjects(): UniversalConversation[] {
 		if (!existsSync(this.baseDir)) return [];
 		const byId = new Map<string, UniversalConversation>();
@@ -148,7 +130,7 @@ export class UniversalSessionStore {
 					continue;
 				}
 				for (const file of names) {
-					// 会话 id 只是 UUID（不带来源前缀），是不是子会话只能看元数据里的 `isSubagent`。
+
 					if (!file.endsWith(".json")) continue;
 					const conv = this.readMetadata(join(dir, file));
 					if (!conv || !conv.isSubagent || !conv.subagentParentId) continue;
@@ -160,7 +142,6 @@ export class UniversalSessionStore {
 		return Array.from(byId.values());
 	}
 
-	/** 列表专用：解析完整文件后立即丢弃 messages，只保留行投影需要的标量字段。 */
 	private readMetadata(file: string): UniversalConversation | undefined {
 		try {
 			const stat = statSync(file);
@@ -199,10 +180,7 @@ export class UniversalSessionStore {
 			return undefined;
 		}
 	}
-	/**
-	 * 保存一条会话（真值）：返回的 promise 在文件真正落盘后 resolve，失败会 reject。
-	 * 调用方必须 `await`，或在无法 await 的同步回调里用 `queueWrite`。
-	 */
+
 	saveConversation(cwd: string, conv: UniversalConversation): Promise<void> {
 		const file = this.convPath(cwd, conv.id);
 		const { messageCount: _messageCount, firstMessage: _firstMessage, editedAt: _editedAt, ...persistable } = conv;
@@ -212,10 +190,6 @@ export class UniversalSessionStore {
 		});
 	}
 
-	/**
-	 * 无法 await 的落盘点（同步 sink 回调 / 构造器）：排队写入，失败只记录不抛。
-	 * 顺序仍由同一文件的写链保证。
-	 */
 	queueWrite(cwd: string, conv: UniversalConversation): void {
 		void this.saveConversation(cwd, conv).catch((error) => {
 			console.error("[universal] 会话落盘失败：", error);
@@ -224,7 +198,7 @@ export class UniversalSessionStore {
 
 	private enqueueWrite(file: string, data: unknown): Promise<void> {
 		const previous = this.writeChains.get(file) ?? Promise.resolve();
-		// 前一笔失败不阻断后一笔：一次 EPERM 不能让这份会话从此再也写不进去。
+
 		const next = previous.catch(() => {}).then(() => writeJsonAtomic(file, data));
 		const tail = next.catch(() => {});
 		this.writeChains.set(file, tail);
@@ -236,25 +210,15 @@ export class UniversalSessionStore {
 		return next;
 	}
 
-	/** 等这个文件上还没落盘的写入（删除前必用：旧快照不许把删掉的会话写回来）。 */
 	private async flushWrites(file: string): Promise<void> {
 		for (let tail = this.writeChains.get(file); tail; tail = this.writeChains.get(file)) await tail;
 	}
 
-	/** 等所有排队写入落盘（关停 / 需要「已持久化」这个事实的测试用）。 */
 	async flush(): Promise<void> {
 		for (let tails = [...this.writeChains.values()]; tails.length > 0; tails = [...this.writeChains.values()])
 			await Promise.all(tails);
 	}
 
-	/**
-	 * 启动期一次性全量搬迁老布局会话：`universal-sessions/<hash>/*.json`（没有引擎层）
-	 * → `universal-sessions/<engine>/<hash>/*.json`。原来只在用户点开那个项目时懒迁移
-	 * （`importLegacy`），升级后没点开的项目就等于「丢」了。幂等，可反复调用。
-	 *
-	 * `knownEngines` 用来跳过兄弟引擎目录（那些目录下是 hash 子目录，不是会话文件）。
-	 * 返回搬进与未能定位 cwd 的条数；单文件失败只计数，不影响其他文件。
-	 */
 	importAllLegacyConversations(
 		knownEngines: readonly string[] = [],
 		unownedEngine = "claude",
@@ -279,7 +243,7 @@ export class UniversalSessionStore {
 			} catch {
 				continue;
 			}
-			// 老布局桶下直接是会话 `.json`；没有就不是桶，别乱动。
+
 			if (!files.some((f) => f.endsWith(".json"))) continue;
 			for (const file of files) {
 				if (!file.endsWith(".json")) continue;
@@ -287,7 +251,7 @@ export class UniversalSessionStore {
 				try {
 					const conv = JSON.parse(readFileSync(path, "utf-8")) as UniversalConversation;
 					if (!conv || typeof conv.id !== "string" || !Array.isArray(conv.messages)) continue;
-					// 有 engine 的会话只归那个引擎；没 engine 的老会话是单引擎时代的，只归默认引擎，别每个引擎各抄一份。
+
 					if (conv.engine ? conv.engine !== this.engine : this.engine !== unownedEngine) continue;
 					const cwd = typeof conv.cwd === "string" ? conv.cwd : "";
 					if (!cwd) {
@@ -310,7 +274,7 @@ export class UniversalSessionStore {
 						this.saveConversationSync(cwd, conv);
 						imported++;
 					}
-					// 写成功才删源：源文件是真值，删早了就没了。
+
 					unlinkSync(path);
 				} catch {
 					pending++;
@@ -340,17 +304,12 @@ export class UniversalSessionStore {
 					continue;
 				}
 				if (!existsSync(dest)) this.saveConversationSync(cwd, conv);
-				// 写成功（失败会抛到外层 catch，源文件保留）才删源：源文件是真值，删早了就没了。
+
 				unlinkSync(path);
 			} catch {}
 		}
 	}
 
-	/**
-	 * 遗留会话迁移**不能**异步：迁移是在同步读（包括构造器水合）里完成的，
-	 * 「迁移完这一行就丢给队列」会让本次读返回空列表——用户升级后看到会话消失。
-	 * 所以这里保留本文件唯一的同步原子写（一次性的老数据搬迁，不是请求热路径）。
-	 */
 	private saveConversationSync(cwd: string, conv: UniversalConversation): void {
 		const file = this.convPath(cwd, conv.id);
 		writeJsonAtomicSync(file, { ...conv, engine: this.engine });
@@ -372,7 +331,7 @@ export class UniversalSessionStore {
 	}
 
 	async renameConversation(cwd: string, convId: string, title: string): Promise<void> {
-		// 先等排队写入落盘，否则「读旧快照 + 改标题」会把带消息的新版本盖回去。
+
 		await this.flushWrites(this.convPath(cwd, convId));
 		const conv = this.loadConversation(cwd, convId);
 		if (conv) {
@@ -391,7 +350,6 @@ export class UniversalSessionStore {
 		}
 	}
 
-	/** 读盘单入口（带 mtime+size 缓存）：只在这里 `JSON.parse` 会话文件。 */
 	private readCached(file: string): UniversalConversation | null {
 		let mtimeMs: number;
 		let size: number;
@@ -419,7 +377,6 @@ export class UniversalSessionStore {
 		}
 	}
 
-	/** 自己刚写完的文件：落盘后按新 stat 更新缓存，省掉紧跟着的 `listConversations` 再解析一遍。 */
 	private rememberSaved(file: string, data: UniversalConversation): void {
 		try {
 			const st = statSync(file);
@@ -430,7 +387,6 @@ export class UniversalSessionStore {
 		}
 	}
 
-	/** 目录里已经不在的条目从缓存里摘掉（删文件 / 改名后不留下幽灵）。 */
 	private pruneDirCache(dir: string, present: ReadonlySet<string>): void {
 		const prefix = dir.endsWith(sep) ? dir : `${dir}${sep}`;
 		for (const key of this.fileCache.keys()) {

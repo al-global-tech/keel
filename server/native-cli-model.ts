@@ -10,13 +10,12 @@ export interface NativeCliModelConnection {
 	baseUrl: string;
 	apiKey: string;
 	headers?: Record<string, string>;
-	/** The key is a short-lived subscription OAuth access token, not a long-lived API key. */
+
 	isOAuth?: boolean;
-	/** Codex custom-provider wire format (modern Codex CLI only supports "responses"). */
+
 	wireApi?: "responses";
 }
 
-/** ChatGPT account id carried inside a Codex/ChatGPT OAuth JWT (`https://api.openai.com/auth`). */
 function extractCodexAccountId(token: string): string | undefined {
 	const parts = token.split(".");
 	if (parts.length !== 3 || !parts[1]) return undefined;
@@ -41,11 +40,7 @@ export async function resolveNativeCliModelConnection(
 	const model = runtime.getModel(config.model.provider, config.model.id);
 	if (!model) throw new Error(`Inherited CLI model is unavailable: ${config.model.provider}/${config.model.id}`);
 	const usingOAuth = runtime.isUsingOAuth(model.provider);
-	// Claude Code only speaks Anthropic Messages. A loopback converting gateway (Magpie, Antigravity-Manager
-	// and similar, cc-switch style: same key, Anthropic path on the same host) transparently translates any
-	// protocol, so derive its Anthropic endpoint instead of giving up. Anything else off-protocol (e.g. an
-	// official OpenAI-only endpoint) cannot serve Claude Code: throw so the caller falls back to the CLI's
-	// own login with a visible reason instead of a confusing login prompt.
+
 	let gatewayBase: string | undefined;
 	if (config.preset === "claude") {
 		if (!isProtocolSupportedByEngine(config.preset, model.api)) {
@@ -63,7 +58,7 @@ export async function resolveNativeCliModelConnection(
 				`Inherited model protocol is not supported by codex: ${model.api} (Codex CLI requires openai-responses)`,
 			);
 		if (usingOAuth && model.provider !== "openai-codex") {
-			// Codex subscription tokens only work against the ChatGPT backend; other OAuth logins stay with the CLI.
+
 			throw new Error(`Inherited OAuth login is not supported by codex: ${model.provider}`);
 		}
 	}
@@ -78,8 +73,7 @@ export async function resolveNativeCliModelConnection(
 		),
 	);
 	if (config.preset === "codex" && usingOAuth) {
-		// The ChatGPT backend requires the account id next to the Bearer token (pi-ai derives it the same
-		// way); without it the custom provider cannot authenticate, so fall back to the CLI's own login.
+
 		const accountId = extractCodexAccountId(apiKey);
 		if (!accountId) throw new Error("Inherited ChatGPT login has no account id, please log in with the Codex CLI");
 		headers["chatgpt-account-id"] = accountId;
@@ -93,11 +87,6 @@ export async function resolveNativeCliModelConnection(
 	};
 }
 
-/**
- * Variables Claude Code resolves from settings `env`. A user's saved endpoint lives in
- * `~/.claude/settings.json`, and that layer beats inherited process variables, so overriding the
- * process environment alone silently loses to whatever the user (or a config switcher) stored there.
- */
 const CLAUDE_SETTINGS_VARIABLES = [
 	"ANTHROPIC_API_KEY",
 	"ANTHROPIC_AUTH_TOKEN",
@@ -108,18 +97,12 @@ const CLAUDE_SETTINGS_VARIABLES = [
 	"ANTHROPIC_CUSTOM_HEADERS",
 ] as const;
 
-/**
- * The resolved connection as Claude Code must read it from settings. Conflicting keys are blanked
- * rather than omitted: a blank value disables that mode, while leaving the key unset would let the
- * lower settings layer supply its own value again.
- */
 export function claudeSettingsEnv(connection: NativeCliModelConnection, modelId: string): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const key of CLAUDE_SETTINGS_VARIABLES) env[key] = "";
 	env.ANTHROPIC_BASE_URL = connection.baseUrl;
 	if (connection.isOAuth) {
-		// A subscription OAuth access token is not an API key: it only authenticates as
-		// CLAUDE_CODE_OAUTH_TOKEN (what `claude login` writes), never as x-api-key/Bearer token.
+
 		env.CLAUDE_CODE_OAUTH_TOKEN = connection.apiKey;
 	} else {
 		const official = new URL(connection.baseUrl).hostname === "api.anthropic.com";
@@ -132,18 +115,15 @@ export function claudeSettingsEnv(connection: NativeCliModelConnection, modelId:
 	return env;
 }
 
-/** Overlay files hold the provider token, so they live in a private per-user directory, never in argv. */
 export function claudeSettingsOverlayDir(): string {
 	return join(tmpdir(), "pi-web-ui-cli");
 }
 
-/** Stable per-endpoint file name, so restarts overwrite one overlay instead of piling up keys. */
 export function claudeSettingsOverlayName(settingsEnv: Record<string, string>): string {
 	const identity = `${settingsEnv.ANTHROPIC_BASE_URL ?? ""}|${settingsEnv.ANTHROPIC_MODEL ?? ""}`;
 	return `claude-settings-${createHash("sha256").update(identity).digest("hex").slice(0, 16)}.json`;
 }
 
-/** Remote overlay path: one 0600 file directly under `/tmp`, so no directory has to be created first. */
 export function claudeSettingsRemotePath(settingsEnv: Record<string, string>): string {
 	return `/tmp/${claudeSettingsOverlayName(settingsEnv)}`;
 }
@@ -155,7 +135,6 @@ interface ClaudeSettingsOverlay {
 	joined: boolean;
 }
 
-/** Merge the connection into the `--settings` document we already pass, keeping every other key. */
 function mergeClaudeSettingsOverlay(
 	args: readonly string[],
 	settingsEnv: Record<string, string> | undefined,
@@ -193,15 +172,6 @@ function pointClaudeSettingsAt(overlay: ClaudeSettingsOverlay, target: string): 
 	return next;
 }
 
-/**
- * Fold the connection into the `--settings` overlay we already pass for hooks. Settings on the command
- * line outrank `~/.claude/settings.json`, so this wins over a user's stored endpoint without touching
- * their file: every other key — their hooks, permissions, status line — is copied through verbatim.
- * Anything that is not inline JSON (a settings *path*, a user-supplied file) is left exactly as given.
- *
- * The merged document now carries the API key, so it is materialized into a 0600 file and only its path
- * reaches argv — the same reason Codex references credentials through env var names instead of values.
- */
 export function withClaudeSettingsEnv(
 	args: readonly string[],
 	settingsEnv: Record<string, string> | undefined,
@@ -214,15 +184,11 @@ export function withClaudeSettingsEnv(
 		writeAtomicSync(file, overlay.document, { mode: 0o600 });
 		return pointClaudeSettingsAt(overlay, file);
 	} catch {
-		// A read-only temp directory must not block the launch; the inline overlay still carries the same values.
+
 		return pointClaudeSettingsAt(overlay, overlay.document);
 	}
 }
 
-/**
- * The same overlay for a CLI that runs on another host: the file is materialized there, so the caller
- * gets the document instead of a local path. Only the path travels in argv on either side.
- */
 export function claudeSettingsOverlayOnHost(
 	args: readonly string[],
 	settingsEnv: Record<string, string> | undefined,
@@ -246,7 +212,7 @@ export function nativeCliModelLaunch(
 	if (config.preset === "claude") {
 		const settingsEnv = claudeSettingsEnv(connection, config.model.id);
 		for (const key of CLAUDE_SETTINGS_VARIABLES) delete env[key];
-		// The process environment stays the fallback for launches that carry no settings overlay.
+
 		for (const [key, value] of Object.entries(settingsEnv)) if (value) env[key] = value;
 		return {
 			args: [],
@@ -262,7 +228,7 @@ export function nativeCliModelLaunch(
 		[`model_providers.${provider}.name`]: "pi-web-ui",
 		[`model_providers.${provider}.base_url`]: connection.baseUrl,
 		[`model_providers.${provider}.env_key`]: "KEEL_CLI_API_KEY",
-		// Modern Codex CLI removed `wire_api = "chat"` and only accepts `"responses"`.
+
 		[`model_providers.${provider}.wire_api`]: connection.wireApi ?? "responses",
 		[`model_providers.${provider}.requires_openai_auth`]: false,
 	};

@@ -61,14 +61,11 @@ export async function getLocalBotOptions(
 			(isSshWorkspaceUri(requestedCwd) && !normalizeSshWorkspaceUri(requestedCwd)))
 	)
 		throw new DeviceWorkspaceError(400, "BOT_CWD_INVALID", "Project path must be absolute");
-	// SSH 智能体：远端磁盘不可直接读，明确指定就按远端 URI 建 catalog（技能留空，工具/全局 MCP 照常）。
+
 	const sshCwd = isSshWorkspaceUri(requestedCwd) ? (normalizeSshWorkspaceUri(requestedCwd) as string) : null;
 	const projectList = (await sources.projects?.()) ?? [];
 	signal.throwIfAborted();
-	// 明确指定（编辑已有 Bot / 表单选目录）就按它严格校验：选了不可用的目录宁可报错，
-	// 也不静默换一个目录，否则保存下去的 Bot 会指向跟用户选择不一致的工作区。
-	// 没指定时用默认工作区，但主目录 / 卷根 / 数据目录内不能当项目——
-	// dev 从 home 启动是常态，直接报错会让「新建 Bot」永远卡住，所以退回最近项目。
+
 	const cwd = await (async () => {
 		if (typeof requestedCwd === "string") return validateDeviceProject(resolve(requestedCwd), sources.dataDir);
 		const candidates = [sources.defaultCwd, ...projectList.map((project) => project.path)];
@@ -84,11 +81,10 @@ export async function getLocalBotOptions(
 		);
 	})();
 	signal.throwIfAborted();
-	// 记忆是 Bot 的私产：新 Bot 默认就带 `memory`（它只碰自己的 <dataDir>/bot-agents/<id>/memory）。
-	// 全局设置里没有这个开关（defaultOn:false + 不在用户工具页出现），靠这里给默认值。
+
 	const defaultTools = [...new Set([...(sources.defaultTools?.() ?? []), BOT_MEMORY_TOOL_NAME])];
 	const agentDir = sources.agentDir ?? getAgentDir();
-	// SSH 智能体的远端技能需连上远端才能发现，catalog 阶段留空（保存/执行不受影响）。
+
 	const skills = sshCwd
 		? []
 		: await (async () => {

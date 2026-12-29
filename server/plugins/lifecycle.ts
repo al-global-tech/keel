@@ -1,4 +1,3 @@
-/** 插件生命周期：懒加载世代、常驻插件体检、单插件拆解与全量收摊；只依赖传入的宿主视图，不依赖 PluginManager 实例。 */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { UiPluginAgentTool, UiPluginInfo, UiPluginUi } from "../../shared/protocol.js";
@@ -13,7 +12,7 @@ import { flushQueuedJson } from "../plugin-secrets.js";
 import type { AgentToolTable, PluginBgTask, PluginCommandDef, PluginLoadScope } from "./contracts.js";
 import { PluginEffectStack, type GateRecord, type LoadedPlugin } from "./contracts.js";
 import type { PluginDeliveryEntry } from "./manager-delivery.js";
-/** 生命周期需要的最小宿主视图（由入口装配）。 */
+
 export interface PluginLifecycleHost {
 	readonly loaded: Map<string, LoadedPlugin>;
 	readonly attempted: Set<string>;
@@ -39,7 +38,7 @@ export interface PluginLifecycleHost {
 	readonly pluginCommands: Map<string, Map<string, PluginCommandDef>>;
 	readonly grants: { flush(): Promise<void> };
 	readonly permGrants: { flush(): Promise<void> };
-	/** 以下标量由入口用访问器转发，读写语义与类字段一致。 */
+
 	epochCounter: number;
 	lifecycleGeneration: number;
 	reloading: Promise<UiPluginInfo[]> | undefined;
@@ -65,11 +64,11 @@ export function ensureLoaded(
 	host.loadingByScope.set(scope, pending);
 	return pending;
 }
-/** 启动时（无 WS 连接）激活 manifest.alwaysOn 插件；未声明者保持懒激活，等首个客户端 attach，避免开机拉起上百个 UI 插件的副作用。 */
+
 export function ensureAlwaysOnLoaded(host: PluginLifecycleHost, lang?: () => ServerLang): Promise<UiPluginInfo[]> {
 	return ensureLoaded(host, lang, { scope: "alwaysOn" });
 }
-/** 重新激活失败的常驻插件（供后台执行者 on-failure 自愈）；已成功的保持不动，其余插件懒激活状态不受影响。 */
+
 export async function rescanAlwaysOn(host: PluginLifecycleHost, lang?: () => ServerLang): Promise<UiPluginInfo[]> {
 	// eslint-disable-next-line unicorn/no-useless-spread -- snapshot: deactivateEntry mutates this.loaded mid-loop
 	for (const [id, p] of [...host.loaded]) {
@@ -79,7 +78,7 @@ export async function rescanAlwaysOn(host: PluginLifecycleHost, lang?: () => Ser
 	}
 	return ensureAlwaysOnLoaded(host, lang);
 }
-/** 常驻插件体检快照（供 /api/health 与后台执行者探针使用）。 */
+
 export function alwaysOnSnapshot(host: PluginLifecycleHost): {
 	id: string;
 	version?: string;
@@ -146,7 +145,7 @@ export async function loadGeneration(
 		const loaded = host.loaded.get(f.id);
 		const base = loaded?.info ?? f;
 		const withPhase: UiPluginInfo = { ...base, active: Boolean(loaded) };
-		// 磁盘 manifest 版本 ≠ 运行中版本 = 内核未重载；版本号是「代码变没变」的合约（plugin-version-bump-guard），比版本就够，不必算 hash。
+
 		if (loaded && f.version && base.version && f.version !== base.version) {
 			withPhase.staleVersion = f.version;
 			const warnKey = `${f.id}@${base.version}->${f.version}`;
@@ -171,7 +170,7 @@ export function releaseEntry(host: PluginLifecycleHost, p: LoadedPlugin, opts?: 
 	for (const [name, hit] of host.pluginServices) {
 		if (hit.pluginId === p.info.id) {
 			host.pluginServices.delete(name);
-			// quiet（全量收摊）保持历史语义：不向监听者广播「服务消失」，监听者本身也随宿主一起清掉。
+
 			const listeners = opts?.quiet ? undefined : host.serviceListeners.get(name);
 			if (listeners) {
 				for (const fn of listeners) {
@@ -185,7 +184,7 @@ export function releaseEntry(host: PluginLifecycleHost, p: LoadedPlugin, opts?: 
 }
 export function runDeactivate(id: string, deactivate?: () => void): void {
 	if (!deactivate) return;
-	// 清理期不需要「放行开关」：门面失效后只拒出站/会话/UI 类调用，登记类由副作用栈收口， 清理里的 off*/stop*/drop 一律照常执行（契约见 server/plugin-facade.ts）。
+
 	try {
 		void Promise.resolve(deactivate()).catch((err: unknown) => {
 			console.error(`[plugin:${id}] deactivate failed:`, err);
@@ -194,7 +193,7 @@ export function runDeactivate(id: string, deactivate?: () => void): void {
 		console.error(`[plugin:${id}] deactivate failed:`, err);
 	}
 }
-/** 拆掉一个插件的**唯一路径**：deactivate → 副作用栈（releaseEntry）→ 宿主记账；入口每个插件只调一次，避免 8 张记账表各存清单而漂移。 */
+
 export function deactivateEntry(
 	host: PluginLifecycleHost,
 	id: string,
@@ -211,8 +210,7 @@ export function deactivateEntry(
 	host.manifestDiags.delete(id);
 	host.runtimeDiags.delete(id);
 	host.pluginLogs.delete(id);
-	// quiet（来自 dispose 的全量收摊）不动 epoch：`reload()` 自己会加一次，
-	// 逐个插件再加就把「一次重载」算成了 N 次变更。
+
 	if (!opts?.quiet) {
 		host.epochCounter += 1;
 		console.log(`[plugin:${id}] removed`);
@@ -228,8 +226,7 @@ export async function dispose(host: PluginLifecycleHost): Promise<void> {
 	host.activatingGates.clear();
 	for (const effects of host.activatingEffects) effects.release();
 	host.activatingEffects.clear();
-	// 单插件拆解只走 `deactivateEntry`（插件自己的 deactivate → 副作用栈 → 宿主记账）。
-	// 常驻后台任务先停一遍：它们是进程资源，不能等插件自己的清理钩子（可能压根没注册注销）。
+
 	for (const [id, p] of [...host.loaded]) {
 		for (const t of host.pluginBgTasks.get(id)?.values() ?? []) {
 			try {
@@ -238,7 +235,7 @@ export async function dispose(host: PluginLifecycleHost): Promise<void> {
 		}
 		deactivateEntry(host, id, p, { quiet: true });
 	}
-	// 兜底（不承担正确性）：只兜「激活到一半就失败」的残片——那种插件从没进过 `loaded`。
+
 	host.pluginServices.clear();
 	host.serviceListeners.clear();
 	host.agentTools.clear();
@@ -261,10 +258,10 @@ export async function dispose(host: PluginLifecycleHost): Promise<void> {
 		clearInterval(host.panelSweepTimer);
 		host.panelSweepTimer = null;
 	}
-	// 清理全部做完后再等落盘：dispose() 的同步部分必须保持「立即释放」，否则卸载期间的宿主调用会被拖住。
+
 	await flushPersistence(host);
 }
-/** 等所有排队中的持久化落地（关停与测试用）：授权/目录/定时任务/机密都是同步 API + 排队写，不等就会让刚授权的插件重启后退回旧状态。 */
+
 export async function flushPersistence(host: PluginLifecycleHost): Promise<void> {
 	await Promise.all([
 		flushQueuedJson(),

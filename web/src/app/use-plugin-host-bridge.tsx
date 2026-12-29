@@ -30,7 +30,6 @@ import type { ChatState, Notice } from "../use-chat";
 import { randomUuid } from "../uuid";
 import { addPluginPathGrant, readPluginPathGrants } from "./panel-utils";
 
-/** 桥接插件宿主 API、UI Slot 动作、目录/模型选择器、插件弹窗与 OCR 安装器。 */
 export function usePluginHostBridge({
 	chat,
 	enabledPlugins,
@@ -222,7 +221,7 @@ export function usePluginHostBridge({
 				}
 				return;
 			}
-			// 声明了 opens 的入口直接开弹窗，不切工作区视图：关掉之后回到原来的界面。
+
 			const opensTarget = (item.opens ?? "").trim();
 			if (opensTarget) {
 				const modalEntries = uiSlotsRef.current["modal.dialog"];
@@ -236,7 +235,7 @@ export function usePluginHostBridge({
 					setOpenModalId(target.id);
 					return;
 				}
-				// 目标不存在（插件被禁用/未注册）就退回原本的视图跳转，不吞掉这次点击。
+
 			}
 			const action = (item.action ?? "").trim();
 			if (item.kind === "view" || ((!action || action === "view") && item.source !== "host")) {
@@ -297,7 +296,7 @@ export function usePluginHostBridge({
 				listSessions: () => {
 					const c = chatRefForPlugins.current;
 					const cwd = c.state?.cwd ?? "";
-					// 运行 / 历史行都来自会话行帧（`session_rows`），不再读旧 `conversations` / `sessions` 帧。
+
 					const rows = allSessionRows(c.sessionRows);
 					return [
 						...rows
@@ -365,8 +364,7 @@ export function usePluginHostBridge({
 					const target = String(id ?? "").trim();
 					if (!target) return false;
 					const entries = uiSlotsRef.current["modal.dialog"];
-					// 条目 id 在槽里是 `<pluginId>:<itemId>` 命名空间化的；插件宁可直接写自己的 itemId，
-					// 所以精确匹配失败时按后缀唯一匹配（有歧义就不猜，返回 false）。
+
 					const entry =
 						entries.find((e) => e.id === target && !e.hidden) ??
 						(() => {

@@ -1,8 +1,3 @@
-/**
- * 会话所有者路由的提示与拒绝回执：一条对话挂在哪个引擎里，就由哪个引擎发回执。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。持有者列表由组合根注入。
- */
 import type { EngineHolder } from "../../engine-owner-route.js";
 import { resolveOwnerRoute } from "../../engine-owner-route.js";
 import { ENGINE_CATALOG } from "../../../shared/engine-catalog.js";
@@ -20,12 +15,11 @@ export interface OwnerRouting {
 }
 
 export function createOwnerRouting(deps: { holders: () => Iterable<EngineHolder> }): OwnerRouting {
-	/** 引擎的展示名（只来自引擎目录单源 `ENGINE_CATALOG`）。 */
+
 	function engineLabel(engine: EngineId): string {
 		return ENGINE_CATALOG[engine]?.name ?? engine.toUpperCase();
 	}
 
-	/** 给某个连接发一条回执：它挂在哪个引擎里就由哪个引擎发（与当前活动引擎无关）。 */
 	function noticeToClient(clientId: string, level: "info" | "warning" | "error", text: string, textEn: string): void {
 		for (const holder of deps.holders()) {
 			const cs = holder.service.get(clientId);
@@ -36,7 +30,6 @@ export function createOwnerRouting(deps: { holders: () => Iterable<EngineHolder>
 		}
 	}
 
-	/** 跨客户端路由失败时的如实回执（别再报「会话不存在」这种错口径）。 */
 	function refuseOwnerRoute(
 		targetId: string,
 		route: Exclude<ReturnType<typeof resolveOwnerRoute>, { kind: "ok" }>,

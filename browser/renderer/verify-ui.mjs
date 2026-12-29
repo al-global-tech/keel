@@ -110,7 +110,7 @@ await page.addInitScript(() => {
 	window.__calls = [];
 	setTimeout(() => {
 		window.piBrowserShell = {
-			// 与 browser/preload.cts 的 filePath 同形：渲染层只能靠它拿拖入文件的真实路径
+
 			filePath: () => "C:/mock-extension.crx",
 			onState(callback) {
 				listeners.push(callback);
@@ -130,7 +130,7 @@ await page.addInitScript(() => {
 					bookmarks = args.bookmarks;
 					return true;
 				}
-				// 书签导入：正文在主进程，渲染层只拿回条数（跟真宿主同一个形状）
+
 				if (action === "bookmarks.import") {
 					bookmarks = [
 						...bookmarks,
@@ -167,7 +167,7 @@ await page.addInitScript(() => {
 				if (action === "extensions.reload") return true;
 				if (action === "extensions.openPopup") return true;
 				if (action === "extensions.openOptions") return true;
-				// 原生右键菜单在浏览器里假不了：直接返回「选项」，验证菜单选择能接回真实动作
+
 				if (action === "extensions.menu") return window.__menuChoice || "options";
 				if (action === "extensions.load") return { id: "ext-unpacked", name: "Unpacked extension", version: "2.0" };
 				if (action === "extensions.installCrx") return { id: "ext-crx", name: "Crx extension", version: "3.0" };
@@ -200,7 +200,7 @@ await page.addInitScript(() => {
 				return true;
 			},
 		};
-		// 与 common.ts 的 window.piDesktop.window 声明一致（缺一个方法就会让整块 shell 模块抛错、连标签都不渲染）
+
 		window.piDesktop = {
 			platform: "win32",
 			window: {
@@ -221,14 +221,13 @@ try {
 	await page.goto("http://127.0.0.1:8994/shell.html");
 	await page.locator(".pb-tab").first().waitFor();
 	assert.equal(await page.locator(".pb-tab").count(), 2);
-	// chrome 是两行 40px（标签页 + 固定工具行），body 必须保持透明（上下由原生 WebContentsView 铺）
+
 	assert.equal(await page.locator(".pb-chrome").evaluate((node) => node.getBoundingClientRect().height), 80);
 	assert.equal(
 		await page.locator("body").evaluate((node) => getComputedStyle(node).backgroundColor),
 		"rgba(0, 0, 0, 0)",
 	);
 
-	// 模式按钮：browser → split，chrome 让出左半并显示分栏线
 	await page.locator(".pb-tool-btn").first().click();
 	await page.locator(".pb-split-divider").waitFor({ state: "visible" });
 	const splitBox = await page.locator(".pb-chrome").evaluate((node) => node.getBoundingClientRect());
@@ -237,7 +236,6 @@ try {
 		await page.evaluate(() => window.__calls.some((call) => call.action === "mode" && call.args.mode === "split")),
 	);
 
-	// Ctrl+L：搜索浮层 → 回车直达搜索页
 	await page.keyboard.press("Control+l");
 	await page.locator(".pb-search-overlay.pb-open").waitFor();
 	await page.locator(".pb-search-input").fill("test query & emoji");
@@ -254,7 +252,6 @@ try {
 		await page.evaluate(() => window.__calls.some((call) => call.action === "overlay" && call.args.open === true)),
 	);
 
-	// 原生菜单「聚焦地址栏」走同一条桥，Esc 关闭并归还 overlay
 	await page.evaluate(() => window.__focusAddress());
 	await page.locator(".pb-search-overlay.pb-open").waitFor();
 	await page.keyboard.press("Escape");
@@ -263,7 +260,6 @@ try {
 		await page.evaluate(() => window.__calls.some((call) => call.action === "overlay" && call.args.open === false)),
 	);
 
-	// 拖入 .crx：由 preload 取路径，交给主进程安装
 	await page.evaluate(() => {
 		const transfer = new DataTransfer();
 		transfer.items.add(new File(["crx"], "mock-extension.crx", { type: "application/x-chrome-extension" }));
@@ -277,8 +273,6 @@ try {
 	);
 	assert.equal(await page.locator(".pb-drop-hint").count(), 0);
 
-	// 面板浮层：外壳只向宿主请一块视图（`panel` 动作），面板自己画在 panel.html 里——
-	// 原生视图盖在页面之上，页面与 Agent 分栏照常可见，不再隐藏内容区
 	await page.evaluate(() => window.__openOptions());
 	assert.ok(
 		await page.evaluate(() =>
@@ -288,7 +282,7 @@ try {
 		),
 		"the native options menu asks the host for the settings panel layer",
 	);
-	// 工具栏扩展按钮（等同 Chrome 的扩展菜单）走的也是这条：外壳不再自己挂 dialog
+
 	await page.getByRole("button", { name: "Extensions", exact: true }).click();
 	assert.ok(
 		await page.evaluate(() =>
@@ -298,13 +292,12 @@ try {
 		),
 	);
 	assert.equal(await page.locator("dialog[open]").count(), 0, "the shell mounts no panel dialog itself");
-	// 徽标只算「已启用」的那几个
+
 	await page.waitForFunction(() => document.querySelector(".pb-tool-btn-count")?.textContent === "1");
 
-	// 设置面板本体：同一份 panels.ts，画在自己的浮层视图里
 	await page.goto("http://127.0.0.1:8994/panel.html?panel=settings");
 	await page.locator("dialog[open]").waitFor();
-	// 浮层不是模态：没有遮罩（`::backdrop` 只属于 showModal）
+
 	assert.equal(await page.locator("dialog[open]").evaluate((node) => node.matches(":modal")), false);
 	await page.getByLabel("Search engine").selectOption("google");
 	await page.getByLabel("Allow AI screenshots", { exact: true }).uncheck();
@@ -317,9 +310,9 @@ try {
 	await page.getByText("Test account", { exact: true }).waitFor();
 	await page.getByRole("button", { name: "Delete credential", exact: true }).click();
 	await page.getByText("No saved credentials", { exact: true }).waitFor();
-	// 设置里只留一个入口，扩展的启停/移除都在独立面板里
+
 	await page.getByRole("button", { name: "Manage extensions", exact: true }).waitFor();
-	// 设置表单的保存键排在凭据编辑器之前（后者此刻是收起的）
+
 	await page.getByRole("button", { name: "Save", exact: true }).first().click();
 	assert.ok(
 		await page.evaluate(() =>
@@ -331,7 +324,7 @@ try {
 			),
 		),
 	);
-	// Esc 由面板页自己接（非模态 dialog 收不到 cancel），收起时通知宿主销毁这块视图
+
 	await page.keyboard.press("Escape");
 	await page.waitForFunction(() => !document.querySelector("dialog[open]"));
 	assert.ok(
@@ -339,7 +332,6 @@ try {
 		"closing a panel asks the host to drop its layer view",
 	);
 
-	// 扩展面板：一行一个扩展，点整行就开它自己的页面（先开页、再收起面板）
 	const openExtensionsPanel = async () => {
 		await page.goto("http://127.0.0.1:8994/panel.html?panel=extensions");
 		await page.locator("dialog[open]").waitFor();
@@ -363,7 +355,7 @@ try {
 			.evaluate((row) => row.classList.contains("pb-extension-off")),
 		false,
 	);
-	// 点整行 = 点工具栏上的动作图标：开它自己的弹窗（锚点在行右下角），面板自己收起
+
 	await page.locator(".pb-extension-open").first().click();
 	assert.ok(
 		await page.evaluate(() => {
@@ -372,7 +364,7 @@ try {
 		}),
 	);
 	await page.waitForFunction(() => !document.querySelector("dialog[open]"));
-	// 行尾「更多操作」和右键是同一张原生菜单：重载 / 选项 / 移除都在这里
+
 	await openExtensionsPanel();
 	await page.evaluate(() => (window.__menuChoice = "reload"));
 	await page.locator(".pb-extension-more").first().click();
@@ -386,9 +378,9 @@ try {
 		}),
 	);
 	await page.waitForFunction(() => window.__calls.some((call) => call.action === "extensions.openOptions"));
-	// 菜单里选「选项」也会先收起面板（与点整行一致）
+
 	await page.waitForFunction(() => !document.querySelector("dialog[open]"));
-	// 安装入口在底部：两个按钮各自落到 extensions.load / extensions.installCrx
+
 	await openExtensionsPanel();
 	await page.getByRole("button", { name: "Load unpacked extension", exact: true }).click();
 	await page.getByRole("button", { name: "Install .crx extension", exact: true }).click();
@@ -398,20 +390,19 @@ try {
 			window.__calls.some((call) => call.action === "extensions.installCrx" && call.args.path === undefined),
 		),
 	);
-	// 移除：只改清单，列表立刻变空
+
 	await page.evaluate(() => (window.__menuChoice = "remove"));
 	await page.locator(".pb-extension-more").first().click();
 	await page.getByText("No extensions installed yet.", { exact: true }).waitFor();
 	assert.ok(await page.evaluate(() => window.__calls.some((call) => call.action === "extensions.remove")));
 
-	// 新标签页：首页导航就是书签树（文件夹可进、收藏可开），不注入外部内容，搜索直达
 	await page.goto("http://127.0.0.1:8994/newtab.html");
-	// 假体是 +200ms 才挂到 window 上的，先等桥就绪再交互
+
 	await page.waitForFunction(() => typeof window.piBrowserShell !== "undefined");
 	await page.locator(".unified-bar").waitFor();
 	const nav = page.locator(".unified-nav");
 	assert.equal(await nav.locator("img, script").count(), 0);
-	// 文件夹先出一格；点进去看它里面的收藏；面包屑点回根目录
+
 	await nav.locator(".unified-tile-folder").first().click();
 	await page.locator(".unified-crumb-current").waitFor();
 	assert.equal(await nav.locator(".unified-tile-link").count(), 1);
@@ -430,10 +421,9 @@ try {
 		{ timeout: 10000 },
 	);
 
-	// 书签面板：XSS 文本只当文本；新增书签；Esc 归还 overlay
 	await page.getByRole("button", { name: "Bookmarks", exact: true }).click();
 	await page.locator("dialog[open]").waitFor();
-	// 恶意书名/网址只当日志文本渲染，不产生 script/img 元素
+
 	assert.equal(await page.locator("dialog script, dialog img").count(), 0);
 	const panel = page.locator("dialog[open]");
 	await panel.getByRole("button", { name: /Work <script>/ }).click();
@@ -443,7 +433,7 @@ try {
 	await panel.getByLabel("URL", { exact: true }).fill("https://new.example.com");
 	await panel.getByRole("button", { name: "Save", exact: true }).click();
 	await panel.getByRole("button", { name: /New bookmark/ }).waitFor();
-	// 导入书签：只发一个动作，回执驱动重新拉取 + 回到根目录，导入的名字仍然只当文本
+
 	await panel.getByRole("button", { name: "Import bookmarks", exact: true }).click();
 	const imported = panel.getByRole("button", { name: /Imported bookmarks/ });
 	await imported.waitFor();
@@ -455,14 +445,13 @@ try {
 		await page.evaluate(() => window.__calls.some((call) => call.action === "overlay" && call.args.open === false)),
 	);
 
-	// 下载面板：打开已完成下载
 	await page.getByRole("button", { name: "Downloads", exact: true }).click();
 	await page.getByText("Report.txt", { exact: true }).waitFor();
 	await page.getByRole("button", { name: "Open", exact: true }).click();
 	assert.ok(
 		await page.evaluate(() => window.__calls.some((call) => call.action === "download.open" && call.args.id === "dl")),
 	);
-	// 「打开文件夹」也是同一份 id：路径永远由宿主自己的下载记录解析
+
 	await page.getByRole("button", { name: "Show in folder", exact: true }).click();
 	assert.ok(
 		await page.evaluate(() =>
@@ -471,11 +460,9 @@ try {
 	);
 	await page.keyboard.press("Escape");
 
-	// 窄窗口不横向溢出
 	await page.setViewportSize({ width: 520, height: 900 });
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-	// CSV 编辑保存
 	await page.goto("http://127.0.0.1:8994/office.html?path=C:/table.csv");
 	await page.waitForFunction(() => typeof window.piBrowserShell !== "undefined");
 	await page.locator(".pb-sheet tbody input").first().waitFor();
@@ -489,7 +476,6 @@ try {
 		),
 	);
 
-	// 真实 deflate 的 DOCX/XLSX/PPTX 预览
 	const docx = archive({
 		"word/document.xml": '<w:document xmlns:w="w"><w:p><w:r><w:t>Actual document</w:t></w:r></w:p></w:document>',
 	});

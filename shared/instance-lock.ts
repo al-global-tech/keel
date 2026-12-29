@@ -1,19 +1,3 @@
-/**
- * 数据目录单实例锁（细则见 `docs/archive/architecture-kernel.md`）。
- *
- * 一个数据目录只允许一个内核写：会话 JSONL、`plugin-data/<id>/`（QQ 凭据/白名单）、
- * `schedules.json`、审批规则、设备身份都是"单写者"语义。两个内核同时跑会双写同一份转录、
- * 双份定时任务各触发一次、两个渠道实例抢同一条长连接 —— 修不了，只能不让它发生。
- *
- * 实现选 pid 文件而不选 `flock`：Node 标准库没有跨平台文件锁，Windows 上更不存在
- * `flock(2)`。pid 文件 + `process.kill(pid, 0)` 探活是 node/ollama/syncthing 这类
- * 常驻进程的通用做法（见文档"参考实现"），且崩溃后不留死锁 —— 死进程的 pid 探活即失败。
- *
- * 已知边界：pid 被系统回收后可能误判"还活着"。缓解手段是同时记录 `startedAt`：
- * Linux/Android 上比对 `/proc/<pid>/stat` 的进程启动时刻（明显晚于锁的写入时间即可断定 pid 已被复用），
- * 读不到时用开机时间兜底（锁写入早于本次开机必然已失效）；仍读不懂就按存活处理，
- * 超过 `STALE_AFTER_MS` 的记录一律按陈旧处理（宁可拒绝启动也不双写）。
- */
 import { spawnSync } from "node:child_process";
 import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +15,6 @@ export type KernelLockResult =
 	| { state: "disabled"; path: string; reason: "env" }
 	| { state: "denied"; path: string; holder: KernelLockHolder | null };
 
-/** 进程身份结论：`self` = 活着且确实是写锁的内核；`other` = 活着但不是它（pid 复用 / 锁早于本次开机）；`unknown` = 没有可靠探针或读不懂，保守保留锁。 */
 export type ProcessIdentityVerdict = "self" | "other" | "unknown";
 
 export interface AcquireKernelLockOptions {
@@ -43,15 +26,14 @@ export interface AcquireKernelLockOptions {
 	now?: number;
 	env?: NodeJS.ProcessEnv;
 	isAlive?: (pid: number) => boolean;
-	/** 测试/嵌入用：替换进程身份探针（默认 `probeKernelProcess`）。 */
+
 	identityProbe?: (pid: number, startedAt: number) => ProcessIdentityVerdict;
 }
 
-/** 陈旧兜底：超过这么久没被任何活进程认领的锁一律可接管。 */
 export const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 const WIN_KERNEL_IMAGE_RE = /^(node|pwsh|powershell)\.exe$/i;
 const WIN_PORT_GRACE_MS = 60 * 1000;
-/** 启动时刻比较的容差：锁先写、进程后起，正常不会超过这个差。 */
+
 const PID_REUSE_TOLERANCE_MS = 60 * 1000;
 
 function winProcessImage(pid: number): string | null {
@@ -87,7 +69,6 @@ function winPortListening(port: number): boolean | null {
 
 type ProcReadResult = number | "gone" | "denied" | "unknown";
 
-/** 把读 `/proc` 的错误分成三类：确定没了 / 存在但读不到 / 读不懂。 */
 export function classifyProcError(code: string | undefined): "gone" | "denied" | "unknown" {
 	if (code === "ENOENT") return "gone";
 	if (code === "EACCES" || code === "EPERM") return "denied";
@@ -103,7 +84,6 @@ function readUptimeMs(procRoot: string): number | null {
 	}
 }
 
-/** 读 `/proc/<pid>/stat` 第 22 字段（starttime，单位 10ms），换算成 epoch 毫秒。 */
 function readProcessStartMs(pid: number, procRoot: string, now: number): ProcReadResult {
 	let raw: string;
 	try {
@@ -113,7 +93,7 @@ function readProcessStartMs(pid: number, procRoot: string, now: number): ProcRea
 	}
 	const uptimeMs = readUptimeMs(procRoot);
 	if (uptimeMs === null) return "unknown";
-	// comm（第 2 字段）可以带空格和括号，必须从最后一个 ')' 之后再数。
+
 	const close = raw.lastIndexOf(")");
 	if (close < 0) return "unknown";
 	const ticks = Number(
@@ -126,13 +106,6 @@ function readProcessStartMs(pid: number, procRoot: string, now: number): ProcRea
 	return now - uptimeMs + ticks * 10;
 }
 
-/**
- * Linux/Android 的进程身份判定：只读 `/proc`，不起子进程。
- * - pid 不存在 → other（可接手）
- * - 进程启动时刻明显晚于锁写入时刻 → other（pid 已被复用）
- * - 读不到 / 读不懂时用开机时间兜底：锁写入早于本次开机 → other
- * - 其余 → unknown，保守保留锁（宁可拒绝启动也不双写）
- */
 export function linuxIdentityVerdict(
 	pid: number,
 	startedAt: number,
@@ -150,7 +123,6 @@ export function linuxIdentityVerdict(
 	return "unknown";
 }
 
-/** 进程身份探针：非 Linux/Android 平台没有可靠来源，返回 unknown。 */
 export function probeKernelProcess(pid: number, startedAt = 0): ProcessIdentityVerdict {
 	if (!Number.isInteger(pid) || pid <= 0) return "other";
 	if (process.platform !== "linux" && process.platform !== "android") return "unknown";
@@ -180,14 +152,13 @@ export function kernelLockPath(dataDir: string): string {
 	return join(dataDir, "kernel.lock");
 }
 
-/** pid 探活（`EPERM` 也算活着）：锁判据与「接管已有内核」共用这一份。 */
 export function isProcessAlive(pid: number): boolean {
 	if (!Number.isInteger(pid) || pid <= 0) return false;
 	try {
 		process.kill(pid, 0);
 		return true;
 	} catch (error) {
-		// EPERM = 进程存在但不属于我们；只有 ESRCH 才能断定"没了"。
+
 		return (error as NodeJS.ErrnoException)?.code === "EPERM";
 	}
 }
@@ -225,10 +196,6 @@ function tryCreate(path: string, payload: string): boolean {
 	}
 }
 
-/**
- * 抢占数据目录锁。`held` = 拿到；`denied` = 另一个**活着的**内核占着；
- * `disabled` = 调用者显式关掉了单实例约束（`KEEL_ALLOW_MULTI_INSTANCE=1`）。
- */
 export function acquireKernelLock(options: AcquireKernelLockOptions): KernelLockResult {
 	const path = kernelLockPath(options.dataDir);
 	const env = options.env ?? process.env;
@@ -252,7 +219,6 @@ export function acquireKernelLock(options: AcquireKernelLockOptions): KernelLock
 
 	if (tryCreate(path, payload)) return { state: "held", path };
 
-	// 已存在：判断是不是陈旧残留（进程已死 / 无主的坏文件 / 超龄 / Windows PID 复用）。
 	const holder = readKernelLock(options.dataDir);
 	const stale = !holderStillAlive(
 		holder,
@@ -266,11 +232,10 @@ export function acquireKernelLock(options: AcquireKernelLockOptions): KernelLock
 		unlinkSync(path);
 	} catch {}
 	if (tryCreate(path, payload)) return { state: "held", path };
-	// 接管失败说明刚好有别人先接上了 —— 以它的记录为准。
+
 	return { state: "denied", path, holder: readKernelLock(options.dataDir) };
 }
 
-/** 释放锁：只删自己写的那份（pid 对不上就说明锁已经被别人接管）。 */
 export function releaseKernelLock(dataDir: string, pid: number = process.pid): void {
 	const holder = readKernelLock(dataDir);
 	if (holder && holder.pid !== pid) return;
@@ -279,7 +244,6 @@ export function releaseKernelLock(dataDir: string, pid: number = process.pid): v
 	} catch {}
 }
 
-/** 端口上的 `/api/health` 认不认这是一份 keel 内核（免鉴权端点，判据与桌面壳 / page-picker 一致）。 */
 async function probeKernelHealth(baseUrl: string, timeoutMs: number): Promise<boolean> {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -295,7 +259,6 @@ async function probeKernelHealth(baseUrl: string, timeoutMs: number): Promise<bo
 	}
 }
 
-/** 数据目录里已经跑着的内核：锁里的持有者 + 它现在能用的地址（端口不答 `/api/health` 时为 null）。 */
 export interface RunningKernel {
 	holder: KernelLockHolder;
 	url: string | null;
@@ -305,25 +268,18 @@ export interface FindRunningKernelOptions {
 	now?: number;
 	isAlive?: (pid: number) => boolean;
 	identityProbe?: (pid: number, startedAt: number) => ProcessIdentityVerdict;
-	/** 探活超时（毫秒），默认 1500。 */
+
 	timeoutMs?: number;
-	/** 测试/嵌入用：替换 HTTP 探针。 */
+
 	probeHealth?: (url: string) => Promise<boolean>;
 }
 
-/**
- * 这份数据目录是不是已经有一个**活内核**在跑？锁 + 进程探活 + `/api/health` 三件事合一。
- *
- * 单实例锁负责「拒绝第二个内核」，这里负责「把用户接回已有的那个」：CLI（`keel` 撞上已运行的
- * 内核时应当直接打开它，而不是 FATAL）与桌面壳（adoptLockedKernel）共用这一份判据。
- * 探活失败（进程活着但端口不应答）不算“可用”，调用方仍走正常启动，由锁把冲突原因说清楚。
- */
 export async function findRunningKernel(
 	dataDir: string,
 	options: FindRunningKernelOptions = {},
 ): Promise<RunningKernel | null> {
 	const holder = readKernelLock(dataDir);
-	// 自己写的不算“别人占着”：探活只是给外部进程（CLI / 桌面壳）用的。
+
 	if (!holder || holder.pid === process.pid) return null;
 	const alive = holderStillAlive(
 		holder,
@@ -341,7 +297,6 @@ export async function findRunningKernel(
 	return { holder, url: reachable ? url : null };
 }
 
-/** 给启动横幅/日志用的一句话（中英并列，和 `server/index.ts` 其它致命提示一致）。 */
 export function formatLockDenied(holder: KernelLockHolder | null, path: string): string[] {
 	const who = holder
 		? `pid ${holder.pid}${holder.port ? ` · 端口 ${holder.port}` : ""}${holder.version ? ` · v${holder.version}` : ""}`

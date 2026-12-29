@@ -7,12 +7,9 @@ import { clearImageOcrProviders, syncImageOcrProviderOwners } from "./image-ocr-
 
 export interface PluginViewContext {
 	pluginId: string;
-	/** 宿主要求渲染的插件页 id（`ui.settings[].id`）；通用「插件页」标签下为 undefined */
+
 	page?: string;
-	/**
-	 * 挂载面：`view` = 工作区面板（默认），`modal` = 宿主弹窗内。
-	 * 弹窗面由宿主提供遮罩、叠层、Esc 与滚动锁，插件只画面板本体。
-	 */
+
 	surface?: "view" | "modal";
 	send: (payload: unknown) => void;
 	onData: (cb: (payload: unknown) => void) => () => void;
@@ -180,7 +177,6 @@ export function subscribePluginLoadFailed(cb: (ids: string[]) => void): () => vo
 	return () => failedListeners.delete(cb);
 }
 
-// Plugin load diagnostics below are console-only developer output, never localized.
 export async function retryPluginViewLoad(p: UiPluginInfo, epoch: number): Promise<boolean> {
 	failed.delete(p.id);
 	retrySalt.set(p.id, (retrySalt.get(p.id) ?? 0) + 1);
@@ -291,7 +287,7 @@ export async function ensurePluginViewLoaded(p: UiPluginInfo, epoch: number): Pr
 export async function syncPluginViews(plugins: UiPluginInfo[], epoch: number): Promise<void> {
 	if (isMobileRuntime()) return;
 	const nextActive = new Set(plugins.filter((plugin) => !plugin.error).map((plugin) => plugin.id));
-	// 停用 / 移除 / 激活失败的插件：把它在底栏内置槽留的文本清掉（否则会留一条僵尸状态）
+
 	if (activePluginIds) {
 		for (const id of activePluginIds) {
 			if (!nextActive.has(id)) clearFooterStatusesOf(id);

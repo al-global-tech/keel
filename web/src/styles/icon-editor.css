@@ -172,7 +172,6 @@
 	cursor: grabbing;
 }
 
-/* 右上角一键隐藏：拖到最下面的隐藏区不再必需。 */
 .icon-editor-chip-hide {
 	position: absolute;
 	top: -5px;
@@ -234,7 +233,6 @@
 	color: var(--text-faint);
 }
 
-/* 隐藏区：常驻面板底部，不跟滚动区一起滚。 */
 .icon-editor-tray {
 	flex: none;
 	display: flex;
@@ -274,9 +272,6 @@
 	border-style: dashed;
 }
 
-/* 宿主图标（`web/src/host-icon.tsx` 的 HostIcon / hostEntryIcon）。
- * 尺寸吃 font-size、颜色吃 currentColor、基线统一 -0.125em：emoji 时代靠字体自带基线，
- * 换平台就歪，且不跟主题色走 —— 所以图标一律是 SVG。 */
 .host-icon {
 	display: inline-flex;
 	align-items: center;
@@ -292,7 +287,6 @@
 	display: block;
 }
 
-/* 右键菜单图标槽：固定宽度，条目之间的图标列才对得齐（原来是 emoji，宽度随字形漂移）。 */
 .ctx-menu-icon {
 	display: inline-flex;
 	align-items: center;

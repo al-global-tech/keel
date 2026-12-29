@@ -22,10 +22,7 @@ export function handleCanvasMessage(
 			graphId,
 			requestId,
 		});
-	/**
-	 * canvas 保存的落盘已改异步（issue #966）：分支本身必须让出事件循环，
-	 * 结果仍按原协议异步回推（先 `canvas_graph_state`、再 `canvas_list_result`）。
-	 */
+
 	const runCanvasSaveAsync = (saveMsg: Extract<ClientMessage, { type: "canvas_save" }>): void => {
 		void (async () => {
 			if (!isSafeGraphId(saveMsg.graph?.id)) {
@@ -84,7 +81,6 @@ export function handleCanvasMessage(
 		})().catch((error) => fail(error, saveMsg.graph?.id, saveMsg.requestId));
 	};
 
-	/** 卡片增删删改也要落盘，同样让出事件循环后再回推列表。 */
 	const runCardAsync = (run: () => Promise<unknown>): void => {
 		void run()
 			.then(() => send({ type: "canvas_cards_state", cards: listCustomCards(dataDir) }))

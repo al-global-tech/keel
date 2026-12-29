@@ -30,25 +30,17 @@ export class DeviceGroupRequestError extends Error {
 	constructor(
 		readonly status: number,
 		readonly code: string,
-		/**
-		 * 本地接口（目前只有 `bot-drafts`）明确允许展示的原因文本；Hub 上游的 `error` 永远不会落到这里。
-		 * 见 `server/device-center/local.ts` 的 `draftDetail`。
-		 */
+
 		readonly detail = "",
 	) {
 		super(`Device group request failed (${status})`);
 	}
 }
 
-/** 只有本地草案接口会写 `detail`：路径写死，避免把 Hub 上游文本读上来。 */
 const DETAIL_PATHS = ["bot-drafts"];
 
-/** 普通设备中心请求的默认超时。 */
 const DEVICE_REQUEST_TIMEOUT_MS = 15_000;
-/**
- * 起草/确认草案要等一次真实模型调用（服务端上限 90s），15s 会先把客户端超时掉：
- * 界面报"失败"，服务端其实还在跑。这里给足余量，且只对 `bot-drafts` 生效。
- */
+
 export const BOT_DRAFT_REQUEST_TIMEOUT_MS = 120_000;
 
 function mayCarryDetail(path: string): boolean {
@@ -62,7 +54,7 @@ export async function deviceGroupRequest<T>(path: string, signal: AbortSignal, b
 			signal,
 			AbortSignal.timeout(mayCarryDetail(path) ? BOT_DRAFT_REQUEST_TIMEOUT_MS : DEVICE_REQUEST_TIMEOUT_MS),
 		]),
-		// 只有本地接口允许把 detail 展示给用户；Hub 上游的 error 永远不落到这里。
+
 		errorFor: (failure) =>
 			new DeviceGroupRequestError(failure.status, failure.code, mayCarryDetail(path) ? failure.detail.trim() : ""),
 	});
@@ -76,7 +68,6 @@ export function deviceGroupErrorKind(error: unknown): "bind" | "running" | "forb
 	return "failed";
 }
 
-/** `chat-status` 投影：配对身份（`hubUrl`/`deviceId`）与“房间能不能列”（`roomsReady`，本机引擎永远 true）。 */
 type ChatStatus = { hubUrl?: string; deviceId?: string; roomsReady?: boolean };
 
 export function createDeviceGroupRefresh(
@@ -148,9 +139,9 @@ export function DeviceGroupSection({
 	selectedRoomId?: string | null;
 	flex?: number;
 	onCollapsedChange?: (collapsed: boolean) => void;
-	/** 一条群组都没有时不占位（建群入口在「智能体」标题行）。 */
+
 	hideWhenEmpty?: boolean;
-	/** 与智能体、项目树同层排开：按内容高度排布，超出时自身滚动，不参与弹性分配。 */
+
 	autoHeight?: boolean;
 }) {
 	const t = useT();
@@ -186,12 +177,12 @@ export function DeviceGroupSection({
 		const poll = createDeviceGroupRefresh(
 			async (signal) => {
 				const status = await deviceGroupRequest<ChatStatus>("chat-status", signal);
-				// 房间引擎在本机：不再要求“已配对远端 Hub”才去拉列表（旧 Hub 也能列本地房间）。
+
 				confirmedBound = status.roomsReady === true || !!(status.hubUrl && status.deviceId);
 				if (!confirmedBound) return [];
 				const [local, shared] = await Promise.all([
 					deviceGroupRequest<{ rooms: SidebarDeviceGroup[] }>("rooms", signal),
-					// 共享群组：未配对（409）或远端不可达时视为空，不挡本机列表。
+
 					deviceGroupRequest<{ rooms: SidebarDeviceGroup[] }>("shared-rooms", signal).catch(() => ({
 						rooms: [] as SidebarDeviceGroup[],
 					})),
@@ -251,7 +242,7 @@ export function DeviceGroupSection({
 		setBusy(true);
 		setError(null);
 		try {
-			// 后端对 rooms/:id* 有共享回退，直连本地前缀即可；显式共享前缀少一次 404。
+
 			const prefix = room.scope === "shared" ? "shared-rooms" : "rooms";
 			await deviceGroupRequest(
 				`${prefix}/${encodeURIComponent(room.id)}/${action}`,
@@ -303,7 +294,7 @@ export function DeviceGroupSection({
 	};
 
 	if (bound === false || (bound === null && loading)) return null;
-	// 空群组不占位：左栏要的是“有就显示”，不让空态挤着下面的项目树。
+
 	if (hideWhenEmpty && rooms.length === 0 && !error) return null;
 
 	const body = (
@@ -419,7 +410,7 @@ export function DeviceGroupSection({
 		>
 			<div
 				className="lp-section-header"
-				// 右键标题行 = 隐藏整个「群组」分区（与设置页的插槽条目同一件事）。
+
 				onContextMenu={entry ? (event) => openEntryMenu(event, entry) : undefined}
 			>
 				<button

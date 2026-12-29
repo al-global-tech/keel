@@ -1,9 +1,3 @@
-// mobile/scripts/build-apk.mjs
-// 打 Android debug APK：跑 gradle assembleDebug，成功后把产物复制成仓库根目录的
-// pi-web-ui-mobile-<abi>-<revision>-debug.apk（abi / revision 取自内置引擎清单 runtime.json）。
-//
-// 用法：npm --prefix mobile run apk   （= npm run sync && node scripts/build-apk.mjs）
-// 前置：JAVA_HOME、mobile/android/local.properties 的 sdk.dir，以及 assets/localengine 下的运行时分卷。
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,8 +24,6 @@ function fail(message) {
 	process.exit(1);
 }
 
-// Gradle 只在 local.properties / ANDROID_HOME 里找 SDK，缺了会抛一句很难读的
-// "SDK location not found" —— 提前说清楚怎么补，别让人去翻 Gradle 日志。
 if (!existsSync(join(androidRoot, "local.properties")) && !process.env.ANDROID_HOME && !process.env.ANDROID_SDK_ROOT) {
 	fail(
 		`缺少 Android SDK 配置：在 ${join(androidRoot, "local.properties")} 写入 sdk.dir=<SDK 路径>` +
@@ -39,7 +31,6 @@ if (!existsSync(join(androidRoot, "local.properties")) && !process.env.ANDROID_H
 	);
 }
 
-// 产物名带上运行时 ABI 与 revision：手机上装的是哪套引擎一眼可辨（真机 arm64 / 模拟器 x86_64）。
 let label = "no-runtime";
 try {
 	const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -55,7 +46,7 @@ await new Promise((done, reject) => {
 	const child = spawn(gradlew, ["assembleDebug", "--console=plain"], {
 		cwd: androidRoot,
 		stdio: "inherit",
-		// Windows 上 .bat 必须经 shell 才能拉起。
+
 		shell: process.platform === "win32",
 	});
 	child.on("error", reject);

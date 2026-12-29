@@ -13,10 +13,6 @@ function convOf(meta: { kind: "user" | "child" | "bot" | "cli"; sessionFile?: st
 	return conv as unknown as Conv;
 }
 
-/**
- * 回归（持久子代理重开后标题变「新对话」）：`onOpened` 里 `restoreSubagentLink` 先把 `kind`
- * 从 `user` 还原成 `child`，再调本函数；旧判据 `kind !== "user"` 直接 bail，标题就停在占位。
- */
 describe("restoreTranscriptTitle", () => {
 	it("子会话（kind 已还原成 child）标题还是占位时，仍从转录恢复", () => {
 		const conv = convOf({ kind: "child", sessionFile: "/s/a.jsonl", title: "新对话" });

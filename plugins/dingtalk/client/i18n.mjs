@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 钉钉工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "钉钉 (DingTalk) 工作台与机器人",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -30,7 +24,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// Webhook 快捷推送
 		webhookPushTitle: "📣 群机器人自定义 Webhook 快捷推送",
 		cardTitleLabel: "卡片标题:",
 		cardTitlePlaceholder: "通知标题 (如：构建完成通报)",
@@ -43,7 +36,6 @@ export const DICT = {
 		pushSuccess: "✅ 钉钉消息推送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "📌 钉钉集成参数配置",
 		appSectionTitle: "企业自建应用 / 机器人 API (支持双工对话与长连接)",
 		appSecretLabel: "AppSecret (加密保存):",
@@ -75,7 +67,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 凭证与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密保存，留空保持)",
 		appSecretPlaceholder: "填入 AppSecret",
 		webhookSecretPlaceholder: "填入 Webhook 签名密钥 (可选)",
@@ -87,11 +78,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "釘釘 (DingTalk) 工作臺與機器人",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -110,7 +100,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// Webhook 快捷推送
 		webhookPushTitle: "📣 群機器人自定義 Webhook 快捷推送",
 		cardTitleLabel: "卡片標題:",
 		cardTitlePlaceholder: "通知標題 (如：構建完成通報)",
@@ -123,7 +112,6 @@ export const DICT = {
 		pushSuccess: "✅ 釘釘訊息推送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "📌 釘釘整合引數配置",
 		appSectionTitle: "企業自建應用 / 機器人 API (支援雙工對話與長連線)",
 		appSecretLabel: "AppSecret (加密儲存):",
@@ -155,7 +143,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 凭证与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密儲存，留空保持)",
 		appSecretPlaceholder: "填入 AppSecret",
 		webhookSecretPlaceholder: "填入 Webhook 簽名金鑰 (可選)",
@@ -167,11 +154,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "DingTalk workbench & bot",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -190,7 +176,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Webhook quick push
 		webhookPushTitle: "📣 Quick push via a custom group-bot Webhook",
 		cardTitleLabel: "Card title:",
 		cardTitlePlaceholder: "Notification title (e.g. build finished)",
@@ -203,7 +188,6 @@ export const DICT = {
 		pushSuccess: "✅ DingTalk message pushed!",
 		sendFailed: "Send failed: {error}",
 
-		// Settings modal
 		settingsTitle: "📌 DingTalk integration settings",
 		appSectionTitle: "Enterprise app / bot API (duplex chat over a long connection)",
 		appSecretLabel: "AppSecret (stored encrypted):",
@@ -235,7 +219,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save settings",
 
-		// Credentials and in-dialog notices
 		secretStoredPlaceholder: "●●●●●● (stored encrypted, leave blank to keep)",
 		appSecretPlaceholder: "Enter AppSecret",
 		webhookSecretPlaceholder: "Enter the Webhook signing secret (optional)",
@@ -248,12 +231,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

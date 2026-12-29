@@ -6,10 +6,6 @@ import { isZhLocale, useI18n, useT } from "../i18n";
 import { openImageLightbox } from "../image-lightbox-bridge";
 import { useFloatingPanel } from "../use-floating-panel";
 
-/**
- * 剪刀按钮：点击直接「保留当前窗口」截图；鼠标悬停在其上方展开「隐藏当前窗口截图」。
- * 悬停面板只为加速入口，触屏与键盘用户仍有可用的默认点击行为。
- */
 export function SystemScreenshotButton({
 	onNotice,
 }: {
@@ -56,7 +52,7 @@ export function SystemScreenshotButton({
 		cancelClose();
 		setHoverOpen(true);
 	};
-	// 面板是 portal 出来的，指针跨过间隙时给一点缓冲再收起。
+
 	const closeAfterHover = () => {
 		cancelClose();
 		closeTimer.current = setTimeout(() => {

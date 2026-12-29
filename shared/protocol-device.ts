@@ -1,13 +1,4 @@
-/**
- * 设备中心 / 群组 / Hub 任务的跨端协议类型（server 与 web、桌面、手机共用）。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 import type { PlanStep } from "./protocol.js";
-
-/**
- * 设备中心 / 群组 / Hub 任务的跨端协议类型（server 与 web、桌面、手机共用）。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 
 export interface DeviceTaskActivity {
 	phase: "model" | "tool" | "waiting";
@@ -379,8 +370,6 @@ export interface DeviceReviewResponse {
 	review: DeviceReview;
 }
 
-// Global Resource Leases & Room Lock Info
-
 export interface RoomActiveLock {
 	lockKey: string;
 	roomId: string;
@@ -462,7 +451,6 @@ export interface GroupWebhook {
 	relayViaHub?: boolean;
 }
 
-/** 设备中心本地 Bot 注册表条目（宿主 `/api/local/bots` 与 Web 设备中心共用）。 */
 export interface LocalBot {
 	id: string;
 	name: string;
@@ -474,18 +462,14 @@ export interface LocalBot {
 	skills: string[];
 	mcpServers: string[];
 	enabled: boolean;
-	/** 是否使用全局系统提示词（缺省为 true：沿用全局模板/规则；false：仅使用 Bot 自身提示词及必要环境段）。 */
+
 	useGlobalPrompt?: boolean;
-	/** 显式勾选的系统提示词来源段（未设时按 useGlobalPrompt 推导默认集合）。 */
+
 	promptSections?: string[];
 	revision: number;
-	/**
-	 * 身份元数据（存量数据 / 迁移包兼容）：Bot registry 不按它自动调度。
-	 * 常驻由宿主 `plugins.alwaysOn` 承接，定时由 `schedule` 工具承接；这里只留痕，
-	 * 不要在 UI 或工具里把它当成已接线的能力。见 docs/archive/agent-bot-design.md §8.2。
-	 */
+
 	trigger?: "on_demand" | "always_on" | "scheduled";
-	/** 身份来源与修订：谁写的 systemPrompt、被改写几次。 */
+
 	identity?: { authoredBy: "human" | "model"; authoredAt: number; modelRevision: number };
 }
 

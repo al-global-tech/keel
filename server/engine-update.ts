@@ -1,15 +1,3 @@
-/**
- * Pi 引擎在线更新（桌面版：安装包内 node_modules 不可写、无更新入口的补位）。
- *
- * 背景：线上 pi 已到 1.5.x，但 lock 钉死 1.1.0 导致打包带出去的一直是旧引擎；
- * 桌面包里的自带副本写不进去。运行时 resolve-global-sdk 会优先采用机器上更新的
- * 全局副本 —— 所以这里只做「把全局副本升到 @latest」，升完重启服务即生效，
- * 本模块绝不自动重启（调用方走已有的 restart_service 路径）。
- *
- * 路由（鉴权中间件之后注册，与其他 /api 一致走口令鉴权）：
- * - GET  /api/engine/status → { bundled, inUse, latest }（失败项为 null）
- * - POST /api/engine/update  → { ok: true, version } / { ok: false, error }
- */
 import type { Express } from "express";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -34,7 +22,6 @@ export type EngineUpdateOk = { ok: true; version: string };
 export type EngineUpdateFail = { ok: false; error: string };
 export type EngineUpdateResult = EngineUpdateOk | EngineUpdateFail;
 
-/** 可注入的运行时：单测用假实现，不真调 npm / 真网络。 */
 export interface EngineUpdateDeps {
 	getBundledVersion?: () => string | null;
 	getInUseVersion?: () => string | null;
@@ -95,10 +82,6 @@ export function isVersionOutdated(current: string | null, latest: string | null)
 	return compareVersions(current, latest) < 0;
 }
 
-/**
- * 人话错误分类：调用方直接展示（配 i18n 占位符），不要把 npm 原文整段甩给用户。
- * 导出供单测覆盖三类分支。
- */
 export function classifyEngineUpdateError(result: RunProcessResult): string {
 	if (result.timedOut) return "更新超时（300 秒未完成），请检查网络后重试";
 	const out = `${result.stderr ?? ""}\n${result.stdout ?? ""}`;
@@ -182,7 +165,7 @@ export function registerEngineUpdateRoutes(app: Express, deps: EngineUpdateDeps 
 				res.status(500).json({ ok: false, error: classifyEngineUpdateError(result) } satisfies EngineUpdateFail);
 				return;
 			}
-			// 全局副本刚换新，当前进程仍跑旧 inUse（需重启跟随）—— version 取线上最新即本次目标版本。
+
 			const latest = await queryLatestVersion(fetchLatest);
 			res.json({ ok: true, version: latest ?? "latest" } satisfies EngineUpdateOk);
 		} catch (err) {

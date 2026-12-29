@@ -8,12 +8,6 @@
 	margin: 4px 0 8px 0;
 }
 
-/*
- * 布局高度只有一套权威（docs/archive/streaming-stability.md）：项要不要渲染由 `use-lazy-window` 决定，
- * 项有多高由它的高度表决定。这里**禁**用 `content-visibility` / `contain-intrinsic-size`：
- * 它们让「已挂载」的项按内在尺寸参与布局、内容变空，等于第二套高度与第二套显隐判定，
- * 2026 的 #1117（巨型消息反复「有字↔无字」）就是这两套在打架。
- */
 .msg {
 	margin: 0;
 	padding: 6px 0px 14px;
@@ -22,7 +16,6 @@
 	scroll-margin-top: 84px;
 }
 
-/* 续片（超长消息切出来的后半段）不再重复角色/时间这一行。 */
 .msg-meta[data-slice-cont] {
 	display: none;
 }
@@ -184,7 +177,6 @@
 	margin-left: auto;
 }
 
-/* 本轮回复耗时：紧贴时间戳左侧，等宽字体保证多行消息之间数字对齐 */
 .msg-duration {
 	font-size: var(--fs-11);
 	color: var(--text-faint);
@@ -515,8 +507,6 @@
 	color: var(--accent);
 }
 
-/* 插槽条目右键菜单锚点（`web/src/ui-entry-menu.tsx`）：`display: contents` 不生成盒子，
-   父级 flex 布局与 `> *` 规则视同没有这一层。 */
 .ui-entry-anchor {
 	display: contents;
 }
@@ -715,7 +705,7 @@ select.notice-select:hover {
 	border-color: var(--accent);
 	box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
 }
-/* 拖拽覆盖层：回形针用内联 SVG mask 画（禁 emoji——字形随系统字体变脸，也不吃主题色）。 */
+
 .msg-editor.drag-over::after {
 	content: "";
 	position: absolute;
@@ -909,8 +899,6 @@ span.msg-editor-hint svg {
 	color: var(--accent);
 }
 
-/* 安静模式 · 零痕迹呈现（issue #956）：不留整行占位，只在悬停/聚焦时露出入口。
-	   只用既有令牌，不新增主题变量 —— 38 个主题零适配。 */
 .quiet-gap {
 	display: block;
 	height: 12px;
@@ -940,7 +928,6 @@ span.msg-editor-hint svg {
 	border-radius: 4px;
 }
 
-/* 安静模式 · 轻量化折叠入口（仿 Worked for 59s >：无边框、无胶囊、不抢正文注意力） */
 .quiet-fold-toggle {
 	display: inline-flex;
 	align-items: center;
@@ -1142,7 +1129,6 @@ span.msg-editor-hint svg {
 	overflow-x: auto;
 }
 
-/* 悬浮在代码上的工具条：实底圆角方框，代码从底下滚过去也不会把图标糊掉 */
 .codeblock-actions {
 	position: absolute;
 	top: 8px;
@@ -1219,7 +1205,6 @@ span.msg-editor-hint svg {
 	background: transparent;
 }
 
-/* ---- ```mermaid 图表：内置预览器（拖动平移 / Ctrl+⌘滚轮缩放 / 全屏）---- */
 .mermaid-block {
 	position: relative;
 	margin: 10px 0;
@@ -1258,7 +1243,6 @@ span.msg-editor-hint svg {
 	flex: 0 0 6px;
 }
 
-/* 图标按钮：不放文字，悬浮即时出提示（data-tip 立即显，避开原生 title 的延迟） */
 .mermaid-btn {
 	position: relative;
 	display: inline-grid;
@@ -1309,7 +1293,7 @@ span.msg-editor-hint svg {
 	cursor: default;
 	user-select: none;
 }
-/* 只有真的超出取景框（放大过）才端出「抓手」：小图拖不动，别给一个骗人的手型 */
+
 .mermaid-canvas-viewport[data-pannable="true"] {
 	cursor: grab;
 }
@@ -1326,7 +1310,6 @@ span.msg-editor-hint svg {
 	will-change: transform;
 }
 
-/* 缩放/平移的变换层：尺寸恒为 SVG 的自然尺寸，位移与缩放全靠 transform（不触发重排） */
 .mermaid-svg {
 	position: absolute;
 	top: 0;
@@ -1368,7 +1351,6 @@ span.msg-editor-hint svg {
 	word-break: normal;
 }
 
-/* 全屏看图：把通用弹窗撑成「整块画布」，标题栏交回通用 Modal，取景交回 MermaidCanvas */
 .modal.mermaid-modal {
 	width: min(1400px, 94vw);
 	max-width: min(1400px, 94vw);
@@ -2785,7 +2767,7 @@ div.chead[role="button"]:focus-visible,
 .file-diff-fullscreen-backdrop {
 	position: fixed;
 	inset: 0;
-	/* 全屏 diff 从卡片（可能已在详情弹窗里）再往上开，层级同样由叠栈发放 */
+
 	z-index: var(--z-overlay-stack);
 	background: var(--sunken-bg, rgba(4, 6, 12, 0.85));
 	backdrop-filter: blur(12px) saturate(120%);
@@ -3293,7 +3275,6 @@ div.chead[role="button"]:focus-visible,
 	color: var(--text-dim);
 }
 
-/* 工具卡里可点的文件路径 chip（read/write/edit/patch） */
 .tool-file-link {
 	display: inline-flex;
 	align-items: center;
@@ -3337,7 +3318,6 @@ div.chead[role="button"]:focus-visible,
 	white-space: nowrap;
 }
 
-/* 工具卡 head 里的路径沿用原来的等宽小字号 */
 .toolcall-path.tool-file-link {
 	font-family: var(--mono);
 	font-size: var(--fs-11);
@@ -3763,7 +3743,7 @@ div.chead[role="button"]:focus-visible,
 .img-lightbox {
 	position: fixed;
 	inset: 0;
-	/* 层级由叠栈发放（内联 style 覆盖）：图片预览能从工具详情/文件预览里打开，必须盖在上面 */
+
 	z-index: var(--z-overlay-stack);
 	display: flex;
 	align-items: center;
@@ -3776,7 +3756,7 @@ div.chead[role="button"]:focus-visible,
 .img-lightbox[data-fullscreen="true"] {
 	padding: 0;
 }
-/* 小巧浮卡：默认按图片原尺寸收着开，不做上来就整屏；满屏交给右上角按钮 / 双击图片 / F 键 */
+
 .img-lightbox-panel {
 	--lb-image-max-w: min(78vw, 880px);
 	--lb-image-max-h: min(62dvh, 620px);
@@ -3793,7 +3773,7 @@ div.chead[role="button"]:focus-visible,
 	box-shadow:
 		0 18px 48px -14px rgba(0, 0, 0, 0.62),
 		0 2px 10px rgba(0, 0, 0, 0.32);
-	/* 不裁剪：图标按钮的悬浮提示要能贴边溢出，图片圆角由图片自己收 */
+
 	isolation: isolate;
 }
 .img-lightbox[data-fullscreen="true"] .img-lightbox-panel {
@@ -3840,7 +3820,7 @@ div.chead[role="button"]:focus-visible,
 	gap: 2px;
 	margin-left: auto;
 }
-/* 图标按钮：不放文字，悬浮即时出提示（data-tip 立即显，避开原生 title 的延迟） */
+
 .img-lightbox-btn {
 	position: relative;
 	display: inline-grid;
@@ -3929,7 +3909,7 @@ div.chead[role="button"]:focus-visible,
 }
 .img-lightbox-content {
 	display: flex;
-	/* 紧凑态：图在上、识别结果在下，卡片按内容收着 */
+
 	flex-direction: column;
 	gap: 4px;
 	min-width: 0;
@@ -4004,7 +3984,7 @@ div.chead[role="button"]:focus-visible,
 .img-lightbox[data-fullscreen="true"] .img-lightbox-image {
 	flex: 1;
 }
-/* 加载中先占位，避免卡片从一条线长出来（少一次布局跳动） */
+
 .img-lightbox-image[data-pending="true"] {
 	min-width: min(300px, 56vw);
 	min-height: min(160px, 28dvh);
@@ -4137,7 +4117,7 @@ div.chead[role="button"]:focus-visible,
 	cursor: crosshair;
 }
 @media (max-width: 640px) {
-	/* 窄屏改成贴底小卡：拇指够得着，也不遮满屏 */
+
 	.img-lightbox {
 		align-items: flex-end;
 		padding: 0;
@@ -4173,7 +4153,7 @@ div.chead[role="button"]:focus-visible,
 		min-height: 72px;
 	}
 }
-/* 触摸屏没有真实悬停：别让点按残留一条提示 */
+
 @media (hover: none) {
 	.img-lightbox-btn[data-tip]::after,
 	.mermaid-btn[data-tip]::after {
@@ -4412,8 +4392,6 @@ div.chead[role="button"]:focus-visible,
 	}
 }
 
-/* 触屏没有 hover：原本只在 :hover 才显形的操作按钮/折叠入口直接常显，
-   否则第一次点按只会触发 hover，需要第二次点按才真正命中（issue #1176）。 */
 @media (hover: none), (pointer: coarse) {
 	.msg-action {
 		opacity: 1;
@@ -4584,7 +4562,6 @@ div.chead[role="button"]:focus-visible,
 	background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 
-/* 两段式确认：第一次点按只上膛，「确认」换成实底红，「取消」常驻，避免误触直接烧一次模型请求。 */
 .arm-confirm {
 	display: inline-flex;
 	align-items: center;
@@ -4640,8 +4617,6 @@ div.chead[role="button"]:focus-visible,
 	opacity: 1;
 }
 
-/* 触屏：确认类按钮抬到 44px 可点区域，动作栏拉开间距，减少相邻误触。
-   断点与 use-coarse-pointer.ts 保持一致。 */
 @media (max-width: 640px), (pointer: coarse) {
 	.msg-retry-btn {
 		min-height: 44px;
@@ -4758,9 +4733,6 @@ div.chead[role="button"]:focus-visible,
 	padding: 8px 12px 10px;
 }
 
-/* Long checkpoints stay scannable: the body scrolls, hint/actions stay put.
-	   In-flow scroller on purpose — overscroll-behavior: contain would cut the
-	   wheel chain (see text-wrap guard); stick protection lives in handleWheel. */
 .compaction-summary {
 	max-height: min(58vh, 520px);
 	overflow-y: auto;
@@ -5306,8 +5278,6 @@ div.chead[role="button"]:focus-visible,
 	}
 }
 
-/* 后台任务完成通知卡（终端回执样式，`background-task-notification`）—— 顶部微缩元数据栏 +
-   主体命令与可点击预览的输出路径；展开才看 summary/guidance 原文。 */
 .bgn {
 	display: flex;
 	flex-direction: column;

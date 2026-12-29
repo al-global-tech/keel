@@ -1,8 +1,3 @@
-/**
- * Responsibility: 失败轮次上的「重试」按钮（错误块内），触屏走两段式确认再发起请求。
- * Boundaries: 只管按钮与上膛状态；发起 `retry_last`、用量记录由父级 onRetry 负责。
- */
-
 import { FiRefreshCw } from "react-icons/fi";
 import { useT } from "../../i18n";
 import { useArmToFire } from "./use-arm-to-fire";

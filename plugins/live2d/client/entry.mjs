@@ -138,8 +138,6 @@ const onKeyDown = (e) => {
 };
 window.addEventListener("keydown", onKeyDown);
 
-// Host locale is the single source of truth: the lazy t() follows currentLang,
-// so only refresh the already-rendered chrome on change.
 function refreshWidgetTexts() {
 	try {
 		const map = {

@@ -10,16 +10,6 @@ import { findSessionOwner as findElsewhereSessionOwner } from "./engine-elsewher
 import { normalizePathKey } from "../projects-schema.js";
 import type { TranscriptClaims } from "./transcript-claims.js";
 
-/**
- * 转录占用查询：**单源在 `app/engine-elsewhere.ts`**（它同时是 `listExternalRunning` /
- * `checkHeldSessionNotice` 的判据来源）。这里是面向 dispatch 端口的命名适配，不另有一套判据：
- *
- * - `connected` 必须一并透出：连接期「最近那份转录被别人开着（即使对方空闲）就落空白对话」、
- *   切工作区恢复、`switchSession` 撞上「别处开着」三处都靠它区分「在线持有」与「离线残骸」。
- * - **不跳过离线持有方**：断线但这一轮还在跑的那条对话依旧是有主的，碰它就是两个写者
- *   （老 `agent-service-daemon.ts:758` 同一口径：任何持有者都返回，只标 connected）。
- * - `clientId` / `conversationId` 是过户地址（issue #567）。
- */
 export function findSessionOwner(
 	runtimes: Map<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -37,10 +27,6 @@ export function findSessionOwner(
 	};
 }
 
-/**
- * 占用查询的权威入口：先问引擎级 claim 表（同一份转录只有一个持有者），再退回运行时扫描。
- * 退回只为兼容「claim 表之前就打开的会话」；新会话一律在 `SessionRegistry.ensure` 里登记。
- */
 export function findSessionOwnerWithClaims(
 	runtimes: Map<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -62,7 +48,7 @@ export function findSessionOwnerWithClaims(
 				conversationId: owner.conversationId,
 			};
 		}
-		// 持有方已经不在（运行时被拆 / 转录改名）：清掉残骸，退回扫描。
+
 		claims.release(sessionFile, owner);
 	}
 	return findSessionOwner(runtimes, sockets, sessionFile, excludeClientId);
@@ -76,10 +62,6 @@ export interface ParallelProjectPeer {
 	sameClient: boolean;
 }
 
-/**
- * 列出同一工作目录下正在运行的并行对话（按 `convId` 排除自身，不再按 `clientId` 漏掉同窗口并发）。
- * 跨客户端仅纳入在线连接；同客户端内的多对话与子代理直接纳入。
- */
 export function listParallelProjectPeers(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -152,12 +134,6 @@ export function checkParallelWork(
 	}
 }
 
-/**
- * 定时任务 / 并行提醒要的那份**自理面**：门面只透出这几个动作与三张表，私有账不外泄。
- *
- * 这一份是「协调层」（调度器投递、唤醒、并行提醒）在门面里唯一的入口：
- * 门面自己只需实现 `CoordinationHost`，下面两个函数就不再需要它知道门面内部长什么样。
- */
 export interface CoordinationHost {
 	isQuiesced(): boolean;
 	attach(clientId: string, send: FrameSender): Promise<DispatchSession>;
@@ -167,18 +143,16 @@ export interface CoordinationHost {
 	clearOffline(clientId: string): void;
 	cleanupRuntime(clientId: string, runtime: ClientRuntime): void;
 	notifyExternalRunning(clientId?: string): void;
-	/** 设置里「同项目并行提醒」开关（缺省 = 开）。 */
+
 	parallelReminderEnabled(clientId: string): boolean;
-	/** 另一个引擎里同项目的并行运行者（由组合根装上的钩子提供，没装就没有）。 */
+
 	externalParallelPeers?(cwd: string, convId: string, clientId: string): ExternalParallelPeer[] | undefined;
-	/** 这个转录文件是不是本引擎写下的（定时任务按转录恢复前的身份边界）。 */
+
 	ownsSessionFile?(sessionFile: string): boolean;
 }
 
-/** 另一个引擎报上来的并行者：`checkParallelWork` 只认这三样（`clientId` / `convId` 不在本引擎账上）。 */
 export type ExternalParallelPeer = { title: string; isSubagent?: boolean; sameClient?: boolean };
 
-/** 把门面的自理面转成 `chatFromScheduler` / `wakeConversation` / `releaseSchedulerClient` 要的依赖。 */
 export function buildCoordination(host: CoordinationHost) {
 	return {
 		isQuiesced: () => host.isQuiesced(),
@@ -192,10 +166,6 @@ export function buildCoordination(host: CoordinationHost) {
 	};
 }
 
-/**
- * 门面的并行提醒包装（老 `CoreEngine.checkParallelWork`）：先把「开关 + 另一引擎的并行者」问出来，
- * 再交给 `checkParallelWork` 统一出帧（判据与文案全在那一处，这里只负责取数）。
- */
 export function notifyParallelWork(host: CoordinationHost, clientId: string, conv: Conversation | undefined): void {
 	const enabled = host.parallelReminderEnabled(clientId);
 	const externalPeers =
@@ -227,19 +197,14 @@ export async function chatFromScheduler(
 		model?: string;
 		thinkingLevel?: string;
 		botId?: string;
-		/** 任务自有对话的会话 id（UUID，存在任务上）：有就落回这条，没有就新发一个。 */
+
 		conversationId?: string;
-		/** 任务自有对话最近一份转录文件：重启后优先复用它，避免同一 sessionId 另起新文件。 */
+
 		sessionFile?: string;
-		/** 每次运行新建一条对话（不用任务自己那条）。 */
+
 		newConversation?: boolean;
 	},
-	/**
-	 * `signal` = 预算到点 / 停机：收到就 abort 本轮。
-	 *
-	 * 只 abort 信号而不停轮次，等于「调度器自己不等了」——执行器那边却被记成失败，
-	 * 下一轮还照样开，同一任务就会两轮同实在飞。所以能停就得真停。
-	 */
+
 	opts: { signal?: AbortSignal } = {},
 ): Promise<{ ok: boolean; conversationId?: string; sessionFile?: string; error?: string }> {
 	const safe = String(task.id ?? "task").replace(/[^A-Za-z0-9_-]/g, "") || "task";
@@ -262,15 +227,14 @@ export async function chatFromScheduler(
 		if (botId) {
 			await cs.newChat(undefined, false, undefined, true, botId);
 		} else if (task.newConversation) {
-			// 可选：每次运行都新开一条正常对话（各发一个新 UUID），结果各留在各自那条里。
+
 			const fresh = runtime.openBackgroundConversation({ id: newConversationId(), cwd });
 			runtime.registry.activate(fresh.id);
 		} else {
-			// 任务**自己的对话**：id 就是会话 UUID（不带来源前缀）。第一次跑时新发一个、由执行器回写到任务上；
-			// 之后每次「有就用，没有就新建」——第二次跑、重启后跑，都落回同一条。
+
 			const ownId = String(task.conversationId ?? "").trim() || newConversationId();
 			const cached = runtime.registry.get(ownId);
-			// 转录被删了 = 这条对话已经不在了（「没有」）：换一条新的，别对着一个空壳反复失败。
+
 			const gone = Boolean(cached?.meta.sessionFile && !existsSync(cached.meta.sessionFile));
 			let resumeFile = !cached && task.sessionFile && existsSync(task.sessionFile) ? task.sessionFile : undefined;
 			if (!cached && !resumeFile && !gone) {
@@ -304,8 +268,7 @@ export async function chatFromScheduler(
 			}
 		}
 		const conv = runtime.registry.activeConv();
-		// 最后一道闸（防串台）：无头执行只允许落在**目标项目**的对话里。真出现「活动对话是别人的」
-		// （续最近一份 / 恢复最近会话之类的回归），这里 fail-closed，绝不把报告写进那个对话。
+
 		if (conv?.meta.cwd && normalizePathKey(conv.meta.cwd) !== normalizePathKey(cwd)) {
 			return {
 				ok: false,
@@ -315,7 +278,7 @@ export async function chatFromScheduler(
 		const conversationId = conv?.id ?? "";
 		const taskTitle = (task.name || "").trim() || (text.length > 30 ? text.slice(0, 30) : text);
 		if (conversationId && taskTitle && conv) {
-			// 正常对话的正常标题：走 `rename`（不是裸改 meta），跑完后写进转录，历史里就叫这个名字。
+
 			conv.rename(taskTitle);
 		}
 		const turn = cs.prompt(text);
@@ -371,7 +334,6 @@ export function releaseSchedulerClient(
 	deps.notifyExternalRunning();
 }
 
-/** 目标对话的当前 cwd（定时任务材料跨 cwd 时先暂存用）：按对话 id 跨运行时查。 */
 export function getConversationInfo(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	conversationId: string,
@@ -383,15 +345,6 @@ export function getConversationInfo(
 	return undefined;
 }
 
-/**
- * 同一个 cwd 查询，但按**持久身份**（转录文件）寻址。
- *
- * 为什么必须有这一份：运行时对话 id（`c-1` / `c-2`）只在**单个 runtime 内**唯一，每个客户端都从头数。
- * 定时任务存的 `conversationId` 只是「当时那条对话在本进程里的编号」，多标签页同时开着时，
- * 按 id 查会命中**另一个客户端的另一条对话**——材料就会被搬进别人项目的目录里，
- * 而真正的投递（按转录寻址）落在原对话，两边对不上。
- * 与 `wakeConversation` 同一口径：有转录就只认转录。
- */
 export function getConversationInfoBySessionFile(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	sessionFile: string,
@@ -413,27 +366,13 @@ export interface WakeReceipt {
 	error?: string;
 }
 
-/**
- * 把一段文字投回「原对话」（定时任务触发，#1046）。三步，不允许换成别的对话：
- *
- * 1. 有活着的持有者（按转录文件或对话 id 命中）→ `deliverNote`（轮次在跑就 steer，否则起一轮）；
- * 2. 没有持有者但给了转录 → 用 `scheduler:wake-<taskId>` 这个合成客户端按转录恢复后再投；
- * 3. 都不行才回 `ok:false`，由上层照旧转无头执行（warning 提示保留）。
- *
- * 投递只等「受理」，**不等这一轮跑完**：回执直接取 `ClientRuntime.deliverNote()`（`TurnRunner.deliver()`
- * 的 `started` / `delivered` / `queued` / `missed`），所以既不会把执行器挂在几分钟的回合上，
- * 也不会把「投进去了但这一轮失败了」误报成「没投进去」（那会让上层同一轮再跑一遍）。
- */
 export async function wakeConversation(
 	deps: {
 		isQuiesced: () => boolean;
 		attach: (clientId: string, send: FrameSender) => Promise<DispatchSession>;
 		runtimes: Map<string, ClientRuntime>;
 		sockets: ReadonlyMap<string, Set<FrameSender>>;
-		/**
-		 * 这个转录文件是不是本引擎写的（缺省 = 不判断，老装配/单测不受影响）。
-		 * 有了它，「按转录恢复」就不会把别的引擎的会话当自己的开起来（#959 之后剩下的串台口）。
-		 */
+
 		ownsSessionFile?: (sessionFile: string) => boolean;
 	},
 	conversationId: string,
@@ -443,11 +382,7 @@ export async function wakeConversation(
 	if (!text.trim()) return { ok: false, error: "触发指令为空" };
 	if (deps.isQuiesced()) return { ok: false, error: "服务器正忙（quiesced），请稍后重试" };
 	const settle = async (runtime: ClientRuntime, conv: Conversation, resumed: boolean): Promise<WakeReceipt> => {
-		// 投递回执来自**投递口本身**（`deliverNote` → `TurnRunner.deliver()`）：
-		// 它回答「消息进去了吗」，不回答「这一轮跑完了吗」。旧实现在这里 race 一个**等整轮**的
-		// `noteConversation` 1.5s：那一轮若在 1.5s 内失败（模型 401 / 引擎秒退 / SDK 拒收），
-		// 这里回 `ok:false`，上层（`scheduler-delivery`）就会把同一轮**再跑一遍**（副作用翻倍，
-		// 自有对话的任务还会被改绑到新建的那条）。「投递成功 ≠ 这一轮跑过」——收尾只由 `onTurnSettled` 报。
+
 		const receipt = await (typeof runtime.deliverNoteWhenIdle === "function"
 			? runtime.deliverNoteWhenIdle(conv.id, text)
 			: runtime.deliverNote(conv.id, text));
@@ -461,10 +396,10 @@ export async function wakeConversation(
 	};
 	const sessionFile = String(opts.sessionFile ?? "").trim();
 	if (sessionFile && deps.ownsSessionFile && !deps.ownsSessionFile(sessionFile)) {
-		// 身份边界：不属于本引擎的转录，本引擎既不能投也不能按它恢复（否则会把别人的会话开起来）。
+
 		return { ok: false, error: `转录文件不属于本引擎，拒绝在其上恢复对话：${sessionFile}` };
 	}
-	// 1. 活持有者：先按转录，再按对话 id（老任务只存了运行时 id）。
+
 	const owner = sessionFile ? findElsewhereSessionOwner(deps.runtimes, deps.sockets, sessionFile, "") : null;
 	if (owner) {
 		const runtime = deps.runtimes.get(owner.ownerId);
@@ -472,8 +407,7 @@ export async function wakeConversation(
 		if (runtime && conv) return settle(runtime, conv, false);
 	}
 	if (!sessionFile) {
-		// 运行时 id 只在单个 runtime 内唯一（`c-1` / `c-2` 这种短 id 每个客户端都会从头数）：
-		// 不唯一时宁可如实失败（上层转无头执行），也不能挑第一条算「大概就是它」。
+
 		const matches: Array<{ runtime: ClientRuntime; conv: Conversation }> = [];
 		for (const runtime of deps.runtimes.values()) {
 			const conv = runtime.registry.get(conversationId);
@@ -488,7 +422,7 @@ export async function wakeConversation(
 		if (matches.length === 1) return settle(matches[0].runtime, matches[0].conv, false);
 		return { ok: false, error: "原对话已不在运行中，也没有记录转录文件" };
 	}
-	// 2. 没有持有者：按转录恢复。
+
 	try {
 		if (!existsSync(sessionFile)) return { ok: false, error: `转录文件不存在：${sessionFile}` };
 		const safe = String(opts.taskId ?? "task").replace(/[^A-Za-z0-9_-]/g, "") || "task";

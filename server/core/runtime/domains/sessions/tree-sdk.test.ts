@@ -9,15 +9,11 @@ function userMessage(text: string) {
 	return { role: "user" as const, content: text, timestamp: Date.now() };
 }
 
-/**
- * 用真 SDK 的 `SessionManager` 造一份带分支 + 压缩 + 标签 + 自定义条目的转录，
- * 钉住「适配器 → 模型 → 域」这一整条读路径（叶链：u1 → u2 → c1 → u3；a1 是被放弃的分支）。
- */
 function transcript() {
 	const manager = SessionManager.inMemory("/proj");
 	const u1 = manager.appendMessage(userMessage("第一条") as never);
 	const a1 = manager.appendMessage(userMessage("岔路回复") as never);
-	manager.branch(u1); // 回到岔路点，长第二条分支
+	manager.branch(u1);
 	const u2 = manager.appendMessage(userMessage("走另一条路") as never);
 	const c1 = manager.appendCompaction("上下文已压缩", u2, 1200);
 	const u3 = manager.appendMessage(userMessage("压缩之后") as never);
@@ -76,23 +72,23 @@ describe("会话树 · 真 SDK 条目", () => {
 		handlers.getSessionTree("c-1", "default");
 		const view = viewOf(frames);
 		expect(view.supported).toBe(true);
-		// 叶指针停在 label 元数据条目上时，「当前节点」往上找到第一个真节点
+
 		expect(view.leafId).toBe(ids.custom);
 		const all = flatten(view.roots);
-		// 压缩条目是节点，压缩之前的 u2 仍在树上（issue #1231 的「跳到压缩之前」）
+
 		expect(all.find((n) => n.id === ids.c1)?.kind).toBe("compaction");
 		expect(all.find((n) => n.id === ids.c1)?.preview).toBe("上下文已压缩");
 		expect(all.find((n) => n.id === ids.u2)?.active).toBe(true);
 		expect(all.find((n) => n.id === ids.u3)?.active).toBe(true);
-		// 被放弃的那条分支也还在树上，但不在活动路径
+
 		expect(all.find((n) => n.id === ids.a1)?.active).toBe(false);
-		// 标签取最后一次
+
 		expect(all.find((n) => n.id === ids.u1)?.label).toBe("旧标签");
-		// 预览来自消息正文
+
 		expect(all.find((n) => n.id === ids.u1)?.preview).toBe("第一条");
-		// 总数不含 label 元数据条目（u1 / a1 / u2 / c1 / u3 / custom = 6）
+
 		expect(view.total).toBe(6);
-		expect(view.depth).toBe(5); // u1 → u2 → c1 → u3 → custom（不含 label 元数据）
+		expect(view.depth).toBe(5);
 	});
 
 	it("过滤：没有 display 的自定义条目默认隐藏（计入 hidden），「全部」才看得见", () => {
@@ -105,7 +101,7 @@ describe("会话树 · 真 SDK 条目", () => {
 		handlers.getSessionTree("c-1", "all");
 		const all = flatten(viewOf(frames).roots);
 		expect(all.some((n) => n.id === ids.custom)).toBe(true);
-		// label 条目自己永远不成节点（值是贴在目标上的）
+
 		expect(all.filter((n) => n.kind === "other")).toHaveLength(0);
 	});
 

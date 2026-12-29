@@ -501,7 +501,7 @@ export function createNotesApp(options) {
 		}
 		const tagMatches = raw.match(/#[^\s#]{1,32}/g) ?? [];
 		const tags = [...new Set(tagMatches.map((x) => x.slice(1)))];
-		// 默认标题会落进 store（持久化值），不随界面语言变。
+
 		const title = S.extractTitle(raw) || "未命名笔记";
 
 		const patch = {
@@ -910,7 +910,7 @@ export function createNotesApp(options) {
 			}
 			const tagMatches = body.match(/#[^\s#]{1,32}/g) ?? [];
 			const tags = [...new Set(tagMatches.map((x) => x.slice(1)))];
-			// 默认标题会落进 store（持久化值），不随界面语言变。
+
 			const title = S.extractTitle(body) || "未命名笔记";
 
 			const patch = {

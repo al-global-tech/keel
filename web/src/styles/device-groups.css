@@ -2372,7 +2372,6 @@
 	border-color: transparent;
 }
 
-/* 成员卡片的「打开私聊」：点一下退出群组视图、落到这个 Bot 的普通对话（私聊入口单源 `../bot-chat.ts`）。 */
 .grp-bot-actions {
 	display: flex;
 	align-items: center;

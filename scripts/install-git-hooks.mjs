@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-// install-git-hooks：把 scripts/git-hooks/ 下的钩子装进当前仓库的 .git/hooks。
-//
-// 为什么不用 core.hooksPath：那会把整个 hooks 目录交给本仓库管理，
-// 其他人（和 husky 之类）已装的钩子会被静默盖掉。这里只按文件拷贝，装了什么一目了然。
-//
-//   npm run hooks:install      # 安装（幂等，覆盖同名钩子）
-//   npm run hooks:install -- --uninstall
-//   npm run hooks:install -- --list
+
 import { chmodSync, copyFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -54,7 +47,7 @@ function main(argv) {
 	for (const name of hooks) {
 		const dest = join(target, name);
 		copyFileSync(join(SRC_DIR, name), dest);
-		// Windows 上 chmod 是空操作，Git for Windows 靠 shebang 走自己的 sh，照样能跑。
+
 		try {
 			chmodSync(dest, 0o755);
 		} catch {}

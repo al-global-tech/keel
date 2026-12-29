@@ -69,7 +69,7 @@ describe("createConversationBridge（宿主执行桥）", () => {
 		const call = (ports.service.openSharedConversation as ReturnType<typeof vi.fn>).mock.calls[0];
 		expect(call[0]).toBe("me");
 		expect(call[1]).toBe("holder-client");
-		// 传给持有方打开的是其内部会话句柄，而不是本端侧栏行的 UUID key.id
+
 		expect(typeof call[2]).toBe("string");
 		expect(call[2]).toBe("c-2");
 	});

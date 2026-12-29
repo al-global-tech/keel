@@ -21,7 +21,6 @@ export const nativeDesktopRelinkCodeInputs = [
 	["LICENSE", "PI-ADAPTER-MIT-LICENSE.txt"],
 ];
 
-/** Ship the exact inputs and relinkable libraries used for this replaceable adapter. */
 export async function bundleNativeDesktopCodec(build, output) {
 	const target = join(output, "relink");
 	const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");

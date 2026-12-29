@@ -2,11 +2,7 @@ import { useT } from "../../i18n";
 import { registerZoomKeyOwner } from "../../ui-scale";
 import { HostIcon } from "../../host-icon";
 import { formatCanvasMessage } from "./canvas-i18n";
-/**
- * CanvasStudio.tsx — 智能体画布工作室 (Canvas Studio) 主视窗。
- *
- * 融合 Multica 数字员工理念、四大异构引擎与 Git Worktree 物理目录隔离。
- */
+
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { toPng } from "html-to-image";
 import type {
@@ -799,10 +795,7 @@ export function CanvasStudio({
 				setSaveNotice(draftState.current.error);
 				return;
 			}
-			// Import/template must win over any in-flight load: cancel it so a stale
-			// `canvas_load` response cannot clobber the freshly imported graph.
-			// (Pending saves are short-lived; keep blocking on them to avoid
-			// overwriting an unacknowledged save.)
+
 			if (draftState.current.pendingLoad) {
 				const pendingId = draftState.current.pendingLoad.requestId;
 				if (pendingId) {
@@ -874,9 +867,7 @@ export function CanvasStudio({
 	const handleExportPNG = useCallback(async () => {
 		const target = exportRef.current;
 		if (!target) return;
-		// html-to-image 把节点克隆进 <foreignObject>：克隆树里没有 `:root` 的自定义属性，
-		// `var(--accent)` 可能解析不出来。导出前把画布主题令牌解析成显式值挂到导出根节点，
-		// 导出后原样还原；取不到令牌时退回 canvas-colors 的兜底单源（与 styles.css 同值）。
+
 		const overrides = canvasExportColorVars(target);
 		const restore = new Map<string, string>();
 		for (const [name, value] of Object.entries(overrides)) {
@@ -936,7 +927,7 @@ export function CanvasStudio({
 		setGraph((p) => ({ ...p, nodes: [...p.nodes, copy], updatedAt: Date.now() }));
 		setSelectedNodeId(nid);
 	}, [graph, selectedNodeId, pushHistory, t]);
-	// 一键自动布局
+
 	const handleAutoLayout = useCallback(() => {
 		pushHistory(graph);
 		setGraph((p) => ({ ...p, nodes: autoLayout(p.nodes, p.edges, nodeHeights), updatedAt: Date.now() }));
@@ -1286,7 +1277,6 @@ export function CanvasStudio({
 		handleDuplicateNode,
 	]);
 
-	// 画布自己接管 Ctrl+0（适应视图）：登记后全局字号快捷键整体让路（#1100）
 	useEffect(() => (active ? registerZoomKeyOwner("canvas") : undefined), [active]);
 
 	const drawerNode = graph.nodes.find((n) => n.id === drawerNodeId) || null;

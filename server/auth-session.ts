@@ -1,14 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 
-/**
- * 服务端会话存储（issue #969 第二层）：
- * - Cookie `pi_web_token` 只放随机 `sid`（不再放主口令本体）；
- * - 每次有效请求（HTTP / WS）滑动续期 `expiresAt = now + ttlMs`；
- * - 支持单设备吊销（`revoke` / `revokeById`）与全部下线（`revokeAll`，含口令轮换时清空）。
- *
- * 公开列表只暴露 `id`（`sid` 的单向摘要），绝不把别的设备的 `sid` 令牌吐给前端。
- */
-
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const SESSION_MAX_COUNT = 256;
 

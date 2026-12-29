@@ -1,4 +1,3 @@
-/** PluginManager 共享运行态：跨模块字段的唯一来源，外加工作区上下文、目录与 HTTP/服务注册表适配器；禁止 import 入口、manager 或 manager-host。 */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { join, resolve } from "node:path";
 import type {
@@ -43,11 +42,11 @@ import { PluginInbox } from "../plugin-inbox.js";
 import type { PluginDeliveryEntry } from "./manager-delivery.js";
 export class PluginManagerState {
 	readonly loaded = new Map<string, LoadedPlugin>();
-	/** 已经 warn 过的「代码已更新但内核没重载」：键 `id@loaded->disk`；磁盘版本变了就必须在界面上说清楚。 */
+
 	staleCodeWarned = new Set<string>();
 	attempted = new Set<string>();
 	senders = new Set<Sender>();
-	/** `plugin_data` 重复推送抑制（issue #965）：同一连接连续收到相同状态就不再发；指纹按连接记，新连接首次推送永远拿得到。 */
+
 	lastPluginData = new WeakMap<Sender, Map<string, string>>();
 	messageHandlers = new Map<string, Set<(payload: unknown, from?: string) => void>>();
 	agentTools = new Map<string, AgentToolTable>();
@@ -204,7 +203,7 @@ export class PluginManagerState {
 	mcpProjects: McpProjectRuntimeRegistry | undefined = undefined;
 	readonly permGrants: PluginPermissionStore;
 	readonly inboxes = new Map<string, PluginInbox>();
-	/** 插件投递账本：按插件 id 缓存（入站/出站共用同一份存储），跨 reload/反激活保留。 */
+
 	readonly ledgers = new Map<string, PluginDeliveryEntry>();
 	permissionRequester:
 		| ((

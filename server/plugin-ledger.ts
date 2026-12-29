@@ -1,20 +1,3 @@
-/**
- * 插件投递账本（Plugin Ledger）
- *
- * 渠道插件有两条「消息到底有没有送达」的路径，直到现在两边都没有权威状态：
- *
- * - **入站**：以前是各插件自己攒的内存 Set（QQ 500 条上限，重启即失）——崩溃/重启会重复处理，
- *   出问题也查不到哪条卡在哪一步。
- * - **出站**：发送失败直接 `throw`，大多数调用点 `.catch(() => {})` 吞掉 —— 回复静默消失，只剩一行 log。
- *
- * 本文件是**一个账本、两个方向**的存储层（`direction: "in" | "out"`），两个视图：
- * - `PluginInbox`（入站，至少一次 + 幂等键）：`server/plugin-inbox.ts`
- * - `DeliveryQueue`（出站，排队 + 退避 + 死信）：`server/plugin-delivery.ts`
- *
- * 边界：`<dataDir>/plugin-inbox/<pluginId>.json`，最多 `maxEntries` 条、终态保留 `keepMs`。
- * 写入是 debounce 的原子写（默认 300ms）—— 崩溃最多丢最近几百毫秒的记录，代价是可能重复投递一次，
- * 而「至少一次」本来就允许重复，所以这个取舍安全。
- */
 import { join } from "node:path";
 import { openVersionedDoc, type VersionedDoc } from "./versioned-doc.js";
 
@@ -22,7 +5,7 @@ export type LedgerDirection = "in" | "out";
 export type LedgerState = "claimed" | "done" | "failed";
 
 export interface LedgerRecord {
-	/** 账本内稳定 id（`<pluginId>:<key>`）。 */
+
 	id: string;
 	key: string;
 	direction: LedgerDirection;
@@ -30,16 +13,16 @@ export interface LedgerRecord {
 	attempts: number;
 	createdAt: number;
 	updatedAt: number;
-	/** 入站：这次对话落到了哪个 conversation / run。 */
+
 	conversationId?: string;
 	runId?: string;
-	/** 出站：目标渠道与重试计划。 */
+
 	channel?: string;
 	nextAttemptAt?: number;
 	errorClass?: string;
 	target?: unknown;
 	payload?: unknown;
-	/** 通用排障字段。 */
+
 	error?: string;
 	meta?: Record<string, unknown>;
 }
@@ -47,13 +30,13 @@ export interface LedgerRecord {
 export interface PluginLedgerOptions {
 	dataDir: string;
 	pluginId: string;
-	/** 账本条目上限（默认 2000，双向合计）。 */
+
 	maxEntries?: number;
-	/** 终态（done / 已达上限的 failed）保留时长（默认 7 天）。 */
+
 	keepMs?: number;
-	/** 失败重试上限（默认 3）。超过后视为死信。 */
+
 	maxAttempts?: number;
-	/** 落盘 debounce（默认 300ms）。 */
+
 	flushDelayMs?: number;
 	now?: () => number;
 }
@@ -70,14 +53,6 @@ export function normalizeLedgerKey(key: unknown): string | null {
 	return k.length > KEY_MAX ? k.slice(0, KEY_MAX) : k;
 }
 
-/**
- * 账本存储：唯一负责「读一次、写一次」的地方。
- * 入站/出站两个视图共享同一个实例，才能真正做到「一条消息只有一个状态」。
- *
- * 内部索引按方向隔离（`${direction}:${key}`）：入站幂等键由插件自选（如消息 id），
- * 出站默认 `out:<uuid>` 但允许调用方传自定义 key。同一 key 先后用于两个方向时
- * 必须互不覆盖（否则 done/死信状态无声丢失 → 重复投递/重复处理）。
- */
 export class PluginLedgerStore {
 	readonly pluginId: string;
 	readonly maxAttempts: number;
@@ -117,11 +92,6 @@ export class PluginLedgerStore {
 		return `${direction}:${key}`;
 	}
 
-	/**
-	 * 账本文件认不出（版本不认识 / 解析不了且无法留存）时 `read()` 给空账本、`write()` 抛错。
-	 * 空账本仍阻断插件启动之外的一切危害：本次进程内幂等照常（内存里照样记），但绝不把认不出的
-	 * 账本覆盖成空表（issues #982：清空幂等记录 → 历史消息重复投递并真实重跑 agent）。
-	 */
 	private load(): void {
 		const loaded = this.doc.read();
 		for (const r of loaded) {
@@ -145,7 +115,6 @@ export class PluginLedgerStore {
 		return this.records.get(this.mapKey(direction, key));
 	}
 
-	/** 写入/更新记录并安排落盘（按记录自带 direction 落到对应命名空间）。 */
 	put(record: LedgerRecord): void {
 		this.records.set(this.mapKey(record.direction, record.key), record);
 		this.touch();
@@ -201,13 +170,11 @@ export class PluginLedgerStore {
 		this.flushTimer.unref?.();
 	}
 
-	/** 终态：done，或已达重试上限的 failed（死信）。 */
 	isTerminal(record: LedgerRecord): boolean {
 		if (record.state === "done") return true;
 		return record.state === "failed" && record.attempts >= this.maxAttempts;
 	}
 
-	/** 有界保留：先按 TTL 删终态，再按条数裁剪最旧的。 */
 	prune(): void {
 		const now = this.now();
 		if (this.keepMs > 0) {
@@ -224,10 +191,6 @@ export class PluginLedgerStore {
 		}
 	}
 
-	/**
-	 * 触发一次落盘。本身是写后即忘的（原设计就是去抖 + 定时器），这里只负责把 I/O 挪出事件循环：
-	 * 同一账本的写入按登记顺序串行，失败把 `dirty` 复位成 true，下一次变更或 `drain()` 再试。
-	 */
 	flush(): void {
 		if (this.flushTimer) {
 			clearTimeout(this.flushTimer);
@@ -235,21 +198,19 @@ export class PluginLedgerStore {
 		}
 		if (!this.dirty) return;
 		this.dirty = false;
-		// 无论能否落盘都要先裁剪：否则「文件认不出 → 一直拒写」时内存会无界增长。
+
 		this.prune();
 		const snapshot = this.all();
 		this.persistChain = this.persistChain.then(async () => {
 			try {
 				await this.doc.write(snapshot);
 			} catch {
-				// 写盘失败 / 文件认不出（版本不认识、解析不了且无法留存）：保持内存不丢，下次变更再试。
-				// 认不出的原因已由 versioned-doc 登记到 /api/health，这里不再重复刷日志。
+
 				this.dirty = true;
 			}
 		});
 	}
 
-	/** 等到排队中的写入落定（关停 / 测试用）。 */
 	async drain(): Promise<void> {
 		this.flush();
 		await this.persistChain;

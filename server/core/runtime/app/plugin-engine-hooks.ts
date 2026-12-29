@@ -24,23 +24,13 @@ import { QuiesceRejectedError } from "../contracts/quiesce.js";
 import { PluginTurnTimer, lastAssistantOutcome, lastAssistantText } from "../plugin-run-timing.js";
 import { modelKeyOf, parseModelId } from "../domains/models/project-memory.js";
 
-/**
- * 把插件请求的模型套到这条会话上。
- *
- * 两条硬约束：
- * 1) **不写项目记忆** —— 插件（QQ / 微信 …）的「这条聊天用什么模型」是会话级选择，
- *    写进项目记忆会连网页端该项目的模型一起改掉，两边互相覆盖（用户看到的就是「模型选择记不住」）；
- * 2) **失败要出声** —— `setModel` 把错误发成 notice，而插件运行时的 transport 是空实现，
- *    静默失败会让用户以为「切了模型但没生效」。
- */
 async function applyPluginModel(runtime: ClientRuntime, conv: Conversation, modelId: string): Promise<void> {
 	const session = runtime.options.sessions?.get?.(conv.id)?.session;
 	const before = modelKeyOf(session?.model);
 	await runtime.handlers().setModel(modelId, { remember: false });
 	const wanted = parseModelId(modelId);
 	const after = modelKeyOf(session?.model);
-	// 拿得到会话模型才校验（会话未开 / 测试替身不参与判断）。
-	// 判据是「没变且不是目标」：目标模型被别名解析到另一个 id 也算成功。
+
 	const unchanged = before && after ? before.provider === after.provider && before.id === after.id : before === after;
 	const isTarget = Boolean(wanted && after && after.provider === wanted.provider && after.id === wanted.id);
 	if (session && !isTarget && unchanged) {
@@ -100,7 +90,7 @@ export function snapshotForConversation(runtime: ClientRuntime, conv: Conversati
 		...(sessionDir ? { sessionDir } : {}),
 		title: conv.meta.title,
 		...(modelId ? { model: modelId } : {}),
-		// 这里只有 pi 引擎的会话；原生 CLI 会话走自己的快照（universal / dsh）
+
 		engine: "pi",
 		at: conv.meta.lastActiveAt,
 		isStreaming: session?.isStreaming ?? conv.phase === "running",
@@ -254,8 +244,7 @@ export function subscribePluginSessionEvents(options: {
 }): () => void {
 	if (!options.session?.subscribe) return () => {};
 	const toolStarts = new Map<string, number>();
-	// 身份**每事件现取**：过户会改 `conv.meta.id / clientId`，续开/改名会改 `sessionFile`。
-	// 构造期快照下来的值会在过户后让事件仍带着旧 clientId / UUID 形态的 sessionId，插件全部匹配落空。
+
 	const identity: {
 		conversationId: string;
 		clientId?: string;
@@ -270,7 +259,7 @@ export function subscribePluginSessionEvents(options: {
 		const controller = options.conv.controller?.holder;
 		if (controller) identity.controllerId = controller;
 		else delete identity.controllerId;
-		// sessionId 与 chat 回包同形（稳定会话文件路径）：插件按会话身份匹配不再因 UUID/路径不同形而丢事件。
+
 		identity.sessionId = sessionFile ?? options.sessionId;
 		if (sessionFile) identity.sessionFile = sessionFile;
 		else delete identity.sessionFile;
@@ -365,8 +354,7 @@ export function subscribePluginSessionEvents(options: {
 							at: now,
 						});
 					}
-					// 结局只从会话的最后一条 assistant 消息取：失败轮正文为空、也没有 `message` 事件，
-					// 不把 `stopReason` / `errorMessage` 带出去，插件就只能把失败回成「任务已完成」。
+
 					const outcome = lastAssistantOutcome(options.session?.messages);
 					options.onRunEvent?.({
 						type: "run_end",
@@ -378,7 +366,7 @@ export function subscribePluginSessionEvents(options: {
 					break;
 				}
 				case "message_update": {
-					// SDK 的首个 assistant 增量就是首包；工具调用同样属于模型首包。
+
 					turnTimer.first(now);
 					const ame = event.assistantMessageEvent as { type?: unknown; delta?: unknown } | undefined;
 					if (ame?.type === "text_delta" && typeof ame.delta === "string" && ame.delta) {
@@ -410,7 +398,6 @@ export function subscribePluginSessionEvents(options: {
 	};
 }
 
-/** 插件标题落盘重试上限（新会话的转录文件要等第一条消息才写盘）。 */
 const PERSIST_TITLE_MAX_ATTEMPTS = 8;
 
 export async function chatFromPlugin(
@@ -419,7 +406,7 @@ export async function chatFromPlugin(
 		attach(clientId: string, send: (msg: any) => void): Promise<any>;
 		isQuiesced(): boolean;
 		delivery?: { bindRun(input: ConversationDeliveryBindingInput): void };
-		/** 推送其他端运行态的 `conversations` 帧（渠道新建会话后让网页侧栏立刻见行）。 */
+
 		notifyExternalRunning?: (excludeClientId?: string) => void;
 	},
 	pluginId: string,
@@ -434,15 +421,9 @@ export async function chatFromPlugin(
 	if (engine.isQuiesced()) throw new QuiesceRejectedError("插件无头调用被拒绝，请等服务器恢复后重试");
 	const runId = `pr-${randomUUID()}`;
 	const target = String(req?.conversationId ?? "").trim();
-	// 稳定身份只有会话文件：`conversationId` 是本进程运行时的自增句柄（`c-1`…），重启就没了。
-	// 插件要把「同一个聊天对象 = 同一段对话」存盘，就得拿 `sessionId` 回传，这里先续开它。
+
 	const targetSession = String(req?.sessionId ?? "").trim();
-	/**
-	 * 插件指定的会话标题（QQ 私聊 xx / QQ 群 xx）：
-	 * - 立即改名对话对象，否则首条 prompt 会把默认标题自动改写成用户消息预览（群聊就变成「【昵称】@机器人 …」）；
-	 * - 同时落盘到转录；新会话的转录文件要等第一条消息才写盘，`renameSessionFile` 找不到文件会 fail-closed，
-	 *   所以按短退避重试几次，并吞掉 rejection（不把未处理异常漏到进程级）。
-	 */
+
 	const applyTitle = (runtime: ClientRuntime, conv: Conversation, attempt = 0): void => {
 		const title = String(req.title ?? "").trim();
 		if (!title) return;
@@ -467,10 +448,7 @@ export async function chatFromPlugin(
 			retry();
 		}
 	};
-	/**
-	 * 渠道身份落盘（`keel/channel`）+ 写回对话 meta：对话被浏览器打开 / 重启成历史行之后仍认得是哪个渠道。
-	 * 先写转录（custom 条目会创建首份转录文件，顺手让后面的标题落盘不再找不到文件）。
-	 */
+
 	const markChannel = (runtime: ClientRuntime, conv: Conversation): void => {
 		const channel = normalizeChannelName(pluginId);
 		if (!channel) return;
@@ -482,7 +460,7 @@ export async function chatFromPlugin(
 			opened?.appendCustomEntry?.(CHANNEL_CUSTOM_TYPE, { channel });
 		} catch {}
 	};
-	/** 这条会话是不是本插件渠道自己的：只有自己的会话才允许被投递改写模型 / 思考强度。 */
+
 	const ownsChannel = (conv: Conversation): boolean => {
 		const channel = normalizeChannelName(pluginId);
 		return Boolean(channel) && conv.meta.channel === channel;
@@ -492,7 +470,7 @@ export async function chatFromPlugin(
 			engine.notifyExternalRunning?.(clientId);
 		} catch {}
 	};
-	/** 请求带了 agentProfile 就应用到对话并写进转录；未带时保持该对话已有档案。 */
+
 	const applyAgentProfile = (runtime: ClientRuntime, conv: Conversation): void => {
 		if (!Object.prototype.hasOwnProperty.call(req ?? {}, "agentProfile")) return;
 		const next = normalizeConversationAgentProfile(req.agentProfile);
@@ -518,7 +496,7 @@ export async function chatFromPlugin(
 			pluginId,
 			conversationId: conv.id,
 			...(conv.meta.sessionFile ? { sessionFile: conv.meta.sessionFile } : {}),
-			// 发起端是插件账号（不是托管这条对话的运行时 clientId）：路由器按 controllerId 认领本轮。
+
 			clientId,
 			runId,
 			spec,
@@ -526,7 +504,7 @@ export async function chatFromPlugin(
 		engine.delivery.bindRun(input);
 	};
 	const openConv = async (ownerId: string, runtime: ClientRuntime, conv: Conversation) => {
-		// 归属必须在 markChannel 之前取：markChannel 会把这条会话标成当前渠道。
+
 		const owned = ownsChannel(conv);
 		if (runtime.registry.activeId() !== conv.id) {
 			await runtime.handlers().switchConversation(conv.id);
@@ -535,18 +513,18 @@ export async function chatFromPlugin(
 		applyAgentProfile(runtime, conv);
 		markChannel(runtime, conv);
 		applyTitle(runtime, conv);
-		// 模型/思考强度只对本渠道自己的会话生效：用户会话被渠道投递时不能顺带被改模型。
+
 		if (owned && req.model) await applyPluginModel(runtime, conv, req.model);
 		if (owned && req.thinkingLevel)
 			runtime
 				.handlers()
 				.setThinking(req.thinkingLevel as Parameters<ReturnType<ClientRuntime["handlers"]>["setThinking"]>[0]);
-		// 起轮即绑定（prompt 是火并即忘）：早到事件也能命中，不再需要插件侧 earlyRunEvents。
+
 		bindDelivery(conv);
-		// 标题 / 绑定变了立刻推运行列表帧：网页侧栏不等本轮收尾才看到这行。
+
 		notifyConversations();
 		const handlers = runtime.handlers();
-		// 发起端是插件账号（即便这条会话托管在别的端点运行时里）：输入控制权与实际发起方对齐。
+
 		if (handlers.submitPrompt) void handlers.submitPrompt({ text, controllerId: clientId });
 		else void handlers.prompt(text);
 		return {
@@ -556,9 +534,7 @@ export async function chatFromPlugin(
 			runId,
 		};
 	};
-	// 稳定身份（`sessionId` = 转录文件路径）可跨客户端匹配：同一条会话可能开在别的客户端运行时里。
-	// `conversationId`（`c-N`）只在发起方自己的运行时里有效——每个客户端的 `c-N` 各自从 `c-1` 数起，
-	// 跨客户端按它找会撞到别人的会话（design/2026-12-27-plugin-delivery-stable-identity.md）。
+
 	if (targetSession) {
 		for (const [ownerId, runtime] of engine.runtimes) {
 			const conv = runtime.registry.bySessionFile(targetSession);
@@ -571,11 +547,10 @@ export async function chatFromPlugin(
 		runtime = engine.runtimes.get(clientId);
 	}
 	if (!runtime) throw new Error(`chatFromPlugin: failed to attach client ${clientId}`);
-	// `conversationId` 是发起方运行时自己的句柄：只在本运行时里解析，绝不跨客户端匹配。
+
 	const localTarget = target ? runtime.registry.get(target) : undefined;
 	if (localTarget) return openConv(clientId, runtime, localTarget);
-	// 「立刻新开一条」：走运行时唯一的新建对话入口（空白对话复用 / 切活跃 / 出帧都在里面），
-	// 只补插件自己的标题、渠道标记与档案。不发消息，所以没有 runId / 投递绑定。
+
 	if (mode.newConversation) {
 		if (req.cwd) await runtime.handlers().setCwd(req.cwd);
 		let createdId = "";
@@ -598,21 +573,20 @@ export async function chatFromPlugin(
 		notifyConversations();
 		return { conversationId: created.id, clientId, sessionId: created.meta.sessionFile ?? created.id };
 	}
-	// 没开着但插件给了会话文件：先在该账号自己的运行时里续开。开关失败（文件没了 / 正在
-	// 别处跑）就落到本账号的新对话，绝不把 QQ 的消息倒进「碰巧是当前活动」的别人的会话。
+
 	if (targetSession && !runtime.registry.bySessionFile(targetSession)) {
 		try {
 			await runtime.handlers().switchSession(targetSession);
 		} catch {
-			// 续开失败不是致命错误：下面会新建一条并照常作答。
+
 		}
 	}
 	const resumed = targetSession ? runtime.registry.bySessionFile(targetSession) : undefined;
-	// 已经续开旧会话时不再调 setCwd：setCwd 在目录不完全一致时会重绑出一条空白对话，把刚续开的上下文顶掉。
+
 	if (req.cwd && !resumed) {
 		await runtime.handlers().setCwd(req.cwd);
 	}
-	// 没有 cwd 时不认「碰巧活跃」的会话（不把渠道消息倒进旧对话）；有 cwd 时 setCwd 刚建的空白会话可以直接复用。
+
 	const conv =
 		resumed ??
 		(req.cwd ? runtime.registry.activeConv() : undefined) ??
@@ -620,11 +594,10 @@ export async function chatFromPlugin(
 	if (runtime.registry.activeId() !== conv.id) {
 		await runtime.handlers().switchConversation(conv.id);
 	}
-	// 首轮新建的对话在 openTurnSession 前没有 sessionFile；先落盘拿到真实转录路径再返回，
-	// 否则插件存下的是易逝的 `c-1`，重启后无法续开同一段对话。
+
 	await runtime.options.sessions?.ensure(conv);
 	applyAgentProfile(runtime, conv);
-	// 新建的会话属于本插件；按 sessionId 续开的既有会话只在它是本渠道时才允许改模型/思考强度。
+
 	const owned = !resumed || ownsChannel(conv);
 	if (owned && req.model) {
 		await applyPluginModel(runtime, conv, req.model);
@@ -642,12 +615,6 @@ export async function chatFromPlugin(
 	return { conversationId: conv.id, clientId, sessionId: conv.meta.sessionFile ?? conv.id, runId };
 }
 
-/**
- * 立刻开一条新对话，不发消息。
- *
- * 与 `chat()` 的区别：它只建会话（并用稳定 `sessionId` 回包），所以渠道插件的 `/new`
- * 能在网页侧栏立刻出现那一行，而不是等用户下一条消息才懒创建。
- */
 export function newChatFromPlugin(
 	engine: {
 		runtimes: Map<string, ClientRuntime>;

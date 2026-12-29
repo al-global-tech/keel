@@ -41,7 +41,6 @@ function text(value: unknown, max: number): string {
 	return value;
 }
 
-/** Own middleware boundary: native bearer never enters the cookie-authenticated Hub routes. */
 export function createHubMobileApp(options: HubMobileOptions) {
 	const app = express();
 	app.disable("x-powered-by");
@@ -134,7 +133,6 @@ export function createHubMobileApp(options: HubMobileOptions) {
 	return app;
 }
 
-/** Device identity and account scope are supplied exclusively by authenticated Hub middleware. */
 export async function acceptMobileNotification(
 	body: unknown,
 	device: { id: string; name: string; accountId: string },

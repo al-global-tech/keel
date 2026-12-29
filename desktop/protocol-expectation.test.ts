@@ -1,10 +1,3 @@
-/**
- * 构建期烘进壳里的协议常量必须与单源一致（「忘了跑 `node scripts/gen-desktop-protocol.mjs` 就红」）。
- *
- * 为什么需要这条守卫：协议版本从 v70 bump 到 v71 时（协议簇上收 `shared/`）没人重跑生成器，
- * `desktop/protocol-expectation.ts` 停在 70，桌面壳构建期读不到源文件就直接 ENOENT 挂掉
- * （0.136.0 的 desktop-release 三平台全红）。旧守卫在 `tests-archive/` 里不参与 CI，所以这里补一份。
- */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

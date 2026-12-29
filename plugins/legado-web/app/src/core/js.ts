@@ -200,8 +200,7 @@ function augmentList(arr: unknown[]): unknown[] {
 	defineProp(arr, "size", function (this: unknown[]) {
 		return this.length;
 	});
-	defineProp(arr, "get", function (this: unknown[], i: number) {
-		return this[i];
+	defineProp(arr s[i];
 	});
 	return arr;
 }
@@ -239,9 +238,7 @@ export function wrapEl(html: string): String {
 			const l = loadTops(html);
 			if (!l) return wrapEList([]);
 			const found = matchTops(l.$, l.tops, String(sel ?? ""));
-			return wrapEList(found.map((el) => l.$(el as never).toString()));
-		} catch {
-			return wrapEList([]);
+			return wrapEList(found.map((e rapEList([]);
 		}
 	});
 	defineProp(o, "attr", (name: unknown) => {
@@ -258,8 +255,7 @@ export function wrapEl(html: string): String {
 	defineProp(o, "text", () => {
 		try {
 			const $ = cheerio.load(html);
-			const t = $("body").text();
-			return String((t || $.root().text()) ?? "").trim();
+			con()) ?? "").trim();
 		} catch {
 			return "";
 		}

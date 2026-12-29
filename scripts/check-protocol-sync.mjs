@@ -34,7 +34,7 @@ if (runtimeExports.length > 0) {
 const serverVerSrc = readFileSync(join(root, "shared/protocol-version.ts"), "utf8");
 const webVerSrc = readFileSync(join(root, "web/src/protocol-version.ts"), "utf8");
 const mServer = serverVerSrc.match(/PROTOCOL_VERSION\s*=\s*(\d+)/);
-// 版本号只写一处：前端必须是 server 的 re-export，不许再写一个数字（写两份时只改一边就悄悄错位）。
+
 const webReExports =
 	/export\s*\{\s*PROTOCOL_VERSION\s*\}\s*from\s*"\.\.\/\.\.\/shared\/protocol-version(?:\.js)?"/.test(webVerSrc);
 if (!mServer) {
@@ -63,8 +63,7 @@ if (!mServer) {
 			return false;
 		}
 	};
-	// `--follow` 让「协议文件搬家」（server/core/runtime → shared）也算改动：按路径比 diff 的话，
-	// 搬家后旧路径恒被判为改动、新路径看起来从来没动过，这道门禁就失去意义。
+
 	const touchedSince = (range, file) => {
 		try {
 			const out = execFileSync("git", ["log", "--follow", "--format=%H", range, "--", file], {
@@ -80,8 +79,7 @@ if (!mServer) {
 	};
 	let tag = null;
 	try {
-		// 只认发布 tag（`v*`）：本地 backup / 特性 tag 与「上次发布到现在改没改 wire」无关，
-		// 被 `git describe` 摸到就会把结论变成「最近打过什么 tag」的随机函数。
+
 		tag = execFileSync("git", ["describe", "--tags", "--abbrev=0", "--match", "v*"], {
 			cwd: root,
 			encoding: "utf8",

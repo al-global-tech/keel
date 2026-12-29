@@ -1,14 +1,6 @@
 import { join } from "node:path";
 import { openVersionedDoc } from "./versioned-doc.js";
 
-/**
- * 模型使用次数存储：版本化单文档 `model-usage.json`。
- *
- * 为什么放在数据目录而不是浏览器的 localStorage：
- * 模型使用频率属于用户在这台机器/工作环境上的长期偏好，不应该清缓存或换端口/浏览器就清零。
- *
- * 判据与写盘全交给 `openVersionedDoc`（认不出就拒写，绝不把空库写回去）。
- */
 export const MODEL_USAGE_DOC_VERSION = 1;
 export const MAX_MODEL_USAGE_ENTRIES = 500;
 const MODEL_ID_MAX = 256;
@@ -62,7 +54,6 @@ function openStore(dataDir: string) {
 	});
 }
 
-// 按 dataDir 串行化写入，避免连续发消息时读-改-写交错覆盖。
 const writeQueues = new Map<string, Promise<unknown>>();
 
 function serializeWrite<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -110,7 +101,7 @@ export function modelUsageStore(dataDir: string): ModelUsageStore {
 				const current = doc.assertWritable().counts;
 				const merged: Record<string, number> = { ...current };
 				for (const [id, count] of Object.entries(cleaned)) {
-					// 合并历史数据时取较大值，避免同一台机器多标签页重复迁移把次数翻倍。
+
 					merged[id] = Math.max(merged[id] ?? 0, count);
 				}
 				const next = normalizeModelUsageCounts(merged);

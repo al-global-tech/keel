@@ -1,4 +1,3 @@
-/** 文件系统存储：一条会话一个 JSON 文件。写入走 `rename`，读者永远看不到半份。 */
 import type { ConversationStore, FilePort } from "../ports.js";
 import type { ConversationRecord, ConversationSummary } from "../types.js";
 import { SCHEMA_VERSION } from "../types.js";
@@ -17,7 +16,6 @@ function summarize(record: ConversationRecord): ConversationSummary {
 	};
 }
 
-/** 会话 id 直接当文件名：只允许保守字符集，其余一律拒绝（不做静默替换，免得写进去读不出来）。 */
 function fileNameFor(id: string): string {
 	if (!/^[a-zA-Z0-9._-]+$/.test(id) || id === "." || id === "..") {
 		throw new Error(`invalid conversation id: ${JSON.stringify(id)}`);
@@ -34,7 +32,7 @@ function parseRecord(text: string): ConversationRecord | undefined {
 		if (typeof record.id !== "string" || !Array.isArray(record.messages)) return undefined;
 		return record;
 	} catch {
-		// 坏文件跳过：一个文件坏了不该让整个列表消失。
+
 		return undefined;
 	}
 }
@@ -85,7 +83,6 @@ export function createFsStore(options: { root: string; files: FilePort }): Conve
 		},
 	};
 
-	/** 跨 scope 按 id 找：调用方只知道 id，不知道它归在哪个 scope 目录。 */
 	async function findPath(id: string): Promise<string | undefined> {
 		const fileName = fileNameFor(id);
 		for (const entry of await options.files.listDir(options.root)) {

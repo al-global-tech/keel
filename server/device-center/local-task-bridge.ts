@@ -8,21 +8,6 @@ import { deviceTaskFailure } from "./task-error.js";
 import type { TaskReportOutbox } from "./task-report-outbox.js";
 import type { TaskRecoveryManager } from "./task-recovery.js";
 
-/**
- * 本机设备（Bot 就跑在这个进程里）的任务直调。
- *
- * 为什么单独一条通道：走 `relay` 意味着任务要绕一圈 —— Hub → WS → connector → 本地调度 →
- * 执行器，而这一圈里几乎每一步都是"静默丢"（`sendFrame` 时 socket 不在 OPEN、`emit` 的
- * `runningTasks` 不匹配、调度位被占…），用户看到的就是"派发出去了、一直转圈、不报错"。
- * 同一个进程内的设备不需要网络可靠性，直调把这一层整个拿掉：收到的任务立刻交给运行时，
- * 进度/产物/终态直接写回 Hub（不经过帧、不依赖连接状态），租约由本桥自己续。
- *
- * 契约与 `connector.ts` 的 `frame.type === "task"` 分支一一对应（认领 → 进度 → 工具生命周期 →
- * 交互 → 计划确认 → 终态与报告 + 租约续期），改动其中一处必须同时对照另一处；远程设备仍走 WS。
- *
- * 只接管"任务"这一类动作：桌面/文件/终端等命令仍由 connector 的 WS 通道负责（那些确实需要
- * 设备连接），所以本机设备也保留 connector —— 但任务生命周期不再依赖它。
- */
 export interface LocalTaskHub {
 	acceptTaskEvent(deviceId: string, event: HubTaskEvent): Promise<unknown>;
 	acceptTaskProgress(deviceId: string, event: DeviceTaskProgress): unknown;
@@ -45,10 +30,6 @@ export interface LocalTaskRuntime {
 	answerTaskInteraction(taskId: string, attemptId: string, answer: unknown): boolean;
 }
 
-/**
- * 嵌入方（测试、第三方宿主）可能只提供调度视图那几个方法：
- * 缺直调所需的能力时宁可继续走 relay，也不要挂一个假执行器上去。
- */
 export function isLocalTaskRuntime(value: unknown): value is LocalTaskRuntime {
 	const runtime = value as Partial<LocalTaskRuntime> | undefined;
 	return (
@@ -62,20 +43,20 @@ export function isLocalTaskRuntime(value: unknown): value is LocalTaskRuntime {
 
 export interface LocalTaskBridgeOptions {
 	deviceId: string;
-	/** 报告上传（`uploadTaskReport`）所需的 Hub 地址与设备凭据：本机 Hub 也是走 loopback HTTP。 */
+
 	hubUrl: string;
 	credential: string;
 	hub: LocalTaskHub;
 	runtime: LocalTaskRuntime;
-	/** 进度帧最小间隔，与 connector 的节流保持一致。 */
+
 	progressIntervalMs?: number;
-	/** 租约续期间隔，与 connector 心跳（15s）保持一致。 */
+
 	renewIntervalMs?: number;
 }
 
 export interface LocalTaskBridge {
 	deviceId: string;
-	/** 与 relay 的 `onTask` 同签名：`true` = 已接手，`false` = 拒绝投递（Hub 会记失败）。 */
+
 	onTask(deviceId: string, task: DeviceExecutorTask & { roomId: string }): Promise<boolean>;
 	cancelTask(deviceId: string, taskId: string, attemptId: string): Promise<{ stopped: boolean }>;
 	steerTask(deviceId: string, taskId: string, attemptId: string, text: string): Promise<{ steered: boolean }>;
@@ -83,11 +64,11 @@ export interface LocalTaskBridge {
 		deviceId: string,
 		answer: import("../../shared/protocol.js").DeviceTaskInteractionAnswer,
 	): Promise<boolean>;
-	/** 该 deviceId 是否由本桥接手。 */
+
 	owns(deviceId: string): boolean;
-	/** 在飞任务数（诊断 / 测试用）。 */
+
 	inFlight(): number;
-	/** Hub 关闭时收尾：停掉租约心跳，不再续期。 */
+
 	close(): void;
 }
 
@@ -100,7 +81,7 @@ type Lease = {
 	botId: string;
 	leaseToken: string;
 	leaseGeneration: number;
-	/** 上次续期后是否出现过新活动（与 connector 的 `hasActivity` 同语义）。 */
+
 	dirty: boolean;
 	activitySequence: number;
 };
@@ -115,11 +96,6 @@ export function createLocalTaskBridge(options: LocalTaskBridgeOptions): LocalTas
 
 	const leaseKey = (taskId: string, attemptId: string) => `${taskId}:${attemptId}`;
 
-	/**
-	 * 租约续期：本机任务不依赖 connector 的 WS 心跳——WS 掉了、或者任务还在本地调度排队
-	 * （已接手但尚未真正开跑），本桥仍然证明"设备还活着"。否则 Hub 的"派发后没起来"看门狗
-	 * 会把排队中的任务误判成没起来，30 分钟无心跳也会误杀正在跑的任务。
-	 */
 	function startRenewTimer() {
 		if (renewTimer) return;
 		renewTimer = setInterval(() => {
@@ -215,10 +191,9 @@ export function createLocalTaskBridge(options: LocalTaskBridgeOptions): LocalTas
 		async onTask(target, task) {
 			if (!owns(target)) return false;
 			const key = leaseKey(task.id, task.attemptId);
-			// 已在飞：重复投递是幂等 no-op。返回 false 会被 Hub 当成"拒绝投递"直接把任务判失败。
+
 			if (leases.has(key)) return true;
-			// 认领帧：与 connector 收到任务即 `emit("running")` 等价。Hub 用它区分
-			// "设备拿到了" 与 "真的开始执行了"（后者靠租约续期）。
+
 			try {
 				await Promise.resolve(
 					hub.acceptTaskEvent(deviceId, {
@@ -318,7 +293,7 @@ export function createLocalTaskBridge(options: LocalTaskBridgeOptions): LocalTas
 					},
 				});
 			} catch (error) {
-				// 运行时同步抛错（例如准入校验失败）也要落成终态，别让 Hub 只看到"投递失败"。
+
 				void settle(task, "failed", deviceTaskFailure(error));
 				return true;
 			}
@@ -362,5 +337,4 @@ export function createLocalTaskBridge(options: LocalTaskBridgeOptions): LocalTas
 	};
 }
 
-/** `DeviceTaskEventFrame` 的类型标签在直调里不需要（不经过帧），但 Hub 侧契约仍要求带上。 */
 export type LocalTaskEventFrame = Omit<DeviceTaskEventFrame, "type">;

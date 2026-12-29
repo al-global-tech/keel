@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 数据库面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		loading: "加载中…",
 		save: "保存",
 		cancel: "取消",
@@ -20,7 +15,6 @@ export const DICT = {
 		refresh: "刷新",
 		disconnect: "断开",
 
-		// 连接栏
 		connsTitle: "数据库连接",
 		newConnection: "新建连接",
 		editConnection: "编辑连接",
@@ -36,7 +30,6 @@ export const DICT = {
 		depsInstalling: "驱动安装中…",
 		depsMissing: "驱动未安装，点击安装",
 
-		// 顶栏与库表树
 		selectDatabase: "选择数据库",
 		tabData: "数据",
 		tabSchema: "结构",
@@ -48,7 +41,6 @@ export const DICT = {
 		tablesListFailed: "读取表列表失败：{error}",
 		dbsListFailed: "读取数据库列表失败：{error}",
 
-		// 数据页
 		filterJsonPlaceholder: '过滤条件 JSON，如 {"age":{"$gt":18}}',
 		applyFilter: "应用过滤",
 		plus: "＋",
@@ -79,7 +71,6 @@ export const DICT = {
 		requiredPlaceholder: "必填",
 		rowHint: "留空的列使用数据库默认值；输入 NULL（大写）表示写入 SQL NULL。",
 
-		// 结构页
 		columns: "列",
 		indexes: "索引",
 		colName: "列名",
@@ -96,12 +87,10 @@ export const DICT = {
 		noDdl: "-- 无 DDL 信息",
 		selectTableFirst: "// 先在左侧选择一张表",
 
-		// 查询页
 		run: "运行",
 		queryHint: "对当前选中的库执行；多条语句只返回第一个结果集",
 		sqlEmpty: "SQL 为空",
 
-		// Redis
 		scan: "扫描",
 		scanning: "扫描中…",
 		rawCmdPlaceholder: "原始命令，如 GET foo / KEYS *",
@@ -118,7 +107,6 @@ export const DICT = {
 		valueTruncated: "（内容过长已截断，请用上方原始命令查看/修改）",
 		keySaved: "键值已保存",
 
-		// 连接弹窗
 		nameOptional: "名称（可选）",
 		namePlaceholder: "本地开发库",
 		typeRequired: "类型 *",
@@ -140,7 +128,7 @@ export const DICT = {
 		testFailed: "✗ 连接失败：{error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		loading: "載入中…",
 		save: "儲存",
 		cancel: "取消",
@@ -153,7 +141,6 @@ export const DICT = {
 		refresh: "重新整理",
 		disconnect: "斷開",
 
-		// 连接栏
 		connsTitle: "資料庫連線",
 		newConnection: "新建連線",
 		editConnection: "編輯連線",
@@ -169,7 +156,6 @@ export const DICT = {
 		depsInstalling: "驅動安裝中…",
 		depsMissing: "驅動未安裝，點選安裝",
 
-		// 顶栏与库表树
 		selectDatabase: "選擇資料庫",
 		tabData: "資料",
 		tabSchema: "結構",
@@ -181,7 +167,6 @@ export const DICT = {
 		tablesListFailed: "讀取表列表失敗：{error}",
 		dbsListFailed: "讀取資料庫列表失敗：{error}",
 
-		// 数据页
 		filterJsonPlaceholder: '過濾條件 JSON，如 {"age":{"$gt":18}}',
 		applyFilter: "應用過濾",
 		plus: "＋",
@@ -212,7 +197,6 @@ export const DICT = {
 		requiredPlaceholder: "必填",
 		rowHint: "留空的列使用資料庫預設值；輸入 NULL（大寫）表示寫入 SQL NULL。",
 
-		// 结构页
 		columns: "列",
 		indexes: "索引",
 		colName: "列名",
@@ -229,12 +213,10 @@ export const DICT = {
 		noDdl: "-- 無 DDL 資訊",
 		selectTableFirst: "// 先在左側選擇一張表",
 
-		// 查询页
 		run: "執行",
 		queryHint: "對當前選中的庫執行；多條語句只返回第一個結果集",
 		sqlEmpty: "SQL 為空",
 
-		// Redis
 		scan: "掃描",
 		scanning: "掃描中…",
 		rawCmdPlaceholder: "原始命令，如 GET foo / KEYS *",
@@ -251,7 +233,6 @@ export const DICT = {
 		valueTruncated: "（內容過長已截斷，請用上方原始命令檢視/修改）",
 		keySaved: "鍵值已儲存",
 
-		// 连接弹窗
 		nameOptional: "名稱（可選）",
 		namePlaceholder: "本地開發庫",
 		typeRequired: "型別 *",
@@ -273,7 +254,7 @@ export const DICT = {
 		testFailed: "✗ 連線失敗：{error}",
 	},
 	en: {
-		// Common
+
 		loading: "Loading…",
 		save: "Save",
 		cancel: "Cancel",
@@ -286,7 +267,6 @@ export const DICT = {
 		refresh: "Refresh",
 		disconnect: "Disconnect",
 
-		// Connection sidebar
 		connsTitle: "Connections",
 		newConnection: "New connection",
 		editConnection: "Edit connection",
@@ -302,7 +282,6 @@ export const DICT = {
 		depsInstalling: "Installing drivers…",
 		depsMissing: "Drivers not installed, click to install",
 
-		// Top bar and table tree
 		selectDatabase: "Select database",
 		tabData: "Data",
 		tabSchema: "Schema",
@@ -314,7 +293,6 @@ export const DICT = {
 		tablesListFailed: "Failed to list tables: {error}",
 		dbsListFailed: "Failed to list databases: {error}",
 
-		// Data pane
 		filterJsonPlaceholder: 'Filter JSON, e.g. {"age":{"$gt":18}}',
 		applyFilter: "Apply filter",
 		plus: "+",
@@ -345,7 +323,6 @@ export const DICT = {
 		requiredPlaceholder: "required",
 		rowHint: "Empty columns use the database default; enter NULL (uppercase) to write SQL NULL.",
 
-		// Schema pane
 		columns: "Columns",
 		indexes: "Indexes",
 		colName: "Column",
@@ -362,12 +339,10 @@ export const DICT = {
 		noDdl: "-- No DDL info",
 		selectTableFirst: "// Pick a table on the left first",
 
-		// Query pane
 		run: "Run",
 		queryHint: "Runs against the selected database; multiple statements return only the first result set",
 		sqlEmpty: "SQL is empty",
 
-		// Redis
 		scan: "Scan",
 		scanning: "Scanning…",
 		rawCmdPlaceholder: "Raw command, e.g. GET foo / KEYS *",
@@ -384,7 +359,6 @@ export const DICT = {
 		valueTruncated: "(Content truncated, use the raw command above to view or edit it)",
 		keySaved: "Key value saved",
 
-		// Connection dialog
 		nameOptional: "Name (optional)",
 		namePlaceholder: "Local dev database",
 		typeRequired: "Type *",
@@ -408,12 +382,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

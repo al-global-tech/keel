@@ -76,8 +76,7 @@ export const LeftPanel = memo(function LeftPanel({
 	onCreateCli,
 }: LeftPanelProps) {
 	const capabilities = useEngineCapabilities();
-	// 未读的单一来源：store 自己（`useSyncExternalStore`）。不再接受外部整份覆盖，
-	// 否则「未读谁说了算」就有两个答案（App 曾把同一份 store 再转发一次）。
+
 	const effectiveUnreadKeys = useUnreadConversationKeys();
 	const checkUnread = useCallback(
 		(keys: { id?: string; sessionId?: string; sessionFile?: string; path?: string }) =>
@@ -180,8 +179,6 @@ export const LeftPanel = memo(function LeftPanel({
 		sessionRows,
 	});
 
-	// 交接给其它引擎：右键菜单只给锚点，菜单本体与确认都在 hooks/use-handoff-menu 里。
-	// 交接目标的标题/身份来自会话行（`session_rows`），不再读旧 `conversations` 帧。
 	const handoffTargets = useMemo(
 		() => allSessionRows(sessionRows).map((row) => ({ id: rowId(row), title: row.displayName || row.title })),
 		[sessionRows],
@@ -194,7 +191,6 @@ export const LeftPanel = memo(function LeftPanel({
 		[activeConversationId],
 	);
 
-	// 侧栏行数据源：`session_rows`（一条会话一行）→ 按驻留分成运行行 / 历史行两族。输出仍是 SessionRow。
 	const splitRows = useMemo(
 		() => (sessionRows ? splitSessionRows(sessionRows, normalizeSessionPathKey, activeConversationId) : null),
 		[sessionRows, activeConversationId],
@@ -463,7 +459,7 @@ export const LeftPanel = memo(function LeftPanel({
 				renderPluginRunning={renderPluginRunning}
 			/>
 		),
-		// 内建分区全在这张表里：新增一段就加一个键，别再往 renderSection 里塞 if。
+
 		groups: (
 			<DeviceGroupSection
 				entry={uiSections?.find((entry) => entry.id === "host:lp-groups")}

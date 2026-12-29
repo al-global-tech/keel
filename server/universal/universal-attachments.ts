@@ -13,10 +13,8 @@ export function formatUnavailableCanvasReference(att: PromptAttachment): string 
 	return `<canvas-ref id="${escape(att.path)}" title="${escape(att.name || att.path)}">Canvas tooling is unavailable in this engine. This is a graph identifier, not a file path; do not read it as a file or start a run.</canvas-ref>`;
 }
 
-/** Image MIME types the native CLIs accept as inline image input. */
 export const CLI_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 
-/** Splits `data:<mime>;base64,<data>` (or bare base64 + mimeType) into its parts. */
 export function decodeInlineImage(att: PromptAttachment): { mimeType: string; data: string } | null {
 	if (!att.imageData) return null;
 	const match = /^data:([^;,]+);base64,([\s\S]+)$/.exec(att.imageData);
@@ -26,11 +24,6 @@ export function decodeInlineImage(att: PromptAttachment): { mimeType: string; da
 	return { mimeType, data };
 }
 
-/**
- * Persists browser uploads (`fileData`, or unsupported inline images) into the per-client upload
- * dir so the native CLI can open them by absolute path; turns relative `uploadPath`s absolute.
- * Upload retention/cleanup is shared with the pi engine (`server/uploads.ts`).
- */
 export function materializeUploads(
 	attachments: readonly PromptAttachment[],
 	opts: { clientId: string; dataDir?: string; maxInlineImageBytes?: number },
@@ -63,7 +56,6 @@ export function materializeUploads(
 	});
 }
 
-/** Plain-text pointer for a non-image attachment, shared by the CLI drivers. */
 export function describeCliAttachment(att: PromptAttachment): string | null {
 	if (att.mode === "canvas") return formatUnavailableCanvasReference(att);
 	if (att.mode === "terminal")

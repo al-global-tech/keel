@@ -47,10 +47,6 @@ interface MarkdownProps {
 	disableMath?: boolean;
 }
 
-/** Shared markdown pipeline + codeblock chrome (copy button). Exported so
- *  StreamMarkdown's per-segment renderers reuse the exact same configuration
- *  as this full-document renderer — streaming preview and final render must
- *  be visually identical. */
 const remarkPlugins = [remarkGfm, remarkMath, remarkBackslashMath];
 const remarkPluginsNoMath = [remarkGfm];
 const remarkPluginsHardBreaks = [remarkGfm, remarkBreaks, remarkMath, remarkBackslashMath];
@@ -248,7 +244,7 @@ function MdImage({ node: _node, src, alt, ...rest }: JSX.IntrinsicElements["img"
 function PreWithCopy({ children, ...props }: JSX.IntrinsicElements["pre"]) {
 	useSyncExternalStore(subscribeFenceRegistry, getFenceRegistryVersion, getFenceRegistryVersion);
 	const lang = fenceLanguage(children);
-	// mermaid 是宿主内建的渲染器（不靠插件）：宿主语言优先于插件认领，见 plugin-fence 的宿主围栏清单。
+
 	if (lang === MERMAID_FENCE_LANGUAGE) return <MermaidBlock code={childrenText(children)} />;
 	if (lang && hasFenceRenderer(lang)) {
 		return <PluginFenceBlock lang={lang} code={childrenText(children)} />;
@@ -331,7 +327,7 @@ export function PluginWidgetBlock({ type, code, children }: { type: string; code
 				const result = await renderer(code, ctx);
 				if (!cancelled && result instanceof HTMLElement) setEl(result);
 			} catch (err) {
-				console.error(`[plugin-widget:${type}] 渲染失败:`, err); // developer log, not UI text (guard: reason data)
+				console.error(`[plugin-widget:${type}] 渲染失败:`, err);
 			}
 		});
 		return () => {

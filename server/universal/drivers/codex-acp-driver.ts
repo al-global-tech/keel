@@ -25,9 +25,9 @@ const CODEX_ACP_PACKAGES = [CODEX_ACP_INSTALL_PACKAGE, "@zed-industries/codex-ac
 const CODEX_ACP_INSTALL_HINT = `npm i -g ${CODEX_ACP_INSTALL_PACKAGE}`;
 
 export interface CodexAcpDriverOptions extends CodexCatalogOptions {
-	/** Explicit path to the Codex ACP adapter binary (`codex-acp`). */
+
 	acpExecutablePath?: string;
-	/** Automatically install `@agentclientprotocol/codex-acp` via `npm i -g` when missing (default: true). */
+
 	autoInstall?: boolean;
 }
 
@@ -74,10 +74,6 @@ export class CodexAcpDriver extends AcpAgentDriver {
 		return "Codex ACP";
 	}
 
-	/**
-	 * codex-acp 的 `toTokenCount()` 已把 `cachedInputTokens` + `cacheWriteInputTokens` 从
-	 * `inputTokens` 里扣掉，再减一次会重复扣缓存。
-	 */
 	protected override get acpUsageInputIncludesCache(): boolean {
 		return false;
 	}
@@ -161,9 +157,7 @@ export class CodexAcpDriver extends AcpAgentDriver {
 			await this.activeProxy.close();
 			this.activeProxy = null;
 		}
-		// codex-acp rejects arbitrary non-OpenAI model IDs in session/set_model.
-		// Route through an ephemeral loopback proxy that rewrites `body.model` to the
-		// user's real custom model while letting codex-acp keep its accepted model slot.
+
 		const proxy = await startModelRewriteProxy({
 			upstreamBaseUrl: custom.baseUrl,
 			targetModel: custom.targetModel,
@@ -193,8 +187,7 @@ export class CodexAcpDriver extends AcpAgentDriver {
 		_sessionResult: Record<string, any>,
 	): Promise<void> {
 		const custom = this.resolveCustomProvider();
-		// When routed through the model-rewrite proxy, let codex-acp keep its valid
-		// built-in model slot; the proxy rewrites `body.model` to `custom.targetModel`.
+
 		if (!custom) {
 			const targetModel = this.model.replace(/^codex\//, "");
 			if (targetModel && targetModel !== "default") {

@@ -55,21 +55,18 @@ function getPlan(): boolean {
 	return plan;
 }
 
-/** 进入 / 退出「在主输入框撰写目标」模式（发送走 set_goal / start_goal_wizard）。 */
 export function setGoalCompose(next: boolean): void {
 	if (compose === next) return;
 	compose = next;
 	emit();
 }
 
-/** 展开 / 收起目标功能条面板。 */
 export function setGoalPanelOpen(next: boolean): void {
 	if (panelOpen === next) return;
 	panelOpen = next;
 	emit();
 }
 
-/** 下一次目标发送是否走提炼（start_goal_wizard），否则直设（set_goal）。 */
 export function setGoalRefine(next: boolean): void {
 	if (refine === next) return;
 	refine = next;
@@ -77,7 +74,6 @@ export function setGoalRefine(next: boolean): void {
 	emit();
 }
 
-/** 目标发送时是否顺带打开计划模式。 */
 export function setGoalPlan(next: boolean): void {
 	if (plan === next) return;
 	plan = next;

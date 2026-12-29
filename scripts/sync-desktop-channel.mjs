@@ -1,23 +1,5 @@
 #!/usr/bin/env node
-/**
- * 同步桌面壳更新频道（`desktop-latest`）与旧客户端兼容元数据。
- *
- * 两种模式：
- * 1. `publish --tag vX.Y.Z [--repo owner/repo]`
- *    在三平台桌面安装包已附到 `vX.Y.Z` Release 后运行：
- *    从 `vX.Y.Z` 下载 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`，
- *    把其中的产物路径改写为指向 `vX.Y.Z` 的绝对下载 URL，连同 `desktop-release.json`
- *    上传到滚动的 `desktop-latest` Release（`--latest=false`，不抢占仓库 Latest 徽章）。
- *
- * 2. `carry-forward --tag vX.Y.Z --from vA.B.C [--repo owner/repo]`
- *    在桌面壳无变化、跳过三平台构建时运行：
- *    从 `vA.B.C`（上次实际构建桌面的 Release）取出 `latest*.yml`：
- *    - 保持 `version: A.B.C` 不变（绝不触发假更新）；
- *    - `latest.yml` / `latest-linux.yml` 改写为 `../vA.B.C/<file>`（旧 Windows/Linux GitHubProvider 兼容）；
- *    - `latest-mac.yml` 改写为指向 `vA.B.C` 的绝对 URL（旧 macOS mac-updater 兼容）；
- *    - 附带 `desktop-reused.json` 一并上传到 `vX.Y.Z`；
- *    - 若 `desktop-latest` 尚未初始化，顺手以 `vA.B.C` 初始化一次（不覆盖已存在的更新版本）。
- */
+
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -110,7 +92,7 @@ function readReleaseNotesSnippet(tag) {
 	const res = gh(["release", "view", tag, "--json", "body", "--jq", ".body"], { allowFail: true });
 	if (res.status !== 0) return "";
 	const body = (res.stdout ?? "").trim();
-	// 限制写入 latest*.yml 的说明体积，避免拉取元数据过重（与 desktop/updater.ts 的单段 3000 字上限一致）
+
 	return body.length > 3000 ? `${body.slice(0, 2999)}…` : body;
 }
 
@@ -202,8 +184,7 @@ function carryForward({ tag, from, repo }) {
 		const uploadPaths = [];
 		for (const file of files) {
 			const original = readFileSync(join(rawDir, file), "utf8");
-			// Windows/Linux 旧壳是 GitHubProvider，必须用相对父目录 `../<from>/<file>`；
-			// macOS 旧壳（mac-updater.ts）原生支持绝对 URL，用绝对地址避免 /releases/latest/download/.. 问题。
+
 			const mode = file === "latest-mac.yml" ? "absolute" : "relative-parent";
 			const rewritten = rewriteFeedYmlUrls(original, {
 				mode,
@@ -237,7 +218,6 @@ function carryForward({ tag, from, repo }) {
 		gh(["release", "upload", tag, ...uploadPaths, "--clobber"]);
 		console.log(`✓ 桌面壳无变化：已将 ${from} 的兼容元数据（${files.join(", ")}）挂载到 ${tag}`);
 
-		// 首次过渡自举：若滚动频道 desktop-latest 还不存在，顺手以基线 Release 初始化它
 		if (gh(["release", "view", DESKTOP_CHANNEL_TAG], { allowFail: true }).status !== 0) {
 			console.log(`ℹ 首次初始化桌面更新频道 ${DESKTOP_CHANNEL_TAG} → ${from}`);
 			publishChannel({ tag: from, repo, sha: "" });

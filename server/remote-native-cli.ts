@@ -113,14 +113,12 @@ export async function resolveRemoteNativeCliLaunch(
 	if (!file) throw new Error(`Remote CLI executable is unavailable: ${requested}`);
 	const launchPath = `${file.slice(0, file.lastIndexOf("/")) || "/"}:${inspected.path}`;
 	const model = nativeCliModelLaunch(config, connection, { PATH: launchPath });
-	// Same fallback rule as local launches: without a connection the CLI uses its own login, so the
-	// inherited `--model`/`--provider` must not leak into argv either.
+
 	const modelArgs =
 		connection || (config.preset !== "claude" && config.preset !== "codex")
 			? nativeCliLaunchArgs(config)
 			: [...(config.args ?? [])];
-	// The overlay is materialized on the remote host: a local path would not exist there, and only the
-	// path (never the token) travels in argv on either side of the connection.
+
 	const overlay = model.settingsEnv
 		? claudeSettingsOverlayOnHost(modelArgs, model.settingsEnv, claudeSettingsRemotePath(model.settingsEnv))
 		: undefined;

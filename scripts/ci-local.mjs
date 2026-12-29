@@ -1,28 +1,7 @@
 #!/usr/bin/env node
-// ci-local：在本地按 `.github/workflows/ci.yml` 的步骤与顺序复刻 CI 门禁。
-//
-// 它解决的是「本地绿、远程红」里唯一能根治的那一类：**本地根本没跑 CI 跑的东西**。
-// 典型漏跑项（都在 CI 必跑、本地文档里却写「交给 CI」）：
-//   format:check / lint / check:protocol / i18n:check / 插件 bundle 重建 diff /
+
 //   browser extension 打包 / vitest 新套件。
-//
-// 归档套件（tests-archive/ 的 test:integration / test:browser / test:e2e）**不在 CI 里**，
-// 所以这里也不复刻：它们是冻结的旧代码验收，要跑就自己跑对应 npm 脚本。
-//
-// 环境差异（OS、Node 大版本、`npm ci` 依赖树、Linux 大小写敏感）它治不了——
-// 跑完会在结尾明确列出「本次本地门禁覆盖不到的部分」，别把本地绿当成万无一失。
-//
-// 用法：
-//   npm run ci:local                     # = --profile full（默认档）
-//   npm run ci:local -- --profile pr     # PR 档（与 full 同步骤）
-//   npm run ci:local -- --profile static # 只跑静态门禁（pre-push 钩子的默认档）
-//   npm run ci:local -- --list           # 列出步骤与归属档位
-//   npm run ci:local -- --only unit,i18n # 只跑指定步骤
-//   npm run ci:local -- --from build     # 从某步开始跑到最后
-//   npm run ci:local -- --install        # 先 npm ci + mobile ci（会重装 node_modules，慢）
-//
-// 每一步都经 scripts/safe-exec.mjs 执行：硬超时 + 杀进程树 + 原始日志落盘 `.safe-exec/`，
-// 卡住的 watch/等 stdin 类命令不会把门禁永久挂死。
+
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,11 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SAFE_EXEC = join(ROOT, "scripts", "safe-exec.mjs");
-const CI_NODE_MAJOR = 22; // .github/workflows/ci.yml: node-version: 22
+const CI_NODE_MAJOR = 22;
 
-/** @typedef {{ id: string; title: string; cmd: string; cwd?: string; timeout?: number; tier: string[] }} Step */
-
-/** @type {Step[]} */
 const STEPS = [
 	{
 		id: "install",
@@ -175,7 +151,6 @@ function parseArgs(argv) {
 	return opts;
 }
 
-/** 选定本次要跑的步骤：档位 → --only → --from / --install。 */
 function selectSteps(opts) {
 	let list = STEPS.filter((s) => s.tier.includes(opts.profile));
 	if (opts.install) {
@@ -210,7 +185,6 @@ function git(args) {
 	}
 }
 
-/** 开跑前的「对不齐」清单：CI 能看见而本地看不见 / 反之。 */
 function printParityWarnings() {
 	const nodeMajor = Number(process.versions.node.split(".")[0]);
 	const dirty = git(["status", "--porcelain"]).split("\n").filter(Boolean);
@@ -286,8 +260,6 @@ async function main() {
 	console.log(`[ci-local] 档位 ${opts.profile} · ${steps.length} 步 · 对照 .github/workflows/ci.yml`);
 	console.log(`[ci-local] 步骤：${steps.map((s) => s.id).join(" → ")}\n`);
 	printParityWarnings();
-
-	// CI 不再设 KEEL_PLUGIN_CATALOG_URL（那原本是给归档 smoke 用的），本地也不设，保持与 CI 同环境。
 
 	const results = [];
 	for (const [i, step] of steps.entries()) {

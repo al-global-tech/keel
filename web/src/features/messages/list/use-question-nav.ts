@@ -27,9 +27,6 @@ interface UseQuestionNavParams {
 	setPinned: Dispatch<SetStateAction<Set<string>>>;
 }
 
-/**
- * 维护提问导航条的问题索引、滚动高亮联动与目标消息跳转逻辑。
- */
 export function useQuestionNav({
 	messages,
 	visibleCount,

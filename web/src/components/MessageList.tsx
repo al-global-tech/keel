@@ -228,8 +228,7 @@ export const MessageList = memo(function MessageList({
 		() => (state.streamingMessage ? [...state.messages, state.streamingMessage] : state.messages),
 		[state.messages, state.streamingMessage],
 	);
-	// 显示投影层：只读补显压缩前最近 N 轮，不写入会话、不进入模型上下文。
-	// 真实消息列表与原生 compact 算法保持不变；0 轮时完全退回官方行为。
+
 	const previewTurns = normalizeCompactionPreviewTurns(compactionPreviewTurns);
 	const lastCompaction = useMemo(() => {
 		for (let i = messages.length - 1; i >= 0; i--) {
@@ -302,8 +301,7 @@ export const MessageList = memo(function MessageList({
 	const flowStream = useFlowStreamMode();
 	const coarsePointer = useCoarsePointer();
 	const quietMode = useQuietMode();
-	// 安静模式：纯展示层开关（issue #956）。搜索 / 导出图片时必须看到全量活动，
-	// 与 needsFullHistory 同一条约定；历史与执行链路一条不动。
+
 	const quietActive = quietMode.enabled && !searchOpen && !exportImage.open;
 	const [quietExpanded, setQuietExpanded] = useState<Set<string>>(() => new Set());
 	const toggleQuietFold = useCallback((id: string) => {
@@ -314,7 +312,7 @@ export const MessageList = memo(function MessageList({
 			return next;
 		});
 	}, []);
-	// 超长消息按块切分成多个渲染单元（#1117）。安静模式/导出/搜索要整条语义，不切。
+
 	const splitOversized = !quietActive && !searchOpen && !exportImage.open;
 	const clusterOptions = useMemo<ClusterOptions>(() => ({ mergeTurns: true, splitOversized }), [splitOversized]);
 	const [pinned, setPinned] = useState<Set<string>>(() => new Set());
@@ -352,12 +350,10 @@ export const MessageList = memo(function MessageList({
 	const clusteredItems = useMemo(() => {
 		const items = clusterMessages(displayMessages, clusterOptions);
 		if (!quietActive) return items;
-		// 安静模式下流式工具过程同样折叠进单行摘要，仅保留已有正文输出或带交互草案卡的消息（hideProcessBlocks 隐藏其中过程胶囊）。
+
 		return foldQuietItems(items, { toolResults });
 	}, [displayMessages, clusterOptions, quietActive, toolResults]);
 
-	// 冷开时服务端窗口可能整页都是 toolResult（前端聚类会跳过它们，见 issue #1070）。
-	// 此时自动继续向前补页，避免消息区一直没有可渲染内容；每页仍走既有节流。
 	useEffect(() => {
 		if (readOnly || preview || state.messages.length === 0 || clusteredItems.length > 0 || !hasEarlier) return;
 		const timer = setTimeout(() => loadEarlier(), 150);
@@ -388,9 +384,9 @@ export const MessageList = memo(function MessageList({
 		quietActive,
 		expanded,
 		active,
-		// 触屏/窄屏不做视口虚拟卸载：原生惯性滚动期间挂载/卸载与高度补偿会互相拉扯，表现为跳动与重影。
+
 		virtualDisabled: coarsePointer,
-		// 分页 prepend 的 settle 环自己负责锚点：那期间测量补偿让位，避免两个补偿者叠加。
+
 		suspendRef: anchorLockRef,
 		stickRef,
 		escapedRef,
@@ -678,7 +674,7 @@ export const MessageList = memo(function MessageList({
 					)}
 
 				{clusteredItems.map((item) => {
-					// 安静模式折叠项（issue #956）：同一份判定，两种呈现 —— fold 折叠行 / zero 零痕迹。
+
 					if (item.type === "quiet_fold") {
 						const open = quietExpanded.has(item.id);
 						const summary = summarizeQuietFold(item.messages);
@@ -769,7 +765,7 @@ export const MessageList = memo(function MessageList({
 					}
 
 					const m = item.message;
-					// 安静模式下定时唤醒只露任务名/时间，正文默认收起（按需展开仍可查看完整指令）。
+
 					if (quietActive && !item.range) {
 						const scheduled = parseQuietScheduledPrompt(m);
 						if (scheduled) {
@@ -824,7 +820,7 @@ export const MessageList = memo(function MessageList({
 					const qIdx = m.role === "user" ? qnIndex.get(m.id) : undefined;
 					const itemId = singleItemId(item);
 					const show = !virtualOn || alwaysSet.has(itemId) || pinned.has(m.id) || !effectiveHidden.has(itemId);
-					// 切出来的片只有最后一片才算「正在流式」，否则打字光标会出现在中间。
+
 					const isTailSlice = !item.range || item.range.end >= m.content.length;
 					const isStreamingThis =
 						isTailSlice &&

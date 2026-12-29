@@ -37,7 +37,6 @@ function persistEntries(entries: Iterable<UnreadConversationEntry>): void {
 	} catch {}
 }
 
-/** 「这一行是不是未读」的唯一判据：`unreadStore` 与侧栏行都读它。 */
 export function matchesUnreadKeys(
 	keys: ReadonlySet<string> | undefined,
 	probe: { id?: string; sessionId?: string; sessionFile?: string; path?: string },
@@ -51,7 +50,6 @@ export function matchesUnreadKeys(
 	return false;
 }
 
-/** 归一化后归属同一条会话的键：条目自带的四个键里任意一个命中即可。 */
 function entryKeys(entry: UnreadConversationEntry): string[] {
 	return [entry.id, entry.sessionId, entry.sessionFile, entry.path]
 		.map((value) => value?.trim().toLowerCase())
@@ -131,7 +129,7 @@ class UnreadStore {
 
 	public markUnread(items: Array<{ id: string; sessionId?: string; sessionFile?: string; path?: string }>): void {
 		const now = Date.now();
-		// 7 天淘汰只在加载时做过一次：开机后一直开着不刷新的页面会无限累积。
+
 		let changed = this.pruneExpired(now);
 		for (const item of items) {
 			if (!item.id) continue;
@@ -143,7 +141,7 @@ class UnreadStore {
 				path: item.path || existing?.path,
 				finishedAt: now,
 			};
-			// 只有键集真的变了才需要重渲染；仅 `finishedAt` 刷新的情况不必惊动订阅者。
+
 			const sameKeys =
 				Boolean(existing) &&
 				existing?.sessionId === entry.sessionId &&
@@ -157,20 +155,13 @@ class UnreadStore {
 		}
 	}
 
-	/**
-	 * 按**任意一个键**清未读。一条会话可能同时存在两条记录（运行态 id 与历史 path 各一条），
-	 * 而 `keyToPrimaryId` 只能记住后写入的那条：以前只删这一条后，前一条的映射已经被顶掉，
-	 * 它从此没有任何清除入口（蓝点最长卡 7 天）。这里改成「清掉所有命中的记录后再重建映射」。
-	 */
 	public clearUnread(idOrKey?: string | null): void {
 		if (!idOrKey) return;
 		const normKey = this.normalizeKey(idOrKey);
 		if (!normKey) return;
 
 		const pruned = this.pruneExpired(Date.now());
-		// 「清一条会话的未读」= 清掉这条会话的**所有表示**：运行态 id、历史 path、sessionId、
-		// 转录路径经常分属多条记录（`markUnread` 按传入的 id 建账）。只清命中的那一条会把
-		// 其他表示留在 `cachedKeySet` 里 —— 蓝点从此没有任何入口能清掉。
+
 		const keys = new Set<string>([normKey]);
 		const targets = new Set<string>();
 		let grew = true;

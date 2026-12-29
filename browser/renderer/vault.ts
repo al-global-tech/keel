@@ -1,18 +1,3 @@
-/**
- * 凭据保险库面板（工具栏钥匙图标 → 「凭据保险库」）。
- *
- * 一个面板、两个分段标签：**密码** 与 **TOTP**。两者在用户眼里是同一件事（"这个网站的凭据"），
- * 所以共用同一套交互：顶部图标工具条 → 先选中条目 → 再点图标操作。
- *
- * 两条安全边界（别打破）：
- * - **TOTP secret 永不出主进程**：这里拿到的是 `PublicTotpEntry`（无 secret），要码就发
- *   `totp.code { id }` 让主进程算；导出（`totp.export`）是唯一把 otpauth URI 带出来的出口。
- * - **密码明文按需揭示**：`passwords.list` 只下发投影（`hasPassword`，没有 password），
- *   点「显示密码」才走 `passwords.reveal { id }` 取一次明文，10 秒后自动盖回；
- *   写回只走 `passwords.upsert / remove`，渲染层从不持有整份明文列表。
- *
- * 条目里唯一的按钮是行右侧那串「验证码 / 密码」：点它 = 复制。其余动作都在顶栏。
- */
 import {
 	button,
 	call,
@@ -35,7 +20,6 @@ import { t, tf } from "./i18n.js";
 
 export type VaultTab = "passwords" | "totp" | "passkeys";
 
-/** 与主进程 `PublicTotpEntry` 对齐（没有 secret）。 */
 interface PublicTotpEntry {
 	id: string;
 	label: string;
@@ -49,7 +33,6 @@ interface PublicTotpEntry {
 	order: number;
 }
 
-/** 与主进程 `passwords.list` 的投影对齐（没有明文密码）。 */
 interface CredentialSummary {
 	id: string;
 	name: string;
@@ -59,7 +42,6 @@ interface CredentialSummary {
 	hasPassword: boolean;
 }
 
-/** 与主进程 `passkeys.list` 的投影对齐（没有 privateKey）。 */
 interface PublicPasskeyEntry {
 	id: string;
 	rpId: string;
@@ -73,7 +55,6 @@ interface PublicPasskeyEntry {
 	createdAt: string;
 }
 
-/** 与主进程 `passwords.import` 的回执对齐：只有条数，没有任何明文。 */
 interface ImportSummary {
 	imported: number;
 	updated: number;
@@ -108,7 +89,7 @@ async function copyText(value: string): Promise<void> {
 		await navigator.clipboard.writeText(value);
 		return;
 	} catch {
-		// 面板视图没有剪贴板权限时退回 execCommand
+
 	}
 	const area = element("textarea");
 	area.value = value;
@@ -124,9 +105,6 @@ async function copyText(value: string): Promise<void> {
 function formatAccount(entry: PublicTotpEntry): string {
 	return [entry.issuer, entry.account].filter(Boolean).join(" · ") || entry.label;
 }
-
-/* --------------------------------- 工具图标 ---------------------------------
-   16×16 描边图标，与外壳其它图标同口径（stroke: currentColor，线宽 1.2）。 */
 
 function scanToolIcon(): SVGSVGElement {
 	return createSvg(16, 16, "0 0 16 16", [
@@ -211,10 +189,6 @@ function trashToolIcon(): SVGSVGElement {
 	]);
 }
 
-/**
- * 图标工具按钮：名字走 `data-tip` 的 CSS 悬浮提示（`title` 留空，避免原生提示叠加一层）。
- * `data-tip-end` 让提示贴右对齐，免得最后几个图标的气泡被浮层圆角裁掉。
- */
 function toolButton(
 	icon: Node,
 	tip: string,
@@ -228,7 +202,6 @@ function toolButton(
 	return node;
 }
 
-/** 打开/刷新面板：每次都重新渲染（条目数不多，简单胜过增量 diff）。 */
 export async function vaultPanel(
 	container: HTMLElement,
 	onChange: () => void,
@@ -239,7 +212,6 @@ export async function vaultPanel(
 	const stale = () => token !== panelToken || !container.isConnected;
 	container.replaceChildren();
 
-	// 工具条挂在面板标题栏的动作槽里；没有标题栏（独立视图 / 单测）就落在内容区顶部
 	const tools = element("div", "pb-vault-tools");
 	if (header) header.replaceChildren(tools);
 	else container.append(tools);
@@ -254,8 +226,6 @@ export async function vaultPanel(
 	const state = await call<BrowserState>("state").catch(() => undefined);
 	const pageUrl = state?.tabs.find((tab) => tab.id === state.activeTabId)?.url;
 	const pageOrigin = originOf(pageUrl);
-
-	/* ------------------------------- 状态 ------------------------------- */
 
 	let activeTab: VaultTab =
 		options.tab === "totp"
@@ -291,8 +261,6 @@ export async function vaultPanel(
 	const selectedEntry = (): CredentialSummary | PublicTotpEntry | undefined =>
 		activeTab === "passwords" ? selectedPassword() : selectedTotp();
 
-	/* ------------------------------ 骨架 ------------------------------ */
-
 	const tabBar = element("div", "pb-vault-tabs");
 	const passwordTabButton = element("button", "pb-vault-tab", t("vaultTabPasswords"));
 	const totpTabButton = element("button", "pb-vault-tab", t("vaultTabTotp"));
@@ -312,8 +280,6 @@ export async function vaultPanel(
 	const exportArea = element("div", "pb-vault-export");
 	exportArea.hidden = true;
 	const hint = element("p", "pb-muted pb-vault-keys", t("vaultHintKeys"));
-
-	/* --------------------------- 密码：表单与动作 --------------------------- */
 
 	const passwordForm = element("form", "pb-form pb-editor-inline");
 	passwordForm.hidden = true;
@@ -416,7 +382,7 @@ export async function vaultPanel(
 		revealedEver = true;
 		syncTools();
 		notify(t("passwordRevealed"));
-		// 明文只在屏幕上停 10 秒：演示/同事路过时不该一直亮着
+
 		revealTimer = setTimeout(() => {
 			if (!stale()) hideRevealed();
 		}, 10_000);
@@ -434,8 +400,6 @@ export async function vaultPanel(
 		await call("passwords.fill", { id: entry.id });
 		notify(t("credentialFilled"));
 	}
-
-	/* ------------------------------- TOTP：动作 ------------------------------- */
 
 	const filePicker = element("input");
 	filePicker.type = "file";
@@ -584,8 +548,6 @@ export async function vaultPanel(
 		}
 	}
 
-	/* ------------------------------ 工具条 ------------------------------ */
-
 	const separator = (): HTMLElement => element("span", "pb-vault-sep");
 	const passwordGroup = element("div", "pb-vault-group");
 	const totpGroup = element("div", "pb-vault-group");
@@ -597,7 +559,7 @@ export async function vaultPanel(
 	};
 
 	const addPasswordButton = toolButton(plusToolIcon(), t("addCredential"), () => openPasswordForm());
-	/** 导入整份 CSV：选文件与解析都在主进程里（`passwords.import`），这里只拿回来条数。 */
+
 	const importPasswordButton = toolButton(importToolIcon(), t("credentialImport"), () => {
 		void (async () => {
 			importPasswordButton.disabled = true;
@@ -799,7 +761,6 @@ export async function vaultPanel(
 
 	tools.append(passwordGroup, passkeyGroup, totpGroup);
 
-	/** 没选中行 / 已在首尾时把动作图标置灰（置灰 = 点了没反应，不让用户猜）。 */
 	function syncTools(): void {
 		passwordGroup.hidden = activeTab !== "passwords";
 		passkeyGroup.hidden = activeTab !== "passkeys";
@@ -812,14 +773,12 @@ export async function vaultPanel(
 		const hasTotp = index >= 0;
 		for (const node of [fillTotpButton, exportButton, exportAllButton, editTotpButton, removeTotpButton])
 			node.disabled = !hasTotp;
-		// 扫码进行中不要被这里重新启用（它自己的 finally 会恢复）
+
 		scanButton.disabled = scanButton.dataset.tip === t("totpScanning");
 		upButton.disabled = !hasTotp || index === 0;
 		downButton.disabled = !hasTotp || index >= orderedTotp.length - 1;
 		refreshRevealIcon();
 	}
-
-	/* ------------------------------ 选中态 ------------------------------ */
 
 	function selectPassword(id: string | undefined): void {
 		selectedPasswordId = id;
@@ -867,8 +826,6 @@ export async function vaultPanel(
 		rows.get(order[next])?.scrollIntoView({ block: "nearest" });
 	}
 
-	/* ------------------------------- 渲染 ------------------------------- */
-
 	function passwordRow(entry: CredentialSummary): HTMLElement {
 		const matched = !!pageOrigin && originOf(entry.url) === pageOrigin;
 		const row = element("div", "pb-list-item pb-vault-item pb-vault-item-password");
@@ -904,7 +861,7 @@ export async function vaultPanel(
 
 	function totpRow(entry: PublicTotpEntry): HTMLElement {
 		const matched = !!entry.origin && entry.origin === pageOrigin;
-		// 两行栅格：① 名称 + 站点徽标 / 验证码   ② 账号 + 站点 + 进度 + 秒数
+
 		const row = element("div", "pb-list-item pb-vault-item pb-vault-item-totp");
 		const head = element("div", "pb-vault-head");
 		const title = element("div", "pb-vault-title");
@@ -998,7 +955,7 @@ export async function vaultPanel(
 				selectPassword(undefined);
 				return;
 			}
-			// 当前站点的凭据置顶：用户十有八九是来填这一条
+
 			credentials = credentials
 				.slice()
 				.sort((a, b) => Number(originOf(b.url) === pageOrigin) - Number(originOf(a.url) === pageOrigin));
@@ -1064,8 +1021,6 @@ export async function vaultPanel(
 	]);
 	render();
 
-	/* ------------------------------ 键盘流 ------------------------------ */
-
 	const onKeydown = (event: KeyboardEvent): void => {
 		if (stale()) {
 			document.removeEventListener("keydown", onKeydown, true);
@@ -1073,7 +1028,7 @@ export async function vaultPanel(
 		}
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 		const target = event.target as HTMLElement | null;
-		// 正在打字 / 焦点在按钮或链接上时一律不拦：Enter 在那些地方是原生的「点击」
+
 		if (target && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName) || target.isContentEditable)) return;
 		if (event.key === "ArrowDown") {
 			event.preventDefault();
@@ -1099,7 +1054,6 @@ export async function vaultPanel(
 	};
 	document.addEventListener("keydown", onKeydown, true);
 
-	// 码到点就换：按剩余时间精确调度，细线与秒数每秒走一格
 	const timer = setInterval(() => {
 		if (stale()) {
 			clearInterval(timer);

@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { normalizeServerUrl } from "./settings.js";
 import { getMessage } from "./i18n.js";
 

@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 企业微信工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "企业微信 (WeCom) 工作台与机器人",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -30,7 +24,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// Webhook 快捷卡片推送
 		webhookPushTitle: "📣 群机器人 Webhook 快捷卡片推送",
 		cardTitleLabel: "卡片标题:",
 		cardTitlePlaceholder: "如：系统发布通知 / 告警通报",
@@ -43,7 +36,6 @@ export const DICT = {
 		pushSuccess: "✅ 企业微信消息推送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "💼 企业微信参数配置",
 		webhookSectionTitle: "群机器人 Webhook (快速接入群消息推送)",
 		webhookKeyLabel: "Webhook Key (或完整地址中的 key 参数, 加密保存):",
@@ -73,7 +65,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密保存，留空保持)",
 		webhookKeyPlaceholder: "填入 Webhook Key",
 		corpSecretPlaceholder: "填入 CorpSecret",
@@ -86,11 +77,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "企業微信 (WeCom) 工作臺與機器人",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -109,7 +99,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// Webhook 快捷卡片推送
 		webhookPushTitle: "📣 群機器人 Webhook 快捷卡片推送",
 		cardTitleLabel: "卡片標題:",
 		cardTitlePlaceholder: "如：系統釋出通知 / 告警通報",
@@ -122,7 +111,6 @@ export const DICT = {
 		pushSuccess: "✅ 企業微信訊息推送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 参数配置弹窗
 		settingsTitle: "💼 企業微信引數配置",
 		webhookSectionTitle: "群機器人 Webhook (快速接入群訊息推送)",
 		webhookKeyLabel: "Webhook Key (或完整地址中的 key 引數, 加密儲存):",
@@ -152,7 +140,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密儲存，留空保持)",
 		webhookKeyPlaceholder: "填入 Webhook Key",
 		corpSecretPlaceholder: "填入 CorpSecret",
@@ -165,11 +152,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "WeCom workbench & bot",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -188,7 +174,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Webhook quick card push
 		webhookPushTitle: "📣 Quick card push via a group-bot Webhook",
 		cardTitleLabel: "Card title:",
 		cardTitlePlaceholder: "e.g. release notice / alert summary",
@@ -202,7 +187,6 @@ export const DICT = {
 		pushSuccess: "✅ WeCom message pushed!",
 		sendFailed: "Send failed: {error}",
 
-		// Settings modal
 		settingsTitle: "💼 WeCom settings",
 		webhookSectionTitle: "Group-bot Webhook (quick group-message push)",
 		webhookKeyLabel: "Webhook Key (or the key query parameter of the full URL; stored encrypted):",
@@ -232,7 +216,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save config",
 
-		// Credential placeholders and modal notices
 		secretStoredPlaceholder: "●●●●●● (stored encrypted; leave blank to keep)",
 		webhookKeyPlaceholder: "Enter the Webhook Key",
 		corpSecretPlaceholder: "Enter the CorpSecret",
@@ -246,12 +229,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

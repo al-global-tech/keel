@@ -251,7 +251,7 @@ export class TaskRecoveryManager {
 	private loadError: boolean = false;
 	private quarantine: QuarantinedTaskOutcome[] = [];
 	private readonly writer?: SerializedJsonWriter;
-	/** 构造期的迁移 / 孤儿结算也是一次真实落盘，后来的写入必须排在它后面。 */
+
 	private bootstrap: Promise<void> = Promise.resolve();
 	private bootstrapError: unknown;
 
@@ -265,12 +265,12 @@ export class TaskRecoveryManager {
 			this.statePath = join(options.dataDir, "task-recovery-state.json");
 			this.legacyOutboxPath = join(options.dataDir, "task-recovery-outbox.json");
 			this.legacyLeasesPath = join(options.dataDir, "task-active-leases.json");
-			// 恢复状态是重启后要用的真值：串行落盘（同一文件有序、不阻塞事件循环），每个写入点都 await。
+
 			this.writer = createSerializedJsonWriter(this.statePath, { label: "task-recovery-state.json" });
 		}
 
 		this.bootstrap = this.loadStateAndMigrate(options.onHaltOrphaned).catch((error: unknown) => {
-			// 读盘损坏是同步判定的 `loadError`；能走到这里的只有构造期落盘失败，记下真实原因等下一次写入抛出。
+
 			this.bootstrapError = error;
 			this.loadError = true;
 			console.error("[device-center] 任务恢复状态初始化落盘失败：", error);
@@ -306,10 +306,6 @@ export class TaskRecoveryManager {
 		}
 	}
 
-	/**
-	 * 真正落盘：容量校验 + 串行队列写入（`writeNow` 等到落盘才返回，失败抛出）。
-	 * 构造期自己也要用，所以这里不等 `bootstrap`（否则自等自己死锁）。
-	 */
 	private async persistState(state: DeviceTaskRecoveryStateFile): Promise<void> {
 		if (!this.writer) return;
 		const document = { ...state, version: 2 as const, quarantine: state.quarantine ?? this.quarantine };
@@ -318,7 +314,6 @@ export class TaskRecoveryManager {
 		await this.writer.writeNow(document);
 	}
 
-	/** 运行期落盘入口：先等构造期那笔写落定，再按当前快照写；写成功才允许改内存。 */
 	private async writeStateToDisk(state: DeviceTaskRecoveryStateFile): Promise<void> {
 		if (!this.writer) return;
 		await this.bootstrap;
@@ -329,7 +324,6 @@ export class TaskRecoveryManager {
 		await this.persistState(state);
 	}
 
-	/** 等所有已登记的写入落定（测试 / 关停用）。 */
 	async flush(): Promise<void> {
 		await this.bootstrap;
 		await this.writer?.flush();

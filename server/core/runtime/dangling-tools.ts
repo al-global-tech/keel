@@ -8,7 +8,7 @@ const DANGLING_TEXT: Record<DanglingCause, { zh: string; en: string }> = {
 		zh: "（系统：上一次运行未正常结束（可能是工具执行超时、模型流卡死或服务中断），该工具调用没有返回结果。为避免对话记录损坏，已自动填入一条合成结果。该命令可能已部分或全部执行，若需重跑请先确认是否会产生重复副作用。）",
 		en: "(System: the previous run did not finish cleanly (possibly a tool timeout, a hung model stream, or a service interruption) and this tool call never returned. A synthetic result was inserted automatically to keep the transcript valid. The command may have partly or fully run; confirm before re-running anything with side effects.)",
 	},
-	/** 回合当场收口（stop / 驱动报错 / ACP 超时）：记录要当场自洽，不是事后修文件。 */
+
 	interrupted: {
 		zh: "（系统：该工具调用没有返回结果——回合已结束（用户停止 / 引擎报错 / 请求超时）。已填入合成结果以保证记录一致；命令可能已部分执行，重跑前请先确认副作用。）",
 		en: "(System: this tool call returned no result because the turn ended (stopped by the user, an engine error, or a request timeout). A synthetic result was inserted to keep the transcript consistent; the command may have partly run — confirm before re-running anything with side effects.)",
@@ -241,21 +241,15 @@ export function healDanglingToolCallsInText(filePath: string, raw: string, cause
 }
 
 interface TailChain {
-	/** 最后一条带字符串 id 的条目（追加合成结果的 parentId 起点） */
+
 	lastId: string | null;
-	/** 尾部 assistant 消息的下标（-1 = 没有） */
+
 	tailIndex: number;
 	tailIds: Set<string>;
-	/** 父链走出窗口（窗口没覆盖文件开头时可能只是窗口太小，需要更大窗口） */
+
 	escaped: boolean;
 }
 
-/**
- * 沿 parentId 从最后一条回溯，找出「尾部 assistant 消息 + 它的工具调用 id」。
- *
- * `atFileStart` 为 false 时 `lines` 只是文件尾部的窗口：链走出窗口会标 `escaped`，
- * 由调用方决定扩大窗口还是回退整份读取。
- */
 function scanTailChain(lines: string[], atFileStart: boolean): TailChain {
 	const headers: (LineHeader | null)[] = new Array(lines.length).fill(null);
 	const byId = new Map<string, number>();
@@ -325,7 +319,6 @@ function danglingCallsOf(chain: TailChain, lines: string[]): DanglingToolCall[] 
 	return findDanglingToolCalls(after).filter((d) => chain.tailIds.has(d.toolCallId));
 }
 
-/** 为悬空工具调用追加合成结果（一条一条串到 `lastId` 后面），返回追加条数；失败 -1。 */
 export function appendDanglingResults(
 	filePath: string,
 	lastId: string,
@@ -362,21 +355,14 @@ export function appendDanglingResults(
 	}
 }
 
-/** 尾部窗口逐级放大：绝大多数转录第一个窗口就能判定 */
 const TAIL_WINDOWS = [256 * 1024, 1024 * 1024, 4 * 1024 * 1024, 16 * 1024 * 1024];
 
 export interface TailDanglingProbe {
-	/** 文件末尾最后一条带 id 的条目（`dangling` 非空时必有） */
+
 	lastId: string | null;
 	dangling: DanglingToolCall[];
 }
 
-/**
- * 只读文件尾部判定尾部悬空工具调用（打开前快路径，issue #945）。
- *
- * 返回 `null` = 窗口内无法判定（父链走出最大窗口），调用方应回退到整份读取。
- * 只在「修复必然不动文件」的转录上使用：那时没有重复 id，窗口内按 id 回溯与整份读取等价。
- */
 export async function probeTailDangling(filePath: string): Promise<TailDanglingProbe | null> {
 	let fh: fsPromises.FileHandle;
 	try {
@@ -395,8 +381,8 @@ export async function probeTailDangling(filePath: string): Promise<TailDanglingP
 			let text = buf.subarray(0, bytesRead).toString("utf8");
 			if (!atFileStart) {
 				const nl = text.indexOf("\n");
-				if (nl < 0) continue; // 整窗都是一行（超长行），换更大窗口
-				text = text.slice(nl + 1); // 丢掉窗口首行残片
+				if (nl < 0) continue;
+				text = text.slice(nl + 1);
 			}
 			const lines = text.split("\n");
 			const chain = scanTailChain(lines, atFileStart);

@@ -9,7 +9,6 @@ import { DevicePanel } from "./DevicePanel";
 
 export type Device = { id: string; name: string; remark?: string | null; online: boolean; alias?: string };
 
-/** 设备在 hub 上的访问地址；协议不合法（含账号密码等）时不给入口。 */
 function deviceTarget(hubUrl: string, deviceId: string): string | undefined {
 	try {
 		const base = new URL(hubUrl);
@@ -31,11 +30,11 @@ export function DeviceDirectory({
 	hubUrl: string;
 	currentDeviceId: string;
 	onRemarkUpdated?: (deviceId: string, remark: string) => void;
-	/** 成功打开某台设备后回调（手机抽屉用它收起自己）。 */
+
 	onAfterOpen?: () => void;
-	/** `page` = 设备中心整页卡片；`panel` = 左上角浮层 / 手机抽屉的紧凑列表。 */
+
 	variant?: "page" | "panel";
-	/** 触控布局（抽屉）：行 56px、44px 触控块、行内显示设备 ID。 */
+
 	mobile?: boolean;
 }) {
 	const t = useT();

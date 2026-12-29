@@ -1,17 +1,11 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * Telegram 工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		msgCount: "{n} 条",
 		unknownError: "未知错误",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Telegram 机器人工作台",
 		statusChecking: "检测中...",
 		configCredentials: "⚙️ 配置凭证",
@@ -31,7 +25,6 @@ export const DICT = {
 		error: "🔴 错误",
 		connectError: "🔴 连接出错",
 
-		// 快捷发送消息卡
 		sendCardTitle: "📤 快捷向 Telegram 发送消息",
 		targetChatLabel: "目标 Chat ID / 频道用户名:",
 		targetChatPlaceholder: "如：123456789 或 @mychannel (留空使用默认)",
@@ -43,7 +36,6 @@ export const DICT = {
 		sendSuccess: "✅ Telegram 消息发送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "✈️ Telegram 机器人凭证配置",
 		botTokenLabel: "Bot Token (来自 @BotFather, 加密存储):",
 		botTokenHint: "在 Telegram 中向 @BotFather 发送 /newbot 即可快速申请 Bot Token",
@@ -73,7 +65,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 保存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密保存，留空保持)",
 		botTokenPlaceholder: "填入 Bot Token",
 		pickDirTitle: "选择 Telegram 机器人执行项目根目录",
@@ -84,11 +75,10 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 	},
 	"zh-TW": {
-		// 通用
+
 		msgCount: "{n} 條",
 		unknownError: "未知錯誤",
 
-		// 顶栏与机器人状态卡
 		workbenchTitle: "Telegram 機器人工作臺",
 		statusChecking: "檢測中...",
 		configCredentials: "⚙️ 配置憑證",
@@ -108,7 +98,6 @@ export const DICT = {
 		error: "🔴 錯誤",
 		connectError: "🔴 連接出錯",
 
-		// 快捷发送消息卡
 		sendCardTitle: "📤 快捷向 Telegram 傳送訊息",
 		targetChatLabel: "目標 Chat ID / 頻道使用者名稱:",
 		targetChatPlaceholder: "如：123456789 或 @mychannel (留空使用預設)",
@@ -120,7 +109,6 @@ export const DICT = {
 		sendSuccess: "✅ Telegram 訊息傳送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 凭证配置弹窗
 		settingsTitle: "✈️ Telegram 機器人憑證配置",
 		botTokenLabel: "Bot Token (來自 @BotFather, 加密儲存):",
 		botTokenHint: "在 Telegram 中向 @BotFather 傳送 /newbot 即可快速申請 Bot Token",
@@ -150,7 +138,6 @@ export const DICT = {
 		cancel: "取消",
 		saveConfig: "💾 儲存配置",
 
-		// 凭证占位与弹窗内的提示
 		secretStoredPlaceholder: "●●●●●● (已加密儲存，留空保持)",
 		botTokenPlaceholder: "填入 Bot Token",
 		pickDirTitle: "選擇 Telegram 機器人執行專案根目錄",
@@ -161,11 +148,10 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 	},
 	en: {
-		// Common
+
 		msgCount: "{n} messages",
 		unknownError: "unknown error",
 
-		// Topbar and bot status card
 		workbenchTitle: "Telegram bot workbench",
 		statusChecking: "Checking...",
 		configCredentials: "⚙️ Credentials",
@@ -185,7 +171,6 @@ export const DICT = {
 		error: "🔴 Error",
 		connectError: "🔴 Connection error",
 
-		// Quick send card
 		sendCardTitle: "📤 Quick send to Telegram",
 		targetChatLabel: "Target Chat ID / channel username:",
 		targetChatPlaceholder: "e.g. 123456789 or @mychannel (blank uses the default)",
@@ -197,7 +182,6 @@ export const DICT = {
 		sendSuccess: "✅ Telegram message sent!",
 		sendFailed: "Send failed: {error}",
 
-		// Credentials modal
 		settingsTitle: "✈️ Telegram bot credentials",
 		botTokenLabel: "Bot Token (from @BotFather, stored encrypted):",
 		botTokenHint: "Send /newbot to @BotFather in Telegram to get a Bot Token quickly",
@@ -227,7 +211,6 @@ export const DICT = {
 		cancel: "Cancel",
 		saveConfig: "💾 Save config",
 
-		// Credential placeholders and modal notices
 		secretStoredPlaceholder: "●●●●●● (stored encrypted; leave blank to keep)",
 		botTokenPlaceholder: "Enter the Bot Token",
 		pickDirTitle: "Choose the project root for the Telegram bot",
@@ -239,12 +222,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

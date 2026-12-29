@@ -1,4 +1,3 @@
-/** 内联图片上限的数值真源在 `shared/`（web 客户端与服务端必须同一个数），这里只做再导。 */
 export { MAX_INLINE_IMAGE_BYTES, MAX_INLINE_IMAGE_MB } from "../shared/payload-limits.js";
 
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;

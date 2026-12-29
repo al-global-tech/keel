@@ -45,7 +45,6 @@ export function bufferClipboardSource(content: ClipboardContent): ClipboardSourc
 	};
 }
 
-/** File descriptors pin the selected originals. No complete file is held in memory. */
 export async function fileClipboardSource(
 	paths: string[],
 	signal: AbortSignal,
@@ -126,7 +125,6 @@ export async function fileClipboardSource(
 	}
 }
 
-/** Ordered writes and hashes are shared by memory and disk receivers. */
 function checkedSink(
 	offer: ClipboardOffer,
 	write: (item: number, offset: number, data: Buffer) => Promise<void>,

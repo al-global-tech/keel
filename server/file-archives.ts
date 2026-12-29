@@ -70,12 +70,6 @@ export async function safeDestination(root: string, name: string): Promise<strin
 	return path;
 }
 
-/**
- * Transform that enforces the 1 GiB expanded-size cap on the bytes that
- * actually flow through it. `total` makes several transforms share one global
- * counter — for ZIP extraction the header-declared uncompressedSize is
- * attacker-controlled, so the cap must be enforced on REAL decompressed output.
- */
 function byteLimit(total?: { bytes: number }) {
 	let bytes = 0;
 	return new Transform({

@@ -16,7 +16,6 @@ const WORKTREE_ACTIONS = ["list", "create", "switch", "remove"] as const;
 
 type WorktreeAction = (typeof WORKTREE_ACTIONS)[number];
 
-/** 每 action 要哪些参数，只在 `action` 字段里交代一次；字段本身不再写说明。 */
 export const WORKTREE_ACTION_SIGNATURE =
 	"list | create(path,branch?,newBranch?,commit?,switchTo?) | switch(path) | remove(path,force?)";
 
@@ -157,7 +156,7 @@ export function makeWorktreeTool(
 						);
 
 						if (params.switchTo) {
-							// #973：切 cwd = 换写入边界，先确认目标是已注册 worktree（不在 git worktree list 里就拒绝）。
+
 							await assertRegisteredWorktree(cwd, res.path, () => lang);
 							await host.setCwd(res.path);
 						}

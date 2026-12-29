@@ -1,8 +1,5 @@
 import type { SubagentToolHost } from "./subagents.js";
 
-/**
- * 把宿主工具面绑到固定/动态 owner 身份（`spawn` 的 parentId、`handoff` 的调用者自校验）�? * 从 `subagents.ts` 拆出的叶子：主派发器只保留 re-export，行数棘轮留给工具本体。
- */
 export function withSubagentOwner(
 	host: SubagentToolHost,
 	ownerId: string,

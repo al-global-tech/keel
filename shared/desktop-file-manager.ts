@@ -1,6 +1,5 @@
 export type DesktopFileRequest = (path: string, method?: string, body?: any) => Promise<any>;
 
-/** Runs only in the trusted controller document. Remote messages cannot initiate local IO. */
 export function desktopFileManager(options: {
 	remote: DesktopFileRequest;
 	local?: DesktopFileRequest;
@@ -231,7 +230,7 @@ export function desktopFileManager(options: {
 				try {
 					data = await list(next);
 				} catch (error: any) {
-					// Older device endpoints only accept directories.
+
 					if (!/\bENOTDIR\b/.test(error.message) || disposed || revision !== p.revision) throw error;
 					const split = /^[A-Za-z]:[\\/]/.test(next)
 						? Math.max(next.lastIndexOf("\\"), next.lastIndexOf("/"))

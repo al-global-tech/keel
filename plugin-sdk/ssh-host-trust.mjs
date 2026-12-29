@@ -53,7 +53,7 @@ export function verifyKnownHosts(contents, host, port, key) {
 }
 
 function knownHostsFile() {
-	// KEEL_* 是规范名；PI_WEB_* 是改名前的旧名，插件可能被老配置拉起，仍认一次。
+
 	const configured = (process.env.KEEL_SSH_KNOWN_HOSTS ?? process.env.PI_WEB_SSH_KNOWN_HOSTS)?.trim();
 	return path.resolve(
 		configured ? configured.replace(/^~(?=[/\\])/, os.homedir()) : path.join(os.homedir(), ".ssh", "known_hosts"),

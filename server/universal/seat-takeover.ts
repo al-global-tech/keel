@@ -1,22 +1,8 @@
-/**
- * 席位（seat）级跨页可见性：universal / durable 这些「每个客户端一个 `UniversalSession`」的引擎共用一份。
- *
- * 这里只负责「哪些对话还被别的席位握着」的投影；跨端读写不再迁移对话所有权，
- * 统一走 `shared-seat-view.ts` 的共享附着（宿主席位持有对话，观众附着读写）。
- */
 import { isPseudoClientId, isUnattendedClientId } from "../core/runtime/client-id-utils.js";
 import type { ElsewhereRunning } from "../../shared/protocol.js";
 import type { UniversalConversation } from "./universal-types.js";
 import { UniversalSession } from "./universal-session.js";
 
-/**
- * 本引擎里**别的席位**正握着的对话（跨页「另一处」行）。
- *
- * 口径：「握着」= 那是该席位**当前的对话**（prompt 只会往它里面写）、或上面有活回合、或有等回答的问卷。
- * 为什么不看该席位内存里的全部会话：universal 席位的会话表会从共享存储**惰性载入**整份历史
- * （`setCwd` / 历史列表），那些副本没人写，摊进「另一处」会把每个页面都变成一堆幻影行。
- * 本页自己握着同一条（同 id）的不重复出行 —— 与 pi 的 `listExternalRunning` 同口径。
- */
 export function listSeatElsewhere(
 	sessions: ReadonlyMap<string, UniversalSession>,
 	excludeClientId: string,
@@ -36,9 +22,7 @@ export function listSeatElsewhere(
 			const hasQuestion = session.heldConversationHasQuestion(conv.id);
 			if (conv.id !== activeId && !streaming && !hasQuestion) continue;
 			const isSubagent = Boolean(conv.isSubagent);
-			// 子代理对话默认不进「另一处」表，但它就是持有方的**当前对话**时必须露出：
-			// 否则 `isSeatHeldByOther` 说「别处持有」（本地切会被拒），这里又不列 → 桥接器选 local 打开，
-			// 回执报 ok 却什么都没切，前端等 30 秒静默失败。两边口径必须一致。
+
 			if (isSubagent && !exposeSubagents && !streaming && conv.id !== activeId) continue;
 			if (isSubagent && !conv.subagentParentId) continue;
 			if (!streaming && !hasQuestion && UniversalSession.isDefaultTitle(conv.title) && conv.messages.length === 0) {
@@ -82,7 +66,6 @@ function rowFor(
 	};
 }
 
-/** 这条对话此刻是不是**别的席位**的当前对话（新席位不许默默落上去，否则两个页面同时写同一份）。 */
 export function isSeatHeldByOther(
 	sessions: ReadonlyMap<string, UniversalSession>,
 	clientId: string,

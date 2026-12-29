@@ -1,13 +1,3 @@
-/**
- * 意图编译器（Ask）
- *
- * 流程：自然语言 → 结构化检索计划 → 多源召回 → 品味排序 → 有预算的取证 → 可引用的答案。
- *
- * 三条硬规则：
- * 1) 宁可弃权也不凑数：最优分低于阈值时返回 abstained，并列 nearMiss 说明差在哪。
- * 2) 预算是显式的：最多看多少候选、最多取证几条、超时后降级为"只看元数据"并标注 degraded。
- * 3) 引用必须带时间戳：答案里的每句话都能落到 ?t=秒，不给"我看完了"式的空口结论。
- */
 import { deepLink } from "./indexer.mjs?v=2.4.0";
 import { dayKey } from "./store.mjs?v=2.4.0";
 import { fmtSeconds, jaccard, parseDurationSec, tokens } from "./taste.mjs?v=2.4.0";
@@ -23,7 +13,6 @@ function numFrom(text) {
 	return CN_NUM[t] || 0;
 }
 
-/** 无 LLM 时的兜底：从中文请求里抽 2-4 个可直接站内搜索的词。 */
 export function extractKeywords(intent, { knownTopics = [] } = {}) {
 	const text = String(intent || "");
 	const found = [];
@@ -46,7 +35,7 @@ export function extractKeywords(intent, { knownTopics = [] } = {}) {
 			if (!run) continue;
 			if (run.length <= 10) push(run);
 			else {
-				// 长句：取开头 6 字 + 结尾 4 字，作为两个检索词
+
 				push(run.slice(0, 6));
 				push(run.slice(-4));
 			}
@@ -55,7 +44,6 @@ export function extractKeywords(intent, { knownTopics = [] } = {}) {
 	return found.slice(0, 4);
 }
 
-/** 规则版计划（也是 LLM 计划的合并底座）。 */
 export function heuristicPlan(intent, { settings = {}, profile = null } = {}) {
 	const text = String(intent || "");
 	const knownTopics = (profile?.positives || []).map((t) => t.topic);
@@ -173,7 +161,6 @@ export class AskEngine {
 		}
 	}
 
-	/** LLM 编译计划；失败或没模型就退回规则版。 */
 	async compile(intent, { profile = null, signal = undefined } = {}) {
 		const base = heuristicPlan(intent, { settings: this.#cfg, profile });
 		const llm = this.host?.llm;
@@ -217,10 +204,6 @@ export class AskEngine {
 		return "";
 	}
 
-	/**
-	 * 多源召回。每个源单独 try/catch，单个源失败不影响整体。
-	 * @returns {Promise<{candidates:Array, stats:Object}>}
-	 */
 	async retrieve(plan, { emit = () => {}, seen = null, signal = undefined, profile = null } = {}) {
 		const seenSet = seen instanceof Set ? seen : this.store.seenBvids();
 		const map = new Map();
@@ -252,7 +235,7 @@ export class AskEngine {
 			signal?.throwIfAborted?.();
 			emit({ step: "search", message: `🔍 检索「${kw}」…` });
 			const variants = [kw];
-			// 长词搜不到时用首/尾 6 字再试一次，避免一句长短语把结果卡成 0
+
 			if ([...kw].length > 7) {
 				variants.push([...kw].slice(0, 6).join(""), [...kw].slice(-6).join(""));
 			}
@@ -280,7 +263,6 @@ export class AskEngine {
 			} catch {}
 		}
 
-		// 顺藤摸瓜：拿当前候选里质量最高的两条去摸关联，扩大同好圈
 		if (map.size && plan.discovery) {
 			const seeds = [...map.values()].sort((a, b) => Number(b.play || 0) - Number(a.play || 0)).slice(0, 2);
 			for (const seed of seeds) {
@@ -293,7 +275,6 @@ export class AskEngine {
 			}
 		}
 
-		// 可信 UP 的新作
 		const trusted = profile ? [...profile.mids.entries()].filter(([, v]) => v.weight > 0.4).slice(0, 2) : [];
 		for (const [mid] of trusted) {
 			signal?.throwIfAborted?.();
@@ -308,7 +289,6 @@ export class AskEngine {
 		return { candidates, stats, seenSet };
 	}
 
-	/** 取证：先查索引（便宜），必要时才跑完整内容流水线（贵）。 */
 	async evidence(bvid, { meta = null, plan, signal = undefined } = {}) {
 		const cfg = this.#cfg;
 		let ing = { ok: false, source: "disabled", limitations: [] };
@@ -352,11 +332,6 @@ export class AskEngine {
 		return { ok: false, source: "none", chars: 0, text: "", quotes: [], limitations: limits };
 	}
 
-	/**
-	 * 完整问答。
-	 * @param {string} intent 自然语言请求
-	 * @param {{emit?:Function, signal?:AbortSignal, maxEvidence?:number, seen?:Set}} opts
-	 */
 	async run(intent, { emit = () => {}, signal = undefined, maxEvidence = 0, seen = null } = {}) {
 		const t0 = Date.now();
 		const profile = this.taste.profile();
@@ -367,7 +342,6 @@ export class AskEngine {
 			message: `🧭 计划（${via === "llm" ? "模型编译" : "规则编译"}）：主题 ${plan.topics.join(" / ") || "无"}${plan.recencyDays ? `，${plan.recencyDays} 天内` : ""}${plan.maxEvidence ? `，最多取证 ${plan.maxEvidence} 条` : ""}`,
 		});
 
-		// 用户主动问过的话题，记一条弱正反馈（0.2，45 天衰减）
 		this.taste.learnTopics(plan.topics, { weight: 0.2, origin: "ask" });
 
 		const { candidates, stats, seenSet } = await this.retrieve(plan, { emit, seen, signal, profile });
@@ -460,7 +434,6 @@ export class AskEngine {
 
 		items.sort((a, b) => b.score - a.score);
 
-		// 内容级去重：同一件事被多条讲时，只留代表条目，其他折叠成 duplicates
 		let finalItems = items;
 		try {
 			if (items.length > 1 && this.index) {
@@ -530,7 +503,6 @@ export class AskEngine {
 		return res;
 	}
 
-	/** 深读：把某条候选按时间轴展开成章节 + 引用。 */
 	async deepen({ askId = "", index: nth = 1, bvid = "", signal = undefined } = {}) {
 		let item = null;
 		let ask = null;

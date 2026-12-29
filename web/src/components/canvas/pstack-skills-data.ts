@@ -24,7 +24,6 @@ export function getPstackCategories(t: Translate): Record<PstackCategory, string
 	};
 }
 
-/** 技能名的 i18n 键，键与 `PSTACK_SKILLS_CONTENT[].id` 一一对应。 */
 const PSTACK_NAME_KEYS: Record<string, MessageKey> = {
 	architect: "canvas.pstack.skill.architect.name",
 	arena: "canvas.pstack.skill.arena.name",

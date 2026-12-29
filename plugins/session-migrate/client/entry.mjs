@@ -1,6 +1,5 @@
 import { makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 function appRoot() {
@@ -31,7 +30,6 @@ export default {
 			"padding:16px;display:flex;flex-direction:column;gap:14px;font-size:13px;height:100%;box-sizing:border-box;",
 		);
 
-		// —— 扫描 / 导入磁盘会话 ——
 		const row = el("div", "display:flex;gap:8px;align-items:center;flex-wrap:wrap;");
 		const sel = document.createElement("select");
 		sel.innerHTML =
@@ -44,7 +42,6 @@ export default {
 		const importBtn = el("button", null, t("importSelected"));
 		row.append(sel, scanBtn, cwdInput, importBtn);
 
-		// —— 上传导出文件导入（issue #887） ——
 		const upRow = el("div", "display:flex;gap:8px;align-items:center;flex-wrap:wrap;");
 		const fileInput = document.createElement("input");
 		fileInput.type = "file";
@@ -53,7 +50,7 @@ export default {
 		const uploadBtn = el("button", null, t("uploadImport"));
 		const upHint = el("span", "opacity:.7;font-size:12px;", t("uploadHint"));
 		upRow.append(fileInput, uploadBtn, upHint);
-		// 宿主全局语言单源：首帧按 locale.current() 取词，切语言后重涂静态文案
+
 		function applyStaticI18n() {
 			sel.innerHTML =
 				`<option value="all">${t("sourceAll")}</option>` +
@@ -80,7 +77,7 @@ export default {
 		}
 
 		const list = el("div", "display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;min-height:60px;");
-		// 重名三选一：覆盖 / 另存副本 / 取消（只在 409 时出现）
+
 		const conflict = el(
 			"div",
 			"display:none;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--border,#333);border-radius:6px;padding:8px;",
@@ -115,7 +112,7 @@ export default {
 				const info = el("div", "flex:1;min-width:0;overflow-wrap:anywhere;");
 				info.textContent = `[${it.source}] ${it.id} · ${t("msgCount", { n: it.messages ?? 0 })} · ${it.cwd || "?"} · ${it.preview || it.error || ""}`;
 				rowEl.append(cb, info);
-				// 导出只对 pi / omp 会话库开放（服务端按根目录校验）
+
 				if (it.source === "pi" || it.source === "omp") {
 					const exp = el("button", "flex-shrink:0;", t("export"));
 					exp.onclick = (ev) => {

@@ -1,8 +1,5 @@
 import { buildRebuiltContext } from "./turn-plan.js";
-/**
- * 对话分支：回滚到某条消息、持久化、分叉与就地编辑重发。
- * 从 universal-session.ts 拆出；会话表与运行态仍归 UniversalSession（端口 ConversationBranchingHost）。
- */
+
 import type { PromptAttachment, ServerMessage } from "../../shared/protocol.js";
 import type { BaseAgentDriver } from "./driver-base.js";
 import type { UniversalSessionStore } from "./session-store.js";

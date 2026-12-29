@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 动态壁纸面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 抽屉头部
+
 		libraryTitle: "🖼️ 壁纸库",
 		libraryTitleTooltip: "Wallpaper Engine 壁纸库",
 		settingsToggleTooltip: "折叠/展开外观与渲染配置",
@@ -16,7 +11,6 @@ export const DICT = {
 		rescan: "刷新",
 		closeLibraryTooltip: "关闭壁纸库",
 
-		// 外观与渲染配置
 		themeLabel: "专属主题:",
 		themeObsidian: "🌑 黑曜冷月（纯黑极简微透）",
 		themeFlow: "🖋️ 极简行文（极致紧凑·无界正文）",
@@ -47,7 +41,6 @@ export const DICT = {
 		rotateNowTooltip: "立即随机切换下一张壁纸",
 		rotateNow: "🎲 切下一张",
 
-		// 搜索与分类
 		searchPlaceholder: "搜索壁纸名称或标签...",
 		tabAll: "全部",
 		tabFavorites: "⭐ 收藏",
@@ -59,7 +52,6 @@ export const DICT = {
 		modePaged: "📑 分页模式",
 		modeAll: "📜 全部显示",
 
-		// 列表状态
 		loadingWallpapers: "正在加载壁纸...",
 		pageStats: "共 {n} 张",
 		pageStatsAll: "共 {total} 张 · 已全部展示 (点击顶栏切回分页)",
@@ -78,7 +70,6 @@ export const DICT = {
 		addFavorite: "加入收藏",
 		removeFavorite: "取消收藏",
 
-		// 外观预设导入导出
 		presetCopied: "外观预设已成功复制到剪贴板！",
 		presetCopyManual: "请复制外观预设 JSON：",
 		exportFailed: "导出失败：{error}",
@@ -86,7 +77,6 @@ export const DICT = {
 		presetImported: "外观预设导入成功！",
 		importFailed: "导入失败：{error}",
 
-		// 工具详情检查器
 		inspectorTitle: "工具详情",
 		inspectorDone: "已完成",
 		toggleRawTooltip: "点击切换回原有代码块展示",
@@ -115,7 +105,7 @@ export const DICT = {
 		statusDone: "已完成",
 	},
 	"zh-TW": {
-		// 抽屉头部
+
 		libraryTitle: "🖼️ 桌布庫",
 		libraryTitleTooltip: "Wallpaper Engine 桌布庫",
 		settingsToggleTooltip: "摺疊/展開外觀與渲染配置",
@@ -124,7 +114,6 @@ export const DICT = {
 		rescan: "重新整理",
 		closeLibraryTooltip: "關閉桌布庫",
 
-		// 外观与渲染配置
 		themeLabel: "專屬主題:",
 		themeObsidian: "🌑 黑曜冷月（純黑極簡微透）",
 		themeFlow: "🖋️ 極簡行文（極致緊湊·無界正文）",
@@ -155,7 +144,6 @@ export const DICT = {
 		rotateNowTooltip: "立即隨機切換下一張桌布",
 		rotateNow: "🎲 切下一張",
 
-		// 搜索与分类
 		searchPlaceholder: "搜尋桌布名稱或標籤...",
 		tabAll: "全部",
 		tabFavorites: "⭐ 收藏",
@@ -167,7 +155,6 @@ export const DICT = {
 		modePaged: "📑 分頁模式",
 		modeAll: "📜 全部顯示",
 
-		// 列表状态
 		loadingWallpapers: "正在載入桌布...",
 		pageStats: "共 {n} 張",
 		pageStatsAll: "共 {total} 張 · 已全部展示 (點選頂欄切回分頁)",
@@ -186,7 +173,6 @@ export const DICT = {
 		addFavorite: "加入收藏",
 		removeFavorite: "取消收藏",
 
-		// 外观预设导入导出
 		presetCopied: "外觀預設已成功複製到剪貼簿！",
 		presetCopyManual: "請複製外觀預設 JSON：",
 		exportFailed: "匯出失敗：{error}",
@@ -194,7 +180,6 @@ export const DICT = {
 		presetImported: "外觀預設匯入成功！",
 		importFailed: "匯入失敗：{error}",
 
-		// 工具详情检查器
 		inspectorTitle: "工具詳情",
 		inspectorDone: "已完成",
 		toggleRawTooltip: "點選切換回原有程式碼塊展示",
@@ -223,7 +208,7 @@ export const DICT = {
 		statusDone: "已完成",
 	},
 	en: {
-		// Drawer header
+
 		libraryTitle: "🖼️ Wallpaper library",
 		libraryTitleTooltip: "Wallpaper Engine library",
 		settingsToggleTooltip: "Collapse / expand appearance and rendering settings",
@@ -232,7 +217,6 @@ export const DICT = {
 		rescan: "Refresh",
 		closeLibraryTooltip: "Close the wallpaper library",
 
-		// Appearance and rendering settings
 		themeLabel: "Exclusive theme:",
 		themeObsidian: "🌑 Obsidian Moon (pure black, minimal glass)",
 		themeFlow: "🖋️ Pure Flow (compact, borderless body)",
@@ -264,7 +248,6 @@ export const DICT = {
 		rotateNowTooltip: "Switch to the next wallpaper right away",
 		rotateNow: "🎲 Next wallpaper",
 
-		// Search and categories
 		searchPlaceholder: "Search wallpaper names or tags…",
 		tabAll: "All",
 		tabFavorites: "⭐ Favorites",
@@ -276,7 +259,6 @@ export const DICT = {
 		modePaged: "📑 Paged",
 		modeAll: "📜 Show all",
 
-		// List states
 		loadingWallpapers: "Loading wallpapers…",
 		pageStats: "{n} wallpapers",
 		pageStatsAll: "{total} wallpapers · showing all (use the mode button to return to paging)",
@@ -296,7 +278,6 @@ export const DICT = {
 		addFavorite: "Add to favorites",
 		removeFavorite: "Remove from favorites",
 
-		// Appearance preset import / export
 		presetCopied: "Appearance preset copied to the clipboard.",
 		presetCopyManual: "Copy the appearance preset JSON:",
 		exportFailed: "Export failed: {error}",
@@ -304,7 +285,6 @@ export const DICT = {
 		presetImported: "Appearance preset imported.",
 		importFailed: "Import failed: {error}",
 
-		// Tool inspector
 		inspectorTitle: "Tool details",
 		inspectorDone: "Done",
 		toggleRawTooltip: "Switch back to the code block view",
@@ -334,12 +314,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

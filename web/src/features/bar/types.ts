@@ -19,10 +19,10 @@ export interface BarItemProps {
 	bar: "top" | "bottom" | "left" | "right";
 	chat: ChatState;
 	view?: ViewName;
-	/** Toggleable panels (terminal / SCM): highlight tracks open state (both can be open simultaneously). */
+
 	termOpen?: boolean;
 	gitOpen?: boolean;
-	/** 工作树是浮层：高亮跟窗口开关走，`view` 仍然是 chat。 */
+
 	worktreesOpen?: boolean;
 	plugins?: { id: string; name?: string; error?: string; icon?: string; iconSvg?: string }[];
 	onViewChange?: (view: ViewName) => void;

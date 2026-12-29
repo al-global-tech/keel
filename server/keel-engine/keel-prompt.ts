@@ -1,12 +1,3 @@
-/**
- * keel 的系统提示词组装（从 `keel-driver.ts` 抽出的纯逻辑）。
- *
- * 责任：把「宿主设置 + 已发现的项目上下文 + 工具注册面快照」渲染成
- * `{ promptSourceDefaults, effectiveSystemPrompt, toolsSchema }` 三件。
- *
- * 边界：不读盘、不碰宿主设置存储、不启动插件。发现（fs）与注册面（插件树）由调用方给快照，
- * 所以这份组装可以脱离真实会话直接测（守卫：`tests/unit/keel-prompt.test.ts`）。
- */
 import {
 	BUILTIN_SOUL,
 	DEFAULT_PROMPT_DISABLED,
@@ -18,7 +9,6 @@ import {
 import type { ContextFileEntry, SkillSummaryEntry } from "../../keel-engine/src/index.js";
 import type { ToolPolicy, ToolRegistry } from "../../keel-engine/src/index.js";
 
-/** 组装只需要设置里与提示词相关的那几项（宿主设置类型可以结构化满足它）。 */
 export interface KeelPromptSettings {
 	readonly toolLazyLoading?: boolean;
 	readonly toolOnDemandTools?: readonly string[];
@@ -49,10 +39,6 @@ export interface KeelPromptState {
 	readonly toolsSchema: string;
 }
 
-/**
- * 工具面快照：`known` 供片段目录（延迟加载目录 / 描述），`active` 是本轮真正声明给模型的 schema。
- * 注册面缺失（宿主未启动）时退回默认描述表，保持提示词结构稳定。
- */
 export function collectPromptToolSnapshot(input: {
 	readonly registry?: ToolRegistry;
 	readonly policy: ToolPolicy;
@@ -86,7 +72,7 @@ export function collectPromptToolSnapshot(input: {
 			})),
 		};
 	} catch {
-		// `resolveActive` 的 strict 校验（required 缺工具）属于策略配置错误，提示词这里不接管，交给投递路径报错。
+
 		return { known, active: [] };
 	}
 }
@@ -94,7 +80,7 @@ export function collectPromptToolSnapshot(input: {
 export function buildKeelPrompt(input: {
 	readonly settings: KeelPromptSettings;
 	readonly cwd: string;
-	/** 被策略禁用的工具名（延迟加载目录里同样要剔除）。 */
+
 	readonly disabledTools?: readonly string[];
 	readonly tools: { readonly known: readonly PromptToolSnapshot[]; readonly active: readonly PromptToolSnapshot[] };
 	readonly context: KeelPromptContext;

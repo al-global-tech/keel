@@ -86,10 +86,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
 
 export interface MemoryExplorerModalProps {
 	onClose: () => void;
-	/**
-	 * 打开后要落到的路径（相对 `<dataDir>/memory`）：`bot/<id>` 落到该 Bot 的第一篇，
-	 * `bot/<id>/MEMORY.md` 落到那一篇；空 = 打开第一篇（顶栏入口的旧行为）。
-	 */
+
 	initialPath?: string;
 }
 
@@ -105,12 +102,10 @@ function renderInlineMarkdown(text: string): string {
 		.replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
-/** 文档的 memory 相对路径（别名键、定位、面包屑共用同一种写法）。 */
 function fullDocPath(doc: { scope: string; path: string }): string {
 	return `${doc.scope}/${doc.path}`;
 }
 
-/** 深度优先找第一篇满足条件的文档；`full` 是 memory 相对路径。 */
 function findDocWhere(
 	folders: MemoryTreeFolder[],
 	docs: MemoryDocMeta[],
@@ -134,12 +129,12 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 	const [treeDocs, setTreeDocs] = useState<MemoryDocMeta[]>([]);
 	const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
 	const [stats, setStats] = useState<MemoryIndexStats | null>(null);
-	// 显示别名（服务端 `<dataDir>/memory/.aliases.json` 的投影）：只换标签，不换路径。
+
 	const [aliases, setAliases] = useState<Record<string, string>>({});
-	// `bot/<id>` 这一级的显示名来自注册表；读不到就回落到 id，面板不因此失败。
+
 	const [botNames, setBotNames] = useState<Record<string, string>>({});
 	const [aliasDraft, setAliasDraft] = useState<{ kind: MemoryNodeKind; path: string; value: string } | null>(null);
-	// 结构化记忆条目（来源/置信度/命中/晋升）仍住 `BotMemoryDialog`：入口从 Bot 行搬到面板里。
+
 	const [botEntriesId, setBotEntriesId] = useState<string | null>(null);
 
 	const [activeDoc, setActiveDoc] = useState<{ scope: string; path: string } | null>(null);
@@ -191,14 +186,10 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 			setActiveLineIdx(null);
 			setHighlightRange(range ?? null);
 		} catch {
-			// ignore
+
 		}
 	}, []);
 
-	/**
-	 * 打开时落到哪里：给了 `initialPath` 就落到它（`bot/<id>` 落到该 Bot 第一篇，
-	 * 文章路径就落那一篇，空文件夹就只展开、不抢着打开别人的文档）。
-	 */
 	const applyInitialFocus = useCallback(
 		async (folders: MemoryTreeFolder[], docs: MemoryDocMeta[]) => {
 			const target = String(initialPath ?? "")
@@ -210,7 +201,7 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 				if (first) await openDoc(first.scope, first.path);
 				return;
 			}
-			// 展开到目标：目标可能是文件夹（含它的祖先），也可能是文章。
+
 			const parts = target.split("/").filter(Boolean);
 			const prefixes: string[] = [];
 			for (let i = 1; i <= parts.length; i++) prefixes.push(parts.slice(0, i).join("/"));
@@ -262,7 +253,6 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 		void loadTree();
 	}, [loadTree]);
 
-	// Bot 名字：`bot/<id>` 这一级要显示"谁"，事实源是注册表投影；失败就留空，标签回落到 id。
 	useEffect(() => {
 		let alive = true;
 		void requestJson<{ bots?: { id?: string; name?: string }[] }>("/api/device-center/local-bots")
@@ -277,14 +267,13 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 				setBotNames(next);
 			})
 			.catch(() => {
-				// 注册表读不到只影响标签，不影响记忆本身
+
 			});
 		return () => {
 			alive = false;
 		};
 	}, []);
 
-	// 定位到目标行（jsdom 没有 scrollIntoView，取不到就跳过）。
 	useEffect(() => {
 		const target = pendingScrollRef.current;
 		if (!target) return;
@@ -299,7 +288,7 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape") {
-				// 嵌套的结构化记忆面板自己会收 Esc；别把外层记忆面板一起关掉。
+
 				if (botEntriesId) return;
 				if (pendingDelete) setPendingDelete(null);
 				else if (ctxMenu) setCtxMenu(null);
@@ -495,13 +484,11 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 
 	const labelSources: MemoryLabelSources = useMemo(() => ({ aliases, botNames }), [aliases, botNames]);
 
-	/** 单个节点（文件夹/文章）的显示名：别名 > Bot 名 > 原名，规则住在 `../memory-label`。 */
 	const labelOf = useCallback(
 		(node: { kind: MemoryNodeKind; path: string; name: string }) => memoryNodeLabel(node, labelSources),
 		[labelSources],
 	);
 
-	/** 面包屑/搜索结果/确认框里的整条路径标签（同一规则逐级套用）。 */
 	const labelLine = useCallback(
 		(path: string) =>
 			memoryPathLabels({ path, kind: "doc" }, labelSources)
@@ -510,7 +497,6 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 		[labelSources],
 	);
 
-	/** 设置/清除显示别名（空串 = 清除，回退原名）。只换标签，不碰文档与索引。 */
 	const commitAlias = useCallback(async (kind: MemoryNodeKind, path: string, value: string) => {
 		setAliasDraft(null);
 		try {
@@ -525,7 +511,6 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 		}
 	}, []);
 
-	/** 就地改别名：先把祖先展开，再把该行的名字换成输入框。 */
 	const startAliasEdit = useCallback(
 		(kind: MemoryNodeKind, path: string) => {
 			const parts = path.split("/").filter(Boolean);
@@ -899,7 +884,6 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 				continue;
 			}
 
-			// 折叠多行代码块为整块 <pre class="code-block">（未在编辑该块任何一行时）
 			if (lines[i].trim().startsWith("```")) {
 				let end = i + 1;
 				while (end < lines.length && !lines[end].trim().startsWith("```")) end++;
@@ -923,9 +907,8 @@ export function MemoryExplorerModal({ onClose, initialPath }: MemoryExplorerModa
 		return nodes;
 	};
 
-	// 面包屑与搜索结果都用同一条标签规则：定位照旧认路径，显示名可以是别名或 Bot 名。
 	const crumbParts = activeDoc ? memoryPathLabels({ path: fullDocPath(activeDoc), kind: "doc" }, labelSources) : [];
-	// 当前视野属于哪个 Bot：优先看打开的文章，其次看这次打开时定位的目标（空记忆目录也要能进结构化面板）。
+
 	const botIdInView = botIdOfMemoryPath(activeDoc ? fullDocPath(activeDoc) : String(initialPath ?? "").trim());
 
 	return (

@@ -1,4 +1,3 @@
-/// <reference lib="dom" />
 import { getMessage } from "./i18n.js";
 
 export type DetailLevel = "compact" | "standard" | "full";

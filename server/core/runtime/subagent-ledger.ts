@@ -1,21 +1,3 @@
-/**
- * 子代理运行账本（run ledger）：把每次派发的生命周期落到 `<dataDir>/subagent-runs/<runId>/`，
- * 让「工作不会因为重启就消失」——重启后仍能列出、取回证据与结果尾部，并据此续跑。
- *
- * 两层文件，职责不重叠：
- *   · `status.json` —— 机器可读的当前状态（原子替换，最后写者胜）。
- *   · `events.jsonl` —— 追加式生命周期流水（有字节上限，截断后打一条标记就不再写）。
- *
- * 三条硬约束：
- *   1. **不阻塞热路径**：所有写入进每个 run 的串行队列，调用方 fire-and-forget；失败只记 `lastError`，
- *      绝不让账本问题打断派发或回合结束。
- *   2. **有界**：run 目录数（默认 200）、单条 run 的事件字节（256KB）、prompt/输出尾部都有上限。
- *   3. **重启可辨别**：每条记录带本进程 `bootId`；`recover()` 只把「别的 boot 留下的 running」判为
- *      interrupted，绝不猜活着的运行。
- *
- * 续跑语义见 `resumeLedgerRun`：进程内子代理会话不落盘，因此续跑是「带上下文重派」（relaunch），
- * 不是假装接上原转录；落盘的持久化子代理仍在历史里可回看，账本给出 sessionFile。
- */
 import { mkdir, readFile, readdir, rm, stat, appendFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -58,7 +40,7 @@ export interface LedgerRunRecord {
 	template?: string;
 	model?: string;
 	thinking?: string;
-	/** 原始任务（有界），续跑时原样带上。 */
+
 	prompt: string;
 	state: LedgerRunState;
 	bootId: string;
@@ -70,13 +52,13 @@ export interface LedgerRunRecord {
 	worktree?: LedgerWorktree;
 	evidence?: LedgerEvidence;
 	error?: string;
-	/** 最后一次助手输出的尾部（有界），重启后仍能看一眼结论。 */
+
 	outputTail?: string;
-	/** 完成通知真正投出去的时刻（只在提交点写， #981）。 */
+
 	notifiedAt?: number;
-	/** 上一次投递失败的原因（#1043）：失败不写 `notifiedAt`，但也不许无声无息。 */
+
 	notifyError?: string;
-	/** 完成通知投递尝试次数（#1043）。 */
+
 	notifyAttempts?: number;
 	resumedFrom?: string;
 	resumedBy?: string;
@@ -85,7 +67,6 @@ export interface LedgerRunRecord {
 
 export type TerminalLedgerState = Exclude<LedgerRunState, "running">;
 
-/** 终态集合：`running` 是唯一的非终态。 */
 export function isTerminalLedgerState(state: LedgerRunState): state is TerminalLedgerState {
 	return state !== "running";
 }
@@ -96,7 +77,6 @@ export const LEDGER_PROMPT_CAP = 8 * 1024;
 export const LEDGER_OUTPUT_CAP = 4 * 1024;
 export const LEDGER_EVIDENCE_ITEMS_CAP = 5;
 
-/** 本进程身份：只用于区分「这群 running 是上一次进程留下的」。 */
 const BOOT_ID = randomUUID();
 
 export function ledgerBootId(): string {
@@ -206,13 +186,10 @@ function normalizeRecord(raw: unknown): LedgerRunRecord | undefined {
 export interface SubagentLedgerOptions {
 	maxRuns?: number;
 	now?: () => number;
-	/** 单 run 事件字节上限（测试与压测可调）。 */
+
 	eventBytesCap?: number;
 }
 
-/**
- * 单进程、单 dataDir 一份实例（`getSubagentLedger()` 缓存）。多 ClientSession 共享同一份运行账本。
- */
 export class SubagentLedger {
 	readonly root: string;
 	private readonly maxRuns: number;
@@ -251,7 +228,6 @@ export class SubagentLedger {
 		return join(this.runDir(runId), "events.jsonl");
 	}
 
-	/** 首次读取时把磁盘上的记录装进内存；后续读走内存，写走串行队列。 */
 	ready(): Promise<void> {
 		if (!this.enabled) return Promise.resolve();
 		this.readyPromise ??= this.load();
@@ -274,7 +250,7 @@ export class SubagentLedger {
 				this.records.set(record.runId, record);
 				this.eventBytes.set(record.runId, size);
 			} catch {
-				// 半写的目录/损坏的 status：跳过，不影响其它 run。
+
 			}
 		}
 	}
@@ -298,7 +274,6 @@ export class SubagentLedger {
 		});
 	}
 
-	/** 写入/更新一条运行记录（与已有记录字段合并）。 */
 	upsert(patch: LedgerRunRecord, opts: { restart?: boolean } = {}): void {
 		if (!this.enabled || !patch.runId) return;
 		const previous = this.records.get(patch.runId);
@@ -325,8 +300,7 @@ export class SubagentLedger {
 			updatedAt: patch.updatedAt ?? this.now(),
 			bootId: patch.bootId || previous?.bootId || BOOT_ID,
 		};
-		// 终态单调（issues #981 / #964）：迟到的 `turn_end` / `completion_requested` 不得把已完成的
-		// run 改回 running。从终态回到 running 只有一个入口：显式 `steer_restart` / 新 run（`restart`）。
+
 		if (previous && isTerminalLedgerState(previous.state) && next.state === "running" && !opts.restart) {
 			next.state = previous.state;
 			next.finishedAt = previous.finishedAt;
@@ -339,15 +313,13 @@ export class SubagentLedger {
 		void this.ready().then(() => this.prune());
 	}
 
-	/** 追加一条生命周期事件；超过字节上限后只打一条截断标记。 */
 	event(runId: string, event: string, detail?: Record<string, unknown>): void {
 		if (!this.enabled || !runId) return;
 		const record = this.records.get(runId);
 		if (record?.eventsTruncated) return;
 		const bytes = this.eventBytes.get(runId) ?? 0;
 		if (bytes >= this.eventBytesCap) {
-			// 只对已建档（upsert 过）的 run 打截断标记：record 不存在说明事件先于建档到来，
-			// 此时 set 一条缺 state 的 stub 会污染 list()/read() 与后续 upsert 的合并基底。
+
 			if (!record) return;
 			this.records.set(runId, { ...record, eventsTruncated: true, runId });
 			this.enqueue(runId, async () => {
@@ -364,7 +336,6 @@ export class SubagentLedger {
 		});
 	}
 
-	/** 读某个 run 的最近事件（尾部），给 get_result 的账本回落做生命周期回放。 */
 	async events(runId: string, limit = 8): Promise<LedgerEvent[]> {
 		if (!this.enabled) return [];
 		await this.ready();
@@ -382,7 +353,7 @@ export class SubagentLedger {
 					const parsed = JSON.parse(line) as LedgerEvent;
 					if (parsed && typeof parsed.event === "string") out.push(parsed);
 				} catch {
-					// 半写的行直接跳过。
+
 				}
 			}
 			return out;
@@ -406,7 +377,6 @@ export class SubagentLedger {
 		return out.sort((a, b) => b.updatedAt - a.updatedAt);
 	}
 
-	/** 重启对账：别的 boot 留下的 running 一律判 interrupted（本 boot 的活运行不动）。 */
 	async recover(): Promise<LedgerRunRecord[]> {
 		if (!this.enabled) return [];
 		await this.ready();
@@ -423,10 +393,6 @@ export class SubagentLedger {
 		return recovered;
 	}
 
-	/**
-	 * 收口一个 run：只接受终态，且**不会被已终态的记录覆盖**（第一次终态就是定论）。
-	 * 返回 true 表示本次真的写入了终态；false = 已经是终态（迟到的重复收口）或记录不存在。
-	 */
 	finish(runId: string, state: TerminalLedgerState, patch: Partial<LedgerRunRecord> = {}): boolean {
 		if (!this.enabled || !runId) return false;
 		const previous = this.records.get(runId);
@@ -436,7 +402,6 @@ export class SubagentLedger {
 		return true;
 	}
 
-	/** 完成通知真投出去的那一刻（提交点）才记 notifiedAt：失败/排队都不算通知过。 */
 	markNotified(runId: string): void {
 		if (!this.enabled || !runId) return;
 		const record = this.records.get(runId);
@@ -444,10 +409,6 @@ export class SubagentLedger {
 		this.upsert({ ...record, runId, notifiedAt: this.now(), notifyError: undefined });
 	}
 
-	/**
-	 * 投递失败留痕（#1043）：`notifiedAt` 保持空（"没通知过"是真话），失败原因与次数写进账本，
-	 * 免得前端/排查看到的又是"已通知但没送到"。
-	 */
 	markNotifyFailed(runId: string, reason: string): void {
 		if (!this.enabled || !runId) return;
 		const record = this.records.get(runId);
@@ -463,11 +424,10 @@ export class SubagentLedger {
 		this.event(runId, "notify_failed", { reason: boundText(reason, 512), attempts });
 	}
 
-	/** 标记某个 run 已被续跑（记录新 run 身份，避免重复续跑）。 */
 	markResumed(runId: string, newRunId: string): void {
 		const record = this.records.get(runId);
 		if (!record) return;
-		// 还在 running 却没活着的运行（例如上次进程没来得及收口）：续跑即视为中断后重派。
+
 		const state: LedgerRunState = record.state === "running" ? "interrupted" : record.state;
 		this.upsert({ ...record, state, resumedBy: newRunId, updatedAt: this.now() });
 		this.event(runId, "resumed", { runId: newRunId });
@@ -477,7 +437,6 @@ export class SubagentLedger {
 		return Promise.all(this.queues.values()).then(() => undefined);
 	}
 
-	/** 只保留最近 maxRuns 个 run 目录（活运行最后才考虑）。 */
 	private async prune(): Promise<void> {
 		if (this.records.size <= this.maxRuns) return;
 		const candidates = [...this.records.values()]
@@ -487,21 +446,17 @@ export class SubagentLedger {
 			if (this.records.size <= this.maxRuns) return;
 			this.records.delete(record.runId);
 			this.eventBytes.delete(record.runId);
-			// 先等这个 run 的写队列排空，否则排队中的 mkdir 会在 rm 之后把目录又建回来。
+
 			await (this.queues.get(record.runId) ?? Promise.resolve()).catch(() => {});
 			try {
 				await rm(this.runDir(record.runId), { recursive: true, force: true });
 			} catch {
-				// 删不掉就下次再删；账本不能因此报错给用户。
+
 			}
 		}
 	}
 }
 
-/**
- * 续跑提示词：子代理会话在进程内，重启后接不上原转录，所以把「原任务 + 已知进度 + 证据 + 工作树」
- * 原样交给新的一次运行，并要求它别重做已完成的部分。
- */
 export function buildResumePrompt(record: LedgerRunRecord, extra?: string): string {
 	const parts = [
 		`[Resume] An earlier run of this task was interrupted (runId=${record.runId}, state=${record.state}).`,
@@ -532,7 +487,6 @@ export function buildResumePrompt(record: LedgerRunRecord, extra?: string): stri
 
 const ledgers = new Map<string, SubagentLedger>();
 
-/** dataDir 级单例：同一进程里所有 ClientSession 共用一份账本。 */
 export function getSubagentLedger(dataDir: string, opts?: SubagentLedgerOptions): SubagentLedger {
 	const key = dataDir;
 	const existing = ledgers.get(key);
@@ -544,12 +498,10 @@ export function getSubagentLedger(dataDir: string, opts?: SubagentLedgerOptions)
 
 let disabledLedger: SubagentLedger | undefined;
 
-/** 没有 dataDir 的宿主（测试假体、纯内存引擎）用它：整本账禁用，绝不落盘。 */
 export function disabledSubagentLedger(): SubagentLedger {
 	return (disabledLedger ??= new SubagentLedger("", { maxRuns: 0 }));
 }
 
-/** 测试用：清掉单例缓存，避免跨用例共享账本。 */
 export function resetSubagentLedgersForTests(): void {
 	ledgers.clear();
 }

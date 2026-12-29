@@ -6,12 +6,6 @@ import { pathToFileURL } from "node:url";
 import { runProcess } from "../run-process.js";
 import type { EmbeddingProvider } from "./types.js";
 
-/**
- * 向量化（Embedding）提供器：
- * 1. OpenAI `/v1/embeddings` 兼容接口（OpenAI / Ollama / vLLM / OneAPI）
- * 2. 可选本地轻量模型（`@huggingface/transformers` + ONNX，默认不安装不下载，仅用户显式启用时按需安装到 `<dataDir>/memory/.runtime`）
- */
-
 export const DEFAULT_LOCAL_EMBED_MODEL = "Xenova/bge-small-zh-v1.5";
 
 export interface OpenAiEmbeddingOptions {
@@ -118,16 +112,12 @@ export function isLocalEmbeddingRuntimeReady(dataDir: string): boolean {
 	return resolveTransformersEntry(dataDir) !== null;
 }
 
-/**
- * 仅在用户显式点击启用本地模型时调用，将 `@huggingface/transformers` 安装到 `<dataDir>/memory/.runtime`。
- */
 export async function installLocalEmbeddingRuntime(dataDir: string): Promise<void> {
 	if (isLocalEmbeddingRuntimeReady(dataDir)) return;
 	const runtimeDir = localEmbeddingRuntimeDir(dataDir);
 	await mkdir(runtimeDir, { recursive: true });
 	const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-	// 走子进程出口一（npm 安装是慢命令：等 close、收输出、Windows 上不弹黑窗），
-	// 不再自己 spawn 一遍 stdio/信号收集；stderr 尾部仍原样带进错误信息。
+
 	const res = await runProcess({
 		cmd: npmCmd,
 		args: ["install", "--no-save", "--no-audit", "--no-fund", "--prefix", runtimeDir, "@huggingface/transformers"],

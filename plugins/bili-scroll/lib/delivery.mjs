@@ -1,13 +1,3 @@
-/**
- * 投递协议：把"发出去就完事"变成有状态、可回执的消息。
- *
- * 状态机：drafted → sent → acked → acted / expired；失败保留记录，状态不明不重发。
- * 回执语法（私信里回一个字符就够）：
- *   1/2/3 深读第 n 条 · 2 收藏 · x 静音这个 UP · n 别再推这个主题 · ? 为什么推我
- * 打扰预算：每天私信类投递有上限，超了就静默，不再问"要不要继续"。
- *
- * 边界：回执只改本插件的偏好账本与收藏夹，不执行任何外部命令；解析不了就当普通私信交给原流程。
- */
 import { dayKey } from "./store.mjs?v=2.4.0";
 
 const REPLY_FOOTER = "\n\n回 1/2 深读 · f 收藏 · x 静音 · ? 为什么";
@@ -29,10 +19,6 @@ const WORD_MAP = [
 	{ words: ["忽略", "不用了", "算了"], action: "ignore" },
 ];
 
-/**
- * 解析回执。只在"短消息"上生效，正常聊天不会被误判。
- * @returns {{action:string, ordinal:number, raw:string}|null}
- */
 export function parseReply(text) {
 	const raw = String(text || "").trim();
 	if (!raw) return null;
@@ -40,7 +26,7 @@ export function parseReply(text) {
 		.replace(/^[。.,，!！\s]+/, "")
 		.replace(/[。.,，!！\s]+$/, "")
 		.trim();
-	// 纯数字回执：1/2/3 = 深读第 n 条。长消息不当回执，避免误判。
+
 	const ord = /^([1-9])(?:\s|$|[.、])/.exec(t);
 	if (ord && t.length <= 8) {
 		const n = Number(ord[1]);
@@ -84,7 +70,6 @@ export class DeliverySystem {
 		}
 	}
 
-	/** 私信正文尾部加一行回执菜单（可关）。 */
 	decorate(text) {
 		const body = String(text || "").trim();
 		if (this.#cfg().replyGrammar === false) return body;
@@ -93,7 +78,6 @@ export class DeliverySystem {
 		return `${body.slice(0, room)}${REPLY_FOOTER}`;
 	}
 
-	/** 今天已经发了几条私信类消息。 */
 	usedToday() {
 		try {
 			return this.store.deliveriesForDay(dayKey()).filter((d) => d.kind.startsWith("dm") && d.state !== "failed")
@@ -109,10 +93,6 @@ export class DeliverySystem {
 		return { limit, used, remaining: Math.max(0, limit - used), allowed: used < limit };
 	}
 
-	/**
-	 * 发一条精选私信（一天一条，重复调用不会重复发）。
-	 * @param {{uid:number, items:Array, text:string}} opts
-	 */
 	async sendDigest({ uid, items = [], text = "" }) {
 		const target = Number(uid) || 0;
 		if (!target) return { ok: false, skipped: "no_uid" };
@@ -148,7 +128,6 @@ export class DeliverySystem {
 		}
 	}
 
-	/** 发一条公开评论；同一天同一个视频不会重复发。 */
 	async sendComment({ bvid, text }) {
 		if (!/^BV[0-9A-Za-z]{10}$/.test(String(bvid || ""))) return { ok: false, skipped: "bad_bvid" };
 		const body = String(text || "").trim();
@@ -184,7 +163,6 @@ export class DeliverySystem {
 		return items[idx];
 	}
 
-	/** 为什么推这条：只用当时落库的理由，不现编。 */
 	explain(item) {
 		const pick = this.store.picksSince(Date.now() - 7 * 86_400_000, { limit: 200 }).find((p) => p.bvid === item?.bvid);
 		const reasons = [];
@@ -200,10 +178,6 @@ export class DeliverySystem {
 		return reasons.length ? reasons.slice(0, 3) : ["当时按质量与新鲜度排序，没有更强的个性化信号"];
 	}
 
-	/**
-	 * 处理一条新私信回执。返回 handled=true 时，调用方不要再走 LLM 自动回复。
-	 * @returns {Promise<{handled:boolean, action?:string, reply?:string}>}
-	 */
 	async handleIncoming({ uid, messages = [] } = {}) {
 		const inbound = (messages || []).filter((m) => !m.fromMe && typeof m.text === "string");
 		if (!inbound.length) return { handled: false };

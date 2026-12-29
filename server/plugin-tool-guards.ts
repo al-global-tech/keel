@@ -1,10 +1,3 @@
-/**
- * 工具守卫的评估：插件注册的 tool-pre / tool-post 处理器按加载顺序执行，
- * 带超时、异常弃权与运行时诊断；拒绝文案统一由 protocol 的 verdict 生成。
- *
- * 为什么单列一个邻居文件：这里只依赖「已加载插件表」与诊断口；
- * 插件表仍归 PluginManager（端口 PluginToolGuardsHost）。
- */
 import type {
 	ToolPostHandler,
 	ToolPreHandler,

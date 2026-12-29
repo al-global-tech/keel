@@ -1,6 +1,3 @@
-/**
- * 交付物集成（integrations）与任务状态/证据查询 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import { createHash } from "node:crypto";
 import type { Express, Request } from "express";
 import type { IncomingMessage } from "node:http";

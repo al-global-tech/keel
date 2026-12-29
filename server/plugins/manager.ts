@@ -295,7 +295,7 @@ export class PluginManager extends PluginManagerState {
 		return panelGroups(this.managerHost());
 	}
 	private managerHostCache: PluginManagerHost | undefined;
-	/** 组合根唯一适配点：宿主面在 manager-host 装配并缓存，这里只负责取用。 */
+
 	private managerHost(): PluginManagerHost {
 		return (this.managerHostCache ??= createManagerHost(this, this));
 	}

@@ -8,16 +8,11 @@ export interface PromptComposeInput {
 
 export interface PromptSlot {
 	readonly id: string;
-	/** 数值越小越靠前；同优先级按注册顺序。 */
+
 	readonly priority: number;
 	render(input: PromptComposeInput): string | undefined;
 }
 
-/**
- * 结构化槽位提示词组装器：
- * - 只按槽位拼装，绝不解析已渲染文本；
- * - 插件通过 `addSlot()` 注册槽位，卸载时自动移除。
- */
 export class PromptComposer {
 	private readonly slots = new Map<string, PromptSlot>();
 

@@ -36,7 +36,6 @@ export interface SkillsTabPatch {
 	skillsFullText?: string[];
 }
 
-/** 设置页「技能」Tab：管理已安装技能、目录预算、全文注入与技能市场发现。 */
 export function SkillsTab({
 	settings,
 	piPresetFiltering,

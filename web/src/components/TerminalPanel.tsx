@@ -65,7 +65,7 @@ interface TerminalPanelProps {
 	onUiAction?: (item: UiSlotEntry) => void;
 	collapsed?: boolean;
 	onToggleCollapse?: () => void;
-	/** 头部 ✕ = 隐藏面板（终端会话继续跑）；杀终端只走每个 tab 自己的 ✕。必传：否则右上角会变成一个点了没反应的按钮。 */
+
 	onHide: () => void;
 	dockSide?: TerminalDockSide;
 	onDockSideChange?: (side: TerminalDockSide) => void;
@@ -77,22 +77,17 @@ interface Draft {
 	cwd: string;
 }
 
-/**
- * 终端右键菜单：一次弹一份，开在新光标处。
- * 两处右键是两个不同的东西——标签上右键引用的是「这个终端对象」，输出区右键引用的是「这段文字」。
- */
 type TerminalMenuState =
 	| ({ kind: "output"; terminalId: string; title: string } & TermContextRequest)
 	| { kind: "tab"; x: number; y: number; tab: TerminalMeta };
 
 const EMPTY_DRAFT: Draft = { name: "", command: "", cwd: "${pwd}" };
 
-/* 命令栏：固定在终端左侧的一列，不再是贴着按钮的浮层。开合与宽度都记住。 */
 const RAIL_OPEN_KEY = "pi-web-ui:term-cmd-rail-open";
 const RAIL_WIDTH_KEY = "pi-web-ui:term-cmd-rail-w";
 const RAIL_MIN_W = 176;
 const RAIL_DEFAULT_W = 252;
-/** 与 drawer.css 手机断点一致：窄屏命令栏改成盖住终端的抽屉。 */
+
 const NARROW_QUERY = "(max-width: 768px)";
 
 function isNarrowViewport(): boolean {
@@ -105,7 +100,7 @@ function readRailOpen(): boolean {
 		const raw = localStorage.getItem(RAIL_OPEN_KEY);
 		if (raw === "0" || raw === "1") return raw === "1";
 	} catch {
-		/* localStorage 可能被禁用，退回默认开 */
+
 	}
 	return true;
 }
@@ -116,7 +111,7 @@ function readRailWidth(): number {
 		const v = raw === null ? Number.NaN : Number(raw);
 		if (Number.isFinite(v) && v >= RAIL_MIN_W) return v;
 	} catch {
-		/* 同上 */
+
 	}
 	return RAIL_DEFAULT_W;
 }
@@ -203,12 +198,12 @@ export function TerminalPanel({
 	}, [chat.terminalActiveId, chat.terminals, activeId, setActiveId]);
 
 	useEffect(() => {
-		// 窄屏命令栏是临时抽屉（盖住终端），不写回桌面上的“常驻”偏好。
+
 		if (isNarrowViewport()) return;
 		try {
 			localStorage.setItem(RAIL_OPEN_KEY, cmdRailOpen ? "1" : "0");
 		} catch {
-			/* 忽略持久化失败 */
+
 		}
 	}, [cmdRailOpen]);
 
@@ -217,11 +212,10 @@ export function TerminalPanel({
 		try {
 			localStorage.setItem(RAIL_WIDTH_KEY, String(Math.round(railWidth)));
 		} catch {
-			/* 忽略持久化失败 */
+
 		}
 	}, [railWidth, railDragging]);
 
-	/** 窄屏命令栏盖着终端：一旦要看终端（新建/运行/切 tab）就自动让位。 */
 	const dismissRailOnNarrow = () => {
 		if (isNarrowViewport()) setCmdRailOpen(false);
 	};
@@ -231,7 +225,6 @@ export function TerminalPanel({
 		return Math.max(RAIL_MIN_W + 40, Math.round(host * 0.5));
 	};
 
-	/** 拖右侧分隔条改命令栏宽度；双击复位。 */
 	const onRailGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
 		e.preventDefault();
 		const el = e.currentTarget;
@@ -255,7 +248,7 @@ export function TerminalPanel({
 			try {
 				localStorage.setItem(RAIL_WIDTH_KEY, String(last));
 			} catch {
-				/* 忽略持久化失败 */
+
 			}
 		};
 		el.addEventListener("pointermove", move);
@@ -340,7 +333,6 @@ export function TerminalPanel({
 		}
 	};
 
-	/** 输出区右键「引用到输入框」：有选中就用选中，没选中就用当前屏幕（视口）那段输出。 */
 	const quoteTerminalOutput = (target: { text: string; terminalId: string; title: string }) => {
 		const quote = buildTerminalQuote({
 			text: target.text,
@@ -354,10 +346,6 @@ export function TerminalPanel({
 		if (accepted) focusComposer();
 	};
 
-	/**
-	 * 标签右键「引用到输入框」：引用的是**终端这个对象**（id + 标题 + 现场解析的 cwd/命令），
-	 * 不是一段文字。AI 拿到 id 后用 terminal 工具按需读它的实时输出，所以引用不会立刻过期。
-	 */
 	const referenceTerminalTab = (tab: TerminalMeta) => {
 		const accepted = composeToComposer({
 			attachments: [{ path: "", name: tab.title, mode: "terminal", terminalId: tab.id, key: `terminal:${tab.id}` }],
@@ -446,7 +434,7 @@ export function TerminalPanel({
 			}`}
 			data-terminal-tab-key={terminalTabKey(tab)}
 			onContextMenu={(e) => {
-				// 重命名输入框里右键还是走系统菜单（复制 / 粘贴文本）
+
 				if (e.target instanceof Element && e.target.closest("input, textarea")) return;
 				e.preventDefault();
 				e.stopPropagation();

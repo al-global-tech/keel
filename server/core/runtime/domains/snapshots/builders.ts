@@ -16,7 +16,6 @@ const EMPTY_STATS: UiState["stats"] = {
 	contextUsage: { tokens: null, contextWindow: 0, percent: null },
 };
 
-/** 空对话也能出合法帧：域没接上的字段一律给「空值」而不是省略，客户端不用做缺字段兜底。 */
 export function buildSnapshotState(rev: number, env: SnapshotEnvView, conv: SnapshotConversationView | null): UiState {
 	const base: UiState = {
 		clientId: env.clientId,
@@ -56,9 +55,9 @@ export function buildSnapshotState(rev: number, env: SnapshotEnvView, conv: Snap
 		...(env.desktopDir ? { desktopDir: env.desktopDir } : {}),
 		...(env.capabilities ? { engineCapabilities: env.capabilities } : {}),
 		...(conv.sessionFile ? { sessionFile: conv.sessionFile } : {}),
-		// 临时对话标记：老实现 `isEphemeral` 每帧都带（提示条据此渲染），缺省 `false` 不省略。
+
 		isEphemeral: conv.isEphemeral === true,
-		// 计数投影：视图给了就用（宿主认得分类 / 软上限），没给就回落空值（`EMPTY_STATS`）。
+
 		stats: conv.stats ?? EMPTY_STATS,
 		messages: [...conv.messages],
 		streamingMessage: conv.streamingMessage,
@@ -73,13 +72,12 @@ export function buildSnapshotState(rev: number, env: SnapshotEnvView, conv: Snap
 		},
 		...(conv.errorMessage ? { errorMessage: conv.errorMessage } : {}),
 		...(conv.retry ? { retry: conv.retry } : {}),
-		// 压缩横幅（#1042）：只在真在压缩时出键；老实现 `compaction: compactionBanner(conv.compaction)` 同一口径。
+
 		...(conv.compaction ? { compaction: conv.compaction } : {}),
 		...(conv.turnTiming ? { turnTiming: conv.turnTiming } : {}),
 		...(conv.agentPreset ? { agentPreset: conv.agentPreset } : {}),
 		permission: conv.permission ?? null,
-		// 计划看板：恒出键（与老实现 `plan: planManager.getPlan(conv.id) ?? null` 同口径）。
-		// 快照整体替换客户端 `state`，这里不给键就等于把 `plan_updated` 刚设上的计划抹掉。
+
 		plan: conv.plan ?? null,
 		planMode: conv.delegateMode !== undefined ? conv.planMode === true : false,
 		delegateMode: conv.delegateMode === true,
@@ -88,7 +86,7 @@ export function buildSnapshotState(rev: number, env: SnapshotEnvView, conv: Snap
 		...(conv.pendingApprovals && conv.pendingApprovals.length > 0 ? { pendingApprovals: conv.pendingApprovals } : {}),
 		...sandboxAndWorktree(env),
 		pendingQuestion: conv.pendingQuestion ?? null,
-		// 建议按钮：只在有内容时出键（旧帧形状不变）。
+
 		...(conv.actionSuggestions && conv.actionSuggestions.length > 0
 			? { actionSuggestions: conv.actionSuggestions }
 			: {}),
@@ -98,7 +96,6 @@ export function buildSnapshotState(rev: number, env: SnapshotEnvView, conv: Snap
 	};
 }
 
-/** 沙盒 / 工作树：两个字段在协议里都是可空值，没值就不写键（旧帧形状逐字不变）。 */
 function sandboxAndWorktree(env: SnapshotEnvView): { sandbox?: SandboxInfo | null; worktree?: WorktreeInfo | null } {
 	return {
 		...(env.sandbox !== undefined ? { sandbox: env.sandbox } : {}),
@@ -106,10 +103,6 @@ function sandboxAndWorktree(env: SnapshotEnvView): { sandbox?: SandboxInfo | nul
 	};
 }
 
-/**
- * 内容拼装：快照状态 → 交付产品（`light` + `messages`）。**不拼帧、不判全量/增量**——
- * 帧种类归宿主的出帧闸（`channel.ts`），每个 sink 一份基线。
- */
 export function createSnapshotProductBuilder(getView: () => SnapshotView): SnapshotProductBuilder {
 	return {
 		product: (frame): SnapshotProduct => {

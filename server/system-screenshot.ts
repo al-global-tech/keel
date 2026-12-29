@@ -6,7 +6,6 @@ import { captureWindowsScreenshot } from "./system-screenshot-windows.js";
 
 type Capture = (token: string, locale: "zh" | "en", signal: AbortSignal, hideWindow: boolean) => Promise<string | null>;
 
-/** Native desktop capture exists for Windows (WinForms helper) and macOS (`screencapture`). */
 function supportsSystemScreenshot(platform: NodeJS.Platform): boolean {
 	return platform === "win32" || platform === "darwin";
 }

@@ -39,13 +39,7 @@ export class PartitionedAppendLog<T> {
 	private cache = new Map<string, Map<string, string>>();
 	private deletes = new Map<string, number>();
 	private lines = new Map<string, number>();
-	/**
-	 * 分区里出现了「认不出的行」时冻结该分区：只追加、绝不 rewrite。
-	 *
-	 * rewrite 拿「存活子集」整份替换分区，所以任何被跳过的行都等于永久删除。误读成「坏行」直接跳过
-	 * （issues #982 第 1 条）会造成：历史消息丢、被跳过的 `del` 丢 → 已删记录复活。
-	 * 末尾半行（无换行）是另一回事：那是被中断的 append，trim 掉不丢任何完整记录，可以重写。
-	 */
+
 	private sealed = new Map<string, string>();
 
 	constructor(options: PartitionedLogOptions<T>) {
@@ -130,7 +124,7 @@ export class PartitionedAppendLog<T> {
 		const live = new Map<string, T>();
 		let deletes = 0;
 		let lines = 0;
-		/** 完整行里读不懂的第一条：rewrite 会把它悄悄删掉，所以出现即冻结该分区。 */
+
 		let unreadable: string | null = null;
 		const unknown = (reason: string) => {
 			needsRepair = true;
@@ -298,7 +292,7 @@ export class PartitionedAppendLog<T> {
 	}
 
 	private async rewrite(partition: string, values: readonly T[]): Promise<void> {
-		// 认不出的分区永不重写：rewrite 用「存活子集」整份替换，会把读不懂的行无声删掉。
+
 		if (this.sealed.has(partition)) return;
 		const file = this.file(partition);
 		if (!file) return;

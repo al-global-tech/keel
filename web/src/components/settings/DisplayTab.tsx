@@ -29,7 +29,6 @@ type DisplaySettingsSlice = Pick<
 	| "subagentModels"
 >;
 
-/** 交互与输入：常用交互、消息默认折叠及会话列表行为。 */
 export function DisplayTab({
 	settings,
 	onPatch,

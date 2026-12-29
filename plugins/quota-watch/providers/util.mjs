@@ -1,11 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 
-/**
- * 读 JSON 文件：缺失或损坏一律返回 null。
- * 额度探测不该因为一个坏文件崩掉整张看板。
- * @param {string} file
- * @returns {any}
- */
 export function readJson(file) {
 	try {
 		if (!existsSync(file)) return null;
@@ -15,11 +9,6 @@ export function readJson(file) {
 	}
 }
 
-/**
- * 把各种时间写法统一成 ISO 字符串：ISO / epoch 秒 / epoch 毫秒都收。
- * @param {unknown} value
- * @returns {string}
- */
 export function toIso(value) {
 	if (value == null || value === "") return "";
 	const asNumber = typeof value === "number" ? value : Number(value);
@@ -32,11 +21,6 @@ export function toIso(value) {
 	return Number.isFinite(parsed) ? new Date(parsed).toISOString() : "";
 }
 
-/**
- * 过期时间统一成毫秒时间戳（0 表示未知）。
- * @param {unknown} value
- * @returns {number}
- */
 export function expiryMs(value) {
 	const iso = toIso(value);
 	if (!iso) return 0;
@@ -44,14 +28,6 @@ export function expiryMs(value) {
 	return Number.isFinite(ms) ? ms : 0;
 }
 
-/**
- * 百分比收敛到 0–100，非法值返回 null。
- * 注意：null / undefined / "" 必须回 null —— `Number(null)` 是 0，会把「没有数据」
- * 变成看似确定的「0% 剩余」，在底栏与告警上都是假信号。
- * @param {unknown} value 0–100 或 0–1 的分数
- * @param {{ fraction?: boolean }} [opts]
- * @returns {number|null}
- */
 export function percent(value, opts = {}) {
 	if (value === null || value === undefined || value === "") return null;
 	if (typeof value === "string" && !value.trim()) return null;
@@ -61,11 +37,6 @@ export function percent(value, opts = {}) {
 	return Math.min(100, Math.max(0, scaled));
 }
 
-/**
- * 解 JWT payload（不验签，只取 email 之类的展示信息）。
- * @param {unknown} token
- * @returns {any}
- */
 export function decodeJwtPayload(token) {
 	const parts = String(token ?? "").split(".");
 	if (parts.length < 2) return null;
@@ -77,25 +48,11 @@ export function decodeJwtPayload(token) {
 	}
 }
 
-/**
- * 短错误文案：截断 + 去掉可能的令牌字符，避免把敏感串带进 UI / 日志。
- * @param {unknown} error
- * @returns {string}
- */
 export function errorText(error) {
 	const raw = error instanceof Error ? error.message : String(error ?? "");
 	return raw.replace(/(sk-[A-Za-z0-9_-]{8,}|ey[A-Za-z0-9_-]{20,})/g, "***").slice(0, 300);
 }
 
-/**
- * 带超时的 JSON 请求，走宿主 host.net.fetch（受 manifest.netAllowlist 约束）。
- * 失败时抛的 Error 带上 `status` 与厂商的 `code`（如 invalid_grant / token_expired / invalid_client），
- * 上层据此区分「登录态过期」与「网络/服务故障」。
- * @param {{ net: { fetch: (url: string, init?: any) => Promise<any> } }} host
- * @param {string} url
- * @param {{ method?: string, headers?: Record<string, string>, body?: string, timeoutMs?: number }} [init]
- * @returns {Promise<any>}
- */
 export async function requestJson(host, url, init = {}) {
 	const { timeoutMs = 12_000, ...rest } = init;
 	let timer = null;
@@ -115,14 +72,12 @@ export async function requestJson(host, url, init = {}) {
 			}
 		}
 		if (res?.error) throw new Error(String(res.error));
-		// 宿主的 `ok` 只代表「请求发出去了」：它对 4xx/5xx 也回 ok:true（带真实 status）。
-		// 只看 ok 会把「401 / invalid_grant」当成成功，把厂商的错误 JSON 当数据用 ——
-		// 续期、登录失效、限流这些分支就全部失效了，所以必须同时看 HTTP 状态。
+
 		if (!res?.ok || (status >= 400 && status <= 599)) {
-			const err = /** @type {Error & { status?: number, code?: string }} */ (new Error(""));
+			const err =  (new Error(""));
 			err.status = status;
 			const inner = data?.error;
-			// 各种厂商错误形状：{error:{message,code}} / {error:"invalid_grant",error_description} / {detail}
+
 			const message =
 				(typeof inner === "object" ? inner?.message : "") ||
 				data?.error_description ||
@@ -146,15 +101,8 @@ export async function requestJson(host, url, init = {}) {
 	}
 }
 
-/**
- * 判断是不是网络层失败（DNS / TLS / 连接被断 / 超时）。
- * 这类失败换账号重试毫无意义，必须立刻停手并说清是网络问题 ——
- * 否则用户会看到「请重新登录」，而真正该做的是开代理。
- * @param {unknown} error
- * @returns {boolean}
- */
 export function isNetworkError(error) {
-	const e = /** @type {{ message?: string, code?: string, cause?: { code?: string, message?: string } }} */ (
+	const e =  (
 		error ?? {}
 	);
 	const text = [e.message, e.code, e.cause?.message, e.cause?.code].filter(Boolean).join(" ");
@@ -164,13 +112,8 @@ export function isNetworkError(error) {
 	);
 }
 
-/**
- * 判断一个错误是不是「登录态失效/需要重新登录」——厂商给的 code 比猜状态码可靠。
- * @param {unknown} error
- * @returns {boolean}
- */
 export function needsReauth(error) {
-	const e = /** @type {{ status?: number, code?: string, message?: string }} */ (error ?? {});
+	const e =  (error ?? {});
 	const code = String(e.code ?? "").toLowerCase();
 	if (
 		[
@@ -189,10 +132,6 @@ export function needsReauth(error) {
 	);
 }
 
-/**
- * 统一的窗口数据结构。
- * @param {{ id: string, label: string, labelEn: string, usedPercent?: number|null, remainingPercent?: number|null, resetAt?: string, note?: string }} input
- */
 export function makeWindow(input) {
 	const used = percent(input.usedPercent);
 	const remaining = input.remainingPercent != null ? percent(input.remainingPercent) : used != null ? 100 - used : null;
@@ -207,11 +146,6 @@ export function makeWindow(input) {
 	};
 }
 
-/**
- * 统一的 provider 结果。
- * @param {string} id
- * @param {Record<string, any>} patch
- */
 export function makeProvider(id, patch) {
 	return {
 		id,
@@ -225,7 +159,7 @@ export function makeProvider(id, patch) {
 		extra: Array.isArray(patch.extra) ? patch.extra : [],
 		error: patch.error ?? "",
 		hint: patch.hint ?? "",
-		// 英文提示也得落到记录上：卡片按界面语言在 hint / hintEn 里选一份
+
 		hintEn: patch.hintEn ?? "",
 		checkedAt: new Date().toISOString(),
 	};

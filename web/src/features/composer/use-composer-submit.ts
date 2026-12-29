@@ -104,7 +104,7 @@ export function useComposerSubmit({
 }: UseComposerSubmitOptions) {
 	const t = useT();
 	const groupSending = useRef(false);
-	// React state `setText("")` 是异步的：同一渲染帧内连击 Enter 或双击发送按钮时防止重复发出相同消息。
+
 	const submittedInRenderRef = useRef(false);
 	useEffect(() => {
 		submittedInRenderRef.current = false;
@@ -156,10 +156,6 @@ export function useComposerSubmit({
 			};
 		});
 
-	/**
-	 * 目标态的材料：有路径的直接进规格；只有 base64 的随消息瞬态上传，服务端落盘成路径再进规格。
-	 * 两者都没有的才给 notice（R6 不静默），但**不拦截发送**。
-	 */
 	const goalMaterials = () => {
 		const projection = goalMaterialsOf(buildPromptAttachments());
 		if (projection.unusable.length > 0) {
@@ -200,7 +196,7 @@ export function useComposerSubmit({
 		if (submittedInRenderRef.current) return;
 		const trimmed = text.trim();
 		const hasAttach = attachments.length > 0;
-		// 目标是一个字符串：目标态下光有附件不算内容（附件只能是目标的材料，不能代替目标）。
+
 		if (!trimmed && (goalMode || !hasAttach)) return;
 		if (!groupDevices && !goalMode && !queue && hasActiveQuestionSubmit()) {
 			if (submitActiveQuestionFromComposer()) return;
@@ -251,7 +247,7 @@ export function useComposerSubmit({
 				});
 			return;
 		}
-		// 执行期护栏：键盘 Enter / 快捷指令可能绕过禁用的按钮，这里再拦一次（与按钮共用同一条判定）。
+
 		const block = sendBlockedReason({
 			attachments,
 			conversationRefSupported: Boolean(capabilities.conversationRef),
@@ -264,7 +260,7 @@ export function useComposerSubmit({
 			const prefsLocked = goal?.locked ?? true;
 			const prefsRounds = goal?.maxRounds ?? 0;
 			const prefsReview = (goal?.reviewModel ?? "").trim() ? (goal?.reviewModel as string) : "";
-			// 附件在目标态不再是死路：能寻址的都作为材料指针带走（issue #962）。
+
 			const { materials, blobs: materialBlobs } = goalMaterials();
 			let ok = false;
 			if (goalRefine) {
@@ -290,8 +286,7 @@ export function useComposerSubmit({
 			}
 			if (goalPlan) {
 				appSend({ type: "set_plan_mode", enabled: true });
-				// 「计划」是一次性修饰（这次发送顺带开计划模式），发送即消费；
-				// 否则这个持久偏好会在计划模式已被关掉之后仍然亮着，成为第二个真相源。
+
 				setGoalPlan(false);
 			}
 			if (ok) {

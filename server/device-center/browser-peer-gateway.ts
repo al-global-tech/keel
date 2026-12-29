@@ -8,15 +8,13 @@ import { cleanHeaders, RELAY_LIMITS, safePath, WS_MESSAGE_BYTES } from "./relay.
 import { desktopDownloadLimit } from "../../shared/desktop-files-protocol.js";
 import type { DeviceLanConnection } from "./device-lan.js";
 
-// Each ordered DataChannel is bridged by the existing helper to one loopback TCP stream.
-// The PSK and local pi credential stay in the device process, never in the browser.
 export async function createBrowserPeerGateway(connection: DeviceLanConnection) {
 	const key = randomBytes(32).toString("hex");
 	const sockets = new Set<Socket>();
 	let closed = false;
 	const server = net.createServer((socket) => {
 		if (closed || sockets.size >= 32) return socket.destroy();
-		// Frame delimiters and input/ACK records must not wait for Nagle's timer.
+
 		socket.setNoDelay(true);
 		sockets.add(socket);
 		let buffer = Buffer.alloc(0),

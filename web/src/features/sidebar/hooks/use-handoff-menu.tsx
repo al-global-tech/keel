@@ -1,9 +1,3 @@
-/**
- * 「交接给其它引擎」的接线：右键菜单只负责给锚点，悬浮菜单与二次确认都在 `HandoffMenu` 里。
- *
- * 为什么单独成钩子：LeftPanel 有棘轮上限（`tests/unit/frontend-arch-guard.test.ts`），
- * 装配只许往下拆。这里同时收着状态、发送与渲染，宿主侧只剩一行调用。
- */
 import { useCallback, useState, type JSX } from "react";
 import { HandoffMenu, type HandoffRequest } from "../components/HandoffMenu";
 
@@ -17,7 +11,7 @@ export function useHandoffMenu(input: {
 }): { open: (conversationId: string, anchor: HandoffAnchor) => void; element: JSX.Element | null } {
 	const { conversations, panelSend, currentEngine } = input;
 	const [target, setTarget] = useState<HandoffTarget | null>(null);
-	// 语言跟随页面根节点（宿主在 `documentElement.lang` 上切），组件不自己猜。
+
 	const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "zh";
 
 	const open = useCallback(

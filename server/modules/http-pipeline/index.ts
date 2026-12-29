@@ -1,9 +1,3 @@
-/**
- * 入站 HTTP 管道：host 守卫、设备 LAN 直连、移动端 CORS、按路径分流的 body 解析
- * （保留 webhook 原始字节）与解析错误回执。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。
- */
 import express from "express";
 import type { Express, NextFunction, Response } from "express";
 import type { IncomingMessage, ServerResponse } from "node:http";

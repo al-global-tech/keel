@@ -1,4 +1,3 @@
-/// <reference lib="dom" />
 import type { TextQuote } from "../../shared/protocol.js";
 
 const CONTENT = ".msg-text, .attachcard-content, .toolcall-output pre, .bashblock-output, .quote-content";

@@ -13,37 +13,25 @@ import { type UpdateAxis, type UpdateAxisAction, type UpdateCenter, type UpdateC
 import { runtimeErrorKey, shellErrorKey } from "../update-error-keys";
 import "./update-center.css";
 
-/**
- * 更新中心（居中模态；窄屏是底部抽屉）。
- *
- * 与旧的下拉面板的区别只有两点，但都很关键：
- * 1. **只有一个结论**：顶部那句话 + 主按钮来自 `update-verdict.ts` 的 `resolveUpdateCenter()`，
- *    顶栏 chip / badge 也读同一份结果，所以不会再出现「顶栏说有 1 个更新、面板说已是最新」。
- * 2. **一条通道一张卡**：应用 / 运行时（= pi-web-ui 本体）/ Web 界面（非桌面壳）；
- *    其余都是「组件」行（插件 / 全局包 / Git 扩展 / 引擎）。pi 引擎就是组件里的一行，
- *    和 claude / codex 引擎同住一个抽屉，不再单独占一张卡。
- *    没有下一步的项（最新、安装包自带）不出按钮，只出状态，避免把「看起来禁用」当成功能。
- */
-
 export interface UpdateModalProps {
 	open: boolean;
 	onClose: () => void;
 	center: UpdateCenter;
 	inDesktopShell: boolean;
 	updater: DesktopUpdaterController;
-	/** 有对话正在跑：安装并重启会打断它。 */
+
 	busy: boolean;
-	/** 非桌面壳：可选，用来提示「刚发布的版本」。 */
+
 	latestPublishedAt?: string | null;
-	/** 系统服务名（有值时 footer 出「重启服务」）。 */
+
 	serviceName: string | null;
 	restarting: boolean;
 	onRestartService: () => void;
-	/** 交给终端执行的 npm 更新（组件 / Web 界面 / 引擎都用这一条通道）。 */
+
 	onRunNpmUpdate: (items: UpdateAllItem[], titleKey: MessageKey, titleVars?: Record<string, string | number>) => void;
-	/** 非桌面壳：向服务端再查一次 npm。 */
+
 	onCheckNpm: () => void;
-	/** 全量组件重查。 */
+
 	onCheckAll: () => void;
 }
 
@@ -76,7 +64,7 @@ const ACTION_LABEL = {
 
 const KIND_KEYS = {
 	webui: "kindWebUi",
-	// pi 引擎与 claude / codex 引擎同属「机器上装的引擎」，标签也同一个。
+
 	"pi-core": "kindEngine",
 	engine: "kindEngine",
 	package: "kindPackage",
@@ -84,7 +72,6 @@ const KIND_KEYS = {
 	plugin: "kindPlugin",
 } as const satisfies Record<UpdateAllItem["kind"], MessageKey>;
 
-/** git 扩展的版本里常带 ` (sha)`；列表只看人能读的那一段。 */
 function shortVersion(value: string | null | undefined): string {
 	return (value ?? "").replace(/ \([0-9a-f]{7}\)$/, "");
 }
@@ -110,7 +97,6 @@ const TONE_ICON: Record<UpdateCenter["tone"], string> = {
 	muted: "↓",
 };
 
-/** 壳轴的「更多选项」：忽略版本 / 恢复提醒 / 退出并安装本地 MSI（win32）。 */
 function ShellExtras({
 	axis,
 	desktop,
@@ -207,7 +193,6 @@ export function UpdateModal({
 	const [msiError, setMsiError] = useState<string | null>(null);
 	useEscapeKey(onClose, open);
 
-	// 打开弹窗时若壳还在等启动 15s 延迟（phase === "idle"），立即触发一次检查，不必干等
 	useEffect(() => {
 		if (!open || !inDesktopShell) return;
 		if (updater.state?.mode === "auto" && updater.state.phase === "idle") {
@@ -221,16 +206,14 @@ export function UpdateModal({
 	const checkedAt = center.axes.find((axis) => axis.checkedAt)?.checkedAt ?? null;
 	const ago = agoFor(checkedAt);
 	const notes = desktop?.notes ?? [];
-	/** 可点的组件行（已按验证层结论过滤）：行内按钮与「全部更新」读同一份。 */
+
 	const pendingRows: UpdateAllItem[] = center.components.filter((row) => row.button === "npm").map((row) => row.item);
-	/** 抽屉里有能点的东西（更新 / 安装全局引擎）就展开，否则收起来。 */
+
 	const componentsOpen = center.components.some((row) => row.button !== null);
 
-	/** 组件行的名字：pi 引擎显示「pi 引擎」（包名太长，且它就是用户眼里的引擎）。 */
 	const componentLabel = (item: UpdateAllItem): string =>
 		item.kind === "pi-core" ? t("piEngineName") : itemLabel(item);
 
-	/** 轴的 npm 动作参数：轴自己知道它更新的是哪个包，弹窗不再猜名字。 */
 	const webuiItem = (axis: UpdateAxis): UpdateAllItem => ({
 		name: axis.packageName ?? "",
 		kind: "webui",
@@ -293,7 +276,7 @@ export function UpdateModal({
 	};
 
 	const primary = center.primary;
-	/** 轴的一句人话补充：同一套 i18n key 不因换了弹窗而丢弃。 */
+
 	const axisHint = (axis: UpdateAxis): string | null => {
 		if (axis.id === "shell") {
 			if (axis.state === "checking") return t("updateDesktopChecking");
@@ -460,7 +443,7 @@ export function UpdateModal({
 							</span>
 						</div>
 						<div className="uc-verdict-actions">
-							{/* 主按钮已经是「取消下载」时不再摆第二个取消；否则给一个「关闭」。 */}
+							{}
 							{primary?.action === "cancel" || primary?.action === "cancel-runtime" ? null : (
 								<button type="button" className="uc-btn ghost" onClick={onClose}>
 									{t("close")}

@@ -1,10 +1,3 @@
-/*
- * 全局界面字号的**令牌表**（issue #1100）：界面 CSS 里所有绝对字号都写令牌（`--fs-<原 px>`），
- * 值 = 原 px × `--ui-scale`（0.75–2，由 web/src/ui-scale.ts 写在 <html> 上）。
- * 根 font-size 同步缩放，让 em/rem 字号（含内联样式与插件）一起跟随。
- * 画布（styles/canvas.css）与文件预览（styles/file-preview.css）自带缩放，不参与 —— 它们的 px 是内容坐标。
- * 禁在主题里定义 `--ui-scale` 或 `--fs-*`：那会让「独立于主题」当场失效（守卫：tests/unit/font-scale-tokens.test.ts）。
- */
 :root {
 	--ui-scale: 1;
 	font-size: calc(16px * var(--ui-scale));

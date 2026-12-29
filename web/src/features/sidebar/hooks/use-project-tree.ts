@@ -13,7 +13,6 @@ import { useSessionListRequests } from "../../../use-session-list-requests";
 import { allSessionRows } from "../session-rows-split";
 import { SESSION_LIST_FIRST_PAGE, SESSION_ROWS_DEFAULT, SESSION_ROWS_STEP } from "../model";
 
-/** 管理左栏项目去重、手动/自动排序、拖拽重排、展开记忆与按项目分页拉取历史会话。 */
 export function useProjectTree({
 	projects,
 	currentCwd,
@@ -36,9 +35,9 @@ export function useProjectTree({
 	ready: boolean;
 	status: "connecting" | "open" | "closed";
 	engine?: string;
-	/** 每次成功握手 +1：变化 = 断线重连过，展开中的项目要重新拉一次历史（#1041）。 */
+
 	connectionEpoch?: number;
-	/** 会话行帧（按项目归一化键）：`list_sessions` 的回执判据与分页下界都只认这一份。 */
+
 	sessionRows?: Record<string, SessionRowsFrame>;
 }) {
 	const deduplicatedProjects = useMemo(() => {
@@ -58,7 +57,7 @@ export function useProjectTree({
 				list.push({ path: currentCwd, lastUsed: 0 });
 			}
 		}
-		// 只关心「哪些项目出现过」：直接取会话行自带的项目（跨引擎合并后的一份），不再读旧 conversations 帧。
+
 		for (const row of allSessionRows(sessionRows)) {
 			if (!row.project) continue;
 			const normC = normalizeSessionPathKey(row.project);
@@ -106,12 +105,6 @@ export function useProjectTree({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [deduplicatedProjects, projectOrderManual, projectOrderVersion]);
 
-	/**
-	 * 自动模式：把当前顺序镜像进存储，切到手动模式时直接接手。
-	 * 手动模式**一律不写盘**：派生顺序的输入可能是刷新瞬间的残缺视图（`projects` 还没推过来，
-	 * 只有 `currentCwd`/会话快照里的项目），写回去就等于把用户拖好的顺序改写成残缺集合。
-	 * 手动顺序只认用户动作（拖拽 / Alt+↑↓），见 `moveProject`。
-	 */
 	useEffect(() => {
 		if (projectOrderManual) return;
 		const keys = stableProjects.map((p) => normalizeSessionPathKey(p.path));
@@ -206,8 +199,7 @@ export function useProjectTree({
 	useEffect(() => {
 		if (requestedEngine.current !== engine) initialRequestedRef.current.clear();
 		requestedEngine.current = engine;
-		// 重连（服务重启 / 掉线）后，展开中的项目必须重新拉一次：
-		// 只清请求记忆还不够——旧的在飞请求会占着位置，所以两者一起复位（#1041）。
+
 		if (requestedEpoch.current !== (connectionEpoch ?? 0)) {
 			requestedEpoch.current = connectionEpoch ?? 0;
 			initialRequestedRef.current.clear();
@@ -243,10 +235,7 @@ export function useProjectTree({
 		const curNorm = normalizeSessionPathKey(currentCwd);
 		for (const p of effectiveProjects) {
 			const pNorm = normalizeSessionPathKey(p.path);
-			// 活动项目也要发：连接期那一次服务端推送是**首屏优化**，不是历史列表的唯一来源。
-			// 只靠它的话，那一帧少一条 / 空一条 / 归属到别的 cwd，活动项目就永远停在残缺状态——
-			// 别的项目至少有「展开就补发 + 超时重试」，活动项目却连重试入口都没有（#1132）。
-			// 活动项目即使折叠也照发：折叠态要显示「还有 N 条历史」。
+
 			if (pNorm !== curNorm && !expandedProjects.has(pNorm)) continue;
 			if (initialRequestedRef.current.has(pNorm)) continue;
 			const limit = serverListLimit(p.path);
@@ -255,8 +244,7 @@ export function useProjectTree({
 				initialRequestedRef.current.add(pNorm);
 			}
 		}
-		// `connectionEpoch` 必须在这里：它变化时上面那个 effect 会清掉 `initialRequestedRef`，
-		// 但如果本 effect 不重跑，「清掉记忆」就不会换来「重新请求」——只能等某个 dep 偶然变化。
+
 	}, [
 		effectiveProjects,
 		expandedProjects,

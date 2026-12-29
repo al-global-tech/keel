@@ -1,22 +1,10 @@
-/**
- * 定时任务**用户可见文案**的唯一出处（一条消息 = 一句 zh + 一句 en）。
- *
- * 单独一层的原因：这些句子描述的是「运行相位」（顺延 / 预算到点 / 已投递 / 已完成 / 结果未知），
- * 而相位的判据在 `scheduler-tasks.ts`。文案跟状态机长在一起时，两件事会互相牵着改：
- * 加一个相位就得在 `fire()` 里翻六个分支找句子，改一句话又怕动到分支。
- *
- * 约定：
- * - 每个函数只回答「这件事该怎么说」，不判断该不该说（判据在状态机）；
- * - `level` 由事件性质决定：顺延/完成是 info，预算到点/投递失败是 warning；
- * - 文案里出现的数字/时间在调用方算好传进来，避免两句话各算一次、算出不同的值。
- */
 import { formatBudget, type SchedulerOccurrence, type SchedulerTask } from "./scheduler-model.js";
 
 export type SchedulerNoticeLevel = "info" | "warning" | "error";
 
 export interface SchedulerNotice {
 	level: SchedulerNoticeLevel;
-	/** 中文（宿主 notify 的两个参数就是 zh / en）。 */
+
 	zh: string;
 	en: string;
 }
@@ -25,7 +13,6 @@ function verb(manual: boolean): { zh: string; en: string } {
 	return manual ? { zh: "手动", en: "manually" } : { zh: "定时", en: "automatically" };
 }
 
-/** 上一轮还在跑：本次定时触发让位给下一个周期（每个 run 只提醒一次）。 */
 export function postponedNotice(task: Pick<SchedulerTask, "name">, nextSlot: number): SchedulerNotice {
 	const at = new Date(nextSlot).toLocaleTimeString();
 	return {
@@ -35,7 +22,6 @@ export function postponedNotice(task: Pick<SchedulerTask, "name">, nextSlot: num
 	};
 }
 
-/** 触发连「开始」都没记下来（落盘失败）：这一轮没有执行，槽位留给下一次。 */
 export function triggerFailedNotice(
 	task: Pick<SchedulerTask, "name">,
 	manual: boolean,
@@ -49,7 +35,6 @@ export function triggerFailedNotice(
 	};
 }
 
-/** 预算到点：**请求停止**而不是「我们不等了」——这一轮结束前不会再开下一轮。 */
 export function budgetExceededNotice(task: Pick<SchedulerTask, "name">, budgetMs: number): SchedulerNotice {
 	return {
 		level: "warning",
@@ -58,7 +43,6 @@ export function budgetExceededNotice(task: Pick<SchedulerTask, "name">, budgetMs
 	};
 }
 
-/** 一轮跑完（`accepted` = 只投进了对话，报告还在那边跑）。 */
 export function runSettledNotice(
 	task: Pick<SchedulerTask, "name">,
 	run: { manual: boolean; accepted: boolean; durationMs: number },
@@ -77,7 +61,6 @@ export function runSettledNotice(
 	};
 }
 
-/** 一轮失败（超时、中止、投递不到、引擎报错都走这一句，原因原样带上）。 */
 export function runFailedNotice(
 	task: Pick<SchedulerTask, "name">,
 	run: { manual: boolean; error?: string },
@@ -90,7 +73,6 @@ export function runFailedNotice(
 	};
 }
 
-/** 重启对账：上一次进程留下了运行身份、却没有终态记录 → 结果未知（不静默重投）。 */
 export function interruptedRunNotice(
 	task: Pick<SchedulerTask, "name">,
 	lost: SchedulerOccurrence | undefined,
@@ -104,11 +86,6 @@ export function interruptedRunNotice(
 	};
 }
 
-/**
- * 任务库读不出来：**不是**「没有任务」。
- *
- * 这条必须说清两件事，否则用户会以为任务被清空了：磁盘上的行没有被删；这一轮启动不会触发任何任务。
- */
 export function loadFailedNotice(error: string): SchedulerNotice {
 	return {
 		level: "error",
@@ -117,11 +94,6 @@ export function loadFailedNotice(error: string): SchedulerNotice {
 	};
 }
 
-/**
- * 一次性任务的槽位在停机期间错过：**不重排**，留下记录并暂停。
- *
- * 这句话必须说清「不会改期」——否则用户会以为过一会儿还会响。
- */
 export function missedOneShotNotice(task: Pick<SchedulerTask, "name">, slot: number): SchedulerNotice {
 	const when = new Date(slot).toLocaleString();
 	return {

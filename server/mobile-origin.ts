@@ -1,7 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { RequestHandler } from "express";
 
-/** Origins of bundled Capacitor assets; never accept a wildcard or a null origin. */
 const MOBILE_ORIGINS = new Set(["capacitor://localhost", "https://localhost"]);
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
 const HEADERS = new Set(["authorization", "content-type", "x-pi-token", "x-requested-with"]);
@@ -9,7 +8,7 @@ const HEADERS = new Set(["authorization", "content-type", "x-pi-token", "x-reque
 type MobileRequest = Pick<IncomingMessage, "headers" | "url">;
 export interface MobileOriginOptions {
 	tokenConfigured: () => boolean;
-	/** Receives only explicit credentials: cookies must never authorize a mobile request. */
+
 	authorize: (request: MobileRequest) => boolean;
 }
 
@@ -27,7 +26,6 @@ function explicitCredentials(request: MobileRequest): MobileRequest {
 	};
 }
 
-/** Used in addition to the normal Host admission and WebSocket token checks. */
 export function mobileOriginAuthorized(request: MobileRequest, options: MobileOriginOptions): boolean {
 	return (
 		isMobileOrigin(request.headers.origin) &&
@@ -36,11 +34,6 @@ export function mobileOriginAuthorized(request: MobileRequest, options: MobileOr
 	);
 }
 
-/**
- * Native clients use bundled assets and authenticate every remote request.
- * Preflight admits only the fixed app origins; actual requests still require a
- * configured server token. Browser same-origin and existing allowlists are untouched.
- */
 export function mobileCors(options: MobileOriginOptions): RequestHandler {
 	return (request, response, next) => {
 		const origin = request.headers.origin;

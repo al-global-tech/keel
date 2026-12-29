@@ -6,13 +6,13 @@ export type LocalEnginePhase =
 export interface LocalEngineStatus {
 	phase: LocalEnginePhase;
 	abi: string;
-	/** Version bundled inside the current APK assets (from localengine runtime.json). */
+
 	builtinVersion: string;
-	/** Version currently extracted into app-private storage, null before first install. */
+
 	installedVersion: string | null;
-	/** Local base URL like http://127.0.0.1:PORT, only while running. */
+
 	baseUrl: string | null;
-	/** Session token of the running server, only while running. */
+
 	token: string | null;
 	error: string | null;
 }
@@ -30,13 +30,13 @@ export interface LocalEngineEndpoint {
 
 export interface LocalEnginePlugin {
 	getStatus(): Promise<LocalEngineStatus>;
-	/** Extract the bundled rootfs into app-private storage. Progress flows through the "progress" event. */
+
 	install(): Promise<void>;
-	/** Start the foreground service and the engine process; resolves once the server is reachable. */
+
 	start(): Promise<{ endpoint: LocalEngineEndpoint }>;
 	stop(): Promise<void>;
 	getLogSnapshot(options?: { lines?: number }): Promise<{ entries: LocalEngineLogEntry[]; throughSeq: number }>;
-	/** Stop the engine (if any) and delete the extracted runtime; user data under /data is kept. */
+
 	reset(): Promise<void>;
 	addListener(
 		eventName: "status",

@@ -41,22 +41,6 @@ import {
 	goalVerdictRetryPrompt,
 } from "./goal-run-prompts.js";
 
-/**
- * 目标运行的宿主实现（内核 `GoalRunPort`）：执行对话 + 审查对话 + 逐轮评估 + 调研问卷。
- *
- * 三层都在这里落地，没有中间态：
- * 1. **建会话**：执行 / 审查 / 调研各开一条**不激活**的子对话（与主对话并存），cwd 跟主对话；
- *    每轮材料按「目标 cwd → 执行侧 cwd」归一 / stage（`goal-run-materials.ts`）。
- * 2. **逐轮**：唯一驱动是内核的 `onTurnSettled`（`TurnRunner` 的收尾钩子）：执行轮收尾 → 采样 →
- *    派审查轮 → 解析 verdict → pass 收尾 / fail 续跑。**没有自建定时器循环**。
- * 3. **停 / 清**：`clearGoal` 停当前运行 → 中断在飞回合 → 拆掉全部子对话（关会话 + 退役 + 出注册表）
- *    → 发空目标帧；之后迟到的收尾按「代次 + 子对话 id」丢弃。
- *
- * 判定口径 / prompt / 材料流程 / 状态形状全部复用老实现抽出来的叶子（`goal-run-*.ts`）与
- * `domains/goals` 的 `goalStatusOfPrefs`，这里只编排，不另写一套。
- */
-
-/** 目标偏好与目标模式开关的唯一读者（宿主 `ClientStateStore`，即 `client-state.json`）。 */
 export interface GoalRunPrefsStore {
 	getGoalPrefs(clientId: string): GoalPrefs | null | undefined;
 	saveGoalPrefs(clientId: string, prefs: GoalPrefs): void;
@@ -66,15 +50,11 @@ export interface GoalRunPrefsStore {
 export interface CoreGoalRunDeps {
 	sinks: GoalRunSinks;
 	stateStore: GoalRunPrefsStore;
-	/** 一轮的指纹读数；缺省用共享叶子（`diff HEAD` + `status --porcelain`）。 */
+
 	gitDiff?(cwd: string): Promise<string>;
 	isGitRepo?(cwd: string): Promise<boolean>;
 }
 
-/**
- * 建一个绑定到某客户端的 `GoalRunPort`：一次连接一份（子对话与运行态都在这里，断开即丢）。
- * 端口只在目标能力第一次被调用时创建（见 `domains/goals/handlers.ts` 的 `enableRun`）。
- */
 export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 	const { sinks } = deps;
 	const runs = new Map<string, GoalRun>();
@@ -88,10 +68,8 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		sinks.emit({ type: "notice", level, text, textEn });
 	};
 
-	/** 这条运行还活着吗：连接没断、没被停、注册表里还是它（不是被替换掉的旧一代）。 */
 	const alive = (run: GoalRun): boolean => !sinks.isDisposed() && !run.stopped && runs.get(run.parentId) === run;
 
-	/** 目标帧：在跑就发运行态，没在跑就只发偏好（老实现 `emitGoalStatus()` / `makeGoalStatus()` 两条）。 */
 	const publish = (run?: GoalRun): void => {
 		if (sinks.isDisposed()) return;
 		sinks.emit({ type: "goal_status", status: run ? goalRunStatusOf(run) : goalStatusOfPrefs(prefs()) });
@@ -100,7 +78,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 
 	const conversationCwd = (conversationId: string): string => sinks.conversationCwd(conversationId) ?? sinks.cwd();
 
-	/** 开一条子对话并登记角色（**不激活**：与主对话并存）。 */
 	const openChild = (run: GoalRun, role: GoalRole, title: string): string => {
 		const child = sinks.openChild({ parentId: run.parentId, title, cwd: run.cwd });
 		children.set(child.id, { parentId: run.parentId, role, generation: run.generation });
@@ -124,7 +101,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		for (const role of ["exec", "review", "wizard"] as const) closeChild(run, role);
 	};
 
-	/** 停一条运行：代次 +1 → 中断在飞回合 → 拆子对话。之后它的任何收尾都会被 `alive()` 丢掉。 */
 	const stopRun = async (run: GoalRun): Promise<void> => {
 		run.stopped = true;
 		run.generation += 1;
@@ -134,7 +110,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		closeAll(run);
 	};
 
-	/** 目标偏好里的 `provider/id`：解析不到就明说「继续用对话默认模型」，不假装按它跑。 */
 	const applyModel = async (run: GoalRun, conversationId: string, spec: string | null | undefined): Promise<void> => {
 		const parsed = parseModelSpec(spec);
 		if (!parsed) return;
@@ -147,14 +122,12 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		);
 	};
 
-	/** 一轮的材料清单：目标 cwd → 执行侧 cwd（不同才 stage），执行者与审查者共用同一份。 */
 	const materialsOf = async (run: GoalRun, targetCwd: string): Promise<string> => {
 		const plan = await planGoalRoundMaterials({ refs: run.materials, goalCwd: run.cwd, execCwd: targetCwd });
 		reportMaterials(run.parentId, plan.notice);
 		return plan.block;
 	};
 
-	/** 派一轮：只发起不等收尾（收尾由 `onTurnSettled` 驱动，失败回落成一次「失败的收尾」）。 */
 	const dispatch = (run: GoalRun, role: GoalRole, conversationId: string, text: string): void => {
 		const generation = run.generation;
 		void sinks
@@ -195,7 +168,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		);
 	};
 
-	/** 派审查轮：`retry` = 上一轮没给出约定的 JSON（只回 JSON 的收紧 prompt）。 */
 	const startReviewRound = async (
 		run: GoalRun,
 		execOutput: string,
@@ -223,7 +195,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		dispatch(run, "review", reviewId, text);
 	};
 
-	/** 执行轮收尾：采样（指纹 / 错误片段 / 停滞）→ 派审查，或按失败口径续跑 / 收尾。 */
 	const afterExec = async (run: GoalRun, outcome: TurnOutcome): Promise<void> => {
 		const execId = run.execId;
 		const output = execId ? sinks.lastAssistantText(execId) : "";
@@ -261,7 +232,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		await startReviewRound(run, output, materialsBlock, false);
 	};
 
-	/** 审查轮收尾：verdict 解析（一次重试）→ pass 收尾 / fail 续跑 / 轮尽收尾。 */
 	const afterReview = async (run: GoalRun, outcome: TurnOutcome): Promise<void> => {
 		if (outcome !== "done") {
 			return finish(run, "blocked", goalFailureText(lang(), outcome === "aborted" ? "canceled" : "review-gone"));
@@ -278,7 +248,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		await startExecRound(run);
 	};
 
-	/** 调研轮收尾：解析 `GOAL:` / `STEPS:` → 提交目标（步骤进计划面板）→ 开跑。 */
 	const afterWizard = async (run: GoalRun, outcome: TurnOutcome): Promise<void> => {
 		const text = run.wizardId ? sinks.lastAssistantText(run.wizardId) : "";
 		const parsed = parseWizardOutput(text);
@@ -297,7 +266,7 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		if (parsed.steps.length > 0) {
 			if (sinks.setPlan) sinks.setPlan(run.parentId, parsed.steps);
 			else {
-				// 缺口不静默：计划写口没接就说清楚（步骤不会凭空出现在面板里）。
+
 				notice(
 					"warning",
 					"调研产出的计划步骤未写入计划面板（本引擎未接计划写口），只用于后续提示词。",
@@ -330,7 +299,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		);
 	};
 
-	/** 收尾：写历史、拆子对话、发帧（pass 清目标字段；受阻 / 轮尽保留目标文本待重设）。 */
 	const finish = (run: GoalRun, kind: GoalFinish, feedback: string): void => {
 		if (!alive(run)) return;
 		run.history = recordGoalHistory(run.history, {
@@ -371,10 +339,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		publish(run);
 	};
 
-	/**
-	 * 收尾通知的唯一入口（内核 `onTurnSettled` → `port.onTurnSettled` → 这里）。
-	 * 先同步「认领」阶段再进入异步处理：同一轮重复收敛（收尾 + 派发失败回落）不会跑两遍。
-	 */
 	function settleTurn(conversationId: string, role: GoalRole, outcome: TurnOutcome): void {
 		const owner = children.get(conversationId);
 		if (!owner || owner.role !== role) return;
@@ -387,14 +351,13 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 				: role === "review"
 					? afterReview(run, outcome)
 					: afterWizard(run, outcome);
-		// 回路内部异常不许静默卡在中间态：按受阻收尾并把原因写进 feedback / notice。
+
 		void work.catch((error: unknown) => {
 			const reason = error instanceof Error ? error.message : String(error);
 			finish(run, "blocked", `目标回路内部错误：${reason}`);
 		});
 	}
 
-	/** 设目标（`setGoal` 与调研收尾共用）：停旧运行 → 落偏好 → 建子对话 → 开跑。 */
 	async function commitGoal(
 		parentId: string,
 		goalText: string,
@@ -445,7 +408,6 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		await startExecRound(run);
 	}
 
-	/** 调研：开子对话 → 问卷 prompt（标准 `ask_user_question` 工具）→ 收尾即提交目标。 */
 	async function startWizard(parentId: string, draft: string, opts?: GoalWizardOptions): Promise<void> {
 		const previous = runs.get(parentId);
 		if (previous) await stopRun(previous);
@@ -487,13 +449,13 @@ export function createCoreGoalRunPort(deps: CoreGoalRunDeps): GoalRunPort {
 		setGoal(goal: string, opts?: GoalStartOptions): Promise<void> {
 			if (sinks.isDisposed()) return Promise.resolve();
 			const text = (goal ?? "").trim();
-			// 空目标 = 清目标（老实现第一条分支）：没有活动对话时什么都不用做。
+
 			if (!text) {
 				const parentId = sinks.activeConversationId();
 				return parentId ? port.clearGoal(parentId) : Promise.resolve();
 			}
 			if (!goalModeOn()) {
-				// 老口径：目标模式关着就明说拒绝设目标（不当成「设了但不跑」）。
+
 				notice(
 					"warning",
 					"目标模式已关闭：请先在设置「目标审查」中启用目标模式。",

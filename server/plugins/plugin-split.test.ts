@@ -1,9 +1,3 @@
-/**
- * 插件宿主的拆分棘轮与分层守卫：`server/plugins.ts` 只做装配与再导出，
- * 实现全部下沉到 `server/plugins/*`；依赖单向、无环，入口可达全部子模块。
- *
- * 行数上限只降不升：确实需要扩容时，先说明理由，再同步调低这里的数字。
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +6,6 @@ import { describe, expect, it } from "vitest";
 const pluginsRoot = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(pluginsRoot, "..", "plugins.ts");
 
-// 2026-12-22（0.136.0）：会话投递（`ConversationDeliveryRouter`）+ 会话级智能体配置把
-// `PluginNewChatRequest/Result` 等公开类型与宿主契约字段补进插件宿主（+53 行，入口再导出被 prettier 折成 16 行）。
-// 这是真实功能扩容，不是重新堆代码；下次再要动这两个数，先拆再谈。
-// 2026-12-23（0.137.1）：系统决策模型（`host.decision`）补入插件宿主契约（+21 行），同步调整总行上限。
 const ENTRY_MAX = 16;
 const MODULE_MAX = 336;
 const TOTAL_MAX = 3101;
@@ -38,7 +28,6 @@ function relativeImports(file: string): string[] {
 	];
 }
 
-/** 只保留插件树内部的边（入口 + 子模块），外部依赖不参与分层判定。 */
 function edges(file: string): string[] {
 	const nodes = new Set([entry, ...modules]);
 	return relativeImports(file)

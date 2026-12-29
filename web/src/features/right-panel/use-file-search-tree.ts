@@ -12,9 +12,6 @@ interface UseFileSearchTreeParams {
 	panelSend: (msg: ClientMessage) => boolean | void;
 }
 
-/**
- * 管理右侧文件树过滤关键词、防抖搜索请求与匹配路径树构建。
- */
 export function useFileSearchTree({
 	currentPath,
 	files,

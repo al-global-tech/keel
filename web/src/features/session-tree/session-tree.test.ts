@@ -87,7 +87,7 @@ describe("session-tree store", () => {
 		expect(sent.at(-1)).toEqual({ type: "get_session_tree", conversationId: "c-1", filter: "all" });
 		receiveSessionTree(frame({ view: view({ filter: "all" }) }));
 		expect(getSessionTreeState().selected).toBe("u1");
-		// 仅提问视图里没有 u1 时回落当前叶
+
 		setSessionTreeFilter("user");
 		receiveSessionTree(
 			frame({

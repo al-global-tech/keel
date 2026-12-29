@@ -108,7 +108,6 @@ export function peerAccountId(peer, seq = 0) {
 	return `wx_${hash}`;
 }
 
-/** 出站错误分类：交给宿主投递队列决定重试还是死信。 */
 export function classifyWechatDeliveryError(err) {
 	const msg = String(err?.message || err || "").toLowerCase();
 	if (/(econn|enotfound|etimedout|network|socket|fetch failed|aborted|timeout)/.test(msg)) return "network";
@@ -118,7 +117,6 @@ export function classifyWechatDeliveryError(err) {
 	return "unknown";
 }
 
-/** 当前代次下可续开的会话文件：代次不一致（重置 / 换配置）就失效，绝不接回旧上下文。 */
 export function resolvePeerSession(peerSessions, peer, epoch = 0) {
 	const entry = peerSessions?.[peer];
 	if (!entry || typeof entry !== "object") return "";
@@ -126,7 +124,6 @@ export function resolvePeerSession(peerSessions, peer, epoch = 0) {
 	return typeof entry.sessionId === "string" ? entry.sessionId : "";
 }
 
-/** 一轮的结局 → 给用户看的话：失败/中止绝不伪装成「已完成」。 */
 export function formatWechatRunReply(ev = {}) {
 	const text = stripInternalMarkers(ev.text || "");
 	const reason = String(ev.errorMessage || "").trim();
@@ -579,9 +576,9 @@ export default {
 			userPlanMode: {},
 			peerSessionSeq: {},
 			peerDetached: {},
-			/** peer → { sessionId, epoch }：会话文件是跨重启稳定的身份；epoch 变化（/new、换目录/模型）即失效。 */
+
 			peerSessions: {},
-			/** 进行中的宿主运行（key = runId）：只用于 /stop 与面板计数，过程/结果投递已归宿主。 */
+
 			pendingRuns: new Map(),
 			toolOff: null,
 			bgTask: null,
@@ -662,9 +659,9 @@ export default {
 			if (ut && typeof ut === "string") return ut;
 			return String(settings().thinkingLevel ?? "").trim();
 		};
-		/** 会话标题：固定可读，`/new` 换会话 id 但标题不变。 */
+
 		const conversationTitle = (peer) => `微信私聊 ${String(peer ?? "").slice(-8) || "?"}`;
-		/** 当前代次下可续开的会话文件；代次不一致（重置/换配置）就失效，绝不接回旧上下文。 */
+
 		function peerSessionFor(peer) {
 			return resolvePeerSession(st.peerSessions, peer, st.peerSessionSeq[peer] || 0);
 		}
@@ -1033,7 +1030,6 @@ export default {
 			return kind;
 		}
 
-		/** 已收到结果信封的 runId：防止结果早于 chat 回包时，待决项永远收不掉。 */
 		const finishedResults = new Set();
 		function rememberFinishedRun(runId) {
 			const id = String(runId || "").trim();
@@ -1041,14 +1037,14 @@ export default {
 			finishedResults.add(id);
 			while (finishedResults.size > 200) finishedResults.delete(finishedResults.values().next().value);
 		}
-		/** 进行中运行的上限：只保留最近 N 条，防内存无限增长。 */
+
 		function trimPendingRuns() {
 			while (st.pendingRuns.size >= PENDING_RUN_CAP) st.pendingRuns.delete(st.pendingRuns.keys().next().value);
 		}
 		function trackPendingRun({ runId, conversationId, to, ctx, sessionId }) {
 			const key = String(runId || conversationId || "").trim();
 			if (!key) return "";
-			// 结果已经先到（极快的轮次）：不再留下永远等不到结果的待决项。
+
 			if (runId && finishedResults.has(String(runId))) return "";
 			trimPendingRuns();
 			st.pendingRuns.set(key, {
@@ -1065,7 +1061,7 @@ export default {
 		function dropRun(key) {
 			st.pendingRuns.delete(key);
 		}
-		/** 结果信封到：按 runId → 会话句柄 → 会话文件依次认领并释放本地待决项。 */
+
 		function clearPendingByEnvelope(payload = {}) {
 			const runId = String(payload.runId || "").trim();
 			const convId = String(payload.conversationId || "").trim();
@@ -1085,7 +1081,7 @@ export default {
 				null
 			);
 		}
-		/** `/stop` 已自行回执的 runId：随后到达的结果信封不再重复回一条。 */
+
 		const suppressedResults = new Set();
 		function suppressResult(runId) {
 			const id = String(runId || "").trim();
@@ -1093,7 +1089,7 @@ export default {
 			suppressedResults.add(id);
 			while (suppressedResults.size > 100) suppressedResults.delete(suppressedResults.values().next().value);
 		}
-		/** 通用投递信封入口（host.delivery 的 sender）：只负责把宿主收口好的信封发到微信。 */
+
 		async function sendDeliveryItem(item) {
 			const payload = item?.payload;
 			if (!payload || typeof payload !== "object" || typeof payload.kind !== "string") return;
@@ -1118,8 +1114,7 @@ export default {
 					return;
 				}
 				if (payload.kind === "progress") {
-					// 微信不支持原地编辑：工具阶段/增量不外发，只保留长耗时心跳；
-					// 网页端自己发起的轮次也不往微信推心跳（结果仍会回传）。
+
 					if (payload.source === "external" || payload.stage !== "heartbeat") return;
 					await sendText(to, "⏳ 任务还在执行中，稍后把结果推给您…", ctx);
 				}
@@ -1134,7 +1129,7 @@ export default {
 			const epoch = (st.peerSessionSeq[peer] || 0) + 1;
 			st.peerSessionSeq[peer] = epoch;
 			st.peerDetached[peer] = true;
-			// 代次一变，旧的会话文件就不再属于这个 peer：下一条消息必须新建上下文。
+
 			forgetPeerSession(peer);
 			save();
 			let failed = false;
@@ -1157,10 +1152,6 @@ export default {
 			return epoch;
 		}
 
-		/**
-		 * `/new` 的「立刻建出来」：宿主 `newChat` 只建会话不发消息，返回稳定 `sessionId`。
-		 * 老宿主没有这个能力时静默跳过，下一条消息仍会按懒创建路径新建会话。
-		 */
 		async function precreateConversation(peer) {
 			const newChat = host.newChat;
 			if (typeof newChat !== "function") return;
@@ -1206,8 +1197,6 @@ export default {
 				} catch {}
 			}
 
-			// 稳定身份 = 会话文件：同一个微信联系人始终续开同一段对话（跨重启也认）。
-			// 遥控器模式投递进网页当前会话时不能改它的标题，所以标题只在自有会话时给。
 			if (!bindCid) req.title = conversationTitle(peer);
 			const resumeSessionId = peerSessionFor(peer);
 			if (resumeSessionId) req.sessionId = resumeSessionId;
@@ -1215,11 +1204,11 @@ export default {
 			const timeoutMs = Math.min(900, Math.max(30, Number(settings().replyTimeoutSec ?? 180))) * 1000;
 			const deliveryTarget = { to: peer };
 			if (typeof contextToken === "string" && contextToken) deliveryTarget.ctx = contextToken;
-			// 通用投递：过程 / 交互 / 结果全部由宿主 ConversationDeliveryRouter 收口。
+
 			req.delivery = {
 				channel: "wechat",
 				target: deliveryTarget,
-				// 投递进网页当前会话（遥控器模式）时不要再把网页自己的轮次回声到微信。
+
 				followSession: !bindCid,
 				progress: { mode: "milestones", heartbeatMs: timeoutMs, minIntervalMs: 5000 },
 			};
@@ -1241,8 +1230,7 @@ export default {
 					}
 					return;
 				}
-				// 会话文件是本进程也认、重启也认的稳定身份：按 peer 落盘，下次续开同一条。
-				// 遥控器模式（bindCid）托管的是网页会话，不覆盖 peer 自己的会话身份。
+
 				if (!bindCid && r?.sessionId) rememberPeerSession(peer, r.sessionId);
 				const runId = typeof r?.runId === "string" ? r.runId.trim() : "";
 				if (conversationId)
@@ -1390,7 +1378,7 @@ export default {
 						if (epoch === st.peerSessionSeq[peer] && !st.disposed) await drivePeer(peer, args, ctx);
 						return true;
 					}
-					// 先真的开出来：网页侧栏立刻见行，而不是等下一条消息才懒创建。
+
 					await precreateConversation(peer);
 					await sendText(peer, "✨ 对话上下文已清空，已为您开启全新会话！", ctx).catch((err) =>
 						host.log("reply slash failed:", err?.message ?? err),
@@ -1961,7 +1949,7 @@ export default {
 		});
 
 		load();
-		// 出站交给宿主投递队列：失败有账本、按错误类别退避、死信可观测。
+
 		let offDelivery = null;
 		try {
 			offDelivery =

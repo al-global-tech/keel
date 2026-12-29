@@ -1,7 +1,3 @@
-/**
- * 插件体系 / 插件 UI 槽位 / 插件面板的跨端协议类型。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
 import type { ChatDecorationSpec } from "./chat-decorations.js";
 
 export interface UiPluginUpdateInfo {
@@ -62,13 +58,13 @@ export interface PluginPanelGroup {
 
 export interface UiPluginInfo {
 	id: string;
-	/** Display name from the manifest (source language: usually Chinese). */
+
 	name: string;
-	/** English display name (`manifest.nameEn`); the client picks by UI locale. */
+
 	nameEn?: string;
 	version?: string;
 	description?: string;
-	/** English description (`manifest.descriptionEn`); the client picks by UI locale. */
+
 	descriptionEn?: string;
 	homepage?: string;
 	hasClient: boolean;
@@ -77,10 +73,7 @@ export interface UiPluginInfo {
 	error?: string;
 	active?: boolean;
 	alwaysOn?: boolean;
-	/**
-	 * 磁盘上的 manifest 版本 ≠ 正在跑的这份代码的版本：内核还没重载它（改了插件文件/热修之后）。
-	 * 界面据此提示「重启服务后生效」——否则用户会以为改动没起作用（issue：QQ 插件换成新代码后仍在跑旧逻辑）。
-	 */
+
 	staleVersion?: string;
 	permissions?: string[];
 	netAllowlist?: string[];
@@ -96,7 +89,7 @@ export interface UiPluginInfo {
 	domGranted?: boolean;
 	renderers?: string[];
 	messageWidgets?: string[];
-	/** 聊天正文装饰（manifest.chatDecorations，服务端只做形状归一；客户端 compile 是唯一语义闸门）。 */
+
 	chatDecorations?: ChatDecorationSpec[];
 	attachmentCards?: string[];
 	composerProviders?: string[];
@@ -197,12 +190,9 @@ export interface UiContribution {
 	value?: string;
 	progress?: number;
 	options?: UiSelectOption[];
-	/** `bare` = 宿主只提供遮罩与叠层，弹窗外壳由插件自己画（无标题栏、无默认关闭键）。 */
+
 	chrome?: UiModalChrome;
-	/**
-	 * 点击该项时改为打开 `modal.dialog` 槽里 id 为该值的条目（而不是切工作区视图）。
-	 * 让「顶栏一个入口 → 弹窗」不必先切页再浮层。
-	 */
+
 	opens?: string;
 }
 

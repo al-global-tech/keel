@@ -8,7 +8,6 @@ import {
 	type ClipboardSink,
 } from "./desktop-clipboard-transfer.js";
 
-/** Explicit consent, bounded flow control, and disk-backed file transfers. */
 export function clipboardConnection(ws: WebSocket, backend: ClipboardBackend, writable: boolean) {
 	let closed = false,
 		started = false,

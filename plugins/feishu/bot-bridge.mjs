@@ -62,15 +62,7 @@ export function stripMentions(text) {
 }
 
 export class FeishuBotBridge {
-	/**
-	 * @param {object} options
-	 * @param {any} options.host
-	 * @param {() => any} options.getConfig
-	 * @param {any} options.sendMessage
-	 * @param {any} options.replyMessage
-	 * @param {any} options.reactMessage
-	 * @param {(level: string, msg: string) => void} [options.log]
-	 */
+
 	constructor({ host, getConfig, sendMessage, replyMessage, reactMessage, downloadResource, log }) {
 		this.downloadResource = downloadResource;
 		this.host = host;
@@ -320,7 +312,7 @@ export class FeishuBotBridge {
 		const allowedSenders = Array.isArray(cfg.allowedSenders)
 			? cfg.allowedSenders.map((s) => String(s).trim()).filter(Boolean)
 			: [];
-		// 安全默认：白名单为空=拒绝所有发送者（需显式 allowAllSenders:true 才放行，公开场景用）。
+
 		const allowAllSenders = cfg.allowAllSenders === true;
 		if (allowedSenders.length > 0) {
 			if (openId && !allowedSenders.includes(openId)) {

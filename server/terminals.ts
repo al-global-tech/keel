@@ -56,10 +56,6 @@ export function commandsFilePath(workspaceRoot: string): string {
 	return join(workspaceRoot, ".pi", "commands.json");
 }
 
-/**
- * 命令文件的读写单源在 keel（`server/core/runtime/commands-file.ts`）：这里只把「落哪」绑上去
- * （远程工作区落会话目录，本地落 `<workspace>/.pi`）。
- */
 export async function loadCommands(
 	workspaceRoot: string,
 ): Promise<{ commands: CommandDef[]; path: string; warning?: string; warningEn?: string }> {
@@ -117,12 +113,9 @@ interface TermEntry {
 	used: boolean;
 	locale?: string;
 	agentPendingLine: string;
-	/**
-	 * 这条终端的资源作用域：pty 订阅、两个定时器、watch/waiter、native-cli 清理全挂在它上面。
-	 * 拆解只走 `teardownEntry()`（= `scope.dispose(reason)`），不再由 exit/retire/killAll 各写一遍。
-	 */
+
 	scope?: Scope;
-	/** 本地 ConPTY：启动期的 DA1 由服务端自己回（一问一答），界面拿不到这条查询。 */
+
 	conptyHandshake?: boolean;
 	conptyHandshakePending?: string;
 }
@@ -141,7 +134,7 @@ interface NativeCliRun {
 const isWindows = process.platform === "win32";
 const MAX_TERMINALS = 16;
 const OUTPUT_FLUSH_MS = 16;
-/** ConPTY 启动期 DA1 一般随首包到达；等不到就说明没有这个握手，别把后续真实查询永远扣住。 */
+
 const CONPTY_HANDSHAKE_TIMEOUT_MS = 3_000;
 const MAX_TERMINAL_HISTORY = 32;
 const MAX_OUTPUT = 2_000_000;
@@ -529,7 +522,7 @@ function bashArgs(shell: string): string[] {
 
 function resolveShell(): { shell: string; args: string[] } {
 	if (isWindows) {
-		// `KEEL_SHELL` 可以是 pwsh / cmd（用户显式选的终端壳），所以先原样尊重，再谈 bash 候选。
+
 		const explicit = process.env.KEEL_SHELL;
 		if (explicit) return { shell: explicit, args: bashArgs(explicit) };
 		const bash = resolveWindowsBash();
@@ -540,7 +533,7 @@ function resolveShell(): { shell: string; args: string[] } {
 }
 
 function resolveBashShell(): { shell: string; args: string[] } {
-	// 候选顺序单源在 `windows-bash.ts`（含桌面随包与 busybox 兜底），这里只负责给它加交互参数。
+
 	const bash = isWindows ? resolveWindowsBash() : (process.env.SHELL ?? null);
 	if (bash && existsSync(bash)) return { shell: bash, args: ["-i"] };
 	return { shell: "bash", args: ["-i"] };
@@ -758,7 +751,6 @@ export class TerminalManager {
 		this.emit = this.ownedEmit(emit);
 	}
 
-	/** 供内核挂载持久化终端工具（`terminal`），按会话/工作目录绑定。 */
 	persistentTools(cwd: string, lang?: () => ServerLang): ToolDefinition[] {
 		return makePersistentTerminalTools(this, cwd, lang ?? this.lang);
 	}
@@ -1366,7 +1358,6 @@ export class TerminalManager {
 			args = s.args;
 		}
 
-		// (e.g. a global npm install replaced the helper while this server runs).
 		repairSpawnHelperPermissions();
 		const sshSvc = targetUri ? getGlobalRemoteSshService() : null;
 		const localConpty = process.platform === "win32" && !(targetUri && sshSvc);
@@ -1486,7 +1477,7 @@ export class TerminalManager {
 		);
 		this.scopeFor(entry, ptySubs);
 		if (conptyHandshake) {
-			// ConPTY 没发 DA1（旧版 conhost / DLL 回退）：不能把后续的真实查询一直当握手扣住。
+
 			const timer = setTimeout(() => {
 				if (entry.conptyHandshake !== false) return;
 				entry.conptyHandshake = true;
@@ -1926,14 +1917,14 @@ export class TerminalManager {
 	private exit(id: string, exitCode: number): void {
 		const entry = this.terms.get(id);
 		if (!entry || entry.exited) return;
-		// 先把缓冲冲出去，退出标记才会落在最后一行（teardown 里还会再冲一次，幂等）。
+
 		this.flushPending(entry);
 		const marker = `\r\n[pi-term-exit:${exitCode}]\r\n`;
 		this.appendOutput(entry, marker);
 		this.emit({ type: "terminal_output", terminalId: id, data: marker });
 		entry.exited = true;
 		entry.exitCode = exitCode;
-		// 自然退出和被杀是同一件事的资源收尾，只是 reason 不同。
+
 		this.teardownEntry(entry, "exit");
 		this.terms.delete(id);
 		while (this.history.size >= MAX_TERMINAL_HISTORY) {
@@ -1980,24 +1971,15 @@ export class TerminalManager {
 		void Promise.allSettled(cleanups.map((cleanup) => Promise.resolve().then(cleanup)));
 	}
 
-	/**
-	 * 一条终端的**唯一拆解出口**：`scope.dispose(reason)`。
-	 *
-	 * 以前 exit / retireTaskEntry / killAll 各手写一遍「要收掉什么」，三份清单已经漂了
-	 * （killAll 漏唤等待者、exit 同样漏，两条路都没退订 pty 订阅）。现在「收掉什么」只在
-	 * `scopeFor()` 里登记一次，这里只剩「结束它」。
-	 */
 	private teardownEntry(entry: TermEntry, reason: "exit" | "retire" | "shutdown"): void {
 		this.scopeFor(entry).dispose(reason);
 	}
 
-	/** 懒建：测试里直接塞进 `terms` 的假 entry 也走同一份清理清单，没有第二套实现。 */
 	private scopeFor(entry: TermEntry, ptySubs: { dispose: () => void }[] = []): Scope {
 		if (entry.scope) return entry.scope;
 		const scope = new Scope(undefined, `terminal:${entry.id}`);
 		entry.scope = scope;
-		// 逆序回滚：后登记的先生效，所以这里按「期望执行顺序」倒着登记。
-		// 期望顺序 = 停表 → 冲缓冲 → native-cli 清理 → 通知观察者终态 → 杀进程 → 退订 pty。
+
 		scope.effect(() => () => {
 			for (const sub of ptySubs) sub.dispose();
 		});
@@ -2234,10 +2216,6 @@ export function cleanBashOutput(raw: string, nonce: string, command = "", inject
 
 let oneShotBashSeq = 0;
 
-/**
- * `head` / `tail` 截断的**单源在内核**（`server/core/runtime/adapters/tools/bash-output.ts`）：
- * 生产 bash 在 `guarded` 里也用它，宿主这里只转出（终端接管与原生两条路的截断行为必须一样）。
- */
 export { applyHeadTail };
 
 export function makeTerminalBashTool(
@@ -2262,7 +2240,7 @@ export function makeTerminalBashTool(
 		promptGuidelines: BASH_PROMPT_GUIDELINES,
 		parameters: BASH_PARAMETERS,
 		execute: async (_id, rawParams, signal) => {
-			// 与 makeKillableBashTool 同一处归一（server/bash-timeout.ts）：没传 timeout 就是 120s，不是无限制。
+
 			const p = withDefaultBashTimeout(rawParams);
 			const lang: ServerLang = opts.lang?.() ?? "en";
 			if (signal?.aborted) throw new Error("Command aborted");
@@ -2590,15 +2568,10 @@ export interface PersistentTerminalToolsOptions {
 			action: "input" | "key";
 		},
 	) => Promise<TerminalSafetyCheckResult> | TerminalSafetyCheckResult;
-	/**
-	 * 用户自己开的终端标签（另一个 TerminalManager）。
-	 * 只有用户把它们“引用到输入框”时 agent 才找得到它们；找到后与自有终端同等对待
-	 * （可读也可输入，写入照样过 checkSafety 那套安全门禁）。
-	 */
+
 	resolveExternal?: (terminalId: string) => TerminalManager | undefined;
 }
 
-/** `terminal` 的 action 单源：schema 枚举与 execute 的合法性校验共用这一份。 */
 export const TERMINAL_ACTIONS = ["create", "list", "close", "input", "key", "read", "wait"] as const;
 
 export type TerminalAction = (typeof TERMINAL_ACTIONS)[number];
@@ -2621,7 +2594,6 @@ export function makePersistentTerminalTools(
 		if (error) throw new Error(error);
 	};
 
-	// 待确认行记在终端所属的那个 manager 里：用户自己的标签（resolveExternal）也算一份。
 	const fallbackPending = new Map<string, string>();
 	const getPending = (mgr: TerminalManager, id: string): string => {
 		if (typeof mgr.getAgentPendingLine === "function") {
@@ -2644,10 +2616,6 @@ export function makePersistentTerminalTools(
 		}
 	};
 
-	/**
-	 * 这个 id 归谁管：本会话自己的 manager，或者用户自己开着的终端（「引用到输入框」带过来的）。
-	 * 没挂外部解析器时连 has() 都不碰——纯 mcp/测试替身不必被拖进这个方法。
-	 */
 	const managerFor = (terminalId: string): TerminalManager => {
 		const resolve = options?.resolveExternal;
 		if (!resolve) return terminals;
@@ -2929,7 +2897,7 @@ export function makePersistentTerminalTools(
 						const cursor = Math.max(0, Math.floor(p.cursor ?? 0));
 						const waitMs = p.waitMs !== undefined ? Math.max(0, Math.min(120_000, Math.floor(p.waitMs))) : undefined;
 						const maxBytes = Math.max(1, Math.min(100_000, Math.floor(p.maxBytes ?? 20000)));
-						// 用户自己开着的标签（「引用到输入框」带过来的）读它自己的 manager。
+
 						const mgr = managerFor(p.terminalId);
 						if (waitMs) await mgr.waitForOutput(p.terminalId, cursor, waitMs, signal);
 						const read = mgr.read(p.terminalId, cursor, maxBytes);

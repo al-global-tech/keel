@@ -80,9 +80,6 @@ export function DirectoryBrowser({
 	const workspaceRoots =
 		propWorkspaceRoots && propWorkspaceRoots.length > 0 ? propWorkspaceRoots : (storeWorkspaceRoots ?? []);
 
-	// 目录选择器会从别的浮层里打开（定时任务编辑弹窗、设置里的 Bot 编辑、画布节点抽屉）：
-	// 它必须按「后打开 = 更高」入叠栈，不能靠写死的 z-index 猜。否则从写死 350 的弹窗里点开它，
-	// 选择器会落在弹窗遮罩底下——表现就是「点文件夹图标没反应」。
 	const overlayZIndex = useOverlayZIndex();
 	const [activeTab, setActiveTabState] = useState<"local" | "remote">(() => {
 		if (!supportsRemoteSsh) return "local";
@@ -99,7 +96,7 @@ export function DirectoryBrowser({
 		try {
 			localStorage.setItem(PROJECT_PICKER_TAB_KEY, tab);
 		} catch {
-			// ignore quota / privacy-mode failures
+
 		}
 	};
 

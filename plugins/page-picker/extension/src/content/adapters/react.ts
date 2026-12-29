@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import type { SourceRef } from "../../shared/contract.js";
 
 interface FiberLike {

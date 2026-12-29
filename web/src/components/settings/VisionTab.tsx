@@ -16,7 +16,6 @@ type VisionSettingsSlice = Pick<
 	| "visionBridgeDefaultPrompt"
 >;
 
-/** 设置页「视觉桥接」Tab。 */
 export function VisionTab({
 	settings,
 	onPatch,

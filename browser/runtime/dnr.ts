@@ -2,27 +2,6 @@ import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Session } from "electron";
 
-/**
- * `declarativeNetRequest` 的静态规则执行层。
- *
- * Electron 44 有 `chrome.declarativeNetRequest` 命名空间，规则**存得进、读得出，就是不拦**
- * （`updateDynamicRules` 成功后请求照常放行）。MV3 广告拦截器把规则放在 manifest 的
- * `declarative_net_request.rule_resources` 里，所以这里由主进程读这些 JSON，翻译成
- * `session.webRequest.onBeforeRequest` 的判定——这是 Electron 里唯一真正能拦请求的通道。
- *
- * 支持范围（刻意保守，只做能确定语义的部分）：
- * - 静态规则集（manifest 声明且未 `enabled: false` 的）；
- * - 动作 `block` / `allow`（`redirect` / `modifyHeaders` / `allowAllRequests` 等跳过）；
- * - 条件 `urlFilter` / `regexFilter` / `resourceTypes` / `excludedResourceTypes` /
- *   `domains` / `excludedDomains` / `requestDomains` / `excludedRequestDomains` /
- *   `initiatorDomains` / `excludedInitiatorDomains` / `isUrlFilterCaseSensitive`；
- * - 优先级：高者胜；同优先级 `allow` 胜 `block`（与 Chrome 一致）。
- *
- * 不做的：动态/会话规则（存在扩展的 LevelDB 里，主进程拿不到）、`$` 选项语法之外的扩展语义、
- * RE2 的线性保证（用体积/回引限制 + 字面量预筛降低 ReDoS 风险）。
- */
-
-/** Chrome 的上限：静态规则集单个 30k，正则规则另有更低配额；这里按更严格的一档收。 */
 const MAX_RULES_PER_EXTENSION = 30_000;
 const MAX_RULES_TOTAL = 100_000;
 const MAX_REGEX_LENGTH = 512;
@@ -30,9 +9,9 @@ const MIN_TOKEN_LENGTH = 3;
 
 export interface RuleRequest {
 	url: string;
-	/** Electron webRequest 的 resourceType（mainFrame / subFrame / image …）。 */
+
 	type: string;
-	/** 发起方 URL（Electron 给的是 referrer）；拿不到时不匹配任何 domains 条件。 */
+
 	initiator?: string;
 }
 
@@ -40,9 +19,9 @@ export interface NetworkRule {
 	id: number;
 	priority: number;
 	allow: boolean;
-	/** 命中的 URL 是否在这条扩展的 host 权限范围内（Chrome 的 host 权限门禁）。 */
+
 	allowUrl: (url: string) => boolean;
-	/** 字面量预筛：规则里最长的纯字面片段（小写），不含它就不可能命中。 */
+
 	token?: string;
 	test: (url: string, request: RuleRequest) => boolean;
 }
@@ -53,7 +32,6 @@ const object = (value: unknown): Record<string, unknown> =>
 const strings = (value: unknown): string[] =>
 	Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
-/** Electron webRequest 的 resourceType → Chrome 的 ResourceType。 */
 export function resourceTypeOf(raw: string): string {
 	switch (raw) {
 		case "mainFrame":
@@ -93,7 +71,6 @@ export function hostFromUrl(url: string): string {
 	}
 }
 
-/** Chrome 的 `domains` 语义：域名自身或其子域；不支持通配符。 */
 export function domainMatches(host: string, domain: string): boolean {
 	const target = host.toLowerCase();
 	const pattern = domain.toLowerCase().replace(/^\./, "");
@@ -101,7 +78,6 @@ export function domainMatches(host: string, domain: string): boolean {
 	return target === pattern || target.endsWith(`.${pattern}`);
 }
 
-/** Chrome match pattern（host 权限）→ 判定函数。只关心 scheme + host，路径按 `/*` 处理。 */
 export function hostPermissionMatcher(patterns: string[]): (url: string) => boolean {
 	const parsed = patterns.map((pattern) => {
 		const raw = pattern.trim();
@@ -138,7 +114,6 @@ export function hostPermissionMatcher(patterns: string[]): (url: string) => bool
 
 const REGEX_SPECIAL = new Set(["\\", "^", "$", ".", "|", "?", "*", "+", "(", ")", "[", "]", "{", "}", "/"]);
 
-/** 从 `urlFilter` 里取最长字面片段，作为廉价预筛（没有就返回 undefined）。 */
 export function literalToken(filter: string): string | undefined {
 	let best = "";
 	let current = "";
@@ -153,16 +128,12 @@ export function literalToken(filter: string): string | undefined {
 	return best.length >= MIN_TOKEN_LENGTH ? best.toLowerCase() : undefined;
 }
 
-/**
- * Chrome `urlFilter` → RegExp。支持 `*` / `^` / 首尾 `|` / `||domain` 锚点；
- * 其余字符按字面量处理（不做正则转义猜测）。
- */
 export function urlFilterToRegExp(filter: string, caseSensitive = false): RegExp | null {
 	if (!filter) return null;
 	let source = "";
 	let index = 0;
 	if (filter.startsWith("||")) {
-		// 域名锚点：协议后紧跟该域名，或它的任意子域
+
 		source += "^[a-z][a-z0-9+.-]*:\\/\\/(?:[^/?#]*\\.)?";
 		index = 2;
 	} else if (filter.startsWith("|")) {
@@ -195,7 +166,6 @@ export function urlFilterToRegExp(filter: string, caseSensitive = false): RegExp
 	}
 }
 
-/** 正则规则的安全阀：拒绝回引/后行断言这类无法保证线性、易被放大成 ReDoS 的写法。 */
 export function safeRegex(pattern: string, caseSensitive = false): RegExp | null {
 	if (!pattern || pattern.length > MAX_REGEX_LENGTH) return null;
 	if (/\\[1-9]|\(\?</.test(pattern)) return null;
@@ -208,12 +178,11 @@ export function safeRegex(pattern: string, caseSensitive = false): RegExp | null
 
 export interface CompileContext {
 	allowUrl: (url: string) => boolean;
-	/** 规则来源（扩展名 + 规则集），只用于日志。 */
+
 	source: string;
 	startId?: number;
 }
 
-/** 把一份 ruleset JSON 编成可执行规则；不支持的规则直接丢弃。 */
 export function compileRuleset(raw: unknown, context: CompileContext): NetworkRule[] {
 	const rules: NetworkRule[] = [];
 	if (!Array.isArray(raw)) return rules;
@@ -273,10 +242,6 @@ export function compileRuleset(raw: unknown, context: CompileContext): NetworkRu
 	return rules;
 }
 
-/**
- * 执行层：一个 session 只能注册一个 `onBeforeRequest`，所以引擎是单例式对象，
- * 规则由宿主在扩展加载/停用/移除后刷新。
- */
 export class DeclarativeNetworkRules {
 	private rules: NetworkRule[] = [];
 	private started = false;
@@ -301,7 +266,7 @@ export class DeclarativeNetworkRules {
 	isBlocked(details: { url: string; resourceType?: string; referrer?: string; initiatorOrigin?: string }): boolean {
 		if (!this.rules.length) return false;
 		const url = details.url;
-		// 内置页面（shell/newtab/office/… 都是 file:）与扩展页不参与拦截：规则写错也不该让浏览器自己打不开
+
 		if (url.startsWith("file:") || url.startsWith("chrome-extension:") || url.startsWith("devtools:")) return false;
 		const target = url.split("#")[0];
 		const lower = target.toLowerCase();
@@ -334,7 +299,6 @@ interface RuleResource {
 	path?: string;
 }
 
-/** 从已加载扩展里读静态规则集并编译。读不动的单个扩展只跳过它自己。 */
 export async function collectExtensionRules(extensions: Electron.Extension[]): Promise<NetworkRule[]> {
 	const all: NetworkRule[] = [];
 	for (const extension of extensions) {
@@ -344,7 +308,7 @@ export async function collectExtensionRules(extensions: Electron.Extension[]): P
 		if (!permissions.includes("declarativeNetRequest") && !permissions.includes("declarativeNetRequestWithHostAccess"))
 			continue;
 		const hostPermissions = [...strings(manifest.host_permissions), ...strings(manifest.optional_host_permissions)];
-		// MV2 的 host 权限写在 permissions 里（带 :// 或 <all_urls> 的才当 host 模式）
+
 		for (const permission of strings(manifest.permissions)) {
 			if (permission === "<all_urls>" || permission.includes("://")) hostPermissions.push(permission);
 		}

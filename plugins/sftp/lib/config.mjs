@@ -267,13 +267,6 @@ export async function writeLocal(cwd, obj) {
 	return files.local;
 }
 
-/**
- * 新增/更新一个连接。
- * @param {string} cwd
- * @param {string} name 连接名
- * @param {object} patch 只写要改的字段（`null` 表示清除该凭据）
- * @param {{ target?: "base"|"local", makeActive?: boolean, credentialToLocal?: boolean }} opts
- */
 export async function upsertConnection(cwd, name, patch, opts = {}) {
 	const clean = String(name ?? "").trim();
 	if (!/^[\w.-]{1,48}$/.test(clean)) throw new Error("连接名只允许字母、数字、点、横线、下划线（1-48 字符）");

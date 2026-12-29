@@ -1,9 +1,3 @@
-/**
- * EngineService 门面：多引擎（pi/durable/keel/ACP）聚合后的统一服务接口，
- * 负责 attach/detach 路由、共享 socket 计数、暂停/恢复、问卷与审批的跨页路由、对话过户。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。组合根持有引擎表与计数器并注入。
- */
 import type { EngineId } from "../../../shared/protocol.js";
 import type { BackgroundTaskService } from "../../background-task-service.js";
 import type { EngineHolder } from "../../engine-owner-route.js";
@@ -46,13 +40,8 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 		engineFollowerHooks,
 	} = deps;
 
-	/**
-	 * 一个观众同一时刻只附着一条共享对话。这张表是「谁在看共享视图」的唯一真相：
-	 * 以前靠遍历 activeEngines() 取第一个命中的，残留视图会串引擎污染帧过滤（跨引擎切会话丢快照）。
-	 */
 	const sharedViewOwners = new Map<string, { service: EngineService; ownerClientId: string; conversationId: string }>();
 
-	/** 一个观众同一时刻只附着一条共享对话：关掉其它引擎上的旧视图（保留 keep 引擎自己的视图）。 */
 	const closeOtherSharedViews = (viewerId: string, keep: EngineService): void => {
 		for (const s of activeEngines()) {
 			if (s !== keep) s.closeSharedConversation?.(viewerId);
@@ -70,8 +59,7 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			} else {
 				for (const s of activeEngines()) s.detach(clientId, send);
 			}
-			// coreWebUis 与 coreUiBridges 由 ClientRuntime.dispose() -> uiBridge.dispose() 在宽限期结束后收口，
-			// 避免页面刷新重连时把宽限期内保留的扩展 status/widget 丢掉。
+
 		},
 		get(clientId) {
 			if (!clientId) return undefined;
@@ -157,13 +145,10 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return ensureEngine(resolveClientEngine(clientId)).setLocale(clientId, locale);
 		},
 		openSharedConversation(viewerId, ownerId, convId, send, options) {
-			// 共享视图的持有者 runtime 可能在另一个引擎里（如 plugin:* 会话住在 pi 引擎）：
-			// 按 owner 路由到持有者，别拿观众当前活动引擎去找。
+
 			const holder = findEngineHoldingClient(engineHolders(), ownerId, convId);
 			const svc = holder?.service ?? ensureEngine(resolveClientEngine(viewerId));
-			// 先全关（含目标引擎上的旧视图）再登记新目标、最后打开：
-			// 帧过滤器拿 `sharedConversationTarget` 判「是不是共享帧」，旧视图还在时新视图第一帧会被判成非共享帧丢掉；
-			// 登记又必须在 open 之前——open 会同步推第一帧共享快照。
+
 			for (const s of activeEngines()) s.closeSharedConversation?.(viewerId);
 			sharedViewOwners.set(viewerId, { service: svc, ownerClientId: ownerId, conversationId: convId });
 			const opened = svc.openSharedConversation?.(viewerId, ownerId, convId, send, options) ?? false;
@@ -171,12 +156,12 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return opened;
 		},
 		closeSharedConversation(viewerId) {
-			// 先删记录再关引擎：关引擎时会 flush 本地快照，记录还在的话那一帧会被过滤器丢掉。
+
 			sharedViewOwners.delete(viewerId);
 			for (const s of activeEngines()) s.closeSharedConversation?.(viewerId);
 		},
 		scheduledConversationFile(ownerId, convId) {
-			// 定时任务持有方固定在 pi 引擎（无头执行只有 pi 支持）。
+
 			return (
 				ensureEngine("pi") as unknown as { scheduledConversationFile?: (o: string, c: string) => string | undefined }
 			).scheduledConversationFile?.(ownerId, convId);
@@ -202,7 +187,7 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 				if (target) return target;
 				sharedViewOwners.delete(viewerId);
 			}
-			// 兜底：有的路径（自动附着 / 过户 / 问卷导航）直接附着在单引擎上，不经这张表。
+
 			for (const s of activeEngines()) {
 				const target = s.sharedConversationTarget?.(viewerId);
 				if (target) return target;
@@ -210,7 +195,7 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return undefined;
 		},
 		dispatchSharedConversationMessage(viewerId, msg) {
-			// 共享视图可能托管在非当前活动引擎里：按观众实际附着的那个引擎分发。
+
 			for (const s of activeEngines()) {
 				if (s.dispatchSharedConversationMessage?.(viewerId, msg)) return true;
 			}
@@ -241,8 +226,7 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return false;
 		},
 		async takeOverConversation(targetId, ownerId, convId) {
-			// 路由键是**持有者引擎**：那份 runtime（转录 / 在跑的那一轮）只活在持有它的引擎服务里，
-			// 目标页当前活动哪个引擎跟它住哪儿无关（老口径按目标引擎找，跨引擎就误报「会话不存在」）。
+
 			const route = resolveOwnerRoute(engineHolders(), ownerId, targetId, "takeOverConversation", convId);
 			if (route.kind !== "ok") {
 				refuseOwnerRoute(targetId, route, "过户", "takeover");
@@ -250,17 +234,13 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			}
 			const moved = await route.holder.service.takeOverConversation!(targetId, ownerId, convId);
 			if (moved) closeOtherSharedViews(targetId, route.holder.service);
-			// 真的搬过去了就把目标页切到这台引擎（对话在后台引擎里等于「过户后还是看不到」）。
+
 			if (moved && route.holder.engine !== resolveClientEngine(targetId)) {
 				engineFollowerHooks.get(targetId)?.(route.holder.engine);
 			}
 			return moved;
 		},
-		/**
-		 * 关闭对话：pi 引擎走 daemon 的跨客户端路由（左栏 elsewhere / 离线残骸行都能删）。
-		 * 其他引擎的 `dismissConversation` 是本端语义（id, withFinished, force），不能当 daemon 路由用，
-		 * 直接退回请求方自己的会话。
-		 */
+
 		async dismissConversation(clientId, msg) {
 			const engine = ensureEngine(resolveClientEngine(clientId));
 			if (resolveClientEngine(clientId) === "pi" && engine.dismissConversation) {
@@ -280,7 +260,7 @@ export function createEngineService(deps: EngineServiceDeps): EngineService {
 			return Promise.resolve();
 		},
 		navigateQuestion(targetId, id, ownerId) {
-			// 问卷只可能挂在持有者引擎的等待表里；带 owner 就按它路由，没带才退回目标页活动引擎的老口径。
+
 			const route = ownerId ? resolveOwnerRoute(engineHolders(), ownerId, targetId, "navigateQuestion") : undefined;
 			if (route?.kind === "ok") {
 				const svc = route.holder.service;

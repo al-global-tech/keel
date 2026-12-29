@@ -1,7 +1,3 @@
-/**
- * 责任：ModelAdminService 写 models.json 的无密钥服务商口径回归（占位密钥 / 内置服务商豁免 / UI hasApiKey）。
- * 边界：只用临时 agentDir 与真实 SDK ModelRuntime，不联网、不起服务。
- */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -59,7 +55,6 @@ describe("saveModelConfig 无密钥服务商", () => {
 			});
 			expect(readProviders(agentDir)["local-llm"].apiKey).toBe(KEYLESS_API_KEY);
 
-			// SDK 只认能解析出的 apiKey：没占位密钥时 getAvailable 会整个过滤掉该服务商。
 			const runtime = await ModelRuntime.create({
 				authPath: join(agentDir, "auth.json"),
 				modelsPath: join(agentDir, "models.json"),

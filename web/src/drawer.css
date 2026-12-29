@@ -1,15 +1,5 @@
-/*
- * 终端底部抽屉 / Git 检阅抽屉
- *
- * 为什么单独一个文件：styles.css 有 77 万字节，任何改动都在冲突热点上。
- * 这里只承载两个抽屉的壳与头部，内部业务样式（.term-main / .scm-*）继续留在 styles.css。
- *
- * 层级：@layer drawer 声明在 styles.css 的 layer 顺序末尾，因此可覆盖 base 层同名规则，
- * 不需要靠 !important 或堆 specificity（层序优先于选择器权重）。
- */
-
 @layer drawer {
-	/* 运行时由 JS 写入内联变量；这里给出默认值，避免 css-tokens 守卫判为未定义 */
+
 	.term-drawer {
 		--td-h: 318px;
 	}
@@ -18,7 +8,6 @@
 		position: relative;
 	}
 
-	/* ============================ 底部终端抽屉 ============================ */
 	.term-drawer {
 		flex: none;
 		display: flex;
@@ -29,7 +18,7 @@
 		overflow: hidden;
 		background: var(--bg-elev);
 		border-top: 1px solid var(--border);
-		/* 直角：抽屉壳与面板描边同一套直角语言（手机上仍是全屏 sheet，媒体查询没改） */
+
 		border-radius: 0;
 		box-shadow: 0 -12px 40px -24px #000000b3;
 		position: relative;
@@ -37,12 +26,10 @@
 		z-index: 2;
 	}
 
-	/* 折叠 = 只剩头部高度（.td-head 32px）；比它高就会在底部多出一条空皮 */
 	.term-drawer.collapsed {
 		height: 32px;
 	}
 
-	/* 折叠时只收起输出区（和命令栏），保留 tab 条：一眼能看到谁还在跑，也还能再展开 */
 	.term-drawer.collapsed .term-cmd-rail,
 	.term-drawer.collapsed .term-body,
 	.term-drawer.collapsed .bd-panes {
@@ -157,10 +144,6 @@
 		gap: 2px;
 	}
 
-	/* 三颗停靠键不再自己写尺寸/内边距：几何（24×24、padding 0、字号 13px）由容器
-	 * `.td-actions .icon-btn` / `.bottom-dock .bd-acts .icon-btn` 单源给出；
-	 * 写两套 `!important` 只会掩盖 UA 内边距泄漏的真正原因。 */
-
 	.terminal-dock-position.on {
 		color: var(--accent);
 		background: var(--accent-soft);
@@ -245,8 +228,6 @@
 		}
 	}
 
-	/* 拖动把手：只用顶部中间一小条命中区。铺满整宽会挡住 tab 条和右上那排按钮，
-	 * 逼着头部再加内边距让位——底部抽屉本来就不高，那点留白就是纯浪费。 */
 	.term-drawer .td-grip {
 		position: absolute;
 		left: 50%;
@@ -285,8 +266,6 @@
 		user-select: none;
 	}
 
-	/* 头部贴着抽屉顶部：只装得下一排 24px 按键（26px tab），左边不给 tab 条留白——
-	 * 终端列已经贴边，再留就不是“去掉边距”了。 */
 	.td-head {
 		display: flex;
 		align-items: center;
@@ -297,8 +276,6 @@
 		min-width: 0;
 	}
 
-	/* 头部右上一排按钮统一成同一种图标键：合并工具栏里的宿主键（.panel-new / .panel-refresh）和
-	 * 插件键（.slot-btn）与面板动作键（.icon-btn）并排，不归一就会大小、描边、观感各不相同。 */
 	.term-drawer .td-head .panel-new,
 	.term-drawer .td-head .panel-refresh,
 	.term-drawer .td-head .slot-btn {
@@ -317,7 +294,6 @@
 		cursor: pointer;
 	}
 
-	/* 纯图标键跟 .icon-btn 一模一样大：多 1px 都会让一排按键看起来不齐 */
 	.term-drawer .td-head .panel-new,
 	.term-drawer .td-head .panel-refresh {
 		width: 24px;
@@ -347,7 +323,7 @@
 		flex: 0 1 auto;
 		overflow-x: auto;
 		scrollbar-width: none;
-		/* 标签条吃满头部高度：下划线才能贴到终端正文的顶边（直角方案 B），留 3px 就会看着浮在中间 */
+
 		align-self: stretch;
 	}
 
@@ -536,9 +512,7 @@
 	.td-actions .icon-btn {
 		width: 24px;
 		height: 24px;
-		/* 必须显式清零：`<button>` 的 UA 内边距是 `1px 6px`，不清零时 24px 盒的内容区只剩 12px，
-		 * 13px 的图标塞不进去就被顶右 0.67px（左 6 / 右 4.67）——一排里只有这几颗偏，
-		 * 看起来就是「按钮对齐了、图标没居中」。 */
+
 		padding: 0;
 		border-radius: 5px;
 		display: grid;
@@ -564,8 +538,6 @@
 		height: 13px;
 	}
 
-	/* 头部右上一排只有字形，不画底也不画描边：有框的键和没框的键并排一定显得参差不齐；
-	 * 状态靠颜色（亮/暗）区分，悬停才给一点底色作为可点反馈。 */
 	.td-badge {
 		display: inline-flex;
 		align-items: center;
@@ -590,7 +562,6 @@
 		display: none;
 	}
 
-	/* 复用旧 DOM 类名（term-tab / term-commands），只换外观，不动 JSX 回归面 */
 	.term-drawer .terminal-view {
 		display: flex;
 		flex-direction: column;
@@ -600,9 +571,6 @@
 		overflow: hidden;
 	}
 
-	/* 直角标签（方案 B：贴边下划线，取自 Ghostty / kitty / WezTerm 的形态）：默认态是纯文字，
-	 * 选中只靠一条贯通整条、贴住正文顶边的下划线标记。原来的圆角药丸 + 内嵌短下划线是两套
-	 * 「选中」语言同时出现（底色 + 描边 + 短下划线），既跟面板的直角描边打架，下划线也像浮在中间。 */
 	.term-drawer .td-tabs .term-tab {
 		display: inline-flex;
 		align-items: center;
@@ -624,7 +592,7 @@
 	}
 
 	.term-drawer .td-tabs .term-tab:hover {
-		/* 用主题的轻叠加色（亮色主题是黑 4%），不写死白色 */
+
 		background: var(--bg-elev3);
 		color: var(--text-dim);
 	}
@@ -747,11 +715,6 @@
 		flex: none;
 	}
 
-	/* xterm 容器（沿用旧类名，只覆盖布局）
-	 * 体内是左右分区：左列命令栏（可拖宽）+ 右列终端（tab 条只属于右列，在它顶部），
-	 * 因此外层从“单列”改成“一行”，tab 条随右列一起排，不横跨左列。
-	 * 内边距归两侧各自管，容器自己不留（base 里那份 `10px 8px 8px` 是给旧单列终端的，
-	 * 留着会在终端列外面套一圈 `--bg-elev` 边框，看起来就是终端四周的“边距”）。 */
 	.term-drawer .term-main {
 		--term-cmd-w: 252px;
 		flex: 1;
@@ -774,7 +737,6 @@
 		background: var(--term-bg);
 	}
 
-	/* 终端列自己的正文区：tab 条在它上面，正文贴边铺满（xterm 自己就是一整块底色，再套内边距只会多出一圈描边） */
 	.term-drawer .term-body {
 		flex: 1;
 		min-width: 0;
@@ -813,8 +775,6 @@
 		font-size: var(--fs-10-5);
 	}
 
-	/* ============================ 底部抽屉：全宽 + 多标签 ============================ */
-	/* 关掉就是彻底让出空间（不再留一条 39px 的壳）；折叠是“只留标签条”。 */
 	.bottom-dock.closed {
 		display: none;
 	}
@@ -871,7 +831,7 @@
 	.bottom-dock .bd-acts .icon-btn {
 		width: 24px;
 		height: 24px;
-		/* 同 .td-actions .icon-btn：清零 UA 内边距，图标才落在键盒正中 */
+
 		padding: 0;
 		border-radius: 5px;
 		display: grid;
@@ -897,7 +857,6 @@
 		height: 13px;
 	}
 
-	/* 所有标签都保持挂载：切走再切回来，xterm 的 scrollback 与 PTY 绑定都还在 */
 	.bottom-dock .bd-panes {
 		flex: 1;
 		min-height: 0;
@@ -916,8 +875,6 @@
 		display: none;
 	}
 
-	/* ============================ 命令栏（终端左侧常驻） ============================ */
-	/* 停靠在终端左边的固定一列，不再是浮层：头部固定、列表自己滚，宽度可拖（双击复位），也不会盖住右侧的终端输出。 */
 	.term-drawer .term-cmd-rail {
 		flex: none;
 		width: var(--term-cmd-w, 252px);
@@ -930,14 +887,10 @@
 		border-right: 1px solid var(--border-soft);
 	}
 
-	/* 分隔条骑在边界上：负外边距让 6px 命中区半压进两侧，
-	 * 不占布局宽度——否则命令栏和终端之间会多出一条别的底色，看着就是没去掉的左边距。 */
 	.term-drawer .term-cmd-grip {
 		background: transparent;
 	}
 
-	/* 命令栏开着的状态只靠颜色深浅提示（不开时 --text-faint）：一排按键里单独一个亮白、
-	 * 或单独一个带框，看起来就参差不齐。 */
 	.term-drawer .td-actions .icon-btn.term-cmd-toggle.on {
 		color: var(--text-dim);
 		background: transparent;
@@ -960,8 +913,6 @@
 		padding: 4px 6px 6px;
 	}
 
-	/* ============================ 源代码管理（右栏标签） ============================ */
-
 	.gd-titlebar {
 		display: flex;
 		align-items: center;
@@ -972,7 +923,6 @@
 		overflow: hidden;
 	}
 
-	/* 分支选择：按钮 + 浮层菜单（原生 select 的下拉层由系统画，主题跟不进来） */
 	.gd-branch {
 		display: inline-flex;
 		align-items: center;
@@ -1093,7 +1043,6 @@
 		color: var(--text-faint);
 	}
 
-	/* 危险操作只在悬停时露出来，菜单看起来仍然只是“选分支” */
 	.gd-branch-del {
 		display: inline-flex;
 		align-items: center;
@@ -1149,7 +1098,7 @@
 	.gd-titlebar .gd-actions .icon-btn {
 		width: 25px;
 		height: 25px;
-		/* 同 .td-actions .icon-btn：清零 UA 内边距，图标才落在键盒正中 */
+
 		padding: 0;
 		border-radius: 5px;
 		display: grid;
@@ -1230,7 +1179,6 @@
 		color: var(--accent);
 	}
 
-	/* 旧的 tab 按钮用的是 .active，保留兼容 */
 	.gd-seg button.active {
 		background: var(--bg-elev);
 		color: var(--text);
@@ -1239,7 +1187,6 @@
 			inset 0 0 0 1px var(--border);
 	}
 
-	/* header 在抽屉里更紧凑，按旧 padding 会显得拥挤 */
 	.scm-view .scm-header {
 		padding: 0;
 		gap: 0;
@@ -1250,7 +1197,6 @@
 		margin: 0 10px 8px;
 	}
 
-	/* stash 视图占满抽屉主体，不和 diff 分栏 */
 	.scm-view .scm-body.stash-mode {
 		display: block;
 		overflow-y: auto;
@@ -1271,7 +1217,6 @@
 		flex: 1;
 	}
 
-	/* 提交输入改成通栏输入框（原来是行内控件） */
 	.gd-commit-bar .scm-commit-input {
 		display: block;
 		width: 100%;
@@ -1288,12 +1233,10 @@
 		outline: none;
 	}
 
-	/* 底部已有“在终端中打开”，旧提示行隐藏 */
 	.scm-view .scm-hint {
 		display: none;
 	}
 
-	/* 手机端才出现的“返回列表” */
 	.scm-view .scm-back {
 		display: none;
 		place-items: center;
@@ -1317,7 +1260,6 @@
 		height: 14px;
 	}
 
-	/* 提交栏：常驻底部 */
 	.gd-commit-bar {
 		flex: none;
 		padding: 8px 9px calc(8px + env(safe-area-inset-bottom));
@@ -1382,7 +1324,6 @@
 		height: 11px;
 	}
 
-	/* 抽屉里的变更列表：分组标题 + 紧凑行 */
 	.scm-view .scm-files-header {
 		padding: 6px 8px;
 	}
@@ -1395,7 +1336,6 @@
 		font-size: var(--fs-11);
 	}
 
-	/* ============================ 手机端：全屏 sheet ============================ */
 	@media (max-width: 768px) {
 		.term-drawer {
 			height: 64dvh;
@@ -1438,7 +1378,6 @@
 			display: none;
 		}
 
-		/* 手机：列表 → 详情二级下钻，不再左右分栏 */
 		.scm-view .scm-body {
 			display: block;
 			position: relative;
@@ -1474,7 +1413,6 @@
 			min-height: 34px;
 		}
 
-		/* 批量操作在窄屏占满头部，先把文字按钮收起来 */
 		.scm-view .scm-files-header .scm-act {
 			display: none;
 		}
@@ -1491,7 +1429,6 @@
 			max-width: 150px;
 		}
 
-		/* 窄屏不再左右分栏：命令栏改成盖住终端正文的二级页（tab 条留在上面可点开/收起）。 */
 		.term-drawer .term-cmd-rail {
 			position: absolute;
 			top: 42px;

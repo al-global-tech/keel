@@ -166,7 +166,7 @@ export function sanitizeCompletionSuffix(input: string, rawOutput: string): stri
 	if (text.startsWith(input)) {
 		text = text.slice(input.length);
 	} else {
-		// Strip accidental leading newlines when continuing on the same line
+
 		text = text.replace(/^\n+/, "");
 	}
 	if (!text.trim()) return "";

@@ -77,8 +77,7 @@ export const ModelPickerModal = memo(function ModelPickerModal({
 					display: "flex",
 					flexDirection: "column",
 					overflow: "hidden",
-					/* 底色/圆角/边框/阴影由 `.modal.dd-menu-model` 单源提供（QQ 同款玻璃外壳），
-					   这里只留尺寸与排布，避免内联样式盖掉主题与 CSS。 */
+
 				}}
 			>
 				<div
@@ -116,7 +115,7 @@ export const ModelPickerModal = memo(function ModelPickerModal({
 					}}
 					onRefresh={() => appSend({ type: "list_models" })}
 					onManageModels={onManageModels}
-					// 头部已经能「清除默认」，行内就得能「设为默认」；少了这行星标只是个点不动的装饰。
+
 					onToggleDefault={toggleModelDefault}
 					onPickModel={(m) => {
 						onSelect(m.id, m);
@@ -132,6 +131,5 @@ export const ModelPickerModal = memo(function ModelPickerModal({
 		</div>
 	);
 
-	// 必须挂到 document.body，避免被 `.app { z-index: 1 }` 的层叠上下文锁死在 PluginModal（z-index: 300）下方。
 	return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 });

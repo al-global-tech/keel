@@ -44,13 +44,11 @@ function clearLegacyLocalUsage(): void {
 	} catch {}
 }
 
-/** 同步读取当前内存缓存（首次未拉取时用本地遗留数据兜底，避免打开列表瞬间闪烁）。 */
 export function loadModelUsage(): Record<string, number> {
 	if (Object.keys(cachedUsage).length > 0) return cachedUsage;
 	return readLegacyLocalUsage();
 }
 
-/** 从服务端数据目录拉取最新计数；若存在旧版 localStorage 计数则自动合并迁移一次。 */
 export async function fetchModelUsage(): Promise<Record<string, number>> {
 	try {
 		const legacy = legacyMigrated ? {} : readLegacyLocalUsage();
@@ -72,7 +70,6 @@ export async function fetchModelUsage(): Promise<Record<string, number>> {
 	}
 }
 
-/** 记录一次模型使用：立即更新内存缓存，并异步持久化到服务端数据目录。 */
 export function recordModelUsage(modelId: string): Record<string, number> {
 	if (!modelId) return cachedUsage;
 	cachedUsage = incrementUsage(loadModelUsage(), modelId);
@@ -88,7 +85,6 @@ export function recordModelUsage(modelId: string): Record<string, number> {
 	return cachedUsage;
 }
 
-/** 仅供测试重置模块级缓存。 */
 export function resetModelUsageCacheForTests(): void {
 	cachedUsage = {};
 	legacyMigrated = false;

@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 
 const KEY = "pi-web-ui:project-click-switch";
@@ -42,7 +40,6 @@ export function saveProjectClickSwitch(on: boolean): void {
 	emit();
 }
 
-/** true = 点击项目名切换项目（默认，老行为）；false = 点击只折叠/展开 */
 export function useProjectClickSwitch(): boolean {
 	return useSyncExternalStore(subscribe, getSnapshot);
 }

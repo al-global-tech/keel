@@ -1,6 +1,3 @@
-// 镜像件清单（生成脚本与守卫测试共用同一份，避免两边各写一套路径）。
-//
-// 每新增一件镜像：这里加一行，生成脚本与 `tests/unit/bin-mirror.test.ts` 自动跟上。
 export const MIRRORS = [
 	{
 		distPath: "dist/shared/hide-console-windows.js",
@@ -33,7 +30,7 @@ export const MIRRORS = [
 		guard: "tests/unit/bin-mirror.test.ts",
 	},
 	{
-		// 单实例锁：CLI 要用与内核完全同一套判据回答「这份数据目录是不是已经有活内核」。
+
 		distPath: "dist/shared/instance-lock.js",
 		targetPath: "bin/lib/instance-lock.mjs",
 		source: "shared/instance-lock.ts",

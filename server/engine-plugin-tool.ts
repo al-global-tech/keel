@@ -1,15 +1,3 @@
-/**
- * `engine_plugin`：读写引擎**自带**插件体系的行开关（当前只有 DSH profile）。
- *
- * 为什么归宿主：
- * - 「插件装没装」是 CLI 自己的 package 管理（`dsh plugin --profile acp add <pkg>`，bundle 会被
- *   自动登记进 `dsh.profile.bundles`）；这一步**不**归模型，装包是供应链动作。
- * - 「这一行开没开」才是模型能帮上忙的部分：它要能看见 profile 组合出了哪些行、谁关着，
- *   并把这些判定写进**我们自己的覆盖层**（`server/dsh-plugin-overlay.ts`），
- *   绝不改用户 `~/.dsh/profiles/<name>/cordis.patch.yml`。
- * - 生效时机不需要我们做任何事：`AcpAgentDriver.sendPrompt` 每一轮都 spawn 一个新的
- *   `dsh acp` 进程，插件树在 boot 时重新组合，所以**下一轮对话就是新树**。
- */
 import { defineTool, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { pick, type ServerLang } from "./i18n.js";
@@ -32,9 +20,9 @@ export const ENGINE_PLUGIN_ACTIONS = ["list", "enable", "disable", "clear"] as c
 type EnginePluginAction = (typeof ENGINE_PLUGIN_ACTIONS)[number];
 
 export interface EnginePluginHost {
-	/** 数据目录：我们的覆盖层落在 `<dataDir>/dsh/overlay.json`。 */
+
 	dataDir(): string;
-	/** 选过的 DSH 可执行文件（Custom 安装路径）；缺省走 PATH / 全局包解析。 */
+
 	executablePath?(): string | undefined;
 }
 

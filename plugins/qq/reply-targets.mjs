@@ -1,9 +1,3 @@
-/**
- * QQ 会话入站目标缓存与主动回复记账：
- * - 按 msgId 记录最近入站消息的 replyTarget（含各自的 msgSeq 维度），供 `qq_reply` 按 msg_id 分别回复；
- * - 按会话单元（scopeKey）记录当前活跃 runId 与是否已通过 `qq_reply` 主动回复，
- *   让 `run_end` 在已主动回复时只清理状态、不再重复发送整段兜底消息。
- */
 export class ReplyTargetStore {
 	constructor(maxEntries = 200) {
 		this.maxEntries = maxEntries;
@@ -68,7 +62,7 @@ export class ReplyTargetStore {
 			return this.latestByScope.get(scopeKey);
 		}
 		if (!scopeKey) {
-			// 未指定 scopeKey 时，优先回落到最近活跃且有待决 run 的会话，其次唯一会话。
+
 			const activeScopes = [...this.activeRunByScope.keys()];
 			if (activeScopes.length === 1 && this.latestByScope.has(activeScopes[0])) {
 				return this.latestByScope.get(activeScopes[0]);

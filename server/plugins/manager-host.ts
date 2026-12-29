@@ -1,4 +1,3 @@
-/** PluginManagerHost 的唯一装配点：把共享字段与领域函数接成宿主面；标量字段一律走 getter/setter，禁止 import 入口或 manager.ts。 */
 import { activatePlugin, type PluginActivationHost } from "./host-assembly.js";
 import { maybeConsentNotice, notifyAll, pushToAll, type PluginMessagingHost } from "./messaging.js";
 import {

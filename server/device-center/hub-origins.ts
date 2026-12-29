@@ -1,4 +1,3 @@
-/** Explicit migration origins authorize only existing credential-based device traffic. */
 export function legacyHubHosts(origins: string[] = []): Set<string> {
 	if (!Array.isArray(origins) || origins.length > 8) throw new Error("Invalid legacy Hub origins");
 	return new Set(

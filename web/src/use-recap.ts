@@ -1,8 +1,3 @@
-/*
- * 会话 recap 的触发边界：什么时候该生成、什么时候只标过期。
- * 只在这里起/停请求；缓存与请求本身在 `recap.ts`，展示在 `RecapBar.tsx`。
- * 规则：回答中不动（避免只读到上一轮）、页面不可见只标过期、切会话/关功能/卸载一律 abort。
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	canAutoAttempt,
@@ -53,7 +48,7 @@ export function useRecap(context: RecapContext, settings: RecapSettings, isStrea
 		try {
 			const next = await requestRecap(current, config.model, controller.signal);
 			if (controller.signal.aborted) return;
-			// 跨 await 只认稳定身份：会话切换后旧结果一律丢弃。
+
 			if (latest.current.context.conversationId !== requestKey) return;
 			writeRecapEntry(requestKey, next);
 			setEntry(next);
@@ -92,7 +87,6 @@ export function useRecap(context: RecapContext, settings: RecapSettings, isStrea
 
 	useEffect(() => () => abortRef.current?.abort(), []);
 
-	// 自动生成：切会话/首次加载/流式结束/页面回到可见，任一条件满足且缓存落后才触发。
 	useEffect(() => {
 		if (!enabled || isStreaming || !key || context.revision <= 0) return;
 		if (!recapIsStale(entry, context.revision)) return;

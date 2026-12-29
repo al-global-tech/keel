@@ -1,22 +1,5 @@
 #!/usr/bin/env node
-/**
- * 纯壳包的 node_modules 清单生成器（`desktop/electron-builder.yml` 里 `shell-deps` 标记块）。
- *
- * 为什么必须生成、不能手写：纯壳包的 `files` 先 `!node_modules/**` 全排掉，再逐个放回壳要用的包。
- * 手写清单必然漏 —— 已经漏过一次（`dist/browser/runtime/crx.js` 要 `yauzl`，装完启动就
- * `ERR_MODULE_NOT_FOUND`）。而且**传递依赖**（tar→minipass/minizlib/yallist…）也要一起进包，
- * 手写等于把 package-lock 抄一遍。
- *
- * 算法（全部基于仓库里真实存在的文件，不联网）：
- * 1. 入口 = 壳的源码根（`desktop/*.ts`、`browser/**\/*.ts`），沿**相对 import** 走闭包；
- * 2. 闭包里出现的**裸包名**（`import x from "yauzl"`）= 直接依赖；`electron`/`node:` 不算（由运行时提供）；
- * 3. 从这些包出发，按 node_modules 里的 `package.json` `dependencies` 递归展开**传递依赖**；
- * 4. 输出 `node_modules/<pkg>/**` 列表，改写 yml 里的标记块；`--check` 只校验不写（守卫用）。
- *
- * 用法：
- *   node scripts/gen-shell-deps.mjs          # 改写 yml
- *   node scripts/gen-shell-deps.mjs --check  # 校验 yml 是否最新（不一致 exit 1）
- */
+
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +9,6 @@ const YML = join(root, "desktop/electron-builder.yml");
 const BEGIN = "  # >>> shell-deps（由 scripts/gen-shell-deps.mjs 生成，勿手改）";
 const END = "  # <<< shell-deps";
 
-/** 运行时自带的：不算 npm 依赖。 */
 const PROVIDED_BY_RUNTIME = new Set(["electron", "electron-updater".replace("electron-updater", "electron")]);
 
 const SPECIFIER_PATTERNS = [
@@ -68,7 +50,6 @@ function packageNameOf(specifier) {
 	return specifier.split("/")[0];
 }
 
-/** 壳源码闭包里出现的裸包名 → 直接依赖集合。 */
 export function directShellPackages() {
 	const seen = new Set();
 	const direct = new Set();
@@ -106,14 +87,13 @@ function isInstalled(name) {
 	}
 }
 
-/** 直接依赖 + 传递依赖（按 node_modules 里真实安装的 package.json 递归）。 */
 export function shellNodeModulePackages(direct = directShellPackages()) {
 	const seen = new Set();
 	const queue = [...direct];
 	while (queue.length) {
 		const name = queue.pop();
 		if (seen.has(name)) continue;
-		if (!isInstalled(name)) continue; // devDependency / 未安装：不可能是运行时依赖
+		if (!isInstalled(name)) continue;
 		seen.add(name);
 		let manifest;
 		try {

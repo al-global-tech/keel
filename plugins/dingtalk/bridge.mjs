@@ -110,7 +110,7 @@ export class DingtalkBotBridge {
 		}
 		try {
 			const allowed = (cfg.allowedSenders || []).map(String).filter(Boolean);
-			// 安全默认：白名单为空=拒绝所有发送者（需显式 allowAllSenders:true 才放行）。
+
 			const allowAllSenders = cfg.allowAllSenders === true;
 			if (!sender || (allowed.length > 0 ? !allowed.includes(sender) : !allowAllSenders)) {
 				await this.reply(

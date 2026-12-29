@@ -1,9 +1,3 @@
-/**
- * 技能文件安装 / 卸载：写到全局（agentDir/skills）或项目（cwd/.pi/skills），
- * 完成后重载会话资源并推送设置。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）。
- */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

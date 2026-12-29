@@ -8,7 +8,6 @@ import { ToggleRow } from "./ToggleRow";
 
 type ReviewSettingsSlice = Pick<UiSettingsState, "goalModeEnabled" | "reviewPrompt" | "reviewSkills">;
 
-/** 设置页「审查与目标模式」Tab。 */
 export function ReviewTab({
 	settings,
 	delegateMode,

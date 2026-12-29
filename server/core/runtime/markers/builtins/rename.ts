@@ -56,7 +56,7 @@ export const renameMarker: MarkerTool<never> = {
 					"markers.rename.title.too.long",
 				),
 			};
-		// 只有标点的占位标题（`...` / `—`）不是标题：模型看首轮注入内容时容易把占位符当真名给出来。
+
 		if (!/[\p{L}\p{N}]/u.test(title))
 			return {
 				applied: false,

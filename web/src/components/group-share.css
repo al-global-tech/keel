@@ -1,5 +1,3 @@
-/* 私聊 → 群 的投递对话框（只在直聊房间出现）。独立文件避免与主题基线 styles.css 并行改动冲突。 */
-
 .dg-share-open {
 	font-size: var(--fs-12);
 }

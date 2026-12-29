@@ -1,10 +1,3 @@
-/**
- * 模型、供应商与引擎配置帧：模型目录 / OAuth 流程 / 数据源刷新 / 引擎与更新状态 / 全局设置。
- *
- * 逻辑从 `connection.ts` 的巨型 switch **逐行搬来**（行为等价），只把连接期闭包状态改成
- * `FrameContext` 的读写方法。新增一种帧 = 在 `frames/index.ts` 的合并表里出现一行，
- * 不再改连接层那一千行。
- */
 import type { FrameHandlerMap, FrameContext } from "./types";
 import type { ServerMessage } from "../../../types";
 import { setAppGlobals } from "../../../app-globals";

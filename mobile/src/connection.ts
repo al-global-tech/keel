@@ -112,7 +112,6 @@ export interface NotificationTarget {
 	deviceId?: string;
 }
 
-/** Treat pushes as routing data, never as arbitrary URLs or executable content. */
 export function notificationTarget(extras: unknown, instanceId: string): NotificationTarget | null {
 	if (!extras || typeof extras !== "object" || Array.isArray(extras)) return null;
 	const data = extras as Record<string, unknown>;

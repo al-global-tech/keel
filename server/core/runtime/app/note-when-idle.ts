@@ -12,10 +12,6 @@ interface NoteWhenIdleRuntime {
 	deliverNote(conversationId: string, text: string): Promise<NoteDeliveryReceipt>;
 }
 
-/**
- * 定时任务唤醒：目标对话正在跑时等它空闲后再投递，用户消息优先，不插队打断当前回合。
- * 期间用户新起的回合也继续等；目标已退役则如实回 missed。
- */
 export async function deliverNoteWhenIdle(
 	runtime: unknown,
 	conversationId: string,

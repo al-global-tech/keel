@@ -100,7 +100,7 @@ describe("ConversationDeliveryRouter", () => {
 			conversationId: "c-1",
 			sessionFile: SESSION,
 		});
-		// 重复 run_end 不重复投递
+
 		end(router, { text: "重复" });
 		expect(sent.filter((item) => item.req.payload.kind === "result")).toHaveLength(1);
 	});
@@ -198,7 +198,7 @@ describe("ConversationDeliveryRouter", () => {
 	it("共享会话：浏览器发起的轮次（controllerId=浏览器）不被插件 pending 绑定误认，走 followSession 外部投递", () => {
 		const { router, sent } = makeRouter();
 		bind(router, { followSession: true });
-		// 宿主 runtime 仍是 plugin:qq 的 clientId，但本轮真正发起端是浏览器。
+
 		start(router, { clientId: "plugin:qq:acct", controllerId: "browser-1" });
 		end(router, { clientId: "plugin:qq:acct", controllerId: "browser-1", text: "网页发起" });
 		expect(sent).toHaveLength(1);

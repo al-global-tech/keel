@@ -2,7 +2,6 @@ import { manualClipboardControls } from "../../shared/desktop-clipboard-manual.j
 import { clipboardDialog } from "../../shared/desktop-clipboard-dialog.js";
 import { clipboardStatus } from "../../shared/desktop-clipboard-status.js";
 
-/** The remote document never gets a local clipboard URL or authority to enable it. */
 export function desktopClipboardPageScript() {
 	return String.raw`
 let clipboardSocket=null,clipboardChannel='',clipboardActive=false;

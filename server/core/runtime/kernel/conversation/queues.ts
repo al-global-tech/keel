@@ -34,10 +34,6 @@ export interface PendingQueueToken {
 	disposed?: boolean;
 }
 
-/**
- * 一个对话的两条排队（steer / followUp）。增删规则单源在 `queue-utils.ts`，
- * 这里只负责「按 kind 分开持有」、SDK `queue_update` 旁路载荷绑定与出队顺序。
- */
 export class ConversationQueues {
 	private readonly lists: Record<QueueKind, QueuedMessageEntry[]> = { steer: [], followUp: [] };
 	private readonly reconciledIds = new Set<string>();
@@ -45,7 +41,7 @@ export class ConversationQueues {
 	private rewriteDepth = 0;
 	private applyingRewrite = false;
 	private deferred: Partial<Record<QueueKind, readonly string[]>> = {};
-	/** SDK 已消费、等转录落账的条目（FIFO，带 clientId）：投影时按顺序认领（#1229）。 */
+
 	private readonly delivered: QueuedMessageEntry[] = [];
 
 	enqueue(kind: QueueKind, text: string, opts?: QueueEntryOptions): QueuedMessageEntry {
@@ -54,11 +50,6 @@ export class ConversationQueues {
 		return entry;
 	}
 
-	/**
-	 * 旁路载荷登记：在调用 SDK 入队前先登记富载荷（`clientId` / 图片 / 附件）。
-	 * SDK 发出 `queue_update` 时直接消费并绑定到新建条目；若 SDK 未发 `queue_update`，
-	 * 再由 `confirmQueued` 消费并兜底入队，确保绝对单源、不重复。
-	 */
 	registerPending(kind: QueueKind, text: string, opts?: QueueEntryOptions): PendingQueueToken {
 		const token: PendingQueueToken = { kind, text, opts };
 		this.pendingPayloads[kind].push(token);
@@ -72,10 +63,6 @@ export class ConversationQueues {
 		if (idx >= 0) list.splice(idx, 1);
 	}
 
-	/**
-	 * 确认入队：若 `queue_update` 已认领并绑定了对应的 `PendingQueueToken`，直接返回该条目；
-	 * 若尚未绑定（如未发 `queue_update` 的适配器），再由 `confirmQueued` 兜底入队。
-	 */
 	confirmQueued(
 		kind: QueueKind,
 		text: string,
@@ -104,10 +91,6 @@ export class ConversationQueues {
 		return hydrated;
 	}
 
-	/**
-	 * 以 SDK 的 `queue_update` 为准对齐镜像（#1055）：文本相同的条目沿用原条目（保住 id/图片/附件），
-	 * 多出来的新建、少了的丢弃——镜像从此有内容，「撤回」才定位得到。
-	 */
 	sync(kind: QueueKind, texts: readonly string[]): void {
 		const pool = [...this.lists[kind]];
 		this.lists[kind] = texts.map((text) => {
@@ -127,7 +110,6 @@ export class ConversationQueues {
 		return removed;
 	}
 
-	/** 出队用于投递：先取队列再交给调用方，队列立刻变空（返回副本）。 */
 	take(kind: QueueKind): QueuedMessageEntry[] {
 		const taken = this.lists[kind];
 		for (const entry of taken) this.reconciledIds.delete(entry.id);
@@ -136,7 +118,7 @@ export class ConversationQueues {
 	}
 
 	clear(kind?: QueueKind): void {
-		// 清空（中止/回退/重编辑）后投递 FIFO 不再可信：宁可退回文本基线，也不给后续消息错标。
+
 		this.delivered.length = 0;
 		if (kind) {
 			for (const entry of this.lists[kind]) this.reconciledIds.delete(entry.id);
@@ -151,7 +133,6 @@ export class ConversationQueues {
 		this.pendingPayloads.followUp = [];
 	}
 
-	/** SDK clearQueue 会同步发出空 queue_update：重投前用捕获的完整条目恢复本地事实。 */
 	replace(kind: QueueKind, entries: readonly QueuedMessageEntry[]): void {
 		for (const entry of this.lists[kind]) this.reconciledIds.delete(entry.id);
 		this.lists[kind] = [...entries];
@@ -161,7 +142,6 @@ export class ConversationQueues {
 		return this.lists[kind];
 	}
 
-	/** 登记一条即将进入转录的提示词：投影按 FIFO 把它认领给下一条新 user 消息。 */
 	noteDelivery(clientId: string | undefined): void {
 		if (clientId) this.delivered.push({ id: "", clientId, text: "" });
 	}
@@ -178,10 +158,6 @@ export class ConversationQueues {
 		return this.lists[kind].map((entry) => entry.text);
 	}
 
-	/**
-	 * SDK clearQueue + 逐条重投期间，中间的 queue_update 只是重建过程。
-	 * 暂存最后状态，等完整幸存序列投回后一次对账，避免同文条目错配图片。
-	 */
 	beginRewrite(): void {
 		this.rewriteDepth += 1;
 	}
@@ -205,7 +181,6 @@ export class ConversationQueues {
 		return changed;
 	}
 
-	/** SDK 的 queue_update 只有文本：按顺序合并，保留同文不同图的完整载荷。 */
 	reconcile(kind: QueueKind, texts: readonly string[]): boolean {
 		if (this.rewriteDepth > 0) {
 			this.deferred[kind] = [...texts];
@@ -217,7 +192,7 @@ export class ConversationQueues {
 	private applyReconcile(kind: QueueKind, texts: readonly string[]): boolean {
 		const before = this.lists[kind];
 		const after = reconcileQueuedEntries(before, texts);
-		// 从镜像里消失 = SDK 消费掉了（显式撤回/清空/重写不走这里），记入投递 FIFO。
+
 		if (!this.applyingRewrite) {
 			const afterIds = new Set(after.map((entry) => entry.id));
 			for (const entry of before) if (!afterIds.has(entry.id)) this.noteDelivery(entry.clientId);
@@ -251,7 +226,6 @@ export class ConversationQueues {
 		return true;
 	}
 
-	/** 快照唯一投影：文本字段保留旧客户端兼容，entries 是结构化事实源。 */
 	view(): ConversationQueueView {
 		return {
 			steering: this.texts("steer"),

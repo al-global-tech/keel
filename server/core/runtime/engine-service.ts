@@ -1,11 +1,3 @@
-/**
- * 引擎服务契约（唯一事实源）：一次运行里「谁能接客户端」与「一个会话能干什么」。
- *
- * 四个引擎（pi / claude / codex / durable）都实现 `EngineService`，
- * 每个引擎内部会话实现 `DispatchSession`。契约住在这里而不是 `index.ts`：
- * 入口是装配代码，服务模块反过来 import 它会把「入口当类型库用」，形成难以看清的循环边。
- */
-
 import type { MobileNotificationEvent } from "./mobile-notification-events.js";
 import type {
 	PluginChatRequest,
@@ -57,7 +49,7 @@ export interface TerminalManagerLike {
 		| undefined;
 	pasteNativeCli?(id: string, data: string): boolean;
 	input(id: string, data: string): void;
-	/** 当前持有的终端（信封清理要枚举「哪些还活着」）；缺省 = 宿主不支持枚举。 */
+
 	list?(): readonly { id: string; running: boolean }[];
 	resize(id: string, cols: number, rows: number): void;
 	kill(id: string): void;
@@ -75,7 +67,7 @@ export interface DispatchSession {
 		clientId?: string;
 		controllerId?: string;
 	}): Promise<void>;
-	/** 向指定对话投递一轮（多端共享视图）：不切宿主活动对话，直接以目标对话作为本轮输入。 */
+
 	submitPromptToConversation?(
 		conversationId: string,
 		req: {
@@ -98,13 +90,7 @@ export interface DispatchSession {
 	startBgScript?(script: string, cwd?: string): void;
 	restartBgJob?(taskId: string): void;
 	cleanBackgroundLeftovers(minutesOverride?: number): Promise<string[]>;
-	/**
-	 * 往指定对话的转录里追加一条**结构化旁述**（custom 消息 + `details`，不触发新一轮）。
-	 *
-	 * 后台任务的状态通知就靠它落地：面板的「本对话的后台任务」只从转录派生，
-	 * 只发一个 notice 帧它看不见，任务会永远停在 running。
-	 * 不实现 = 该引擎只能发 notice（调用方按能力探测，不假装成功）。
-	 */
+
 	noteStructured?(
 		conversationId: string,
 		message: { customType: string; text: string; details?: unknown; triggerTurn?: boolean },
@@ -116,7 +102,7 @@ export interface DispatchSession {
 		independent?: boolean,
 		botId?: string,
 	): Promise<boolean | void>;
-	/** 打开某个 Bot 的私聊：默认回到同一个对话，`fresh` 才新开一条（见 device-center/bot-chat.ts）。 */
+
 	openBotChat?(botId: string, opts?: { fresh?: boolean }): Promise<boolean>;
 	newCliChat?(
 		config: NativeCliConfig,
@@ -138,21 +124,14 @@ export interface DispatchSession {
 	): Promise<void>;
 	forkSession?(messageId: string, position?: "before" | "at", targetConvId?: string): Promise<void>;
 	flushSnapshot(forceFull?: boolean): void;
-	/**
-	 * 应答一次「把状态给我」（issue #965）：只对提出请求的那个连接出帧，并按它自报的
-	 * `since` 决定增量还是全量。引擎不实现时调用方退化为 `flushSnapshot(true)`。
-	 */
+
 	respondWithSnapshot?(
 		send: (msg: import("../../../shared/protocol.js").ServerMessage) => void | boolean,
 		options?: { since?: number; force?: boolean },
 	): void;
 	activeConversationId?(): string;
 	getMessagesOfConversation?(convId: string): import("../../../shared/protocol.js").UiMessage[] | undefined;
-	/**
-	 * 本端驻留对话的本地解析：会话键（会话 id / sessionId / 转录路径）→ 本端驻留的对话句柄。
-	 * 打开会话时用它区分「本端驻留（直接切）」与「只能按转录路径开」；一次性子代理没有转录文件，
-	 * 只有这条能把行键解析成驻留对话（缺省 = 只能按转录路径开）。
-	 */
+
 	findLocalConversation?(key: {
 		engine: string;
 		id: string;
@@ -182,11 +161,11 @@ export interface DispatchSession {
 	renameSession(path: string, name: string): Promise<void>;
 	renameConversation(id: string, name: string): Promise<void>;
 	dismissConversation(id: string, withFinishedSubagents?: boolean, force?: boolean): Promise<void>;
-	/** 通知引擎当前是否为连接的主激活引擎；切走时非激活引擎可清理未保留的空白对话。 */
+
 	setEngineActive?(active: boolean): void;
 	dismissFinishedSubagents(parentId?: string): Promise<void>;
 	detachSubagent?(input: { id?: string; path?: string } | string): Promise<unknown> | void;
-	/** Stop one subagent without dismissing it (native ACP children: `session/cancel`). */
+
 	stopSubagent?(convId: string): Promise<void>;
 	persistConversation?(id: string): Promise<void>;
 	setConversationPinned?(id: string, pinned: boolean): Promise<void>;
@@ -224,22 +203,19 @@ export interface DispatchSession {
 	revealEntry(path: string): Promise<void>;
 	openDefaultEntry(path: string): Promise<void>;
 	listModels(refresh?: boolean): Promise<void>;
-	/**
-	 * 切换当前对话的模型。
-	 * `options.remember === false`：只改这条会话，**不写项目记忆**（插件自己的会话级模型选择走这条）。
-	 */
+
 	setModel(modelId: string, options?: { remember?: boolean; conversationId?: string }): Promise<void>;
 	setDefaultModel?(modelId: string): Promise<void>;
 	clearDefaultModel?(): void;
 	setThinking(level: string, conversationId?: string): void;
-	setCwd(path: string): Promise<void>;
+	setCwd(path: string, options?: { openRecent?: boolean }): Promise<void>;
 	setWorkspaceRoots(roots?: string[]): Promise<void>;
 	completePath(path: string): Promise<void>;
 	makeDir(path: string, setAsCwd?: boolean): Promise<void>;
 	checkUpdate(): Promise<void>;
 	checkUpdatesAll(force?: boolean): Promise<void>;
 	checkPluginUpdates?(manual?: boolean, id?: string): Promise<void>;
-	/** 安装成功即启用：把插件从 disabledPlugins 摘掉（返回是否真的改了设置）。 */
+
 	enableInstalledPlugin?(pluginId: string): Promise<boolean>;
 	resolveDialog(id: number, value: string | boolean | null): void;
 	handleTuiOverlayInput?(id: number, data: string): void;
@@ -407,10 +383,7 @@ export interface DispatchSession {
 	): boolean;
 	resolvePageCall?(id: string, ok: boolean, result?: unknown, error?: string): void;
 	resolvePhoneCall?(id: string, ok: boolean, result?: unknown, error?: string): void;
-	/**
-	 * 手机操控的**发起端**（工具用，不是 wire 命令）：挂起表与帧出口都在引擎内部。
-	 * 与 `resolvePhoneCall` 配对——只回包不发起，`phone` 工具就没有可调的口。
-	 */
+
 	phoneCall?(
 		req: import("./contracts/phone.js").PhoneCallRequest,
 		signal: { aborted?: boolean },
@@ -418,7 +391,7 @@ export interface DispatchSession {
 	): Promise<import("./contracts/phone.js").PhoneCallResult>;
 	forkSession?(messageId: string, position?: "before" | "at", conversationId?: string): Promise<void>;
 	rollbackSession?(messageId: string, conversationId?: string, restoreWorkspace?: boolean): Promise<void>;
-	/** 会话树（`/tree`）：读树与跳转，帧（`session_tree`）由域自己出。 */
+
 	getSessionTree?(conversationId?: string, filter?: SessionTreeFilter): void;
 	navigateSessionTree?(input: {
 		entryId: string;
@@ -443,7 +416,7 @@ export interface DispatchSession {
 	): void;
 	setPlanMode?(enabled: boolean, conversationId?: string): Promise<void>;
 	setDelegateMode?(enabled: boolean, conversationId?: string): Promise<void>;
-	/** 跨引擎交接：把源对话的任务简报交给目标引擎，返回新对话 id（失败 null）。 */
+
 	handoffConversation?(
 		conversationId: string,
 		engine: string,
@@ -501,19 +474,11 @@ export interface EngineService {
 	): Promise<DispatchSession>;
 	detach(clientId: string, send: (msg: ServerMessage) => void): void;
 	get(clientId: string): DispatchSession | undefined;
-	/**
-	 * 这个客户端**握着**这条对话吗（跨客户端路由的判据）。
-	 * 一条连接会同时挂在多台引擎上（各一份席位），只有真持有那条对话的引擎能过户它。
-	 * 缺省 = 不支持这条判据，调用方退回「有该客户端的第一个引擎」。
-	 */
+
 	holdsConversation?(clientId: string, convId: string): boolean;
-	/**
-	 * 这份转录是不是本引擎的（归属自证，路由判据的兜底）。
-	 * 索引只记得「推过 `sessions` 帧的」文件，定时任务后台跑出来的新转录从不推帧，索引里就没有它；
-	 * 只查索引会把这份转录路由给页面当前停留的引擎（keel 找不着 →「未能找到目标会话」）。
-	 */
+
 	ownsSessionFile?(path: string): boolean;
-	/** 列出同项目当前正在运行的并行对话（含同窗口多对话与子代理），供并行提醒与文件认领简报使用。 */
+
 	listParallelProjectPeers?(
 		cwd: string,
 		excludeConvId?: string,
@@ -557,9 +522,9 @@ export interface EngineService {
 		options?: { readOnly?: boolean },
 	): boolean;
 	closeSharedConversation?(viewerId: string): void;
-	/** 定时任务持有方那份对话的转录文件（活会话在内存里时可解析）。 */
+
 	scheduledConversationFile?(ownerId: string, convId: string): string | undefined;
-	/** 打开定时任务对话前让空闲的 `scheduler:` 后台持有方放手；若正在跑则返回 running 及其持有者信息。 */
+
 	releaseScheduledConversation?(sessionFile: string): {
 		status: "idle" | "released" | "running";
 		title?: string;
@@ -600,10 +565,10 @@ export interface EngineService {
 		scope?: "once" | "category" | "all",
 		owner?: string,
 	): boolean;
-	/** 跨客户端过户；返回 `true` = 对话真的落到目标手里（组合根据此把目标页切到本引擎）。 */
+
 	takeOverConversation?(targetId: string, ownerId: string, convId: string): Promise<boolean>;
 	peekElsewhereQuestion?(targetId: string, ownerId: string, convId: string): Promise<void>;
-	/** 跳到问卷所在对话；`ownerId` 是问卷持有方（有它就按持有者引擎路由，不传则在本引擎内扫）。 */
+
 	navigateQuestion?(targetId: string, id: string, ownerId?: string): Promise<void>;
 	answerElsewhereQuestion?(
 		targetId: string,
@@ -647,7 +612,7 @@ export interface EngineService {
 	onClientModelChanged?: ((snap: PluginConversationSnapshot) => void) | undefined;
 	chatFromPlugin?:
 		((pluginId: string, req: PluginChatRequest) => Promise<{ conversationId: string; clientId: string }>) | undefined;
-	/** 立刻开一条新对话（不发消息）：插件 `/new` 后网页侧栏马上见行。 */
+
 	newChatFromPlugin?:
 		| ((
 				pluginId: string,
@@ -663,5 +628,4 @@ export interface EngineService {
 	pluginClient?(): DispatchSession | undefined;
 }
 
-/** 归属描述（`SessionOwnerInfo` / `ProjectRunnerInfo`）住在 `engine-service-owners.ts`，导出面不变。 */
 export type { ProjectRunnerInfo, SessionOwnerInfo } from "./engine-service-owners.js";

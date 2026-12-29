@@ -5,7 +5,6 @@ import { speak, type TtsSettings } from "../../tts";
 import { NotifyToggle } from "../NotifyToggle";
 import { SoundSettingsPanel, TtsSettingsPanel } from "../SoundSettings";
 
-/** 设置页「提示音与语音播报」Tab。 */
 export function SoundTab({
 	sound,
 	onSoundChange,

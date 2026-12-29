@@ -13,11 +13,8 @@ export interface SettingIndexEntry {
 	recoverHint?: string;
 }
 
-/**
- * 方案 C（工程心智 5 域）细粒度设置项元数据索引：支撑跨页签搜索、命中高亮、路径展示、风险与恢复提示。
- */
 export const SETTINGS_INDEX: SettingIndexEntry[] = [
-	// 1. 智能体控制 (agent)
+
 	{
 		id: "modelsManage",
 		tab: "models",
@@ -94,7 +91,7 @@ export const SETTINGS_INDEX: SettingIndexEntry[] = [
 		labelKey: "settingsSubagentTemplates",
 		keywords: ["subagent"],
 	},
-	// 2. 安全与工具 (safety)
+
 	{
 		id: "toolApprovalEnabled",
 		tab: "tools",
@@ -160,7 +157,7 @@ export const SETTINGS_INDEX: SettingIndexEntry[] = [
 		descKey: "questionPresentationDesc",
 		keywords: [],
 	},
-	// 3. 交互与输入 (interaction)
+
 	{
 		id: "quietMode",
 		tab: "display",
@@ -246,7 +243,7 @@ export const SETTINGS_INDEX: SettingIndexEntry[] = [
 		keywords: ["prompt"],
 		risk: "danger",
 	},
-	// 4. 外观与声音 (appearance)
+
 	{
 		id: "uiLayout",
 		tab: "layout",
@@ -285,7 +282,7 @@ export const SETTINGS_INDEX: SettingIndexEntry[] = [
 		labelKey: "settingsSoundVoice",
 		keywords: ["tts"],
 	},
-	// 5. 扩展与运维 (ops)
+
 	{
 		id: "skills",
 		tab: "skills",

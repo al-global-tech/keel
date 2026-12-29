@@ -72,14 +72,14 @@ export function useMessageActions({
 	onUiAction,
 }: UseMessageActionsOptions) {
 	const t = useT();
-	// 消息操作栏也是插槽条目（设置 → 界面布局能隐藏）：右键同样是「隐藏」。
+
 	const openEntryMenu = useUiEntryMenu();
 	const entryMenuProps = (entry: UiSlotEntry) => ({
 		onContextMenu: (event: MouseEvent) => openEntryMenu(event, entry),
 	});
 	const [copyState, setCopyState] = useState<{ id: string; ok: boolean } | null>(null);
 	const copyTimer = useRef(0);
-	// 「重新提问」一次点按就截断历史并发起模型请求；触屏上走两段式确认。
+
 	const reaskArm = useArmToFire(directReask);
 	const wholeMarkdown = messageMarkdown(message.content);
 	const canCopyWhole = (message.role === "assistant" || message.role === "user") && wholeMarkdown.length > 0;

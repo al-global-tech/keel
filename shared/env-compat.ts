@@ -10,12 +10,6 @@ export interface EnvMigrationResult {
 	ignoredServiceCwd: boolean;
 }
 
-/**
- * 启动期环境变量兼容层：
- * 把遗留的 `PI_WEB_*` 自动映射到对应的 `KEEL_*`（仅在 `KEEL_*` 未显式设置时）。
- * 若当前是系统服务启动（`LAUNCHED_BY=service`）且遗留脚本带了 `PI_WEB_CWD`，
- * 则忽略该默认目录，交由服务端按 `lastCwd` 恢复或进入「未打开项目」状态。
- */
 export function migrateLegacyEnv(
 	env: Record<string, string | undefined> = process.env,
 	opts?: { silent?: boolean },
@@ -50,10 +44,6 @@ export function migrateLegacyEnv(
 	return { migrated, ignoredServiceCwd };
 }
 
-/**
- * 检测并自动更新已安装的本地系统服务脚本里的旧 `PI_WEB_*` 变量与默认 `PI_WEB_CWD`。
- * 仅做轻量文本替换，不主动重启正在运行的服务。
- */
 export function migrateLegacyServiceScripts(
 	serviceName = process.env.KEEL_SERVICE_NAME || "pi-web-ui",
 	opts?: { silent?: boolean; homeDir?: string },
@@ -72,7 +62,7 @@ export function migrateLegacyServiceScripts(
 				updated.push(filePath);
 			}
 		} catch {
-			// 权限不足或文件锁定时不阻断启动
+
 		}
 	};
 

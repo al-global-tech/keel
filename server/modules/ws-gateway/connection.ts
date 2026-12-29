@@ -1,15 +1,8 @@
-/**
- * 连接保活：ping/pong、延迟采样与心跳看门狗。
- *
- * 从 server/index.ts 抽出（见 design/2026-12-17-ws-gateway-split.md）。
- * 只碰 socket 自身的字段与定时器。
- */
 import { WebSocket, type WebSocketServer } from "ws";
 import type { ServerMessage } from "../../../shared/protocol.js";
 import { createHostMetricsSampler } from "../../host-metrics.js";
 import type { TrackedWebSocket } from "./index.js";
 
-/** 登记一次新连接：标记存活、挂 pong、发首个 ping。 */
 export function trackSocketLiveness(ws: TrackedWebSocket): void {
 	ws.isAlive = true;
 	ws.missedPings = 0;
@@ -26,10 +19,6 @@ export function trackSocketLiveness(ws: TrackedWebSocket): void {
 	} catch {}
 }
 
-/**
- * 心跳看门狗：定期 ping 并广播 hostMetrics；连续 3 次没有 pong 就终止连接。
- * 返回的定时器由组合根持有，停机时清理。
- */
 export function startHeartbeat(wss: WebSocketServer, maxBackpressureBytes: number): NodeJS.Timeout {
 	const HEARTBEAT_INTERVAL_MS = 2_000;
 	const sampleHostMetrics = createHostMetricsSampler();

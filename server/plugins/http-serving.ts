@@ -1,4 +1,3 @@
-/** 宿主请求面适配器：插件 HTTP 路由的请求上下文与派发、声明式设置的校验与落盘；只依赖宿主的公开视图。 */
 import type { AsyncLocalStorage } from "node:async_hooks";
 import { resolve } from "node:path";
 import type { Request, Response } from "express";
@@ -9,15 +8,14 @@ import { pluginStateDir } from "../plugin-paths.js";
 import { saveSettingsValues } from "../plugin-settings-store.js";
 import { PluginSecrets } from "../plugin-facilities.js";
 
-/** 请求面需要的最小宿主视图（由入口装配）。 */
 export interface PluginHttpHost {
-	/** 每次 HTTP 请求的工作区上下文：cwd 与 roots 在插件处理函数里按请求生效。 */
+
 	readonly httpWorkspace: AsyncLocalStorage<{ cwd: string; roots: string[] }>;
-	/** 进程级默认工作目录（无请求上下文时使用）。 */
+
 	readonly globalCwd: string;
-	/** 进程级默认工作区根（无请求上下文、且调用方未传 workspace 时使用）。 */
+
 	readonly globalWorkspaceRoots: string[];
-	/** 当前已加载插件表（含各自的 httpRoutes）。 */
+
 	readonly loaded: Map<string, LoadedPlugin>;
 }
 export function handlePluginHttp(
@@ -82,7 +80,6 @@ function handleHttpInWorkspace(
 	}
 }
 
-/** 声明式设置落盘所需的最小宿主视图（由入口装配）。 */
 export interface PluginSettingsHost {
 	readonly dataDir: string;
 	readonly loaded: Map<string, LoadedPlugin>;
@@ -119,7 +116,7 @@ export function savePluginSettings(
 	if (error) return { error };
 	void (commit ?? Promise.resolve())
 		.then(() => {
-			// 落盘成功后才通知插件（失败不得伪装成成功）
+
 			for (const h of host.loaded.get(pluginId)?.settingsHandlers ?? []) {
 				try {
 					h(clean);

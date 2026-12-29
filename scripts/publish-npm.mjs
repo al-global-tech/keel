@@ -1,21 +1,3 @@
-// scripts/publish-npm.mjs
-// npm 发布包装器：把「构建 → 归一化打包 → 带 OTP 的发布 → staged 自愈」收进一条命令。
-//
-// 为什么需要它：
-//   1) 账号开了 2FA 后，CLI 用「绕过 2FA 的 granular token」发版会被 registry 降级成
-//      staged 发布 —— 版本几分钟后才落库，期间重试只会拿到
-//      409 Cannot publish over previously staged version；unpublish / 改 dist-tag 更直接 403。
-//      带上 --otp（证明确实是本人）才是干净路径。
-//   2) npm publish <目录> 内部会重新 pack，tarball 里的 bin 权限位又回到平台默认值（Windows
-//      上是 0644），用户会 `Permission denied`。所以这里先 pack 成文件、归一化、复查，再发布文件。
-//
-// 用法：
-//   NPM_OTP=123456 npm run release:npm            # 推荐：OTP 走环境变量
-//   npm run release:npm -- --otp=123456           # 等价的手工写法
-//   npm run release:npm -- --dry-run              # 构建 + 打包 + 复查，只看会发什么（不上传）
-//   npm run release:npm -- --skip-build           # 复用现有 dist/ 重新打包（发布重试场景）
-//   npm run release:npm -- --out=release/npm      # 把待发布 tarball 留在指定目录
-//   npm run release:npm -- --allow-dirty          # 明知工作区脏也要发（默认拦下）
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -50,14 +32,12 @@ function step(title) {
 	console.log(`\n==> ${title}`);
 }
 
-/** 业务性失败：打印后以 1 退出（由 main 统一收口，别在子进程还活着时 process.exit）。 */
 function fail(message) {
 	throw new PublishError(message);
 }
 
 const git = (argv) => ({ command: "git", argv, shell: false, cwd: repoRoot });
 
-/** 线上是否已经有这个版本（发布成功的唯一硬证据）。 */
 async function publishedOnRegistry() {
 	try {
 		const response = await fetch(`https://registry.npmjs.org/${name}/${version}`, {
@@ -138,8 +118,7 @@ async function main() {
 			console.log(`\n✓ dry-run 完成：发布时会传 ${packed.file}（${(packed.size / 1024 / 1024).toFixed(1)} MB）`);
 			return 0;
 		}
-		// npm 退出 0 不等于已经看得见（0.127.1 实测）：开了 2FA 的账号用 granular token 发布会被
-		// registry 降级成 staged，npm 只回「being processed」，registry 上十几分钟都是 404。
+
 		if (await publishedOnRegistry()) {
 			console.log(`\n✓ 已发布 ${name}@${version}`);
 			return 0;
@@ -156,7 +135,6 @@ async function main() {
 		return 0;
 	}
 
-	// staged：registry 收下了但还在等身份确认。别急着重试（重试只会 409）。
 	if (/previously staged version/i.test(result.out)) {
 		step("这次发布被 registry 暂存（staged），等待落库");
 		console.log(`  期间重试只会拿到 409；批准入口：https://www.npmjs.com/package/${name}`);

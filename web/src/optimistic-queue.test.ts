@@ -54,7 +54,6 @@ describe("issue #1229: optimistic queue reconciles by idempotency key", () => {
 		});
 		expect(second.state?.queue.steering).toEqual(["继续", "继续"]);
 
-		// 服务端只确认了第二条（cli-2）：第一条必须继续挂在乐观账上。
 		const snapshot = makeState({
 			rev: 2,
 			queue: {
@@ -89,7 +88,6 @@ describe("issue #1229: optimistic queue reconciles by idempotency key", () => {
 		const queued = markOptimisticPromptEchoQueued(sent.tracker, "conv-1", "cli-9", 1200);
 		expect(queued.echoes[0]?.queuedAt).toBe(1200);
 
-		// 压缩远比 15 秒长：有回执的回显不按 15 秒回收（只留 10 分钟泄漏上限）。
 		const later = reconcileOptimisticPromptEchoes(queued, makeState({ isStreaming: false, rev: 2 }), 1000 + 9 * 60_000);
 		expect(later.state.messages.some((m) => m.id.startsWith("echo-"))).toBe(true);
 		expect(later.tracker.echoes).toHaveLength(1);
@@ -285,7 +283,6 @@ describe("issue #1229: optimistic queue reconciles by idempotency key", () => {
 		});
 		expect(added.state?.queue.steering).toEqual(["直接注入插队"]);
 
-		// 服务端未把该条放进 queue.steering，而是直接写入了 messages，且仍处于 streaming 状态。
 		const landed = reconcileOptimisticQueue(
 			added.tracker,
 			makeState({

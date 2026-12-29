@@ -1,6 +1,3 @@
-/**
- * 设备吊销与 Bot 注册/查询 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import type { Express, Request } from "express";
 import type { IncomingMessage } from "node:http";
 import { assertNoApplyingIntegration } from "./delivery-authority.js";

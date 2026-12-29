@@ -157,18 +157,10 @@ export const IGNORED_ENTRIES = new Set([
 	"desktop.ini",
 ]);
 
-/**
- * 工作区里不算内容的目录/文件（单源）：本地列表、Windows 盘符浏览、远程 SFTP 列表、
- * 远程搜索的 `find -prune`、文件变更 watcher 都从这一份派生。
- *
- * 曾经有四个版本（POSIX 全量 / Windows 精简 / watcher 只看两项 / 远程 prune 只看三项），
- * 于是一边把 `dist` 藏起来、另一边还在为它发 `file_changed`，远程搜索也照样列出 `dist`。
- */
 function ignoredEntries(): ReadonlySet<string> {
 	return IGNORED_ENTRIES;
 }
 
-/** 远程 `find` 的 `-prune` 参数：由同一份名单生成，别再手写 `-name x -o -name y`。 */
 function ignorePruneArgs(): string {
 	return [...IGNORED_ENTRIES].map((name) => `-name ${shellQuotePosix(name)}`).join(" -o ");
 }
@@ -254,11 +246,10 @@ export interface FilesHost {
 	getActiveCwd: () => string;
 	getLang?: () => ServerLang;
 	getUploadMaxBytes?: () => number;
-	/** 测试注入点：默认走 `shell-activate` 的 revealLaunch（Windows 会读注册表认替代文件管理器）。 */
+
 	revealLaunch?: (absPath: string, isDir: boolean) => Promise<ShellLaunch>;
 }
 
-/** 委派给哪个外壳就怎么说（`xdg-open` / 替代管理器没有「选中文件」的语义，只能打开目录）。 */
 const REVEAL_NOTICE: Record<ShellName, [string, string]> = {
 	explorer: ["已在资源管理器中显示：", "Revealed in File Explorer: "],
 	finder: ["已在访达中显示：", "Revealed in Finder: "],
@@ -416,14 +407,6 @@ export class FilesService {
 		});
 	}
 
-	/**
-	 * Global search: recursive filename match across the active workspace.
-	 * Best-effort bounded walk — ignored dirs (node_modules/.git/…) are
-	 * skipped, unreadable dirs silently passed, and hard caps on results /
-	 * visited entries / elapsed time keep big repos responsive. Always answers
-	 * with a search_files_result echoing reqId so the client's request never
-	 * stalls (ok:false on unexpected failure).
-	 */
 	async searchFiles(query: string, reqId: number, scope?: string): Promise<void> {
 		const activeCwd = this.host.getActiveCwd();
 		if (isRemoteWorkspaceUri(activeCwd)) {
@@ -482,7 +465,7 @@ export class FilesService {
 						: join(home, normQuery.slice(2))
 					: wireToAbs(normQuery);
 				const st = await fsp.stat(targetAbs).catch(() => null);
-				// 目录也要收：输入框里敲一个目录路径时，结果表要能直接打开它（`type: "dir"` 曾经不可达）。
+
 				if (st && (st.isFile() || st.isDirectory())) {
 					const wp = workspacePath(root, targetAbs);
 					const wirePath = wp ? wp.rel : targetAbs.split(sep).join("/");
@@ -541,8 +524,7 @@ export class FilesService {
 				}
 				const childRelLower = childRel.toLowerCase();
 				const nameLower = d.name.toLowerCase();
-				// 目录命中同样要有结果（前端按树展开后可直达），只是不能吃掉 50 条预算：
-				// 目录照常入列，仍然继续下潜。
+
 				if ((nameLower.includes(q) || childRelLower.includes(q)) && !results.some((r) => r.path === childRel)) {
 					results.push({
 						path: childRel,
@@ -1334,8 +1316,7 @@ export class FilesService {
 				text: "无法打开系统文件管理：" + detail + "（远端/无桌面主机不支持）",
 				textEn: "Cannot open system file manager: " + detail + " (unsupported on remote/headless hosts)",
 			});
-		// 委派给系统外壳：不走 spawnChild（那是受监护子进程，`windowsHide: true` 会把 explorer 建的
-		// 文件夹窗口一起藏掉，见 server/shell-activate.ts 的说明）。
+
 		const result = await launchShell(cmd, args);
 		if (!result.ok) {
 			fail(result.reason ?? cmd);
@@ -1363,10 +1344,10 @@ export class FilesService {
 			const isDir = st.isDirectory();
 			const segs = trimmed.split("/");
 			const base = !trimmed ? t.abs.split(/[\\/]/).pop() || t.abs : (segs[segs.length - 1] ?? trimmed);
-			// 「谁来开」由系统裁定：装了 Directory Opus 这类替代管理器的用户不该被塞回资源管理器。
+
 			const launch = await (this.host.revealLaunch ?? revealLaunch)(abs, isDir);
 			const notice = REVEAL_NOTICE[launch.shell];
-			// 替代管理器没有「选中文件」的命令行，实际打开的是父目录 —— 提示按真正交出去的路径说话。
+
 			const shown = launch.target && launch.target !== abs ? basename(launch.target) : base;
 			await this.spawnDetached(launch.cmd, launch.args, notice[0] + shown, notice[1] + shown);
 		} catch (e) {

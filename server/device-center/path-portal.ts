@@ -69,11 +69,11 @@ export function wrapperHtml(
 		return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[char];
 	});
 	const nonce = randomBytes(16).toString("hex");
-	// Desktop tickets may be embedded by a paired device UI on another origin.
+
 	const frameBase = desktopHub ? new URL(base, desktopHub).href : base;
 	const frameSource = desktopHub ? `${desktopHub.origin}${base}` : "'self'";
 	const nestedHubTicket = !!desktopHub && initialPath.startsWith("__open?");
-	// The browser peer and a delegated Hub wrapper report their own live route on ready.
+
 	const readyTransport =
 		browserPeerPath || nestedHubTicket
 			? ""
@@ -81,9 +81,9 @@ export function wrapperHtml(
 	const forwardTransport = nestedHubTicket
 		? "if(data?.type==='device-access-transport'&&['lan','p2p','hub'].includes(data.transport)){parent.postMessage({type:'device-access-transport',transport:data.transport,route:data.route==='peer'?'peer':undefined,relayed:data.relayed===true},'*');return}"
 		: "";
-	// Desktop capabilities can sit below opaque remote-app frames, whose origin cannot match an ancestor allowlist.
+
 	const ancestors = desktopHub ? "" : "; frame-ancestors 'self'";
-	// Use stable account/device identity, never the short-lived relay capability.
+
 	const themeKey = themeScope
 		? `pi-web-ui:device-theme:${createHash("sha256").update(themeScope).digest("hex")}`
 		: null;
@@ -93,7 +93,7 @@ export function wrapperHtml(
 		csp: `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src ${frameSource}; frame-src ${frameSource}; connect-src ${[browserPeerPath, fallbackPath, closePath, desktopOpenPath, clipboardLocalPath?.replace(/\/clipboard-ws(?:\?.*)?$/, "/files/"), clipboardLocalPath?.replace(/^http/, "ws")].filter(Boolean).join(" ") || "'none'"}; base-uri 'none'; form-action 'none'${ancestors}`,
 	};
 }
-// Serialized into the remote page, including pages served by older devices.
+
 function observePortalConnection() {
 	const win = Reflect.get(globalThis, "window") as any,
 		doc = win.document;
@@ -117,7 +117,7 @@ function observePortalConnection() {
 			if (banner) banner.hidden = true;
 			return;
 		}
-		// The app renders "busy" before the first hello/ready exchange has completed.
+
 		if (!connectedOnce && disconnectedSince === undefined && !status.classList.contains("error")) return;
 		const now = Date.now();
 		disconnectedSince ??= now;
@@ -141,7 +141,7 @@ function observePortalConnection() {
 }
 
 export function transformPortalHtml(html: string, base: string, browserPeer = false) {
-	// Remove upstream base tags so the first base always belongs to this capability.
+
 	const content = html
 		.replace(/<base\b[^>]*>/gi, "")
 		.replace(

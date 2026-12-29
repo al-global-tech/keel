@@ -26,7 +26,6 @@ export interface TermXtermHandle {
 	focus(): void;
 }
 
-/** 右键菜单要的东西：光标位置 + 待引用正文 + 正文是选中还是整屏。 */
 export interface TermContextRequest {
 	x: number;
 	y: number;
@@ -55,7 +54,6 @@ interface TermXtermProps {
 	) => () => void;
 }
 
-/** xterm 基准字号；实际用的是它 × 全局倍率（`scaledFontPx`）。 */
 const TERM_FONT_PX = 13;
 
 export function TermXterm({
@@ -129,11 +127,7 @@ export function TermXterm({
 			{
 				write: (data) => term.write(stripExitBanner(data).clean),
 				reset: () => {
-					// xterm parses writes asynchronously, so calling reset() inline would run it
-					// before output still sitting in the write queue. Queue an empty write and
-					// reset from its callback: earlier output is parsed (and then dropped) first,
-					// later output lands below the replayed history, and the real scrollback is
-					// cleared by RIS instead of staying above the replay.
+
 					term.write("", () => term.reset());
 				},
 				dispose: () => disposeDisplay(),
@@ -179,8 +173,6 @@ export function TermXterm({
 			});
 		});
 
-		// 断链期间的键入先排队、重连后补发：PTY 常驻服务端，半开连接上 ws.send 会静默成功，
-		// 所以只有明确发送失败（socket 已关）时才排队；上限 4KB，超出丢最旧的。
 		let pendingInput = "";
 		let disposed = false;
 		const flushPendingInput = () => {
@@ -211,7 +203,6 @@ export function TermXterm({
 			});
 		});
 
-		// 标签页从后台恢复：浏览器可能丢了渲染缓存或改了尺寸，重绘 + 重测；重连交给链路状态处理。
 		const onWake = () => {
 			if (document.visibilityState === "hidden") return;
 			const el = containerRef.current;
@@ -391,7 +382,7 @@ export function TermXterm({
 						line: (y) => buffer.getLine(y)?.translateToString(true) ?? "",
 					}),
 		);
-		// 空终端（或选中的只有空白）没什么可引用的：留着浏览器原生菜单。
+
 		if (!text) return;
 		event.preventDefault();
 		send({ x: event.clientX, y: event.clientY, text, fromSelection });

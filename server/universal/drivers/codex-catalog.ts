@@ -1,13 +1,3 @@
-/**
- * Codex 引擎的「目录」单源：模型表（CLI 的 `models_cache.json` + `models.json` 自定义条目）/
- * 思考档 / CLI 探测。
- *
- * 为什么单独一层：这些事实原来住在 app-server 传输（`CodexDriver`）里，ACP 驱动为了拿到它们
- * 不得不 `new` 一台永远不会跑的传输驱动，于是同一份设置长出两份可变状态。传输已经删掉，
- * 目录只放只读事实 + 一份缓存在进程内的发现结果。
- *
- * 边界：不 spawn、不发 RPC、不持有会话与流式状态。只有 `listModels()` 会读本机缓存文件。
- */
 import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -58,7 +48,6 @@ function normalizeEffortList(raw: unknown): string[] | undefined {
 	return levels.length > 0 ? Array.from(new Set(levels)) : undefined;
 }
 
-/** CLI 自己写的 `models_cache.json` → 目录行（`slug` / `display_name` 两套键名都认）。 */
 export function parseCodexModelsCache(rawText: string): DiscoveredCliModel[] {
 	const cache = JSON.parse(rawText) as {
 		models?: Array<Record<string, unknown>>;
@@ -109,7 +98,6 @@ export function parseCodexModelsCache(rawText: string): DiscoveredCliModel[] {
 	return models;
 }
 
-/** 按 mtime+size 缓存：面板每次列模型都会读这个文件，别每次都解析一遍。 */
 function readCodexModelsCache(cachePath: string): { models: DiscoveredCliModel[]; error?: string } {
 	let mtimeMs: number;
 	let size: number;

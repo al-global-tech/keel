@@ -26,23 +26,14 @@ export interface AutoCompactionFailureInfo {
 
 export interface CompactionInstructionsOptions {
 	getEvidenceIndex?: () => Promise<string>;
-	/**
-	 * Context checkpoint the model wrote in-context through `compact_context`.
-	 * Consumed once per compaction: returning a non-empty string skips the
-	 * summarization request entirely.
-	 */
+
 	takeProvidedSummary?: () => string | undefined;
-	/**
-	 * 是否排着一次模型自写的压缩（`takeProvidedSummary` 的同一份事实）：
-	 * 排队期间自动阈值压缩必须让位，否则一次请求会被 SDK 的阈值判定再压一遍，
-	 * 而且那次的边界/指令都不是模型要的。溢出恢复（`overflow`）不让位。
-	 */
+
 	isCheckpointPending?: () => boolean;
-	/** 自动阈值压缩失败（且非主动取消）时通知宿主，避免静默重试烧额度。 */
+
 	onAutoCompactionFailure?: (info: AutoCompactionFailureInfo) => void;
 }
 
-/** `details` half of the SDK compaction result: which files the folded history touched. */
 interface CompactionFileDetails {
 	readFiles: string[];
 	modifiedFiles: string[];
@@ -58,17 +49,12 @@ interface ProvidedPreparation {
 	} | null;
 }
 
-/**
- * Mirror of the SDK's private `computeFileLists`: a file both read and modified
- * counts as modified only.
- */
 export function compactionFileDetails(fileOps: ProvidedPreparation["fileOps"]): CompactionFileDetails {
 	const modified = new Set<string>([...(fileOps?.edited ?? []), ...(fileOps?.written ?? [])]);
 	const readFiles = [...(fileOps?.read ?? [])].filter((f) => !modified.has(f)).sort();
 	return { readFiles, modifiedFiles: [...modified].sort() };
 }
 
-/** Mirror of the SDK's private `formatFileOperations` trailer. */
 export function formatFileDetails(details: CompactionFileDetails): string {
 	const sections: string[] = [];
 	if (details.readFiles.length > 0) sections.push(`<read-files>\n${details.readFiles.join("\n")}\n</read-files>`);
@@ -77,11 +63,6 @@ export function formatFileDetails(details: CompactionFileDetails): string {
 	return sections.length === 0 ? "" : `\n\n${sections.join("\n\n")}`;
 }
 
-/**
- * Build the compaction result the SDK would have produced from a model-written
- * checkpoint. Boundary (`firstKeptEntryId`) and size (`tokensBefore`) come from
- * the SDK's own preparation, so the kept-tail policy stays the SDK's.
- */
 export function buildProvidedCompaction(
 	preparation: unknown,
 	summary: string,
@@ -130,7 +111,6 @@ function resetCompactionBreaker(session: object): void {
 	state.suspended = false;
 }
 
-/** 沿原型链找私有方法（SDK 把压缩写在 `AgentSession` 上，只有原型拿得到）。 */
 function findMethod(session: object, name: string): { owner: object; descriptor: PropertyDescriptor } | undefined {
 	let owner: object | null = session;
 	let descriptor: PropertyDescriptor | undefined;
@@ -141,7 +121,6 @@ function findMethod(session: object, name: string): { owner: object; descriptor:
 	return descriptor && owner ? { owner, descriptor } : undefined;
 }
 
-/** 把补丁装到会话上（原型方法才可配置；自身已有的属性按原描述符覆写）。 */
 function installMethod(
 	session: object,
 	name: string,
@@ -155,12 +134,6 @@ function installMethod(
 	});
 }
 
-/**
- * 自动阈值压缩让位：模型已经排好自写正文（`compact_context`）时，SDK 的阈值判定不该再压一遍——
- * 那一遍既不是模型要的边界，也会跟收口后的那次压缩撞成“一次请求压两遍”。
- * 溢出恢复（`reason === "overflow"`）不让位：上下文真的溢出了，先压再说（它同样会吃模型自写的正文）。
- * SDK 内部方法改名 / 改签名时返回 `false`，退化成未打补丁的行为，不影响压缩本身。
- */
 function installAutoCompactionYield(session: object, isPending?: () => boolean): void {
 	try {
 		const target = findMethod(session, "_runAutoCompaction");
@@ -178,7 +151,7 @@ function installAutoCompactionYield(session: object, isPending?: () => boolean):
 		installMethod(session, "_runAutoCompaction", target.owner, target.descriptor, yielding);
 		installedWrappers.add(yielding);
 	} catch {
-		// 让位是优化不是前提：装不上就按 SDK 自己的节奏压。
+
 	}
 }
 
@@ -195,15 +168,9 @@ export function installCompactionInstructions(session: unknown, options?: Compac
 		const getEvidenceIndex = options?.getEvidenceIndex;
 		const takeProvidedSummary = options?.takeProvidedSummary;
 		const manager = (session as { sessionManager?: { getSessionFile?: unknown } }).sessionManager;
-		/** Recovery needs a persisted transcript to point at. */
+
 		const canRecover = typeof manager?.getSessionFile === "function";
 
-		/**
-		 * Host-generated enrichment: evidence handles plus the recovery index that makes
-		 * folded turns addressable again. An index failure still rejects (evidence must
-		 * not vanish silently); a missing recovery index just leaves the summary alone.
-		 * With neither source installed the SDK result is returned untouched.
-		 */
 		const withEnrichment = (result: unknown): unknown | Promise<unknown> => {
 			if (!getEvidenceIndex && !canRecover) return result;
 			return Promise.resolve(result).then(async (compaction: unknown) => {
@@ -266,8 +233,7 @@ export function installCompactionInstructions(session: unknown, options?: Compac
 			reason: unknown,
 			...rest: unknown[]
 		) {
-			// Model-written checkpoint: no summarization request, the SDK keeps the rest
-			// of the pipeline (events, projection refresh, appendCompaction).
+
 			const provided = takeProvidedSummary?.();
 			if (typeof provided === "string" && provided.trim()) {
 				const summary = provided.trim();

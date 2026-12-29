@@ -112,7 +112,7 @@ describe("subagent-notices", () => {
 
 		fire("r3");
 		await vi.advanceTimersByTimeAsync(50);
-		expect(h.delivered).toHaveLength(2); // 顺延中
+		expect(h.delivered).toHaveLength(2);
 		expect(h.notices.pending()).toBe(1);
 
 		await vi.advanceTimersByTimeAsync(1000);

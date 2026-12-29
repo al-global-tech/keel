@@ -2320,7 +2320,6 @@ export default {
 			})
 			.catch(() => {});
 
-		// Host locale is the single source of truth: repaint via the existing rebuild() on change.
 		let offLocale = null;
 		let onLocaleEvent = null;
 		try {

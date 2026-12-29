@@ -24,14 +24,12 @@ export function decodeBytes(buf, charset) {
 	if (isUtf8(cs)) {
 		const s = buf.toString("utf8");
 		if (!s.includes("\uFFFD")) return s;
-		// 文件本身可能合法地包含 U+FFFD（如该书源合集里的占位符），不能一见 FFFD 就整包按 GBK 重解
-		// （UTF-8 中文按 GBK 解会产生 \ 或 " 等字符，直接破坏 JSON 结构导致解析失败）。
-		// 只有当 buffer 不是合法 UTF-8 时才回退到 GBK。
+
 		try {
 			new TextDecoder("utf-8", { fatal: true }).decode(buf);
 			return s;
 		} catch {
-			// 非法 UTF-8 序列：按 GBK 解（老行为，兼容 GBK 书源站）
+
 		}
 		try {
 			return new TextDecoder("gbk").decode(buf);
@@ -184,15 +182,12 @@ const HOP_BY_HOP = /^(connection|keep-alive|transfer-encoding|upgrade|proxy-conn
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
-// ---- 可选真浏览器抓取（Chrome 仅检测、不捆绑；没装就不启用） ----
-
 const CHROME_ENV_VAR = "LEGADO_CHROME_PATH";
 const BROWSER_MAX_BYTES = 8 * 1024 * 1024;
 const BROWSER_TIMEOUT_MS = 30_000;
 
 let chromeCache = null;
 
-/** 按平台列出候选浏览器路径（纯函数，方便单测）。 */
 export function chromeCandidates(platform = process.platform, env = process.env) {
 	const fromEnv = String(env?.[CHROME_ENV_VAR] ?? "").trim();
 	const paths = fromEnv ? [fromEnv] : [];
@@ -231,7 +226,6 @@ function execFileAsync(file, args, opts) {
 	});
 }
 
-/** 探测本机 Chrome/Chromium（带缓存）。 @returns {Promise<{found:boolean,path:string|null}>} */
 export async function findChrome({ rescan = false } = {}) {
 	if (chromeCache && !rescan) return chromeCache;
 	const { paths, whichNames } = chromeCandidates();
@@ -261,7 +255,6 @@ export async function findChrome({ rescan = false } = {}) {
 	return chromeCache;
 }
 
-/** 盾页特征（服务端指纹/行为风控，直接换头也过不去的那种）。 */
 export function isChallengePage(status, body) {
 	if (status !== 403 && status !== 503) return false;
 	const s = String(body ?? "").slice(0, 20_000);
@@ -275,10 +268,6 @@ export function isChallengePage(status, body) {
 	);
 }
 
-/**
- * 用本机真浏览器（headless --dump-dom）抓一页，返回渲染后 HTML。
- * 需要本机装有 Chrome/Edge 等 Chromium 内核浏览器；没装则抛错（调用方负责降级）。
- */
 export async function fetchViaBrowser({ url, chromePath, timeoutMs = BROWSER_TIMEOUT_MS } = {}) {
 	const target = String(url ?? "");
 	if (!/^https?:\/\//i.test(target)) throw new Error(`缺少合法 url（http(s)://…）`);
@@ -324,18 +313,6 @@ export async function fetchViaBrowser({ url, chromePath, timeoutMs = BROWSER_TIM
 	}
 }
 
-/**
- * 抓一个书源站地址。
- * @param {object} req
- * @param {string} req.url 目标地址（http/https）
- * @param {string} [req.method]
- * @param {Record<string,string>} [req.headers] 书源声明的头（**不接受浏览器头**）
- * @param {string|Buffer} [req.body]
- * @param {string} [req.charset] 影响 URL 重编码与 body 编码
- * @param {boolean} [req.browser] 命中盾页时是否回退到本机真浏览器抓取（需书源开启 allowBrowser）
- * @param {number} [req.timeoutMs]
- * @returns {Promise<{url:string,status:number,headers:Record<string,string>,body:string,bytes:number}>}
- */
 export async function proxyFetch(req) {
 	const targetRaw = String(req?.url ?? "");
 	if (!targetRaw || !/^https?:\/\//i.test(targetRaw)) throw new Error("缺少合法 url（http(s)://…）");
@@ -419,7 +396,7 @@ export async function proxyFetch(req) {
 		body: decodeBytes(buf, charset || detectCharset(contentType, buf.subarray(0, 4000))),
 		bytes: buf.length,
 	};
-	// 盾页 + 书源开了浏览器抓取 + 本机有 Chrome → 用真浏览器重抓一次
+
 	if (req?.browser && isChallengePage(out.status, out.body)) {
 		const chrome = await findChrome();
 		if (!chrome.found) {

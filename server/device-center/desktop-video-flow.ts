@@ -1,5 +1,3 @@
-/** Receiver-paced video. The minimum measured round trip estimates propagation;
- * excess delay is queueing. Both the map and the allowed window are bounded. */
 export class DesktopVideoFlow {
 	private pending = new Map<number, number>();
 	private sizes = new Map<number, number>();
@@ -47,9 +45,7 @@ export class DesktopVideoFlow {
 				return true;
 		}
 		if (this.options.deliveryBudgetMs !== undefined && bytes > 0) {
-			// A frame's first ACK includes serialization, not just network propagation.
-			// Never multiply that delay by the requested FPS to fill a slow link with
-			// seconds of JPEGs. Grow from two frames using actual acknowledged bytes.
+
 			if (!this.deliveryRate) return this.pending.size >= 2;
 			const budget = Math.max(2 * bytes, this.deliveryRate * (this.baseline + this.options.deliveryBudgetMs));
 			if (this.pending.size && this.pendingBytes + bytes > budget) return true;
@@ -85,7 +81,7 @@ export class DesktopVideoFlow {
 		this.pending.clear();
 		this.sizes.clear();
 		this.pendingBytes = 0;
-		// A replacement encoder has startup/keyframe latency, not steady-state load.
+
 		this.lastSample = undefined;
 		this.samples = this.congested = this.severe = this.healthy = 0;
 		this.bad = this.good = 0;
@@ -109,7 +105,7 @@ export class DesktopVideoFlow {
 		}
 		this.pendingBytes -= delivered;
 		if (this.options.videoBudgetMs !== undefined) {
-			// Delta frames and IDRs vary greatly in size. One small ACK is not a bandwidth estimate.
+
 			if (this.rateSince === undefined || now - this.deliveryAt > 500) {
 				this.rateSince = now;
 				this.rateBytes = 0;
@@ -142,14 +138,13 @@ export class DesktopVideoFlow {
 		if (this.lastSample === undefined) this.lastSample = now;
 		if (now - this.lastSample < 1000) return true;
 		this.lastSample = now;
-		// Neither one delayed ACK nor one timely ACK represents a whole mobile burst.
+
 		const severe = this.severe * 2 > this.samples;
 		this.bad = this.congested * 2 > this.samples ? this.bad + 1 : 0;
 		this.good = this.healthy >= this.samples * 0.9 ? this.good + 1 : 0;
 		this.samples = this.congested = this.severe = this.healthy = 0;
 		if (this.bad >= 2 || severe) {
-			// Keep text legible through ordinary congestion. Spend fewer frames
-			// before resorting to the lowest image quality on a persistently slow link.
+
 			if (this.qualityScale > 0.8) this.qualityScale = Math.max(0.8, this.qualityScale * 0.85);
 			else if (this.fpsScale > 0.25) this.fpsScale = Math.max(0.25, this.fpsScale * 0.8);
 			else this.qualityScale = Math.max(0.6, this.qualityScale * 0.85);

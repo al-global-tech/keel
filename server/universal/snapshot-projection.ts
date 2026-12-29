@@ -1,8 +1,3 @@
-/**
- * 快照状态投影（从 `UniversalSession` 拆出）。
- *
- * 把当前会话状态、活动回合、模型上下文用量与排队状态投影成不可变的 `UiState` 快照。
- */
 import type {
 	AgentEngineCapabilities,
 	PlanState,
@@ -21,7 +16,7 @@ import type { SessionKey } from "../../shared/session.js";
 
 export interface SnapshotProjectionHost {
 	readonly clientId: string;
-	/** 本席位所属引擎（`sessionKey` 用：统一会话命令按它判「落地」）。 */
+
 	readonly engine: string;
 	readonly cwd: string;
 	readonly rev: number;
@@ -58,14 +53,14 @@ export function buildUniversalSnapshotState(host: SnapshotProjectionHost): UiSta
 		cost: 0,
 		contextUsage: { tokens: null, contextWindow: win, percent: null, contextWindowSource: ctxMeta.source },
 	};
-	// 出帧这一层只做「换成当前模型的窗口」：窗口来源在 `applyContextUsage` 落过一次，百分比走单源算法。
+
 	const contextUsage = {
 		...convStats.contextUsage,
 		contextWindow: win,
 		contextWindowSource: convStats.contextUsage.contextWindowSource ?? ctxMeta.source,
 		percent: contextUsagePercent(convStats.contextUsage.tokens, win),
 	};
-	// 帧里的 `messages` 必须是**出帧那一刻**的快照（`conv.messages` 会继续长，模块外可能延后序列化）。
+
 	const activeTurn = host.activeTurn;
 	const messages =
 		activeTurn && activeTurn.pendingToolResults.length > 0
@@ -75,7 +70,7 @@ export function buildUniversalSnapshotState(host: SnapshotProjectionHost): UiSta
 
 	return {
 		clientId: host.clientId,
-		// 稳定行身份：前端 `open_session` 只认「快照的 sessionKey == 目标 key」才算落地，缺了就卡到超时。
+
 		sessionKey: { engine: host.engine as SessionKey["engine"], id: conv.id },
 		cwd: host.cwd,
 		sessionId: conv.id,

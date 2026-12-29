@@ -3,15 +3,6 @@ import { basename, join } from "node:path";
 import { openVersionedDoc } from "./core/runtime/versioned-doc.js";
 import type { SavedCustomCli } from "../shared/protocol.js";
 
-/**
- * 「我的 CLI」存储：一份版本化单文档 `custom-clis.json`。
- *
- * 为什么单独存在这里而不是塞进 `client-state`：client-state 是按 client / 全局混着存的「最近项目」类
- * 数据，而自定义 CLI 是**一台机器一套启动配置**（executable + args），跟哪个浏览器打开无关；
- * 塞进去会让「换个设备打开就少一半 CLI」。
- *
- * 判据与写盘全交给 `openVersionedDoc`（认不出就拒写，绝不把空库写回去）：这里只负责形状规范化。
- */
 export const CUSTOM_CLI_DOC_VERSION = 1;
 export const MAX_CUSTOM_CLIS = 50;
 const NAME_MAX = 60;
@@ -29,7 +20,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** 空串 / 非字符串 / 超长一律拒绝：可执行文件与参数会原样进 spawn，形状不能含糊。 */
 function cleanText(value: unknown, max: number): string | null {
 	if (typeof value !== "string") return null;
 	const trimmed = value.trim();
@@ -81,7 +71,7 @@ function normalizeList(value: unknown): SavedCustomCli[] {
 
 export interface CustomCliStore {
 	list(): SavedCustomCli[];
-	/** 新建或覆盖（同 id 覆盖，用于改名/改参数）。 */
+
 	save(input: { id?: string; name?: string; executable: string; args?: string[] }): Promise<SavedCustomCli>;
 	remove(id: string): Promise<boolean>;
 }
@@ -92,7 +82,7 @@ function openStore(dataDir: string) {
 		label: "custom-clis",
 		versions: [CUSTOM_CLI_DOC_VERSION],
 		parse: (value) => {
-			// 版本对得上但形状不认识 → null（按 foreign 处理，原文件不动）。
+
 			if (!isRecord(value) || !Array.isArray(value.clis)) return null;
 			return { clis: normalizeList(value.clis) };
 		},
@@ -114,7 +104,7 @@ export function customCliStore(dataDir: string): CustomCliStore {
 			const current = doc.assertWritable().clis;
 			const sameConfig = (item: SavedCustomCli) =>
 				item.executable === executable && item.args.join("\u0000") === args.join("\u0000");
-			// 同一份配置就是同一条记录（id 与创建时间沿用），否则“存两次”会变出两个一模一样的下拉项。
+
 			const existing =
 				(typeof input.id === "string" ? current.find((item) => item.id === input.id) : undefined) ??
 				current.find(sameConfig);

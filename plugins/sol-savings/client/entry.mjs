@@ -811,7 +811,7 @@ function register() {
 			const tip = btn?.getAttribute("title") || "";
 			let content = t("defaultContent");
 			if (tip) {
-				// 过滤条件对齐服务端生成的底栏 tooltip 文案（服务端文案非本次范围的 UI 字典）
+
 				const lines = tip.split("\n").filter((l) => !l.includes("点击查看"));
 				if (lines.length > 0) content = lines.join("\n");
 			}

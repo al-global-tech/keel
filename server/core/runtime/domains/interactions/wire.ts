@@ -15,24 +15,24 @@ export interface ApprovalRequestInput {
 	params?: unknown;
 	reason?: string;
 	reasonEn?: string;
-	/** 完整类目（带可读 label / labelEn）；旧的调用方只给 id 时按 id 兜底。 */
+
 	category?: UiApprovalCategory | string;
 	hits?: UiApprovalHit[];
 	signal?: AbortSignal;
 }
 
 export interface ApprovalWaiter {
-	/** 登记一条 pending 并发一帧 `tool_approval_pending`，返回等待结果的 promise（绝不悬挂）。 */
+
 	request(input: ApprovalRequestInput): Promise<ToolApprovalResolution>;
-	/** 前端回包：`true` = 本次真的结算了这条；重复回包 / 未知 id 一律 `false`。 */
+
 	resolve(id: string, decision: "approve" | "deny" | "edit", editedParams?: unknown, reason?: string): boolean;
-	/** 某会话还在等的审批（给快照投影用），按登记顺序。 */
+
 	pendingForSnapshot(conversationId: string): UiToolApproval[];
-	/** 全量待审批（全局交互汇总用），按登记顺序。 */
+
 	list(): UiToolApproval[];
-	/** 会话收尾：本会话的审批全部结算成 deny，返回结算条数。 */
+
 	cancelConversation(conversationId: string, reason: string): number;
-	/** 全局开关（如「关闭审批」）：把当前所有待审批一次性结算，返回结算条数。 */
+
 	settleAll(decision: "approve" | "deny", reason: string): number;
 }
 
@@ -42,7 +42,7 @@ interface PendingApproval {
 	readonly conversationId: string;
 	readonly approval: UiToolApproval;
 	readonly settle: (result: ToolApprovalResolution) => void;
-	/** 撤掉 abort 监听：结算后再来一次 abort 不许再动已结算的条目。 */
+
 	readonly detachAbort: () => void;
 }
 
@@ -53,10 +53,6 @@ const SEND_FAILED_EN = "Failed to send the approval frame";
 const ABORTED_ZH = "审批已中止";
 const ABORTED_EN = "Approval aborted";
 
-/**
- * 协议里 `category` 是 `{id,label,labelEn}` 三件套；调用方给了完整类目就原样透传（可读 label），
- * 只给类目 id 时用 id 兜底，宁可显示 id，也不悄悄把类目丢掉（丢了「同类全部允许」就没了）。
- */
 function approvalCategory(category: UiApprovalCategory | string | undefined): UiApprovalCategory | undefined {
 	if (!category) return undefined;
 	if (typeof category === "string") return { id: category, label: category, labelEn: category };
@@ -71,7 +67,6 @@ function deferred<T>(): { promise: Promise<T>; settle: (value: T) => void } {
 	return { promise, settle };
 }
 
-/** `UiToolApproval` → 协议帧：只投影本域真有的字段，`hits` / `parentTool` / `owner` 之类不编。 */
 function approvalFrame(approval: UiToolApproval): ApprovalFrame {
 	return {
 		type: "tool_approval_pending",
@@ -91,11 +86,11 @@ function approvalFrame(approval: UiToolApproval): ApprovalFrame {
 export function createApprovalWaiter(input: {
 	inbox: InteractionInbox;
 	transport: TransportPort;
-	/** 缺省 `appr-<递增序号>`；注入了就完全用注入的（同一 id 只许登记一次，重复即拒）。 */
+
 	nextId?: () => string;
-	/** 服务端内部拒绝理由（中止 / 通道关闭 / 重复 id）的语言；缺省按中文（旧行为）。 */
+
 	lang?: () => string;
-	/** 待批集合变化（新增 / 结算）：让快照与多端共享视图同步刷新。 */
+
 	onChanged?: () => void;
 }): ApprovalWaiter {
 	const { inbox, transport } = input;
@@ -105,10 +100,6 @@ export function createApprovalWaiter(input: {
 	let seq = 0;
 	const nextId = input.nextId ?? (() => `appr-${++idSeq}`);
 
-	/**
-	 * 结算唯一出口：先摘本域（幂等短路），再结算 promise，最后通知对端与收件箱。
-	 * 顺序是有意的——对端通知帧发不出去也不能让等待方悬着，收件箱回调抛错同理。
-	 */
 	const settleEntry = (id: string, result: ToolApprovalResolution): boolean => {
 		const entry = pending.get(id);
 		if (!entry) return false;
@@ -119,7 +110,7 @@ export function createApprovalWaiter(input: {
 			try {
 				transport.send({ type: "tool_approval_resolved", id });
 			} catch {
-				// 收起对话框只是通知：发不出去由对端下一次快照自愈，不回滚已结算的审批。
+
 			}
 		}
 		inbox.settle("approval", id, result);
@@ -138,7 +129,7 @@ export function createApprovalWaiter(input: {
 			const category = approvalCategory(req.category);
 			const approval: UiToolApproval = {
 				id,
-				// 协议必填 `toolCallId`，本域只有审批 id：同一个填上（调用方拿不到 UI 侧的工具调用 id）。
+
 				toolCallId: id,
 				toolName: req.toolName,
 				params: req.params ?? {},
@@ -146,13 +137,12 @@ export function createApprovalWaiter(input: {
 				...(req.reasonEn === undefined ? {} : { reasonEn: req.reasonEn }),
 				...(req.hits === undefined ? {} : { hits: req.hits }),
 				...(category === undefined ? {} : { category }),
-				// 本域的 `edit` 回执会变成 `editedArgs` 套到工具调用上（tool-guards / approval 插件），
-				// 所以「编辑后执行」在这里是真的。
+
 				argsEditable: true,
 				conversationId: req.conversationId,
 			};
 			const { promise, settle } = deferred<ToolApprovalResolution>();
-			// `createdAt` 只当登记序号用：本域不读时钟，这里只要保住登记顺序。
+
 			if (!inbox.register({ kind: "approval", id, conversationId: req.conversationId, createdAt: ++seq })) {
 				return {
 					decision: "deny",
@@ -201,7 +191,7 @@ export function createApprovalWaiter(input: {
 
 		cancelConversation(conversationId: string, reason: string): number {
 			let settled = 0;
-			// 只碰 approval：问卷 / 页面 / 电话各有自己的取消语义，本域不替它们结算。
+
 			for (const record of inbox.list("approval")) {
 				if (record.conversationId !== conversationId) continue;
 				if (settleEntry(record.id, { decision: "deny", reason })) settled++;
@@ -211,7 +201,7 @@ export function createApprovalWaiter(input: {
 
 		settleAll(decision: "approve" | "deny", reason: string): number {
 			let settled = 0;
-			// 快照一份再结算：`settleEntry` 会边结边改 pending，直接遍历会漏。
+
 			for (const id of [...pending.keys()]) {
 				if (settleEntry(id, { decision, reason })) settled++;
 			}

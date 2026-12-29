@@ -11,22 +11,19 @@ export interface SessionSummary {
 	displayName?: string;
 	firstMessage: string;
 	messageCount: number;
-	/** 最近活动时间（引擎输出、工具结果也算）：只用于展示「多久没动静」。 */
+
 	modified: number;
-	/**
-	 * 用户创作时间：最后一条**用户消息**（或带时间的改名）的时刻，引擎自己的输出不算。
-	 * 左栏的顺序只认它（`web/src/conversation-order.ts`）；缺省回落 `modified`。
-	 */
+
 	editedAt?: number;
 	source?: "web" | "tui";
 	pinned?: boolean;
 	unread?: boolean;
 	parentSessionPath?: string;
-	/** 子代理家谱（`keel/subagent-link`）：历史行也带父子边。 */
+
 	subagentParentSessionFile?: string;
 	subagentParentSessionId?: string;
 	subagentDepth?: number;
-	/** 渠道插件 ID（`keel/channel` 转录标记）：左栏行据此显示 QQ / 微信等渠道标签。 */
+
 	channel?: string;
 }
 

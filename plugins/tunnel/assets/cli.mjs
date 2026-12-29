@@ -763,7 +763,6 @@ setInterval(() => {
 	}
 }, 5000);
 
-// pi 探测：launchd PATH 精简，which/npm 不可用——从当前 node 路径推导（npm global bin 与 node 同目录是主流形态）
 function detectPiSync() {
 	const nodeDir = path.dirname(process.execPath);
 	const candidates = [

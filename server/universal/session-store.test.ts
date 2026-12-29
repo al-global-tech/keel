@@ -32,7 +32,6 @@ function conv(id: string, overrides: Partial<UniversalConversation> = {}): Unive
 	};
 }
 
-/** 把会话直接写进某个 cwd 桶（绕过 saveConversation，用来模拟外部改动）。 */
 function bucketDirOf(dir: string, cwd: string, engine = "claude"): string {
 	const hash = createHash("sha256").update(normalizePathKey(cwd)).digest("hex").slice(0, 16);
 	return join(dir, "universal-sessions", engine, hash);
@@ -44,7 +43,7 @@ describe("UniversalSessionStore 读盘单入口（mtime 缓存）", () => {
 		const store = new UniversalSessionStore(dir, "claude");
 		await store.saveConversation("/repo/app", conv("uconv-old", { updatedAt: 100 }));
 		await store.saveConversation("/repo/app", conv("uconv-new", { updatedAt: 300 }));
-		// 别的引擎写进来的文件：同一个桶里也不会被当成本引擎的会话。
+
 		const other = new UniversalSessionStore(dir, "codex");
 		await other.saveConversation("/repo/app", conv("uconv-other", { engine: "codex", updatedAt: 500 }));
 
@@ -57,7 +56,7 @@ describe("UniversalSessionStore 读盘单入口（mtime 缓存）", () => {
 		const store = new UniversalSessionStore(dir, "claude");
 		await store.saveConversation("/repo/app", conv("uconv-a"));
 		await store.saveConversation("/repo/app", conv("uconv-b"));
-		store.listConversations("/repo/app"); // 预热（save 已写入缓存也不影响口径）
+		store.listConversations("/repo/app");
 
 		const parse = vi.spyOn(JSON, "parse");
 		store.listConversations("/repo/app");
@@ -95,7 +94,7 @@ describe("UniversalSessionStore 读盘单入口（mtime 缓存）", () => {
 		const loaded = store.loadConversation("/repo/app", "uconv-a")!;
 		loaded.messages.push({ id: "m-2", role: "assistant", content: [{ type: "text", text: "回复" }] });
 		loaded.title = "内存里改的";
-		// 没保存：缓存里还是原样。
+
 		expect(store.loadConversation("/repo/app", "uconv-a")?.messages).toHaveLength(1);
 		expect(store.loadConversation("/repo/app", "uconv-a")?.title).toBe("会话 uconv-a");
 
@@ -167,14 +166,14 @@ describe("UniversalSessionStore 读盘单入口（mtime 缓存）", () => {
 			metadataCache: Map<string, unknown>;
 		};
 		expect(internals.fileCache.size).toBe(0);
-		// id 只是 UUID（无来源前缀），跨项目扫描按元数据认子会话 → 三个文件都读元数据（按 mtime 缓存）。
+
 		expect(internals.metadataCache.size).toBe(3);
 	});
 
 	it("遗留目录里的会话一次性导入，导入后列表可见", async () => {
 		const dir = makeTempDir();
 		const store = new UniversalSessionStore(dir, "claude");
-		// 老布局：<dataDir>/universal-sessions/<hash>/<id>.json（没有 engine 子目录）。
+
 		const hash = createHash("sha256").update(normalizePathKey("/repo/app")).digest("hex").slice(0, 16);
 		const legacyDir = join(dir, "universal-sessions", hash);
 		mkdirSync(legacyDir, { recursive: true });

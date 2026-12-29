@@ -2,10 +2,6 @@ import type { PluginDef } from "../kernel/types.js";
 import { BUILTIN_TOOL_DESCRIPTIONS } from "../../../server/core/contracts/tool-descriptions.js";
 import { textResult } from "../runtime/tool-registry.js";
 
-/**
- * Shell 工具插件（bash）：
- * 通过 `ExecutionBackend.exec` 异步执行，带硬超时与 AbortSignal 取消。
- */
 export function createShellToolPlugin(): PluginDef {
 	return {
 		id: "plugin-shell-tool",

@@ -2,12 +2,6 @@ import type { Express } from "express";
 import { MAX_CUSTOM_CLIS, customCliStore } from "./custom-cli-store.js";
 import { StorageBlockedError } from "./core/runtime/versioned-doc.js";
 
-/**
- * 「我的 CLI」的三个 HTTP 端点（列表 / 保存 / 删除）。
- *
- * 为什么走 HTTP 而不是 WS：下拉每次打开读一次、保存一次，都是**一次性请求**，不参与会话快照；
- * 走 HTTP 就不用碰 `ClientMessage` 联合类型、出帧闸与拒绝回包注册表（与 conversation-import 同口径）。
- */
 export function registerCustomCliRoutes(app: Express, opts: { dataDir: string }): void {
 	const store = () => customCliStore(opts.dataDir);
 

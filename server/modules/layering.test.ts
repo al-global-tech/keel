@@ -1,9 +1,3 @@
-/**
- * 依赖层级守卫：`server/modules/*` 是 server 层的模块，不允许反向依赖组合根，
- * 也不允许越过 server 依赖 web / desktop / mobile / browser 这些上层或外壳。
- *
- * 规则来源：docs/design-philosophy.md（shared ← server ← web）与 Phase 2 的模块边界。
- */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

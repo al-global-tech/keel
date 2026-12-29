@@ -6,7 +6,6 @@ import { asRecord, asString, pathKind, summarize } from "../jsonl.js";
 import { queryReadonly, sqlNumber, sqlString } from "../sqlite.js";
 import type { ImportSessionMeta, ImportSource } from "../../../shared/conversation-import-types.js";
 
-/** OpenCode 的数据根（XDG：`~/.local/share/opencode`），会话存在 `opencode.db` 里。 */
 export function opencodeDbPath(): string {
 	const dataHome = process.env.XDG_DATA_HOME?.trim() || join(homedir(), ".local", "share");
 	return join(dataHome, "opencode", "opencode.db");
@@ -32,7 +31,7 @@ interface OpencodeRow {
 async function listRows(limit: number): Promise<OpencodeRow[]> {
 	const rows = await queryReadonly(
 		opencodeDbPath(),
-		// `parent_id is null`：子会话是 task 派生出来的，不属于「我在终端里开的对话」。
+
 		`select id, title, directory, time_created, time_updated from session
 		 where parent_id is null order by time_updated desc limit ?`,
 		[Math.max(1, Math.min(limit, 500))],
@@ -54,7 +53,6 @@ async function listRows(limit: number): Promise<OpencodeRow[]> {
 	return out;
 }
 
-/** 首条用户文本：列表预览用（只查一段，不整会话）。 */
 async function peekFirstUserText(sessionId: string): Promise<string> {
 	const rows = await queryReadonly(
 		opencodeDbPath(),

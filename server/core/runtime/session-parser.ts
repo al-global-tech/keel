@@ -8,7 +8,6 @@ import { cleanTranscriptSessionName, cleanTranscriptUserText } from "./injected-
 import { normalizePathKey, type DiscoveredProject } from "./projects-schema.js";
 import { MAX_SEARCH_TEXT_CHARS, readCwdFromSessionHeader, piSessionsRoot } from "./session-search.js";
 
-/** 近 10 分钟内确认不存在的 cwd：避免每次跨项目切换都重新 access 一遍已删目录（issue #946）。 */
 const MISSING_CWD_TTL_MS = 10 * 60_000;
 const MISSING_CWD_CACHE_MAX = 512;
 const missingCwds = new Map<string, number>();
@@ -240,7 +239,7 @@ export async function parseSessionInfoFast(
 								}
 							}
 						}
-						// 用户消息里的注入横幅（turn-prefix 引擎）不是人说的话：标题与检索文本都不能带它。
+
 						if (text && msg.role === "user") text = cleanTranscriptUserText(text);
 						if (text) {
 							if (!firstMessage && msg.role === "user") firstMessage = text;
@@ -280,12 +279,6 @@ export async function parseSessionInfoFast(
 	}
 }
 
-/**
- * 会话管理器头部里的分叉来源（`parentSession`）。
- *
- * `Conversation.forkFrom` 只活在内存里：重启、`switch_session` 重开之后就没有了，
- * 但会话文件头一直记着分叉来源。左栏的「分支」角标用它兜底，别再依赖重建 forkFrom。
- */
 export function parentSessionOfManager(sm: unknown): string | undefined {
 	try {
 		const header = (sm as { getHeader?: () => unknown } | undefined)?.getHeader?.();

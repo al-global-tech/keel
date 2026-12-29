@@ -52,7 +52,6 @@ export default {
 		const trustChallenges = createTrustChallenges();
 		onEngineNote((msg) => log(msg, "warn"));
 
-		/** @type {{running:boolean, kind:string, startedAt:number, phase:string, done:number, total:number, rel:string, bytes:number, scan:{side:string, files:number, dirs:number}, error:string, cancelled:boolean, reusedPlan:boolean, result:any, cwd?:string}} */
 		let job = {
 			running: false,
 			kind: "",
@@ -71,7 +70,7 @@ export default {
 		};
 		const lastResultsByCwd = new Map();
 		let jobCtrl = null;
-		/** @type {any} */
+
 		let lastPlan = null;
 		let planCache = null;
 		const PLAN_REUSE_MS = 5 * 60 * 1000;

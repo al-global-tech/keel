@@ -534,7 +534,6 @@
 	}
 }
 
-/* 「每次运行新建对话」：一行开关 + 一句边界说明（复用 `.scheduler-field` 的间距节奏）。 */
 .scheduler-check {
 	display: flex;
 	align-items: center;

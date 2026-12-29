@@ -10,7 +10,6 @@ import { ImportedMessages, argumentsText, cleanImportedUserText } from "../messa
 import { asArray, asRecord, asString, pathKind, summarize, toMillis } from "../jsonl.js";
 import type { ImportSessionMeta, ImportSource } from "../../../shared/conversation-import-types.js";
 
-/** DSH 的会话根：`~/.dsh/sessions/<项目 slug>/<sessionId>/session.v4.jsonl[.zstd]`。 */
 export function dshHome(): string {
 	return process.env.DSH_HOME?.trim() || join(homedir(), ".dsh");
 }
@@ -21,7 +20,6 @@ function dshSessionsRoot(): string {
 
 const SESSION_FILE_RE = /^session\.v\d+\.jsonl(?:\.zstd)?$/;
 
-/** 会话正文按行读取：`.zstd` 先解压，未压缩的直读。 */
 async function readDshLines(file: string, onValue: (value: Record<string, unknown>) => boolean | void): Promise<void> {
 	const raw = createReadStream(file);
 	let source: Readable = raw;

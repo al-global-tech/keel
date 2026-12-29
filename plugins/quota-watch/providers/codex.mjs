@@ -5,19 +5,14 @@ export const ID = "codex";
 export const NAME = "Codex（ChatGPT）";
 export const NAME_EN = "Codex (ChatGPT)";
 
-/** Codex CLI 的公开 OAuth 客户端。 */
 const OAUTH_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
 const OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token";
 const USAGE_URLS = ["https://chatgpt.com/backend-api/wham/usage", "https://chatgpt.com/backend-api/codex/usage"];
 
-/** @type {Map<string, { access: string, expiresAt: number }>} */
 const tokenCache = new Map();
 
-/**
- * @param {string} home
- */
 function readCredentials(home) {
-	// CODEX_HOME（官方支持的自定义目录）优先，否则 ~/.codex
+
 	const dirs = [process.env.CODEX_HOME, join(home, ".codex")].filter((dir) => typeof dir === "string" && dir);
 	for (const dir of dirs) {
 		const file = join(dir, "auth.json");
@@ -38,10 +33,6 @@ function readCredentials(home) {
 	return null;
 }
 
-/**
- * @param {any} host
- * @param {{ file: string, access: string, refresh: string }} cred
- */
 async function refreshAccessToken(host, cred) {
 	if (!cred.refresh) return "";
 	const data = await requestJson(host, OAUTH_TOKEN_URL, {
@@ -60,10 +51,6 @@ async function refreshAccessToken(host, cred) {
 	return access;
 }
 
-/**
- * @param {any} host
- * @param {{ file: string, access: string, accountId: string }} cred
- */
 async function fetchUsage(host, cred) {
 	const headers = {
 		authorization: `Bearer ${cred.access}`,
@@ -72,7 +59,7 @@ async function fetchUsage(host, cred) {
 		"content-type": "application/json",
 	};
 	if (cred.accountId) headers["chatgpt-account-id"] = cred.accountId;
-	/** @type {Error|null} */
+
 	let lastError = null;
 	for (const url of USAGE_URLS) {
 		try {
@@ -85,9 +72,6 @@ async function fetchUsage(host, cred) {
 	throw lastError ?? new Error("用量接口不可用");
 }
 
-/**
- * @param {number} seconds
- */
 function windowLabels(seconds) {
 	if (seconds >= 6 * 24 * 3600) return { zh: "每周窗口", en: "Weekly window" };
 	if (seconds >= 23 * 3600) return { zh: "每日窗口", en: "Daily window" };
@@ -97,10 +81,6 @@ function windowLabels(seconds) {
 	return { zh: "额度窗口", en: "Quota window" };
 }
 
-/**
- * 窗口长度既可能是 `limit_window_seconds`，也可能（历史/变体）是 `window_minutes`。
- * @param {any} win
- */
 function windowSeconds(win) {
 	const seconds = Number(win?.limit_window_seconds ?? win?.limitWindowSeconds ?? win?.window_seconds);
 	if (Number.isFinite(seconds) && seconds > 0) return seconds;
@@ -108,12 +88,6 @@ function windowSeconds(win) {
 	return Number.isFinite(minutes) && minutes > 0 ? minutes * 60 : 0;
 }
 
-/**
- * 结构漂移兜底：厂商改字段名时（历史上就从 window_minutes 改成了 limit_window_seconds），
- * 至少按「任意 window 对象里带 used_percent」扫出来，不至于整张卡片空白。
- * 限深度 3、最多 4 个窗口，避免把奇怪结构读成假数据。
- * @param {any} data
- */
 function scavengeWindows(data) {
 	const found = [];
 	const seen = new Set();
@@ -125,7 +99,7 @@ function scavengeWindows(data) {
 		}
 		for (const [key, raw] of Object.entries(node)) {
 			if (!raw || typeof raw !== "object") continue;
-			const value = /** @type {any} */ (raw);
+			const value =  (raw);
 			const used = Number(value.used_percent ?? value.usedPercent);
 			if (/window/i.test(key) && Number.isFinite(used) && !seen.has(key)) {
 				seen.add(key);
@@ -148,13 +122,10 @@ function scavengeWindows(data) {
 	return found;
 }
 
-/**
- * @param {any} data
- */
 function toWindows(data) {
 	const rateLimit = data?.rate_limit ?? data?.rate_limit_status ?? data?.rateLimits ?? null;
 	const windows = [];
-	/** @type {Array<[string, any]>} */
+
 	const entries = [
 		["primary", rateLimit?.primary_window ?? rateLimit?.primary ?? null],
 		["secondary", rateLimit?.secondary_window ?? rateLimit?.secondary ?? null],
@@ -178,10 +149,6 @@ function toWindows(data) {
 	return windows;
 }
 
-/**
- * 模型专属限额（`additional_rate_limits[]`，例如某个特定 Codex 型号的独立窗口）。
- * @param {any} data
- */
 function toAdditionalWindows(data) {
 	const list = Array.isArray(data?.additional_rate_limits) ? data.additional_rate_limits : [];
 	const out = [];
@@ -210,9 +177,6 @@ function toAdditionalWindows(data) {
 	return out;
 }
 
-/**
- * @param {{ host: any, home: string }} ctx
- */
 export async function collect({ host, home }) {
 	const cred = readCredentials(home);
 	if (!cred) {
@@ -234,7 +198,6 @@ export async function collect({ host, home }) {
 		});
 	}
 
-	/** @type {string} */
 	let access = cred.access;
 	const cached = tokenCache.get(cred.file);
 	if (cached && cached.expiresAt - 60_000 > Date.now()) access = cached.access;
@@ -244,7 +207,7 @@ export async function collect({ host, home }) {
 		try {
 			data = await fetchUsage(host, { ...cred, access });
 		} catch (error) {
-			const status = Number(/** @type {any} */ (error)?.status);
+			const status = Number( (error)?.status);
 			if (status !== 401 && status !== 403) throw error;
 			access = await refreshAccessToken(host, cred);
 			if (!access) throw error;
@@ -260,7 +223,7 @@ export async function collect({ host, home }) {
 				value: credits.unlimited ? "不限" : String(credits.balance ?? (credits.has_credits ? "可用" : "0")),
 			});
 		}
-		// 个人花费上限（credit 上限）：root → rate_limit → spend_control 三级取第一个
+
 		const spend =
 			data?.individual_limit ??
 			data?.individualLimit ??

@@ -1,10 +1,3 @@
-/**
- * 插件与集成类帧：插件面板与目录 / 授权与放行 / 作业 / MCP 与 Skill / 预设分享 / 远程 SSH。
- *
- * 逻辑从 `connection.ts` 的巨型 switch **逐行搬来**（行为等价），只把连接期闭包状态改成
- * `FrameContext` 的读写方法。新增一种帧 = 在 `frames/index.ts` 的合并表里出现一行，
- * 不再改连接层那一千行。
- */
 import type { FrameHandlerMap, FrameContext } from "./types";
 import type { ServerMessage } from "../../../types";
 import { resolveCatalogSyncResult } from "../../../plugin-host";

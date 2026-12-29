@@ -1,7 +1,3 @@
-/**
- * 插件服务与代理注册表：provide/on 的生命周期、代理前缀占用与查找。
- * 从 server/plugins.ts 拆出；三张表仍归 PluginManager（端口 PluginServiceRegistryHost）。
- */
 import { matchProxyPrefix, normalizeProxyPrefix, normalizeProxyTarget } from "./plugin-proxy.js";
 
 export interface PluginServiceRegistryHost {

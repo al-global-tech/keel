@@ -26,17 +26,6 @@ export interface JsonRpcResponse {
 
 const MCP_PROTOCOL_VERSION = "2024-11-05";
 
-/**
- * Explicit exclusion list for the host internal MCP bridge:
- * - Native CLI core tools (`read`, `write`, `edit`, `bash`) already provided by external engines.
- * - Pi SDK kernel-only tools (`compact_context`, `load_tools`, `tool_search`, `codemode`).
- * - `communicate` / `mcp_manage`: external CLIs receive pi-web-ui MCP servers directly via
- *   `engine-mcp.ts`, and the communication port has no implementation on this side.
- *
- * `conversation` **不在这份名单里**：它是所有引擎唯一的子代理入口（派单 + 运行管理）。
- * 挂上 `hostBridge` 让说明写明「宿主侧模板 / keel 侧模型」，避免模型把引擎原生子代理
- * 和它各派一次（issue #1079）；从前那个只给外部引擎用的 `delegate_task` 已下线。
- */
 export const INTERNAL_MCP_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
 	"read",
 	"write",
@@ -50,18 +39,13 @@ export const INTERNAL_MCP_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
 	"mcp_manage",
 ]);
 
-/** Returns true when a host or plugin tool should be exposed over the internal MCP bridge. */
 export function isInternalMcpToolEligible(name: string): boolean {
 	if (!name || INTERNAL_MCP_EXCLUDED_TOOLS.has(name)) return false;
-	// External MCP servers (`mcp__*`) are already forwarded directly by `engine-mcp.ts`.
+
 	if (name.startsWith("mcp__")) return false;
 	return true;
 }
 
-/**
- * Strips the `mcp__pi_host__` namespace prefix emitted by external CLI engines (such as Claude Code
- * or Codex) so the UI renders internal host tools with native tool cards instead of raw MCP JSON.
- */
 export function unwrapInternalMcpToolName(toolName: string): string {
 	const claudePrefix = `mcp__${INTERNAL_MCP_SERVER_NAME}__`;
 	if (toolName.startsWith(claudePrefix)) return toolName.slice(claudePrefix.length);
@@ -70,11 +54,6 @@ export function unwrapInternalMcpToolName(toolName: string): string {
 	return toolName;
 }
 
-/**
- * In-process JSON-RPC 2.0 MCP endpoint registry for external CLI engines.
- * Each active session registers a short-lived bearer token bound to its `clientId`, `conversationId`,
- * and `cwd` so tool calls from spawned CLI subprocesses route back to the exact session.
- */
 export class InternalMcpRegistry {
 	private readonly contexts = new Map<string, InternalMcpContext>();
 
@@ -115,7 +94,7 @@ export class InternalMcpRegistry {
 		const method = typeof req.method === "string" ? req.method : "";
 
 		if (!hasId) {
-			// JSON-RPC notifications (e.g. `notifications/initialized`, `notifications/cancelled`)
+
 			return { status: 202 };
 		}
 

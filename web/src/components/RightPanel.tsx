@@ -37,7 +37,6 @@ import { useFileSearchTree } from "../features/right-panel/use-file-search-tree"
 import { useFileUploads } from "../features/right-panel/use-file-uploads";
 import { useFileContextMenu } from "../features/right-panel/use-file-context-menu";
 
-/** 上传行：字号走全局令牌，其余只保证不撑破右栏。 */
 const UPLOAD_ROW_STYLE = { minWidth: 0, maxWidth: "100%", padding: "3px 0", fontSize: "var(--fs-12)" } as const;
 
 const LS_RP_SIZES = "pi-web-ui:rp-sizes";
@@ -75,9 +74,9 @@ interface RightPanelProps {
 
 	uiRightPanelTabs?: UiSlotEntry[];
 	uiContextFile?: UiSlotEntry[];
-	/** 源码管理面板：作为右栏的一个标签渲染（App 侧懒加载 ScmPanel 后传进来）。 */
+
 	scmTab?: ReactNode;
-	/** 当前选中的标签 id（files / scm / 插件 id），用来把顶栏 Git 高亮对上。 */
+
 	onActiveTabChange?: (id: string) => void;
 	quickAskReferenceMenus?: boolean;
 	plugins?: UiPluginInfo[];
@@ -497,7 +496,7 @@ export const RightPanel = memo(function RightPanel({
 		const hostId: Record<string, string> = { [FILES_TAB_ID]: "host:right-files", [SCM_TAB_ID]: "host:right-scm" };
 		const rank = new Map(visible.map((e, i) => [e.id, i] as const));
 		const key = (id: string) => rank.get(hostId[id] ?? id) ?? 1e9;
-		// 标签右键 = 「隐藏」：给每个标签挂上对应插槽条目（宿主标签的 id 与条目 id 不同）。
+
 		const stamp = (tab: SlotTab): SlotTab => {
 			const entry = visible.find((e) => e.id === (hostId[tab.id] ?? tab.id));
 			return entry ? { ...tab, entry } : tab;

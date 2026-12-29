@@ -95,17 +95,6 @@ function insideRoot(root, abs) {
 	return abs;
 }
 
-/**
- * 扫本地一棵树 → Map<rel, {size,mtime,abs}>。
- *
- * **按层并行**：同一层的目录一起 readdir、同一层的文件一起 stat。老实现是一条 `await`
- * 链串到底（目录 → 文件 → 下一个目录），上万个文件时几乎全程在等下一个 syscall 排队，
- * 进度还完全看不见。层序遍历天然给出「已扫 N 个」的进度，也顺手把并发铺满。
- *
- * @param {string} absRoot
- * @param {(rel: string) => boolean} ignore
- * @param {{ signal?: AbortSignal, onProgress?: (p: object) => void, concurrency?: number }} [opts]
- */
 export async function scanLocal(absRoot, ignore, { signal, onProgress, concurrency = SCAN_CONCURRENCY } = {}) {
 	const files = new Map();
 	let truncated = false;
@@ -175,20 +164,6 @@ export async function scanLocal(absRoot, ignore, { signal, onProgress, concurren
 	return { files, truncated };
 }
 
-/**
- * 扫远端一棵树 → Map<rel, {size,mtime,path}>（readdir 自带 attrs，不多花往返）。
- *
- * **按层并行**：每层最多 `concurrency` 个 readdir 同时在途。这是远端扫描唯一的杠杆 ——
- * 一次 readdir 一个往返，200ms RTT 下 500 个目录串行要 100 秒，并行 8 路只要十几秒。
- * SSH 服务端一般允许几十个并发 SFTP 请求，8~16 路是安全区（`scanConcurrency` 可调）。
- *
- * @param {any} sftp
- * @param {string} remoteRoot
- * @param {(rel: string) => boolean} ignore
- * @param {{ signal?: AbortSignal, onProgress?: (p: object) => void, concurrency?: number, execScan?: (cmd: string, opts?: object) => Promise<any>, pruneNames?: string[] }} [opts]
- *   `execScan` = 一次 `find` 把整棵树取回来的快通道（仅在 allowExec 打开时由宿主注入）：
- *   给了就先走它，失败/服务端不认 -printf 就无声无息地回落逐目录 readdir —— 慢，但一定对。
- */
 export async function scanRemote(
 	sftp,
 	remoteRoot,
@@ -269,7 +244,7 @@ export async function scanRemote(
 }
 
 let lastFallbackReason = "";
-/** @type {null | ((reason: string) => void)} */
+
 let noteSink = null;
 export function onEngineNote(fn) {
 	noteSink = typeof fn === "function" ? fn : null;
@@ -294,15 +269,6 @@ function isSafeRelPath(rel) {
 	return segs.length > 0 && segs.every((s) => isSafeRemoteName(s));
 }
 
-/**
- * 解析 `find -printf '%y\t%s\t%T@\t%P\0'` 的输出。
- *
- * 优先按 NUL 切（能扛文件名里的换行）；服务端不认 `\0` 时退化为按行切，此时任何一行字段数不对
- * 就返回 null —— 调用方**整批放弃**，绝不半信半疑地用（错误解析可能凭空造出一个远端条目，
- * 删除策略是 both 时会变成删错东西）。
- *
- * @returns {{ records: { type: string, size: number, mtime: number, rel: string }[] } | null}
- */
 export function parseFindOutput(stdout) {
 	const text = String(stdout ?? "");
 	if (!text) return { records: [] };
@@ -320,18 +286,6 @@ export function parseFindOutput(stdout) {
 	return { records };
 }
 
-/**
- * 用一次 `find` 把整棵远端树取回来 —— 一次往返抵掉 N 次 readdir（2800 个目录：几十秒 → 不到一秒）。
- *
- * 只在 allowExec 打开时可用，而且**只负责快**：命令退出码非 0、输出被截断、解析不确定，
- * 一律 `{ ok: false }` 让调用方回落 SFTP 逐目录扫描。
- *
- * @param {(cmd: string, opts?: object) => Promise<any>} exec 宿主的远端 exec（带 stdout/stderr/code/truncated）
- * @param {string} remoteRoot 远端扫描基点（绝对路径）
- * @param {(rel: string) => boolean} ignore 逐条判定器（用于过滤 find 给出的条目）
- * @param {{ signal?: AbortSignal, pruneNames?: string[], timeoutMs?: number, maxBytes?: number }} [opts]
- * @returns {Promise<{ ok: false, reason: string } | { ok: true, files: Map<string, object>, exists: boolean, truncated: boolean, mtimeMissing: boolean, via: string }>}
- */
 export async function scanRemoteViaFind(
 	exec,
 	remoteRoot,
@@ -414,21 +368,6 @@ export function resolveScope(conn, scope, target) {
 	return [{ index, root, base }];
 }
 
-/**
- * @param {object} o
- * @param {object} o.conn 归一化连接
- * @param {any} o.sftp SFTP 通道
- * @param {string} o.cwd 工作区根（本地同步根锚点）
- * @param {"all"|"tree"|"file"} o.scope
- * @param {string} [o.target]
- * @param {"up"|"down"|"both"} [o.direction] 覆盖连接里的方向
- * @param {string} [o.deletePolicy] 覆盖连接里的删除策略
- * @param {AbortSignal} [o.signal] 取消信号（扫描期间按下「停止」也立即生效）
- * @param {(p: object) => void} [o.onProgress] 扫描进度（本地/远端两侧各自的文件数、目录数）
- * @param {number} [o.scanConcurrency] 扫描并发（默认 SCAN_CONCURRENCY）
- * @param {(cmd: string, opts?: object) => Promise<any>} [o.execScan] 远端 exec（仅 allowExec 打开时由宿主注入）：
- *   给了就先用一次 `find` 把整棵树取回来，失败自动回落逐目录 readdir
- */
 export async function planSync({
 	conn,
 	sftp,
@@ -875,22 +814,6 @@ export const BATCH_MIN_FILES = 5;
 export const BATCH_MAX_FILES = 2000;
 export const BATCH_MAX_BYTES = 32 * 1024 * 1024;
 
-/**
- * 流式 ustar 解析：边读边把每个成员交给 `onEntry` 给的 sink，**不把整包留在内存**。
- *
- * 自己是解析别人给的文本，所以保守到什么程度：不是 ustar、checksum 对不上、尺寸非法、
- * 数据被截断、整体超过 `maxBytes` —— 一律 `{ ok: false }`，调用方整批放弃、回落逐文件。
- * 全零块直接跳过（真 tar 的收尾、以及某些实现给每条目都补齐的写法都能吃）。
- *
- * @param {AsyncIterable<Buffer>} source
- * @param {{
- *   onEntry: (entry: { name: string, size: number, type: string }) =>
- *     Promise<{ write(chunk: Buffer): Promise<void>, close(): Promise<void> } | null> | null,
- *   signal?: AbortSignal,
- *   maxBytes?: number,
- * }} o
- * @returns {Promise<{ ok: true, entries: string[] } | { ok: false, reason: string }>}
- */
 export async function readTarStream(source, { onEntry, signal, maxBytes = Infinity } = {}) {
 	const it = source[Symbol.asyncIterator]();
 	let buf = Buffer.alloc(0);
@@ -979,12 +902,6 @@ function writeOctal(buf, offset, len, value) {
 	buf[offset + len - 1] = 0;
 }
 
-/**
- * 写一个 ustar 头（512 字节）。路径装不下（name ≤100 且 prefix ≤155）时返回 null，
- * 调用方把那个文件退回逐文件路径 —— 不搞 GNU 长名扩展，简单胜过全能。
- *
- * @param {{ name: string, size: number, mtime?: number, mode?: number }} o
- */
 export function tarHeader({ name, size, mtime = 0, mode = 0o644 }) {
 	let shortName = name;
 	let prefix = "";
@@ -1017,15 +934,6 @@ export function tarHeader({ name, size, mtime = 0, mode = 0o644 }) {
 	return buf;
 }
 
-/**
- * 把一批文件打成 ustar **流**（不调本机 tar：Windows 上不一定有）。
- *
- * 异步生成器：每个文件按 64KB 边读边 yield，整包不进内存；文件在打包期间被改动
- * （字节数与计划不符）就直接抛错 —— 调用方整批放弃、回落逐文件，宁可慢不能传错。
- *
- * @param {{ rel: string, abs: string, size: number, mtime?: number }[]} files
- * @param {{ chunkSize?: number, signal?: AbortSignal }} [opts]
- */
 export async function* tarStream(files, { chunkSize = 64 * 1024, signal } = {}) {
 	for (const f of files) {
 		throwIfAborted(signal);
@@ -1159,20 +1067,6 @@ async function uploadBatchViaTar({ exec, tasks, signal }) {
 	}
 }
 
-/**
- * 一批文件 ← 远端（`tar -czf -` 一次拉回来 + 本地解包）。
- *
- * 与上传方向对称：远端一条命令打出 gzip 流 → 本地解到工作区内的暂存目录 → 逐个 `rename` 落位
- * （同盘重命名原子，保留「半成品不落位」）→ 删暂存区。
- *
- * 安全边界：
- *   - 只认**这批要下载的那几个 rel**（其余条目一律丢弃 —— 服务端塞什么进来都不好使）；
- *   - rel 必须过 `isSafeRelPath`（无 `..`/空段/分隔符），解包目标拼接后再用 insideRoot 确认
- *     落在同步根内（双重保险：路径穿越不能靠一个函数拦）；
- *   - 每个文件的大小必须与计划里看到的 remoteSize 一致，否则整批放弃。
- *
- * @returns {Promise<null | { rels: string[], bytes: number }>}
- */
 async function downloadBatchViaTar({ execStream, tasks, cwd, signal }) {
 	if (typeof execStream !== "function" || !tasks.length) return null;
 	if (tasks.length < BATCH_MIN_FILES || tasks.length > BATCH_MAX_FILES) return null;
@@ -1194,7 +1088,7 @@ async function downloadBatchViaTar({ execStream, tasks, cwd, signal }) {
 		const list = [...wanted.keys()];
 		const got = new Map();
 		let received = 0;
-		/** @type {any} */
+
 		let parsed = null;
 		const gunzip = createGunzip();
 		const res = await execStream(`cd ${shellQuote(base)} && tar -czf - ${list.map(shellQuote).join(" ")}`, {
@@ -1317,19 +1211,6 @@ export async function trashLocal(cwd, localAbs, stamp) {
 	return target;
 }
 
-/**
- * 执行计划。
- * @param {object} o
- * @param {any} o.sftp
- * @param {object} o.plan planSync 的结果
- * @param {number} [o.concurrency]
- * @param {(p: object) => void} [o.onProgress]
- * @param {string} [o.stamp] 垃圾桶批次名（缺省按时间生成）
- * @param {AbortSignal} [o.signal] 取消信号：不再领新文件，在传的流被掉，半成品清理掉
- * @param {(cmd: string, opts?: object) => Promise<any>} [o.exec] 远端 exec（仅 allowExec 打开时注入）
- * @param {(cmd: string, opts?: object) => Promise<any>} [o.execStream] 远端 exec（stdout 当流用，下载方向）
- * @param {boolean} [o.batchTransfer] 小文件批量打包（上传用 tar 流，下载用 tar -czf -）
- */
 export async function applyPlan({
 	sftp,
 	plan,

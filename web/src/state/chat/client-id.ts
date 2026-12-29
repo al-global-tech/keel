@@ -8,10 +8,6 @@ const UNKNOWN_SERVER_LOG_INTERVAL_MS = 60_000;
 const unknownServerCounts = new Map<string, number>();
 const unknownServerLastLogged = new Map<string, number>();
 
-/**
- * 未处理的服务端消息类型（拼错字段 / 对端新增类型）：每个类型最多每 60s 一条 debug，
- * 不静默丢弃，也不刷屏（issue #980）。
- */
 export function logUnknownServerMessage(type: string, now: number = Date.now()): void {
 	const count = (unknownServerCounts.get(type) ?? 0) + 1;
 	unknownServerCounts.set(type, count);

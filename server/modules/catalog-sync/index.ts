@@ -1,8 +1,3 @@
-/**
- * 启动时的目录预同步：插件市场目录 + 社区主题目录。
- *
- * 全部 fire-and-forget：失败只 warn，不阻断启动。从 server/index.ts 抽出（Phase 2 组合根收窄）。
- */
 import { join } from "node:path";
 import { syncPluginCatalog, type CatalogSyncDeps, type CatalogSyncOptions } from "../../plugin-catalog-sync.js";
 import { syncThemeCatalog } from "../../theme-catalog.js";
@@ -11,9 +6,9 @@ const OFFICIAL_PLUGIN_CATALOG_URL = "https://xing-shuyin.github.io/pi-web-ui-plu
 
 export interface CatalogSyncWiring {
 	dataDir: string;
-	/** 原始环境变量值：undefined = 用官方目录；空串或 0/off/false/no = 关闭。 */
+
 	pluginCatalogUrlEnv: string | undefined;
-	/** 自动安装开关的原始环境变量值（1/true/yes 才装）。 */
+
 	pluginInstallEnv: string | undefined;
 	pluginMgr: {
 		customCatalogPath: string;
@@ -21,7 +16,7 @@ export interface CatalogSyncWiring {
 		pushCatalog(): void | Promise<void>;
 	};
 	installer: CatalogSyncDeps["installer"];
-	/** 自动安装后重载插件并推送（否则只推目录列表）。 */
+
 	afterInstall: () => void | Promise<void>;
 	themeCatalogUrl: string;
 	themeCatalogPath: string;

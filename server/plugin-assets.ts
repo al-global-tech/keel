@@ -233,7 +233,7 @@ export async function ensurePluginAsset(
 			mkdirSync(stagingDir, { recursive: true });
 
 			try {
-				// 走异步 runProcess：解包整段阻塞事件循环（单测守卫里点名过“最该优先迁移的一个”）。
+
 				const extracted = await runProcess({
 					cmd: "tar",
 					args: ["-xzf", `./${basename(tempTar)}`, "-C", resolve(stagingDir)],

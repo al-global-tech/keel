@@ -1,10 +1,3 @@
-/**
- * 通用引擎（EngineSeatService）跨席位共享会话守卫：
- * - 附着 = 共享视图（不迁移对话所有权、不切宿主活动对话）；
- * - 宿主非活动对话也能实时共享（出帧按观众自己的 rev 推全量 / 增量）；
- * - 观众输入路由回宿主目标对话；只读拒绝写、斜杠命令不进模型；
- * - takeOverConversation 退化为控制权交接（不搬 Conversation）。
- */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +18,7 @@ afterEach(() => {
 		try {
 			rmSync(dir, { recursive: true, force: true });
 		} catch {
-			// Windows 文件监视句柄延迟释放：临时目录留给系统清理，不让清理阶段的 EPERM 判红断言已通过的用例。
+
 		}
 	}
 });
@@ -130,7 +123,6 @@ describe("SharedSeatViews：通用引擎共享会话", () => {
 			});
 			expect(userTexts(initial)).toContain("hello owner");
 
-			// 所有权不迁移：宿主仍持有并停在原对话；观众不被切到目标对话
 			expect(service.holdsConversation("owner", targetConvId)).toBe(true);
 			expect(owner.activeConversationId!()).toBe(activeBefore);
 			expect(viewer.activeConversationId!()).not.toBe(targetConvId);
@@ -139,7 +131,6 @@ describe("SharedSeatViews：通用引擎共享会话", () => {
 				ownerClientId: "owner",
 			});
 
-			// 未知对话 / 未知宿主席位：拒绝附着
 			expect(service.openSharedConversation("viewer", "owner", "uconv-missing", sendShared)).toBe(false);
 			expect(service.openSharedConversation("viewer", "nobody", targetConvId, sendShared)).toBe(false);
 		} finally {
@@ -245,14 +236,12 @@ describe("SharedSeatViews：通用引擎共享会话", () => {
 			expect(viewerSharedFrames.at(-1)).toMatchObject({ type: "notice", level: "warning" });
 			expect((owner.getMessagesOfConversation?.(targetConvId) ?? []).length).toBe(before);
 
-			// 可写共享视图里的斜杠命令不发给模型（提示到原端执行）
 			service.openSharedConversation("viewer", "owner", targetConvId, sendShared, { readOnly: false });
 			viewerSharedFrames.length = 0;
 			expect(service.dispatchSharedConversationMessage("viewer", { type: "prompt", text: "/help" })).toBe(true);
 			expect(viewerSharedFrames.at(-1)).toMatchObject({ type: "notice", level: "warning" });
 			expect((owner.getMessagesOfConversation?.(targetConvId) ?? []).length).toBe(before);
 
-			// takeOverConversation：附着可写视图 + 通知，不迁移对话所有权
 			const ownerActive = owner.activeConversationId!();
 			expect(await service.takeOverConversation("viewer", "owner", targetConvId)).toBe(true);
 			expect(service.sharedConversationTarget("viewer")?.conversationId).toBe(targetConvId);
@@ -260,7 +249,6 @@ describe("SharedSeatViews：通用引擎共享会话", () => {
 			expect(owner.activeConversationId!()).toBe(ownerActive);
 			expect(viewerSharedFrames.at(-1)).toMatchObject({ type: "notice", level: "info" });
 
-			// 关闭共享视图：本页本地快照恢复（不再带 sharedConversation 标记）
 			service.closeSharedConversation("viewer");
 			expect(service.sharedConversationTarget("viewer")).toBeUndefined();
 			const lastLocal = viewerFrames.filter((m) => m.type === "snapshot").at(-1);

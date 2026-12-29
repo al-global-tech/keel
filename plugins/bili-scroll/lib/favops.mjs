@@ -68,10 +68,6 @@ export class BiliFavOps {
 		return 0;
 	}
 
-	/**
-	 * 手动点赞 / 取消点赞（rating: 1=赞 2=踩），需要 CSRF。
-	 * 返回 { ok, already? }；风控或未登录时明确报错，不编造成功。
-	 */
 	async likeVideo(bvid, rating = 1) {
 		const cred = this.loadCred();
 		if (!cred) return { ok: false, error: "未登录，缺少登录凭证" };
@@ -142,10 +138,6 @@ export class BiliFavOps {
 		}
 	}
 
-	/**
-	 * 查询某视频是否已在指定收藏夹内（只读，按夹内分页比对 bvid）。
-	 * 返回 { ok, value: true/false, partial? }；未登录/未设置 fid/接口失败时 ok:false。
-	 */
 	async isInFolder(bvid, fid, { maxPages = 15 } = {}) {
 		const cred = this.loadCred();
 		if (!cred) return { ok: false, error: "未登录，缺少登录凭证" };

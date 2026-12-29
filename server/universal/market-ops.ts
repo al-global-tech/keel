@@ -1,6 +1,3 @@
-/**
- * 远程 MCP / Skill 市场拉取（从 `UniversalSession` 拆出）。
- */
 import type { ServerMessage } from "../../shared/protocol.js";
 import { fetchRemoteMcpMarket, fetchRemoteSkillContent, fetchRemoteSkillMarket } from "../market-service.js";
 

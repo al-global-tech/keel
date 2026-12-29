@@ -1,19 +1,3 @@
-/**
- * 聊天正文装饰（`manifest.chatDecorations`）的唯一契约。
- *
- * 分层（一份实现，三个使用者）：
- * - 服务端只调 `normalizeChatDecorations()` 做**形状**归一（类型 / 条数 / 长度），不做语义判断；
- * - 浏览器只调 `compileChatDecorations()` 做**语义**编译（权限、正则、设置引用、CSS 取值白名单）——
- *   规则真正的执行者只有它，所以限额与净化只有这一份实现；
- * - 渲染层（`web/src/plugin-decorations.ts`）拿 `CompiledChatDecoration` 直接画，**不再解析 manifest**。
- *
- * 纯模块：不碰 DOM / 文件 / 进程 / 计时器，服务端（NodeNext）与浏览器（bundler）都编译它。
- *
- * 能力边界：只上"颜色 / 背景色 / 字重"，不替换文本、不插 HTML。所以复制、全局搜索、
- * 导出图片、TTS 读到的仍是原文；装饰永远改不了内容。
- */
-
-/** 声明式能力：`permissions: ["decorate"]`。宿主不提供任何被门禁扣住的服务端 API，它只用于「可见/可审计」与客户端放行。 */
 export const DECORATION_PERMISSION = "decorate";
 
 export const MAX_DECORATIONS_PER_PLUGIN = 12;
@@ -24,7 +8,6 @@ export const MAX_STYLE_VALUE_LENGTH = 64;
 export const MAX_RULE_ID_LENGTH = 32;
 export const MAX_SETTING_KEY_LENGTH = 64;
 
-/** CSS Highlight 名的前缀；全名形如 `pi-deco-<pluginId>-<ruleId>`（自定义标识符里不能有冒号）。 */
 export const HIGHLIGHT_PREFIX = "pi-deco-";
 
 export type DecorationStyleProp = "color" | "backgroundColor" | "fontWeight";
@@ -37,48 +20,40 @@ const CSS_PROP: Record<DecorationStyleProp, string> = {
 	fontWeight: "font-weight",
 };
 
-/** 引用插件自己的设置项（`settingsSchema` 的 key），解析不到就整条样式丢弃。 */
 export interface DecorationSettingRef {
 	setting: string;
 }
 
 export type DecorationStyleValue = string | DecorationSettingRef;
 
-/** 规则可用于哪些消息：`assistant` / `user` 靠单条消息根上的 `[data-role]` 判定。 */
 export type DecorationScope = "all" | "assistant" | "user";
 
-/** pattern 可以字面量，也可以引用插件设置（例如「自定义关键词」）；用户没填时静默不生效。 */
 export type ChatDecorationPattern = string | DecorationSettingRef;
 
 export interface ChatDecorationSpec {
-	/** 规则 id（可选）：用来生成稳定的 Highlight 名，改顺序不影响已注入的规则。 */
+
 	id?: string;
 	pattern: ChatDecorationPattern;
 	flags?: string;
-	/** 缺省 `all`。 */
+
 	scope?: DecorationScope;
-	/**
-	 * 生效开关：引用一个或多个 **boolean** 设置（AND 关系），用于「总开关 + 分组开关」。
-	 * 引用的 key 必须是 boolean；否则整条规则丢弃并报诊断。
-	 */
+
 	enabledBy?: string | readonly string[];
 	style?: Partial<Record<DecorationStyleProp, DecorationStyleValue>>;
 }
 
-/** 编译产物：渲染层只认这个，不再回头看 manifest。 */
 export interface CompiledChatDecoration {
-	/** CSS Highlight 名（跨插件唯一）。 */
+
 	name: string;
 	pluginId: string;
 	ruleId: string;
 	regex: RegExp;
-	/** 已净化的声明文本：`color:#e8832a;font-weight:700;`。 */
+
 	declarations: string;
-	/** 只作用于哪类消息。 */
+
 	scope: DecorationScope;
 }
 
-/** 编译输入：刻意不依赖 `UiPluginInfo`，让本模块与协议层解耦（客户端自己映射）。 */
 export interface ChatDecorationSource {
 	pluginId: string;
 	permissions?: readonly string[];
@@ -89,11 +64,10 @@ export interface ChatDecorationSource {
 
 export interface CompileChatDecorationsResult {
 	rules: CompiledChatDecoration[];
-	/** 作者可读的忽略原因（客户端只打日志；服务端 manifest 校验另有一份面向面板的告警）。 */
+
 	diagnostics: string[];
 }
 
-/** 规则 id 只留 CSS 标识符安全字符；缺省按序号补 `r<n>`。 */
 function normalizeRuleId(raw: unknown, index: number): string {
 	const text = typeof raw === "string" ? raw.trim().slice(0, MAX_RULE_ID_LENGTH) : "";
 	const safe = text
@@ -111,12 +85,11 @@ function normalizeFlags(raw: unknown): string {
 			if (allowed.includes(ch) && !flags.includes(ch)) flags += ch;
 		}
 	}
-	// 必须有 g：匹配器按 exec 循环取全部命中。
+
 	if (!flags.includes("g")) flags += "g";
 	return flags;
 }
 
-/** CSS 取值白名单：只接受普通颜色/数值语法，拒绝 `{}` `;` `<>` `\` 引号与 `url(`，杜绝样式表越界。 */
 function sanitizeCssValue(prop: DecorationStyleProp, raw: unknown): string | null {
 	if (typeof raw !== "string") return null;
 	const value = raw.trim();
@@ -145,7 +118,7 @@ function resolveStyleValue(
 		diagnostics.push(`[${source.pluginId}] ${ruleId}.${prop}: settingsSchema 里没有 "${key}"`);
 		return null;
 	}
-	// secret / password 永不进样式：那会把凭据写进 CSS。
+
 	if (field.type !== "text" && field.type !== "select" && field.type !== "number") {
 		diagnostics.push(`[${source.pluginId}] ${ruleId}.${prop}: 设置 "${key}" 的类型 ${field.type} 不能用于样式`);
 		return null;
@@ -197,10 +170,6 @@ function normalizeScope(raw: unknown): DecorationScope {
 	return raw === "assistant" || raw === "user" ? raw : "all";
 }
 
-/**
- * 开关：引用一个或多个 boolean 设置（AND）。未声明 = 恒生效；
- * 引用了不存在 / 非 boolean 的设置 = 作者写错，丢规则并报诊断（不静默失效）。
- */
 function resolveEnabled(
 	spec: ChatDecorationSpec,
 	source: ChatDecorationSource,
@@ -230,10 +199,6 @@ function resolveEnabled(
 	return true;
 }
 
-/**
- * pattern：字面量，或引用插件设置（「自定义关键词」）。
- * 引用设置但用户没填 = 静默不生效（不是作者写错，不报诊断）。
- */
 function resolvePattern(
 	spec: ChatDecorationSpec,
 	source: ChatDecorationSource,
@@ -276,7 +241,6 @@ function resolvePattern(
 	return text;
 }
 
-/** 服务端用：把 manifest 里的裸数组收成严格形状（不编译正则、不判权限、不解析设置）。 */
 export function normalizeChatDecorations(raw: unknown): ChatDecorationSpec[] {
 	if (!Array.isArray(raw)) return [];
 	const out: ChatDecorationSpec[] = [];
@@ -319,10 +283,6 @@ export function normalizeChatDecorations(raw: unknown): ChatDecorationSpec[] {
 	return out;
 }
 
-/**
- * 客户端用：把多个插件的声明编译成可执行规则。这里是**唯一**的语义闸门：
- * 权限、条数、正则合法性、样式白名单、设置引用解析、名字唯一性，全在这一处。
- */
 export function compileChatDecorations(sources: readonly ChatDecorationSource[]): CompileChatDecorationsResult {
 	const rules: CompiledChatDecoration[] = [];
 	const diagnostics: string[] = [];
@@ -352,7 +312,7 @@ export function compileChatDecorations(sources: readonly ChatDecorationSource[])
 				return;
 			}
 			const ruleId = normalizeRuleId(spec.id, index);
-			// 开关先判：用户关掉的分组既不编译也不报错（否则每次拉清单都吵）。
+
 			if (!resolveEnabled(spec, source, ruleId, diagnostics)) return;
 			const name = `${HIGHLIGHT_PREFIX}${source.pluginId}-${ruleId}`;
 			if (names.has(name)) {
@@ -380,7 +340,6 @@ export function compileChatDecorations(sources: readonly ChatDecorationSource[])
 	return { rules, diagnostics };
 }
 
-/** 取一段文本里的全部命中（[start, end)）。规则自带 g，但仍重置 lastIndex，避免跨块残留。 */
 export function findDecorationMatches(
 	text: string,
 	regex: RegExp,
@@ -392,7 +351,7 @@ export function findDecorationMatches(
 	try {
 		let m: RegExpExecArray | null;
 		while ((m = regex.exec(text))) {
-			// 零宽命中不做装饰（画不出范围），但必须推进 lastIndex，否则死循环。
+
 			if (m[0].length === 0) {
 				regex.lastIndex = m.index + 1;
 				continue;
@@ -406,7 +365,6 @@ export function findDecorationMatches(
 	return out;
 }
 
-/** DOM 无关的节点定位结果：节点用下标表示，渲染层再换成真的 Range。 */
 export interface PlannedDecorationRange {
 	fromNode: number;
 	fromOffset: number;
@@ -414,10 +372,6 @@ export interface PlannedDecorationRange {
 	toOffset: number;
 }
 
-/**
- * 把文本偏移映射回「文本节点下标 + 偏移」。跨节点（多段行内格式）的命中也会被正确切开，
- * 但一个命中必须完整落在收集到的节点串里。
- */
 export function planDecorationRanges(
 	lengths: readonly number[],
 	matches: readonly (readonly [number, number])[],

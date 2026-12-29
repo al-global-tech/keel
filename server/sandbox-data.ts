@@ -14,7 +14,7 @@ type Repository = {
 	queues: Map<string, Promise<unknown>>;
 	busy: Set<string>;
 	leases: Map<string, number>;
-	/** 注册表提交串行化：落盘改成异步后，读-改-写之间会出现 await 窗口，必须由一个链守住。 */
+
 	commits: Promise<unknown>;
 };
 const repositories = new Map<string, Repository>();
@@ -29,7 +29,7 @@ async function atomic(path: string, value: unknown) {
 	mkdirSync(dirname(path), { recursive: true });
 	safeRoot(dirname(path));
 	if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error(`Linked metadata refused: ${path}`);
-	// 沙盒元数据是真相（注册表 / 基线 / 恢复日志）：落盘用异步原语，但要 await 到它真写完再改内存投影。
+
 	await writeAtomic(path, JSON.stringify(value), { fsync: true });
 }
 function isMacSystemSymlink(p: string): boolean {
@@ -175,11 +175,7 @@ export class SandboxManager {
 		}
 		this.repo = repo;
 	}
-	/**
-	 * 注册表提交：变更在**最新一次提交的状态**上应用，且同一仓库的提交严格串行。
-	 * 异步落盘把「读-改-写」摊开了，如果每个调用方各自拿着旧快照去写，并发创建/删除就会互相覆盖。
-	 * 写成功才切换内存投影（失败不留痕，与同步版一致）。
-	 */
+
 	private commit(mutate: (items: Map<string, SandboxInfo>) => void): Promise<void> {
 		const run = async () => {
 			const items = new Map(this.repo.items);
@@ -187,7 +183,7 @@ export class SandboxManager {
 			await atomic(this.registryPath, { version: 1, sandboxes: [...items.values()] });
 			this.repo.items = items;
 		};
-		// 前一笔失败不影响后一笔（队列自身不进入 rejected 状态），失败只回到本次调用方。
+
 		const next = this.repo.commits.then(run, run);
 		this.repo.commits = next.catch(() => {});
 		return next;

@@ -102,10 +102,10 @@ export function DesktopSplitResizer() {
 		const rawRatio = totalWidth > 0 ? newWidth / totalWidth : 0.5;
 
 		if (rawRatio > 0.92 || newWidth > totalWidth - 60) {
-			// 拖动至最右侧边缘：隐藏浏览器，只留 Agent 模式
+
 			void desktop.setMode("agent");
 		} else if (rawRatio < 0.08 || newWidth < 60) {
-			// 拖动至最左侧边缘：隐藏 Agent，只留浏览器模式
+
 			void desktop.setMode("browser");
 		} else {
 			const clamped = Math.max(0.2, Math.min(0.8, rawRatio));

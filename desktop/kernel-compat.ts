@@ -1,47 +1,26 @@
-/**
- * 壳 ↔ 内核（全局 npm 包）的兼容判定（细则见 `docs/archive/architecture-kernel.md` §9.1.2）。
- *
- * 纯壳包里内核是**另一个产品安装物**（`npm i -g pi-web-ui`），装完之后完全可能出现：
- * 壳是新的、全局包还是旧的（或反过来）。两边不能靠"应该一致"这种默契活着 ——
- * 各报各的版本，由这一处判定谁该升级，界面只负责把结论说出来。
- *
- * 两个方向不对称，这是关键：
- * - 内核要求的最低壳能力（`minShell`）高过本壳 → 只能升级**壳**（壳的 preload/IPC 不存在可热更的路径）；
- * - 内核协议比本壳旧 → 升级**全局包**（`npm i -g pi-web-ui@latest`，就是面板里的「升级内核」）。
- *
- * 纯函数，不 import electron，单测直接跑（`tests/unit/desktop-kernel-compat.test.ts`）。
- */
 import { DESKTOP_EXPECTED_PROTOCOL, DESKTOP_KERNEL_MIN_SHELL } from "./protocol-expectation.js";
 
 export type KernelCompatVerdict =
-	/** 内核协议 ≥ 本壳基线，且本壳满足内核的最低能力要求。 */
+
 	| { kind: "ok" }
-	/** 内核比壳旧：升级全局包。 */
+
 	| { kind: "upgrade-kernel"; kernelProtocol: number; shellProtocol: number }
-	/** 内核要求更高的壳能力：只能升级壳。 */
+
 	| { kind: "upgrade-shell"; kernelMinShell: number; shellCapability: number }
-	/** 内核没报协议（老版本内核装在机器上）：按"升级全局包"处理，否则用户只会看到白屏。 */
+
 	| { kind: "unknown-kernel"; detail: string };
 
 export interface KernelCompatInput {
-	/** 内核 `/api/health.kernel.protocol`；没报就是 undefined。 */
+
 	kernelProtocol: number | undefined;
-	/** 内核 `/api/health.kernel.minShell`。 */
+
 	kernelMinShell: number | undefined;
-	/** 本壳构建期锁定的协议版本（`desktop/protocol-expectation.ts`，构建时生成）。 */
+
 	shellProtocol?: number;
-	/** 本壳能力版本（`desktop/runtime-config.ts` 的 `SHELL_CAPABILITY_VERSION`）。 */
+
 	shellCapability: number;
 }
 
-/**
- * 判定顺序（顺序本身就是语义，别调换）：
- * 1. 内核要的壳能力高过本壳 → 升级壳（再怎么升内核也救不了，壳的 IPC 是编译进去的）。
- * 2. 内核没报协议 → 老内核，升级全局包。
- * 3. 内核协议低于本壳构建基线 → 升级全局包（纯壳模式下前端与后端同源在全局包里，
- *    内核高于壳基线且 minShell 满足时完全兼容，允许全局内核独立升级而不逼迫壳重发）。
- * 4. 其余 → ok。
- */
 export function compareKernelCompat(input: KernelCompatInput): KernelCompatVerdict {
 	const shellProtocol = input.shellProtocol ?? DESKTOP_EXPECTED_PROTOCOL;
 	if (typeof input.kernelMinShell === "number" && input.kernelMinShell > input.shellCapability) {
@@ -56,12 +35,10 @@ export function compareKernelCompat(input: KernelCompatInput): KernelCompatVerdi
 	return { kind: "ok" };
 }
 
-/** 内核侧的兼容下限（构建期从 `server/kernel-identity.ts` 抄来；读不到就 null）。 */
 export function expectedKernelMinShell(): number | null {
 	return DESKTOP_KERNEL_MIN_SHELL;
 }
 
-/** 一句话告诉用户该做什么（面板/顶栏共用；不在这里拼命令，命令由 `kernel-env.ts` 单源提供）。 */
 export function describeKernelCompat(verdict: KernelCompatVerdict): string {
 	switch (verdict.kind) {
 		case "ok":

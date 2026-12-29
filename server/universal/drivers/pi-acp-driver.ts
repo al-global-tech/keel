@@ -15,26 +15,21 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-/** ACP 适配器（第三方包 `pi-acp`）：把 `pi --mode rpc` 桥成 ACP。 */
 export const PI_ACP_PACKAGE = "pi-acp";
 const PI_ACP_CANDIDATES = ["pi-acp"] as const;
 const PI_ACP_INSTALL_HINT = `npm i -g ${PI_ACP_PACKAGE}`;
 
-/**
- * pi 的思考档位：`pi-acp` 把它映射成 ACP `modes`（`session/set_mode`），**没有 `off`**。
- * 这里与适配器广告的 modes 保持一致，别声明一个发过去只会被 `-32602` 丢掉的档位。
- */
 const PI_ACP_THINKING_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
 export interface PiAcpDriverOptions {
-	/** 显式指定 ACP 适配器可执行文件（`pi-acp`）。 */
+
 	acpExecutablePath?: string;
-	/** 适配器缺失时自动 `npm i -g pi-acp`（默认 true）。 */
+
 	autoInstall?: boolean;
-	/** pi 的 agent 目录（`mcp.json` / `auth.json` / `models.json` 都在这里）。 */
+
 	agentDir?: string;
 	dataDir?: string;
-	/** 显式指定 `pi` 可执行文件（缺省交给 `pi-acp` 自己找 PATH 上的 `pi`）。 */
+
 	piExecutablePath?: string;
 	defaultModel?: string;
 	extraArgs?: string[];
@@ -65,10 +60,6 @@ export function hasPiAcpAdapter(options: { executablePath?: string; cwd?: string
 	});
 }
 
-/**
- * 解析 `pi --list-models` 的输出（表头 + 每行 `provider  model  context  max-out  thinking  images`）。
- * 模型 id 与 `pi-acp` 的 `session/set_model` 同口径：`<provider>/<model>`。
- */
 export function parsePiListModelsOutput(stdout: string): DiscoveredCliModel[] {
 	const models: DiscoveredCliModel[] = [];
 	const seen = new Set<string>();
@@ -94,7 +85,6 @@ export function parsePiListModelsOutput(stdout: string): DiscoveredCliModel[] {
 	return models;
 }
 
-/** 探测本机 `pi-acp` 适配器与它背后的 `pi` CLI。 */
 export async function probePiAcp(
 	options: { executablePath?: string; cwd?: string } = {},
 ): Promise<{ available: boolean; version?: string; error?: string }> {
@@ -114,31 +104,21 @@ export async function probePiAcp(
 	}
 }
 
-/**
- * 独立的 pi ACP 引擎（`id: "pi-acp"`）：跑的是**真的 pi CLI**（`pi-acp` → `pi --mode rpc`），
- * 与内置 `pi` 引擎（宿主内 SDK）互不影响、互不共享运行态。
- *
- * MCP 走 pi 自己的 `mcp.json`：`pi-acp` 不实现 ACP 的 `mcpServers`（`mcpCapabilities.http/sse`
- * 都是 false，参数只存不用），所以本驱动**不**声明 `mcpTransport: "http"`，也不会把宿主内部
- * MCP 端口塞进 `session/new`。`mcp.json` 是同一个文件（`PI_CODING_AGENT_DIR` 已对齐宿主
- * agentDir），服务器由 pi 内置 MCP 扩展连接 —— 这正是「纯 pi 环境」该有的样子。
- */
 export class PiAcpDriver extends AcpAgentDriver {
 	readonly id = "pi-acp";
 	readonly name = "Pi ACP";
 	readonly capabilities: AgentCapabilities = {
-		// `pi-acp` 的 initialize 只广告 `sessionCapabilities: {list, delete}`（没有 fork），
-		// 历史编辑也没有对应 ACP 通道。
+
 		supportsTreeFork: false,
 		supportsHistoryEdit: false,
 		supportsToolPromptOverride: false,
 		supportsModelSwitch: true,
 		supportsThinkingLevels: true,
-		// 适配器不实现 `session/request_permission` 与 elicitation：工具审批在 pi 自己那边。
+
 		supportsAskUser: false,
 		nativeAskUser: false,
 		supportsSubagents: false,
-		// 见类注释：MCP 由 pi 内置扩展读 `mcp.json`，不走 ACP。
+
 		mcpTransport: "none",
 	};
 
@@ -160,11 +140,6 @@ export class PiAcpDriver extends AcpAgentDriver {
 		return "Pi ACP";
 	}
 
-	/**
-	 * 不发 `mcpServers`：`pi-acp` 把参数存下来就完了（`initialize` 里
-	 * `mcpCapabilities.http/sse` 都是 false），真正的 MCP 连接由 pi 内置扩展读 `mcp.json` 完成。
-	 * 传了只会让人以为「宿主给的服务器生效了」。
-	 */
 	protected override getMcpServers(): [] {
 		return [];
 	}
@@ -173,10 +148,6 @@ export class PiAcpDriver extends AcpAgentDriver {
 		return this.model === "default" ? "" : this.model;
 	}
 
-	/**
-	 * 适配器进程的环境：`PI_CODING_AGENT_DIR` 必须与宿主 agentDir 对齐，否则 pi 会去读
-	 * `~/.pi/agent` 的 `mcp.json` / 凭据 / 模型表，跟界面里看到的不是同一份。
-	 */
 	private buildEnv(): Record<string, string | undefined> | undefined {
 		const env: Record<string, string | undefined> = {};
 		if (this.options.agentDir) env.PI_CODING_AGENT_DIR = this.options.agentDir;
@@ -209,10 +180,6 @@ export class PiAcpDriver extends AcpAgentDriver {
 		if (this.thinkingLevel) await this.trySetSessionMode(connection, sessionId, this.thinkingLevel);
 	}
 
-	/**
-	 * 只记意图，落点在 `configureSession`：ACP 连接是**每轮一份**（`sendPrompt` 收尾就 stop），
-	 * 空闲时没有可以发 `session/set_model` 的连接。与 `opencode` 同一口径。
-	 */
 	override async setModel(modelId: string): Promise<void> {
 		this.model = modelId.replace(/^pi-acp\//, "") || "default";
 	}

@@ -15,11 +15,6 @@ const ASSETS = {
 	linux: { name: "uv-x86_64-unknown-linux-gnu.tar.gz", bin: "uv" },
 };
 
-/**
- * 探测一个可执行文件能否跑起来。
- * 插件跑在服务端主进程里（与所有会话共用事件循环），所以**一律异步**：
- * spawnSync 会把整个服务端卡住（Termux/慢盘上实测能卡到 watchdog 重启）。
- */
 async function probe(cmd, args) {
 	try {
 		const { stdout } = await runFile(cmd, args, {

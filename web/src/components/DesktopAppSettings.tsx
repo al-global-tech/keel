@@ -23,29 +23,24 @@ const STARTUP_MODE_LABEL: Record<StartupMode, MessageKey> = {
 	split: "settingsStartupModeSplit",
 };
 
-/** 内置浏览器（Chromium PDF 查看器）能原样渲染，不依赖插件 */
 const BUILTIN_FILE_TYPES = [".pdf"];
 
 interface FileTypeOption {
 	ext: string;
-	/** 扩展名大写（UI 上够用，不额外为每种格式起译名） */
+
 	label: string;
-	/** 接管它的插件 id；内置为空 */
+
 	pluginId: string;
 }
 
 function desktopBrowserBridge(): DesktopBrowserBridge | null {
 	if (!isDesktopShell()) return null;
-	// embedded（浏览器内嵌）视图没有桌面宿主桥，不能改启动模式
+
 	if (getDesktopWindowBridge() === null) return null;
 	const bridge = (window as unknown as { piDesktop?: { browser?: DesktopBrowserBridge } }).piDesktop?.browser;
 	return bridge?.getStartupMode && bridge?.setStartupMode ? (bridge as DesktopBrowserBridge) : null;
 }
 
-/**
- * 候选文件类型 = 内置 PDF + 已装插件声明能接管的扩展名（`manifest.fileHandlers`）。
- * 「装了 office 才有 docx/pptx 可绑」这条规则由这里天然保证：没装就列不出来。
- */
 export function candidateFileTypes(plugins: UiPluginInfo[]): FileTypeOption[] {
 	const out = new Map<string, FileTypeOption>();
 	for (const ext of BUILTIN_FILE_TYPES) out.set(ext, { ext, label: ext.slice(1).toUpperCase(), pluginId: "" });
@@ -66,7 +61,6 @@ export function candidateFileTypes(plugins: UiPluginInfo[]): FileTypeOption[] {
 	return [...out.values()].sort((a, b) => (a.ext === ".pdf" ? -1 : b.ext === ".pdf" ? 1 : a.ext.localeCompare(b.ext)));
 }
 
-/** 应用设置 → 桌面应用：启动模式（与浏览器面板的设置同源，写入 BrowserSettings.defaultMode） */
 export function DesktopAppSettings({ plugins = [] }: { plugins?: UiPluginInfo[] }) {
 	const t = useT();
 	const [bridge] = useState(desktopBrowserBridge);
@@ -139,11 +133,6 @@ export function DesktopAppSettings({ plugins = [] }: { plugins?: UiPluginInfo[] 
 	);
 }
 
-/**
- * 系统集成（Windows）：默认浏览器 + 文件关联。
- * 注册表写入在桌面主进程（`desktop/system-integration.ts`），这里只做开关与状态展示；
- * 用户必须自己去「默认应用」里确认——Win10/11 不允许程序静默设默认。
- */
 function SystemIntegrationSection({ candidates }: { candidates: FileTypeOption[] }) {
 	const t = useT();
 	const [bridge] = useState<DesktopSystemIntegrationBridge | null>(() => getDesktopSystemIntegrationBridge());
@@ -275,10 +264,6 @@ interface PiEngineStatus {
 	latest: string | null;
 }
 
-/**
- * Pi 引擎（仅桌面壳）：安装包内 node_modules 不可写，这里把本机全局副本升到 @latest。
- * 更新后不自动重启 —— 复用已有的 `restart_service` 路径，由用户点重启生效。
- */
 function PiEngineSection() {
 	const t = useT();
 	const inShell = isDesktopShell();

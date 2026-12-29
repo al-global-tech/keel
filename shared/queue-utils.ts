@@ -22,13 +22,13 @@ export function removeQueuedByIndexOrText(list: readonly string[], text: string,
 export interface QueuedMessageEntry {
 	id: string;
 	clientId?: string;
-	/** 本轮输入控制端（发起这条排队输入的端点）：跟随接续的新一轮上报控制权。 */
+
 	controllerId?: string;
 	text: string;
 	images?: QueuedImageRef[];
-	/** 对外可传播的引用，不允许出现内联字节。 */
+
 	attachments?: QueuedPromptAttachment[];
-	/** 宿主引擎本进程内重投所需的完整载荷；快照投影永不导出。 */
+
 	payloadAttachments?: PromptAttachment[];
 	createdAt?: number;
 }

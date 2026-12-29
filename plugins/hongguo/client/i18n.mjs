@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 短剧播放器的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用 / 播放器外壳
+
 		serviceUnavailable: "短剧服务暂时不可用",
 		playerAria: "hongguo 播放器",
 		brandName: "红果",
@@ -27,7 +22,6 @@ export const DICT = {
 		loadingBusy: "加载中…",
 		loadMore: "加载更多",
 
-		// 播放 / 画中画
 		buffering: "正在缓冲…",
 		videoLoadFailed: "视频加载失败，请重试或检查网络与 FFmpeg。",
 		preparingVideo: "正在准备视频…",
@@ -39,7 +33,6 @@ export const DICT = {
 		vendorLoadFailed: "播放器组件加载失败",
 		ffmpegHint: "部分视频需要 FFmpeg，可在插件设置中配置路径",
 
-		// 控制条
 		prevEpisode: "上一集",
 		nextEpisode: "下一集",
 		playbackSpeed: "播放速度",
@@ -53,7 +46,6 @@ export const DICT = {
 		episodeBadge: "{n}集",
 		resumeEpisode: "续播第 {n} 集",
 
-		// 剧场 / 搜索
 		searchActorPlaceholder: "搜索演员姓名",
 		searchDramaPlaceholder: "搜索剧名或关键词",
 		searchActorAria: "搜索演员",
@@ -70,7 +62,6 @@ export const DICT = {
 		chooseEpisode: "点击选集",
 		actorWorks: "{name}的作品",
 
-		// 观看记录
 		continueWatching: "继续观看",
 		watchedPercent: "已看 {n}%",
 		removeRecord: "移除这条记录",
@@ -82,7 +73,6 @@ export const DICT = {
 		timeHours: "{n} 小时前",
 		timeDays: "{n} 天前",
 
-		// 空态
 		loadingEpisodes: "正在加载剧集…",
 		noEpisodes: "暂时没有剧集",
 		emptyHistory: "看过的短剧会出现在这里",
@@ -92,7 +82,7 @@ export const DICT = {
 		emptyDramas: "没有找到短剧，试试其他关键词",
 	},
 	"zh-TW": {
-		// 通用 / 播放器外壳
+
 		serviceUnavailable: "短劇服務暫時不可用",
 		playerAria: "hongguo 播放器",
 		brandName: "紅果",
@@ -112,7 +102,6 @@ export const DICT = {
 		loadingBusy: "載入中…",
 		loadMore: "載入更多",
 
-		// 播放 / 画中画
 		buffering: "正在緩衝…",
 		videoLoadFailed: "影片載入失敗，請重試或檢查網路與 FFmpeg。",
 		preparingVideo: "正在準備影片…",
@@ -124,7 +113,6 @@ export const DICT = {
 		vendorLoadFailed: "播放器元件載入失敗",
 		ffmpegHint: "部分影片需要 FFmpeg，可在外掛設定中配置路徑",
 
-		// 控制条
 		prevEpisode: "上一集",
 		nextEpisode: "下一集",
 		playbackSpeed: "播放速度",
@@ -138,7 +126,6 @@ export const DICT = {
 		episodeBadge: "{n}集",
 		resumeEpisode: "續播第 {n} 集",
 
-		// 剧场 / 搜索
 		searchActorPlaceholder: "搜尋演員姓名",
 		searchDramaPlaceholder: "搜尋劇名或關鍵詞",
 		searchActorAria: "搜尋演員",
@@ -154,7 +141,6 @@ export const DICT = {
 		chooseEpisode: "點選選集",
 		actorWorks: "{name}的作品",
 
-		// 空态
 		loadingEpisodes: "正在載入劇集…",
 		noEpisodes: "暫時沒有劇集",
 		emptyHistory: "看過的短劇會出現在這裡",
@@ -164,7 +150,7 @@ export const DICT = {
 		emptyDramas: "沒有找到短劇，試試其他關鍵詞",
 	},
 	en: {
-		// Common / player shell
+
 		serviceUnavailable: "Drama service unavailable",
 		playerAria: "hongguo player",
 		brandName: "Drama",
@@ -184,7 +170,6 @@ export const DICT = {
 		loadingBusy: "Loading…",
 		loadMore: "Load more",
 
-		// Playback / picture-in-picture
 		buffering: "Buffering…",
 		videoLoadFailed: "Video failed to load. Retry or check the network and FFmpeg.",
 		preparingVideo: "Preparing video…",
@@ -196,7 +181,6 @@ export const DICT = {
 		vendorLoadFailed: "Player component failed to load",
 		ffmpegHint: "Some videos need FFmpeg. Configure its path in plugin settings.",
 
-		// Control bar
 		prevEpisode: "Previous",
 		nextEpisode: "Next",
 		playbackSpeed: "Playback speed",
@@ -210,7 +194,6 @@ export const DICT = {
 		episodeBadge: "{n} ep",
 		resumeEpisode: "Resume episode {n}",
 
-		// Library / search
 		searchActorPlaceholder: "Search actors by name",
 		searchDramaPlaceholder: "Search dramas or keywords",
 		searchActorAria: "Search actors",
@@ -227,7 +210,6 @@ export const DICT = {
 		chooseEpisode: "Choose an episode",
 		actorWorks: "Dramas by {name}",
 
-		// Watch history
 		continueWatching: "Continue watching",
 		watchedPercent: "Watched {n}%",
 		removeRecord: "Remove this record",
@@ -239,7 +221,6 @@ export const DICT = {
 		timeHours: "{n} h ago",
 		timeDays: "{n} d ago",
 
-		// Empty states
 		loadingEpisodes: "Loading episodes…",
 		noEpisodes: "No episodes available",
 		emptyHistory: "Your watched dramas will appear here",
@@ -250,12 +231,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

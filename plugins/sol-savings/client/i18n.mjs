@@ -1,20 +1,13 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * SoL-Pi 状态面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		close: "关闭",
 		unknownError: "未知错误",
 
-		// 弹窗骨架
 		panelTitle: "⚡ SoL-Pi 状态与配置管理",
 
-		// 当前会话节省看板
 		savingsTitle: "📊 当前会话节省看板",
 		savingsScope: "仅限当前会话 · 跨会话隔离",
 		statTotalSaved: "累计节省 Token",
@@ -29,7 +22,6 @@ export const DICT = {
 		emptyTipNotInstalled:
 			"⚠️ 提示：尚未安装 SoL-Pi 扩展包（<code>NVlabs/SoL-Pi</code>），上下文压缩未启用，节省量恒为 0。请先在下方安装扩展或执行 <code>pi install git:github.com/NVlabs/SoL-Pi</code>。",
 
-		// 运行与配置区块
 		runtimeSection: "⚙️ SoL-Pi 运行与配置",
 		installed: "扩展已安装",
 		notInstalled: "未安装扩展",
@@ -38,13 +30,11 @@ export const DICT = {
 		statusConfigActive: "• 配置文件生效中: {path}",
 		statusConfigMissing: "• 扩展已安装，但尚未配置 <code>sol-pi.json</code>，特性未激活。",
 
-		// 预设
 		presetsLabel: "快速预设:",
 		presetWebui: "🛡️ WebUI 推荐",
 		presetMax: "⚡ 极致节能 (全开)",
 		presetLight: "📦 轻量省流",
 
-		// 特性开关
 		optObservationPackLabel: "📦 大工具输出打包 (observationPack)",
 		optObservationPackDesc: "工具输出 >10KB 时替换为紧凑占位符，由 obs_recall 按需读取，有效减少上下文占用。",
 		optOnlineCompactLabel: "🎯 在线规划与边界压缩 (onlineContextCompact)",
@@ -56,11 +46,9 @@ export const DICT = {
 		optEvidenceReducerLabel: "🛡️ 诊断证据保留 (evidencePreservingReducer)",
 		optEvidenceReducerDesc: "在上下文压缩过程中尽可能保留关键诊断日志与执行证据痕迹（实验性）。",
 
-		// 缓存读写比
 		ratioLabel: "缓存读写比阈值 (cacheWriteReadRatio)",
 		ratioDesc: "Prompt Cache 阈值因子（默认 12.5，0 为不惩罚写入）",
 
-		// 证据缩减器辅模型
 		advSummary: "⚙️ 证据缩减器专属辅模型路由 (可选)",
 		advExpand: "▶ 展开配置",
 		advDesc:
@@ -72,7 +60,6 @@ export const DICT = {
 		pickModel: "✨ 调起统一模型选择器点选...",
 		jsonPreview: "🔍 查看即将生成的 sol-pi.json 配置预览",
 
-		// 安装 / 写配置
 		installBtn: "📦 一键安装 SoL-Pi 扩展",
 		installConfirm:
 			"确认安装 SoL-Pi 扩展？\n\n将从网络执行：pi install git:github.com/NVlabs/SoL-Pi\n（已有配置不会被覆盖）",
@@ -84,7 +71,6 @@ export const DICT = {
 		writeDone: "✅ 已成功写入 sol-pi.json！",
 		writeFailed: "❌ 写入配置失败: {error}",
 
-		// 底部操作
 		resetBtn: "↺ 恢复推荐",
 		resetConfirm: "确认恢复为 SoL-Pi 默认推荐配置？",
 		resetDone: "✅ 已重置为推荐配置",
@@ -101,18 +87,15 @@ export const DICT = {
 		saveFailed: "❌ 保存配置失败: {error}",
 		saveError: "❌ 保存异常: {error}",
 
-		// 无数据兜底正文
 		defaultContent: "⚡ SoL-Pi（当前会话）：当前会话暂未产生大输出打包或上下文规划数据。",
 	},
 	"zh-TW": {
-		// 通用
+
 		close: "關閉",
 		unknownError: "未知錯誤",
 
-		// 弹窗骨架
 		panelTitle: "⚡ SoL-Pi 狀態與配置管理",
 
-		// 当前会话节省看板
 		savingsTitle: "📊 當前會話節省看板",
 		savingsScope: "僅限當前會話 · 跨會話隔離",
 		statTotalSaved: "累計節省 Token",
@@ -127,7 +110,6 @@ export const DICT = {
 		emptyTipNotInstalled:
 			"⚠️ 提示：尚未安裝 SoL-Pi 擴充套件包（<code>NVlabs/SoL-Pi</code>），上下文壓縮未啟用，節省量恆為 0。請先在下方安裝擴充套件或執行 <code>pi install git:github.com/NVlabs/SoL-Pi</code>。",
 
-		// 运行与配置区块
 		runtimeSection: "⚙️ SoL-Pi 執行與配置",
 		installed: "擴充套件已安裝",
 		notInstalled: "未安裝擴充套件",
@@ -136,13 +118,11 @@ export const DICT = {
 		statusConfigActive: "• 配置檔案生效中: {path}",
 		statusConfigMissing: "• 擴充套件已安裝，但尚未配置 <code>sol-pi.json</code>，特性未啟用。",
 
-		// 预设
 		presetsLabel: "快速預設:",
 		presetWebui: "🛡️ WebUI 推薦",
 		presetMax: "⚡ 極致節能 (全開)",
 		presetLight: "📦 輕量省流",
 
-		// 特性开关
 		optObservationPackLabel: "📦 大工具輸出打包 (observationPack)",
 		optObservationPackDesc: "工具輸出 >10KB 時替換為緊湊佔位符，由 obs_recall 按需讀取，有效減少上下文佔用。",
 		optOnlineCompactLabel: "🎯 線上規劃與邊界壓縮 (onlineContextCompact)",
@@ -154,11 +134,9 @@ export const DICT = {
 		optEvidenceReducerLabel: "🛡️ 診斷證據保留 (evidencePreservingReducer)",
 		optEvidenceReducerDesc: "在上下文壓縮過程中儘可能保留關鍵診斷日誌與執行證據痕跡（實驗性）。",
 
-		// 缓存读写比
 		ratioLabel: "快取讀寫比閾值 (cacheWriteReadRatio)",
 		ratioDesc: "Prompt Cache 閾值因子（預設 12.5，0 為不懲罰寫入）",
 
-		// 证据缩减器辅模型
 		advSummary: "⚙️ 證據縮減器專屬輔模型路由 (可選)",
 		advExpand: "▶ 展開配置",
 		advDesc:
@@ -170,7 +148,6 @@ export const DICT = {
 		pickModel: "✨ 調起統一模型選擇器點選...",
 		jsonPreview: "🔍 檢視即將生成的 sol-pi.json 配置預覽",
 
-		// 安装 / 写配置
 		installBtn: "📦 一鍵安裝 SoL-Pi 擴充套件",
 		installConfirm:
 			"確認安裝 SoL-Pi 擴充套件？\n\n將從網路執行：pi install git:github.com/NVlabs/SoL-Pi\n（已有配置不會被覆蓋）",
@@ -182,7 +159,6 @@ export const DICT = {
 		writeDone: "✅ 已成功寫入 sol-pi.json！",
 		writeFailed: "❌ 寫入配置失敗: {error}",
 
-		// 底部操作
 		resetBtn: "↺ 恢復推薦",
 		resetConfirm: "確認恢復為 SoL-Pi 預設推薦配置？",
 		resetDone: "✅ 已重置為推薦配置",
@@ -199,18 +175,15 @@ export const DICT = {
 		saveFailed: "❌ 儲存配置失敗: {error}",
 		saveError: "❌ 儲存異常: {error}",
 
-		// 无数据兜底正文
 		defaultContent: "⚡ SoL-Pi（當前會話）：當前會話暫未產生大輸出打包或上下文規劃資料。",
 	},
 	en: {
-		// Common
+
 		close: "Close",
 		unknownError: "unknown error",
 
-		// Dialog shell
 		panelTitle: "⚡ SoL-Pi status & configuration",
 
-		// Current-session savings board
 		savingsTitle: "📊 Current-session savings",
 		savingsScope: "Current session only · isolated across sessions",
 		statTotalSaved: "Tokens saved in total",
@@ -225,7 +198,6 @@ export const DICT = {
 		emptyTipNotInstalled:
 			"⚠️ Tip: the SoL-Pi extension package (<code>NVlabs/SoL-Pi</code>) is not installed, so compaction is inactive and savings remain 0. Install the extension below or run <code>pi install git:github.com/NVlabs/SoL-Pi</code>.",
 
-		// Runtime and config section
 		runtimeSection: "⚙️ SoL-Pi runtime & configuration",
 		installed: "Extension installed",
 		notInstalled: "Extension not installed",
@@ -235,13 +207,11 @@ export const DICT = {
 		statusConfigMissing:
 			"• Extension installed, but <code>sol-pi.json</code> is not configured yet; features are inactive.",
 
-		// Presets
 		presetsLabel: "Quick presets:",
 		presetWebui: "🛡️ WebUI recommended",
 		presetMax: "⚡ Maximum savings (all on)",
 		presetLight: "📦 Light savings",
 
-		// Feature toggles
 		optObservationPackLabel: "📦 Large tool-output packing (observationPack)",
 		optObservationPackDesc:
 			"Tool output over 10 KB is replaced by a compact placeholder that obs_recall reads on demand, keeping context usage down.",
@@ -257,11 +227,9 @@ export const DICT = {
 		optEvidenceReducerDesc:
 			"Keeps key diagnostic logs and execution evidence traces during context compaction as far as possible (experimental).",
 
-		// Cache write/read ratio
 		ratioLabel: "Cache write/read ratio threshold (cacheWriteReadRatio)",
 		ratioDesc: "Prompt Cache threshold factor (default 12.5; 0 means writes are not penalised)",
 
-		// Evidence-reducer helper model
 		advSummary: "⚙️ Dedicated helper-model route for the evidence reducer (optional)",
 		advExpand: "▶ Expand config",
 		advDesc:
@@ -273,7 +241,6 @@ export const DICT = {
 		pickModel: "✨ Pick from the unified model selector...",
 		jsonPreview: "🔍 Preview the sol-pi.json that will be generated",
 
-		// Install / write config
 		installBtn: "📦 Install the SoL-Pi extension",
 		installConfirm:
 			"Install the SoL-Pi extension?\n\nThis runs over the network: pi install git:github.com/NVlabs/SoL-Pi\n(Existing config is not overwritten)",
@@ -285,7 +252,6 @@ export const DICT = {
 		writeDone: "✅ sol-pi.json written successfully!",
 		writeFailed: "❌ Writing config failed: {error}",
 
-		// Footer actions
 		resetBtn: "↺ Restore recommended",
 		resetConfirm: "Restore the default SoL-Pi recommended config?",
 		resetDone: "✅ Restored the recommended config",
@@ -302,17 +268,14 @@ export const DICT = {
 		saveFailed: "❌ Saving config failed: {error}",
 		saveError: "❌ Save error: {error}",
 
-		// Fallback body when there is no data
 		defaultContent: "⚡ SoL-Pi (current session): no large-output packing or plan data in this session yet.",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

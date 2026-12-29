@@ -16,18 +16,15 @@ import { checkGroupTaskPlanGuard, isGroupToolForbiddenInPlanCatalog } from "./gr
 export interface BotExecutionCapability {
 	readonly bot: Readonly<LocalBot>;
 	readonly instructions: string;
-	/** 记忆目录（私产，跨项目）。缺失 = 本次执行不开放记忆工具。 */
+
 	readonly memoryRoot?: string;
-	/** 记忆写入配额（每回合 ≤2 / 每会话 ≤20，服务端执行）；有 `memoryRoot` 才建。 */
+
 	readonly memoryQuota?: MemoryWriteQuota;
-	/** 启动时装载的记忆块（常驻 + 目录 + 预取），由 runtime 异步预读后带入；每轮前可刷新。 */
+
 	readonly memoryBlock?: string;
-	/**
-	 * 重新装载记忆块：私聊是长会话，本会话里 promote/新写的条目必须下一轮就出现在 system prompt 里，
-	 * 而不是等重开对话。读失败不抛（记忆不可用也不该阻断对话）。
-	 */
+
 	refreshMemory(): Promise<void>;
-	/** 直聊（一对一）执行：不是群上下文，不承担群内广播/黑板/主播协调职责。 */
+
 	readonly direct: boolean;
 	readonly groupContext?: Readonly<GroupTaskContext>;
 	readonly authorizedResumePath?: string;
@@ -84,7 +81,7 @@ export function registerBotExecution(
 	authorizedResumePath?: string,
 	context?: {
 		primary?: boolean;
-		/** 一对一直聊（私聊）：不注入任何群协作指令，也不承担主播职责。 */
+
 		chat?: boolean;
 		groupContext?: GroupTaskContext;
 		planOnly?: boolean;
@@ -165,11 +162,7 @@ export function registerBotExecution(
 	let active = true;
 	let model = snapshot.model;
 	const tools = new Set(snapshot.tools);
-	/**
-	 * issue #941：MCP 工具从裸名（`echo`）改成注册名 `mcp__<server>__echo`，
-	 * 而老 Bot 存档里存的还是裸名。这里保留一层只读兼容：裸名只对「该 Bot 已允许的 MCP 服务器」
-	 * 注册的工具生效（不做存档数据迁移，也不被未授权服务器借用）。
-	 */
+
 	const allowsToolName = (name: string): boolean => {
 		if (tools.has(name)) return true;
 		if (!name.startsWith("mcp__")) return false;
@@ -193,9 +186,9 @@ export function registerBotExecution(
 		? `\n\n[GROUP BLACKBOARD v${context.groupContext.blackboard.version}]${context.groupContext.blackboard.title ? ` ${context.groupContext.blackboard.title}` : ""}\n${context.groupContext.blackboard.content}`
 		: "";
 	let memoryBlock = context?.memoryBlock;
-	// 私聊直接声明 `chat: true`；历史 `kind:"direct"` 房间按同一语义处理。
+
 	const directChat = context?.chat === true || context?.groupContext?.roomKind === "direct";
-	// 记忆写入配额：一次执行 = 一个回合起点；有记忆目录才建（没有 `memory` 工具就不限也无意义）。
+
 	const memoryQuota = context?.memoryRoot ? createMemoryWriteQuota() : undefined;
 	memoryQuota?.beginTurn();
 	const capability: BotExecutionCapability = {

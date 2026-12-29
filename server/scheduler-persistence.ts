@@ -1,12 +1,3 @@
-/**
- * 定时任务的**持久化**：SQLite 表结构 / 老库补列 / 老 JSON 迁移，以及「行形状」的合并规则。
- *
- * 这一层只认「一张表怎么读写」，不认识引擎、计时器、通知；状态机在 `scheduler-tasks.ts`。
- * 三个不变量在这里：
- * - 编辑是 patch（`editablePatch` / `mergeEditedTask`），运行身份（origin/startedAt/occurrence）不可被覆盖；
- * - 终态记录与「清 occurrence」在同一个事务里提交（`saveRunAndClearOccurrence`）；
- * - 相位（`next_fire`）跟任务行一起落盘：重启只读它，不从历史反推（`StoredTask.nextFireAt`）。
- */
 import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -62,23 +53,10 @@ function validOccurrence(value: unknown): value is SchedulerOccurrence {
 
 export interface StoredTask extends SchedulerTask {
 	history?: SchedulerRunRecord[];
-	/**
-	 * 下一次触发的**计划槽位**（相位真相源）。
-	 *
-	 * 它不是任务语义，也不进协议：只在「重启后接上节奏」时被读。
-	 * 旧实现不存它，重启时靠「最后一条运行的 scheduledFor + 间隔」反推，于是手动运行
-	 * （`scheduledFor` = 手动时刻）会把相位永久推后一格（间隔任务漂移）。
-	 */
+
 	nextFireAt?: number;
 }
 
-/**
- * 编辑落到已有任务上：**patch，不是整行覆盖**。
- *
- * 「运行身份」三件（`origin` / `startedAt` / `occurrence`）只有 `fire` / `recordRun` 能写，任何表单编辑都碰不到。
- * 旧实现是「新行 + 逐字段白名单保留」，漏一个字段就丢一次证据——`occurrence` 就是这样被面板编辑抹掉的：
- * 运行中改个名字，重启对账再也不知道那次触发有没有结果，`catchUp: once` 还会照样补跑一遍。
- */
 export function mergeEditedTask(
 	prev: StoredTask,
 	patch: Partial<SchedulerTask>,
@@ -91,13 +69,6 @@ export function mergeEditedTask(
 	return next;
 }
 
-/**
- * 这次编辑到底改哪些字段：**只有调用方真的给了的字段**。
- *
- * 没给 = 保持库里最新值（面板编辑不会静默重置暂停态 / 时区 / 一次性标记 / 绑定地址），
- * 给了 = 改（`""` 也算给了，就是清空）。旧实现用归一化后的默认值整行写回，
- * 于是「哪些字段没给」得靠逐字段白名单猜，新加一个字段就得记得补一次。
- */
 export function editablePatch(
 	input: SchedulerTaskInput,
 	task: SchedulerTask,
@@ -113,7 +84,7 @@ export function editablePatch(
 		updatedAt: now,
 	};
 	if (input.target !== undefined || input.graphId !== undefined) {
-		// 目标与工程 id 是同一件事的两面（`graphId` 单独给也意味着 canvas）：要么一起改，要么都不改。
+
 		patch.target = task.target;
 		patch.graphId = task.graphId;
 	}
@@ -231,7 +202,7 @@ function openSchedulerDb(dbPath: string): DatabaseSync {
 		);
 		CREATE INDEX IF NOT EXISTS idx_scheduler_runs_task_seq ON scheduler_runs(task_id, seq DESC);
 	`);
-	// 老库补列（`CREATE TABLE IF NOT EXISTS` 不会给已有表加列）：任务自有对话是后加的语义。
+
 	const cols = db.prepare("PRAGMA table_info(scheduler_tasks)").all() as { name?: string }[];
 	if (!cols.some((c) => c.name === "own_conversation")) {
 		db.exec("ALTER TABLE scheduler_tasks ADD COLUMN own_conversation INTEGER NOT NULL DEFAULT 0");
@@ -242,11 +213,11 @@ function openSchedulerDb(dbPath: string): DatabaseSync {
 	if (!cols.some((c) => c.name === "engine")) {
 		db.exec("ALTER TABLE scheduler_tasks ADD COLUMN engine TEXT NOT NULL DEFAULT 'pi'");
 	}
-	// 相位（下次触发的计划槽位）是后加的持久列：老库没有它时按历史反推（见 `SchedulerStore.start()`）。
+
 	if (!cols.some((c) => c.name === "next_fire")) {
 		db.exec("ALTER TABLE scheduler_tasks ADD COLUMN next_fire INTEGER");
 	}
-	// 「已投递（未跑完）」是后加的记录维度：老库补列，读侧缺省就是 false（= 真跑完）。
+
 	const runCols = db.prepare("PRAGMA table_info(scheduler_runs)").all() as { name?: string }[];
 	if (!runCols.some((c) => c.name === "accepted")) {
 		db.exec("ALTER TABLE scheduler_runs ADD COLUMN accepted INTEGER");
@@ -390,7 +361,7 @@ function readTasksFromDb(db: DatabaseSync): Map<string, StoredTask> {
 				...(typeof r.started_at === "number" && Number.isFinite(r.started_at) ? { startedAt: r.started_at } : {}),
 				...(validOccurrence(occurrence) ? { occurrence: { ...occurrence } } : {}),
 				...(typeof r.next_fire === "number" && Number.isFinite(r.next_fire) ? { nextFireAt: r.next_fire } : {}),
-				// 老库没有这一列：没有地址的行本来就是「任务自己找一条」，按自有处理。
+
 				ownConversation:
 					Number(r.own_conversation) === 1 || (task.target !== "canvas" && !task.conversationId && !task.sessionFile),
 				history: sanitizeHistory(runsByTask.get(id) ?? []),
@@ -501,7 +472,6 @@ function runInsertRun(stmt: ReturnType<DatabaseSync["prepare"]>, taskId: string,
 	);
 }
 
-/** 整表写入（仅老 JSON 迁移用一次）：先把不在本次集合里的行清掉，再逐行 upsert。 */
 function writeFullTx(db: DatabaseSync, next: Map<string, StoredTask>, includeRuns: boolean): void {
 	const upsertStmt = upsertTaskStmt(db);
 	const runStmt = includeRuns ? insertRunStmt(db) : null;
@@ -519,7 +489,7 @@ function writeFullTx(db: DatabaseSync, next: Map<string, StoredTask>, includeRun
 		for (const task of next.values()) {
 			runUpsertTask(upsertStmt, task);
 			if (runStmt && task.history?.length) {
-				// 按时间升序插入，保证 seq 与历史顺序一致
+
 				const chronological = [...task.history].reverse();
 				for (const r of chronological) runInsertRun(runStmt, task.id, r);
 			}
@@ -533,18 +503,9 @@ function writeFullTx(db: DatabaseSync, next: Map<string, StoredTask>, includeRun
 	}
 }
 
-/**
- * 读任务表：有 SQLite 就读它；只有老 `scheduler-tasks.json` 就一次性迁进来（迁完改名留档）。
- *
- * **读失败与「没有任务」是两件事**：调用方拿到 `error` 必须如实报出去（健康快照 + 一条告警）。
- * 旧实现把两者都吞成空表：DB 损坏 / `SQLITE_BUSY`（备份、误起的第二个进程）时，面板显示 0 条、
- * 健康快照说 ok，用户以为任务全没了，而且本进程内再也不重试。
- *
- * 失败时返回的空表**不会**导致磁盘上的行被删：`saveTaskDiff()` 只删「prev 里有、next 里没有」的 id。
- */
 export interface LoadedTasks {
 	tasks: Map<string, StoredTask>;
-	/** 读盘失败的原因（成功/无文件时为 undefined）。 */
+
 	error?: string;
 }
 
@@ -584,7 +545,6 @@ export function loadTasks(dataDir: string): LoadedTasks {
 	}
 }
 
-/** 任务行的增量落盘：只写变了的行；删掉的行连带删掉运行历史。 */
 export function saveTaskDiff(dataDir: string, prev: Map<string, StoredTask>, next: Map<string, StoredTask>): void {
 	mkdirSync(dataDir, { recursive: true });
 	const db = openSchedulerDb(schedulerDbFile(dataDir));
@@ -617,10 +577,6 @@ export function saveTaskDiff(dataDir: string, prev: Map<string, StoredTask>, nex
 	}
 }
 
-/**
- * 终态记录 + 清 `occurrence` 在**同一个事务**里提交（#976）：
- * 分两次写就会出现「记了结果、没清 identity」或反过来的窗口，重启对账只能猜。
- */
 export function saveRunAndClearOccurrence(dataDir: string, id: string, run: SchedulerRunRecord): void {
 	mkdirSync(dataDir, { recursive: true });
 	const db = openSchedulerDb(schedulerDbFile(dataDir));

@@ -1,15 +1,9 @@
-/**
- * 单轮的**斜杠命令段**：`/subagent…` 派发、`/skill:…` 展开、以及交给引擎/
- * 命令服务的原生命令。从 `universal-session.ts` 的 `prompt()` 原样搬出，
- * 只通过 Host 接口回访会话；判定与文案一律照旧。
- */
 import { randomUUID } from "node:crypto";
 import { readSkillInstruction } from "../skill-discovery.js";
 import { parseSubagentSlash } from "./subagent-slash.js";
 import type { PromptAttachment } from "../../shared/protocol.js";
 import type { UniversalConversation } from "./universal-types.js";
 
-/** 斜杠段用到的会话表面。 */
 export interface UniversalSlashHost {
 	lang?: string;
 	emitNotice(level: "info" | "warning" | "error", text: string, textEn?: string): void;
@@ -46,17 +40,13 @@ export interface SlashTurnInput {
 	rebuiltContext: string;
 }
 
-/**
- * 执行斜杠命令。返回 `true` 表示这条输入已被消化，调用方必须直接返回
- * （与拆分前每个分支里的 `return` 一一对应）。
- */
 export async function runSlashTurn(host: UniversalSlashHost, input: SlashTurnInput): Promise<boolean> {
 	const { slash, targetConv, targetCwd } = input;
 	if (slash.name === "subagent" || slash.name.startsWith("subagent:")) {
 		const lang = host.lang === "zh" ? "zh" : "en";
 		const parsed = parseSubagentSlash(slash.name, slash.args, lang);
 		if ("error" in parsed) {
-			// `parsed.error` 已经是当前语言的可行动提示（含用法），不再拼第二份文案。
+
 			host.emitNotice("warning", parsed.error, parsed.error);
 			return true;
 		}
@@ -70,9 +60,7 @@ export async function runSlashTurn(host: UniversalSlashHost, input: SlashTurnInp
 				undefined,
 				parsed.persist,
 			);
-			// Record the dispatch itself: `/subagent …` is a task instruction, not a pure
-			// settings command, so without it the transcript shows a subagent appearing
-			// out of nowhere (and the notice above is transient).
+
 			const dispatchNow = Date.now();
 			const dispatchConv = targetConv;
 			if (dispatchConv) {
@@ -116,7 +104,7 @@ export async function runSlashTurn(host: UniversalSlashHost, input: SlashTurnInp
 			return true;
 		}
 	}
-	// Native CLI commands (e.g. Claude Code's /compact, /init, skills) go to the engine verbatim.
+
 	if (!host.handlesNativeSlash(slash.name)) {
 		const handled = await host.execSlash(slash.name, slash.args);
 		if (handled) return true;

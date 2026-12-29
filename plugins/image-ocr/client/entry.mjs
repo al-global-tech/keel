@@ -1,6 +1,5 @@
 import { makeT } from "./i18n.mjs";
 
-/** 识别失败等面向用户的文案走插件词典 t()，语言跟随宿主全局设置（SDK 内读 locale.current()）。 */
 const t = makeT();
 
 export function createRecognize({ WorkerClass = globalThis.Worker, fetchImage = globalThis.fetch } = {}) {

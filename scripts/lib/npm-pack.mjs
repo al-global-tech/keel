@@ -1,7 +1,3 @@
-// scripts/lib/npm-pack.mjs
-// 「打出一个能直接发布的 tarball」的唯一入口：npm pack → 归一化 bin 可执行位 → 复查。
-// 为什么不让 npm 自己发目录：npm publish <目录> 内部会重新 pack，权限位又回到平台默认值，
-// 归一化白做。所以发布链路只认这里产出的文件，见 scripts/publish-npm.mjs。
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { npmCall, runCollect } from "./npm-cli.mjs";
@@ -12,7 +8,6 @@ const REQUIRED_BUILD_OUTPUTS = ["dist/server/index.js", "dist/server/resolve-glo
 
 export class PackageError extends Error {}
 
-/** 工作区包（keel-engine）的运行时依赖必须已经写进根 package.json，否则装完全局必然 ERR_MODULE_NOT_FOUND（#1228）。 */
 function assertWorkspaceRuntimeDeps(root) {
 	const { missing } = checkWorkspaceRuntimeDeps(root);
 	if (missing.length) {
@@ -22,13 +17,11 @@ function assertWorkspaceRuntimeDeps(root) {
 	}
 }
 
-/** 没构建就打包，会静默发出「缺 dist 的包」；宁可在包成之前拦下。 */
 function assertBuildOutputs(root) {
 	const missing = REQUIRED_BUILD_OUTPUTS.filter((entry) => !existsSync(join(root, entry)));
 	if (missing.length) throw new PackageError(`缺少构建产物：${missing.join("、")}（先跑 npm run build:release）`);
 }
 
-/** npm pack --json 的输出可能混着脚本日志，且 npm 10 返回数组 `[{ filename }]`、npm 11 返回对象 `{"pkg": { filename }}`。 */
 function extractPackInfo(parsed) {
 	if (Array.isArray(parsed)) return parsed.find((item) => item?.filename);
 	if (parsed && typeof parsed === "object") {
@@ -50,7 +43,7 @@ function parsePackOutput(text) {
 				const info = extractPackInfo(JSON.parse(text.slice(start, end + 1)));
 				if (info?.filename) return info;
 			} catch {
-				// 继续向前找真正的 JSON 起点
+
 			}
 		}
 	}
@@ -63,10 +56,6 @@ function writeAtomic(file, buffer) {
 	renameSync(temporary, file);
 }
 
-/**
- * @param {{ root: string, destination?: string }} options destination 省略时用 root 下的 cwd 约定（npm 默认）
- * @returns {Promise<{ file: string, filename: string, size: number, changes: { name: string, from: number, to: number }[], inspection: ReturnType<typeof inspectNpmTarball> }>}
- */
 export async function packAndNormalize({ root, destination }) {
 	assertWorkspaceRuntimeDeps(root);
 	assertBuildOutputs(root);

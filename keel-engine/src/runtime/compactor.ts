@@ -7,15 +7,15 @@ export interface CompactionInput {
 	readonly transport: ModelTransport;
 	readonly signal: AbortSignal;
 	readonly customInstructions?: string;
-	/** 会话 id：压缩请求与主回合必须走同一个 provider 会话（OpenCode 路由头）。 */
+
 	readonly sessionId?: string;
 }
 
 export interface CompactionOutput {
 	readonly summary: string;
-	/** 压缩后仍需保留的尾部消息（按原顺序）。 */
+
 	readonly keptMessages: readonly CoreMessage[];
-	/** 保留的尾部消息条数（用于定位 transcript 的 keepFromId）。 */
+
 	readonly keptCount: number;
 }
 
@@ -25,9 +25,9 @@ export interface Compactor {
 }
 
 export interface DefaultCompactorOptions {
-	/** 压缩时尽量保留的最近消息条数（默认 4）。 */
+
 	readonly keepRecent?: number;
-	/** 触发软上限压缩的上下文占比阈值（默认 0.8）。 */
+
 	readonly softCapRatio?: number;
 }
 
@@ -76,9 +76,6 @@ function formatForSummary(messages: readonly CoreMessage[]): string {
 	return lines.join("\n");
 }
 
-/**
- * 寻找安全的尾部切分点：避免把 `tool_result` 与其前方的 `assistant(tool_call)` 拆开。
- */
 function findSafeKeepStart(messages: readonly CoreMessage[], keepRecent: number): number {
 	if (messages.length <= keepRecent) return 0;
 	let start = messages.length - keepRecent;
@@ -88,11 +85,6 @@ function findSafeKeepStart(messages: readonly CoreMessage[], keepRecent: number)
 	return start;
 }
 
-/**
- * 保守且可替换的默认压缩器：
- * - 将早期历史交由 ModelTransport 生成精简摘要，保留安全的尾部消息；
- * - 任何需要更复杂压缩策略的场景，只需在 Profile 里 `replace: { "core-compactor": ... }`。
- */
 export class DefaultCompactor implements Compactor {
 	private readonly keepRecent: number;
 	private readonly softCapRatio: number;

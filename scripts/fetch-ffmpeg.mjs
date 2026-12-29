@@ -1,4 +1,3 @@
-// Prepare the embedded Windows encoder on any build host. Users never download it separately.
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile, copyFile } from "node:fs/promises";
@@ -85,6 +84,6 @@ try {
 	console.log(`[ffmpeg] Embedded encoder ready: ${target}`);
 	await ensureCompatibleFfmpeg(directory);
 } finally {
-	// temporary is the exact directory returned by mkdtemp, never a caller-supplied path.
+
 	await rm(temporary, { recursive: true, force: true, maxRetries: 2 });
 }

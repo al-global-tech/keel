@@ -1,9 +1,3 @@
-/**
- * Git 操作面板（⌘⇧G）的动作表：把原本平铺在「更多」菜单里的十几项收成可搜索的分组条目。
- *
- * 这里只做"有哪些动作、什么时候不可点"的判断，不碰 DOM、不发命令：真正执行走传入的 handlers。
- * 好处是这份表可以被单测直接覆盖（禁用条件、分组顺序、badge 文案），SCMPanel 只负责接线。
- */
 import type { Translate } from "./i18n";
 
 export interface ScmPaletteAction {
@@ -68,7 +62,6 @@ export interface ScmPaletteContext {
 	handlers: ScmPaletteHandlers;
 }
 
-/** 分支多的时候不做"全部塞进面板"：超出部分靠搜索以外的入口（切分支下拉）解决。 */
 const MAX_BRANCH_ACTIONS = 30;
 
 export function buildScmPaletteActions(ctx: ScmPaletteContext): ScmPaletteAction[] {
@@ -263,8 +256,7 @@ export function buildScmPaletteActions(ctx: ScmPaletteContext): ScmPaletteAction
 			group: remote,
 			label: t("scmTagPush"),
 			hint: "git push --tags",
-			// `git push --tags` 不需要当前分支有 upstream（只排到 remote）：有远端分支就允许，
-			// 否则没上游的仓库里标签永远推不了。真推失败仍在终端里看得见。
+
 			disabled: notRepo || !(status?.upstream || ctx.branches.some((b) => b.remote)),
 			run: h.pushTags,
 		},
@@ -289,13 +281,6 @@ function branchActions(ctx: ScmPaletteContext, limit: number): ScmPaletteAction[
 
 const ASCII_QUERY = /^[\x20-\x7e]+$/;
 
-/**
- * 面板搜索：label / hint / group / id 都入选，但 id 是开发者键（`commit.staged`），
- * 直接子串匹配会让搜 `tag` 命中 `sTAGed`、搜 `stage` 命中 `staged`，把无关行摆到眼前。
- *
- * 所以 ASCII 查询按词边界匹配（前一字符不能是字母数字），中文查询仍用子串——
- * 中文没有词边界，“全部暂存”里搜“暂存”必须能命中。
- */
 export function matchesScmPaletteAction(action: ScmPaletteAction, query: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (!q) return true;

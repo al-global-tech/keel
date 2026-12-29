@@ -101,10 +101,6 @@ export function parsePresentArgs(argumentsText: string | undefined): PresentArgs
 	return out;
 }
 
-/**
- * 解析 present_files 工具调用展示参数：
- * 工具失败（`result.isError` / `statusIsError`）时返回 `null`，避免渲染无效文件卡片。
- */
 export function resolvePresentArgs({
 	argumentsText,
 	result,
@@ -176,7 +172,6 @@ export function previewablePresentKind(kind: PresentKind): boolean {
 	return kind !== "dir" && kind !== "missing";
 }
 
-/** 呈现项的图标：返回宿主图标词表名（`web/src/host-icon.tsx` 单源），由渲染层画成 SVG。 */
 export function presentKindIcon(kind: PresentKind): string {
 	switch (kind) {
 		case "image":

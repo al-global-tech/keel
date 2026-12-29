@@ -4,12 +4,6 @@ import type { EngineService } from "../../engine-service.js";
 import { probeEngine } from "../../engine-probe.js";
 import type { UniversalAgentService } from "../../universal/universal-service.js";
 
-/**
- * 跨引擎子代理桥（pi 会话 → 其它通用引擎）：
- * pi 的 conversation 工具 spawn 带 engine 参数时，走到这里在那台引擎的会话上派一个宿主侧子代理
- * （parentId 仍是 pi 的会话 id）；快照/停止/改向/等待（get/stop/steer/wait）也按会话 id 现查那台引擎。
- * 只覆盖走 EngineSeatService/UniversalSession 的引擎（claude/codex/agy/opencode/dsh/pi-acp）。
- */
 export const EXTERNAL_SUBAGENT_ENGINES = ["claude", "codex", "agy", "opencode", "dsh", "pi-acp"] as const;
 
 interface ExternalSeatConv {
@@ -56,7 +50,6 @@ export interface ExternalSubagentsBridgeDeps {
 const seatSessionsOf = (svc: UniversalAgentService): Map<string, ExternalSeatSession> | undefined =>
 	(svc as unknown as { sessions?: Map<string, ExternalSeatSession> }).sessions;
 
-/** 未加载进内存的落盘子会话 → 快照（与 `subagentRuntime.toSnapshot` 同一形状）。 */
 const snapshotFromDiskConv = (conv: ExternalSeatConv): SubagentSnapshot => {
 	const pieces: string[] = [];
 	for (const m of conv.messages ?? []) {
@@ -105,7 +98,7 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 		};
 		const liveHolder = (session: ExternalSeatSession, conv: ExternalSeatConv) =>
 			Boolean(conv && (conv.subagentStreaming || session.subagentDrivers?.has?.(convId)));
-		// ① 任一席位内存里正"活着"的这一条（流式/有驱动）——它才是权威副本
+
 		for (const [engine, svc] of entries) {
 			const sessions = seatSessionsOf(svc);
 			if (!sessions || typeof sessions.values !== "function") continue;
@@ -114,13 +107,13 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 				if (conv && liveHolder(session, conv)) return { engine, svc, session, conv };
 			}
 		}
-		// ② 调用方自己的席位里持有
+
 		for (const [engine, svc] of entries) {
 			const session = callerSeat(svc);
 			const conv = holder(session);
 			if (conv) return { engine, svc, session: session!, conv };
 		}
-		// ③ 其它任一席位内存里持有（绝不拿磁盘快照去抢别的席位的活对话）
+
 		for (const [engine, svc] of entries) {
 			const sessions = seatSessionsOf(svc);
 			if (!sessions || typeof sessions.values !== "function") continue;
@@ -129,7 +122,7 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 				if (conv) return { engine, svc, session, conv };
 			}
 		}
-		// ④ 没有任何席位在内存里持有：才按 id 跨项目从磁盘载回，优先载进调用方席位
+
 		const fromDisk = (session: ExternalSeatSession | undefined): ExternalSeatConv | undefined => {
 			if (!session || typeof session.resolveConversationAcrossProjects !== "function") return undefined;
 			try {
@@ -239,10 +232,7 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 			}
 			return out;
 		},
-		/**
-		 * 续聊跨引擎子代理：按父身份校验、拒绝在跑、接回原引擎线程继续（不是重派）。
-		 * 返回 `ok:false` 的原因由调用方翻译；找不到会话返回 undefined（让上层走别的路径）。
-		 */
+
 		continue: async (convId: string, message: string, clientId?: string, allowedParents?: string[]) => {
 			const hit = findExternalSubagentSession(convId, clientId);
 			if (!hit) return { ok: false as const, error: "not_found" };
@@ -261,8 +251,7 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 						: undefined;
 			} catch {}
 			if (streaming) return { ok: false as const, error: "running", parentId, previousState };
-			// 空闲子代理的 `steerSubagent` 就是「续聊一轮」（通用引擎自己的语义：在跑 = 进消息表，
-			// 已收口 = 接回原线程继续），所以不再另造一个 continue 方法。
+
 			if (typeof hit.session.steerSubagent !== "function")
 				return { ok: false as const, error: "continue_unavailable", parentId, previousState };
 			try {
@@ -277,10 +266,7 @@ export function createExternalSubagentsBridge(deps: ExternalSubagentsBridgeDeps)
 				};
 			}
 		},
-		/**
-		 * 列出已落盘的跨引擎子代理（含未加载进内存的）：重启后 / 别的项目桶里的也要能列出来。
-		 * 内存里持有的优先走 `subagentToSnapshot`；没加载的直接扫存储里的 `subconv-*.json`。
-		 */
+
 		listPersisted: (): SubagentSnapshot[] => {
 			const out: SubagentSnapshot[] = [];
 			const seen = new Set<string>();

@@ -21,10 +21,6 @@ interface SessionListResponse {
 	sessions: PublicSessionItem[];
 }
 
-/**
- * 访问会话管理（issue #969 第二层）：
- * 仅在服务端启用口令认证时展示，支持退出当前登录、吊销单个设备会话、以及全部下线。
- */
 export function AuthSessionSection() {
 	const t = useT();
 	const [data, setData] = useState<SessionListResponse | null>(null);

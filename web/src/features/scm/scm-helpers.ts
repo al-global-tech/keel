@@ -1,7 +1,5 @@
-/** `scm_status` 的兜底等待上限：服务端不回包时不能让刷新按钮一直转（issue #980）。 */
 export const SCM_BUSY_TIMEOUT_MS = 8_000;
 
-/** 收掉 busy 看门狗定时器：不握 hooks，供回调里无 hooks 依赖地调用。 */
 export function clearBusyTimer(ref: { current: ReturnType<typeof setTimeout> | null }): void {
 	if (ref.current) clearTimeout(ref.current);
 	ref.current = null;
@@ -113,8 +111,7 @@ export function stripAnsiForScm(s: string): string {
 			.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "")
 			.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
 			.replace(/\x1b\(B/g, "")
-			// bash/readline 会在行首插 DEC 双字符序列（\x1b> = DECKPNM、\x1b= = DECKPAM），
-			// 它们会跟着 git 输出一起进缓冲：不去掉的话 marker 行永远配不上（追溯/储藏列表解析不出东西）。
+
 			.replace(/\x1b[=>NO78c]/g, "")
 			.replace(/\x1b/g, "")
 			.replace(/\r/g, "")

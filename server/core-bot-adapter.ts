@@ -14,16 +14,6 @@ import {
 	resolveBotChatBot,
 } from "./device-center/bot-chat.js";
 
-/**
- * 宿主侧适配器：把设备中心的 Bot 叶子按 `BotChatPort` 的窄面交给内核。
- *
- * 核心原语在 `server/device-center/bot-chat.ts` 中，内核通过窄面调用：
- * - `resolve` → `resolveBotChatBot`（本机 `device-bots/` 注册表 + `enabled` 判定；停用也当不存在）；
- * - `latestTranscript` → `latestBotChatTranscript`（`<agentDir>/bot-sessions/<botId>` 的排布 +
- *   `webui/bot-chat` 锚点 + cwd 校验，只有这里知道 `agentDir`）；
- * - `sessionDir` → `botChatSessionDir`（转录落盘路径）；
- * - `bindTranscriptSession` → 锚点追加、版本断言、停用只读与孤儿执行拦截。
- */
 export function createCoreBotChat(input: { agentDir: string }): BotChatPort {
 	return {
 		async resolve(botId: string): Promise<BotChatTarget | undefined> {
@@ -34,13 +24,13 @@ export function createCoreBotChat(input: { agentDir: string }): BotChatPort {
 		latestTranscript: (botId: string, cwd: string) => latestBotChatTranscript(input.agentDir, botId, cwd),
 		sessionDir: (botId: string) => botChatSessionDir(input.agentDir, botId),
 		resolveTranscriptBot: (sessionFile: string) => readTranscriptBotIdentity(sessionFile),
-		// 设备任务与 Bot 私聊共用的工具面（白名单 + memory；仅设备任务带 device_collab）。
+
 		toolFace: (toolInput) => deviceTaskToolFace(toolInput),
-		// 打开私聊会话前预热能力，保证 customToolsFor 阶段即可拿到 toolFace。
+
 		prepareChat: async (botId) => {
 			await createBotChatCapability(botId);
 		},
-		// 一句话创建 Bot 草案工具（`agent_bot`）：仅宿主接入草案仓库时返回定义。
+
 		creationTool: () => (agentBotToolAvailable() ? makeAgentBotTool() : undefined),
 		async bindTranscriptSession(bindInput) {
 			let botId = bindInput.botId;
@@ -102,7 +92,7 @@ export function createCoreBotChat(input: { agentDir: string }): BotChatPort {
 			return {};
 		},
 		async rebindIfStale(_conversationId, _botId, _target) {
-			// 在 bindTranscriptSession 已经按当前 revision 写了最新锚点
+
 		},
 	};
 }

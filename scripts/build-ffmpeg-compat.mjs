@@ -86,7 +86,7 @@ try {
 } catch {
 	await run("tar", ["-xf", join(work, "ffmpeg.tar.gz"), "-C", work]);
 }
-// Source archives have no .git: prevent FFmpeg from reporting the enclosing pi-web-ui revision.
+
 await writeFile(join(source, "FF_VERSION"), `git-${revision.slice(0, 12)}-${desktopPatchRevision}\n`);
 await patchDesktopFfmpeg(source);
 const headers = join(work, "nv-codec-headers-n12.1.14.0");
@@ -115,8 +115,7 @@ for (const [archive, directory] of [
 			),
 		);
 	} catch {
-		// w64devkit 的 bin 在 PATH 最前面，它的 tar 是 busybox：读 .tar.gz 没问题，读 zip 会
-		// 报 `invalid tar magic`（CI 上就是这么红过一次）。zip 交给同一套工具链的 unzip。
+
 		await (archive.endsWith(".zip")
 			? run(join(bin, "unzip.exe"), ["-q", "-o", "-d", work, join(work, archive)])
 			: run("tar", ["-xf", join(work, archive), "-C", work]));

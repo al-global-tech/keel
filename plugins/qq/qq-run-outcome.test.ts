@@ -1,8 +1,3 @@
-/**
- * QQ 插件的「回什么」与「记住了什么」两条回归：
- * 1. 失败轮（模型 403 之类）不能回成「✅ 任务已完成（无文本输出）」——通用投递信封带结局后照实报失败；
- * 2. `/model default`、`/thinking default` 的清除必须落盘（以前只删内存，重启就回来）。
- */
 import { describe, expect, it, vi } from "vitest";
 import { QqBotBridge } from "./index.mjs";
 
@@ -109,7 +104,6 @@ describe("QQ 被动回复 msg_seq 与过程消息", () => {
 		const target = { eventType: "GROUP_MESSAGE_CREATE", groupOpenid: "group-1", msgId: "msg-1" };
 		const payloadBase = { conversationId: "c-1", runId: "pr-1", source: "plugin", at: Date.now() };
 
-		// 工具阶段进度：QQ 不支持编辑消息，不再发「正在使用工具」免得刷屏也不吃 msg_seq。
 		await bridge.sendDeliveryItem({
 			channel: "qq",
 			target: { ...target },

@@ -15,10 +15,9 @@ export function WindowControls() {
 		if (!bridge) return;
 
 		void bridge.isMaximized().then(setIsMaximized);
-		// 壳比前端旧时这两个方法不存在（壳与前端的更新节奏相互独立）：
-		// 探测不到就不亮这颗按钮，也不要让整个界面跟着抛错。
+
 		if (bridge.isAlwaysOnTop) void bridge.isAlwaysOnTop().then(setAlwaysOnTop);
-		// 置顶的真相在窗口（main）：壳自绘窗框那边也能切，所以必须订阅广播而不是只播一次
+
 		const stopAlwaysOnTop = bridge.onAlwaysOnTopChange?.((onTop) => setAlwaysOnTop(onTop));
 
 		const cleanup = bridge.onMaximizedChange((max) => {
@@ -59,10 +58,9 @@ export function WindowControls() {
 
 	const bridge = getDesktopWindowBridge();
 	if (!bridge) return null;
-	// 能力探测而不是版本判断：老壳没有置顶 IPC，就只是少一颗按钮，界面照常可用。
+
 	const pinSupported = typeof bridge.toggleAlwaysOnTop === "function" && typeof bridge.isAlwaysOnTop === "function";
-	// macOS 的最小化 / 最大化 / 关闭由系统红绿灯承担，自绘一份只是重复；
-	// 但「置顶」系统那边没有任何控件，再跟着一起不渲染就无从触发——所以这一颗必须单独留。
+
 	const macTrafficLights = getDesktopPlatform() === "darwin";
 	if (macTrafficLights && !pinSupported) return null;
 
@@ -73,7 +71,7 @@ export function WindowControls() {
 					type="button"
 					className={`win-ctrl-btn win-ctrl-pin${alwaysOnTop ? " is-on" : ""}`}
 					onClick={() =>
-						// 只发请求，不信返回值：状态由 `onAlwaysOnTopChange` 广播回填（窗口是唯一真相）
+
 						void bridge.toggleAlwaysOnTop?.().catch(() => {})
 					}
 					title={alwaysOnTop ? t("windowUnpin") : t("windowPin")}

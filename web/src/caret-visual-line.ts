@@ -37,7 +37,7 @@ function getMirror(): HTMLDivElement {
 	s.margin = "0";
 	s.padding = "0";
 	s.border = "0";
-	// Must match the measured textarea: the app is global border-box (* rule),
+
 	s.boxSizing = "border-box";
 	s.overflow = "visible";
 	document.body.appendChild(el);

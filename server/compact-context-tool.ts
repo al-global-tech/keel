@@ -9,7 +9,7 @@ export { COMPACT_CONTEXT_TOOL_NAME };
 export interface PendingCompaction {
 	focus: string;
 	keepRecentTokens?: number;
-	/** Model-written context checkpoint; when present the host never asks a model to summarize. */
+
 	summary?: string;
 	requestedAt: number;
 }
@@ -23,9 +23,9 @@ export interface CompactContextHost {
 export const MIN_KEEP_RECENT_TOKENS = 1000;
 export const MAX_KEEP_RECENT_TOKENS = 100000;
 export const DEFAULT_KEEP_RECENT_TOKENS = 20000;
-/** Below this the checkpoint cannot carry goal + constraints + evidence + next steps. */
+
 export const MIN_PROVIDED_SUMMARY_CHARS = 300;
-/** A checkpoint without sections is prose the next turn cannot navigate. */
+
 export const MIN_PROVIDED_SUMMARY_SECTIONS = 2;
 
 export function calculateEffectiveKeepRecentTokens(requestedTokens?: number, currentEstimatedTokens?: number): number {
@@ -45,11 +45,6 @@ export function calculateEffectiveKeepRecentTokens(requestedTokens?: number, cur
 
 export type ProvidedSummaryProblem = "missing" | "too-short" | "no-sections";
 
-/**
- * Gate for a model-written checkpoint. A weak checkpoint is irreversible — it
- * replaces the conversation the model can see — so reject it while the turn is
- * still running and let the model rewrite.
- */
 export function validateProvidedSummary(summary: string): ProvidedSummaryProblem | undefined {
 	const body = summary.trim();
 	if (!body) return "missing";
@@ -94,8 +89,7 @@ export function makeCompactContextTool(host: CompactContextHost, lang?: () => Se
 			"Never copy `<context-recovery>` or the `[Context evidence: …]` index into the checkpoint; the host re-issues both from the session on every compaction.",
 			"The turn ends as soon as this call returns and the host resumes automatically: do not call other tools in the same turn.",
 		],
-		// 压缩要等这一轮收口才安全（`session.compact()` 会 abort 当前轮），
-		// 而 `terminate` 让循环在这批工具结果之后就地结束——「立即压缩」靠的就是它。
+
 		executionMode: "sequential",
 		parameters: CompactContextParams,
 		execute: async (_id, p) => {
@@ -162,8 +156,7 @@ export function makeCompactContextTool(host: CompactContextHost, lang?: () => Se
 			);
 
 			return {
-				// 立刻收口：不 terminate 的话，模型会接着往这一轮里塞工具调用（实测干了 7 分钟），
-				// 压缩只能等它自己停下——「调完就压」就变成了「什么时候停什么时候压」。
+
 				terminate: true,
 				content: [{ type: "text", text: successMsg }],
 				details: {

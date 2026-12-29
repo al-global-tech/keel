@@ -17,9 +17,9 @@ export const PRESET_EXCLUDED_KEYS = [
 	"quickAskReferenceMenus",
 	"quickAskConversationScope",
 	"quickAskFolderScope",
-	// 后台任务唤醒策略是每个客户端的通知偏好，不随提示词预设分享。
+
 	"bgTaskWakeMode",
-	// 输入自动补全属于个人输入习惯与参考依据，不随社区预设分享。
+
 	"composerCompleteEnabled",
 	"composerCompleteModel",
 	"composerCompleteMinChars",
@@ -28,13 +28,13 @@ export const PRESET_EXCLUDED_KEYS = [
 	"composerCompleteReference",
 	"composerCompleteContextScope",
 	"composerCompleteWorkspaceContext",
-	// 「让 AI 起草」的一次性调用参数：跟随手问同类，是视图级偏好，不进预设分享。
+
 	"botDraftModel",
 	"botDraftThinking",
-	// 只读信任名单属于本地安全边界，不随社区预设导入导出。
+
 	"trustedReadOnlyTools",
 	"trustedReadOnlyPlugins",
-	// 非 pi 引擎桥接配置按引擎独立保存，不随预设分享覆盖。
+
 	"toolBridgeByEngine",
 ] as const;
 export type PresetExcludedKey = (typeof PRESET_EXCLUDED_KEYS)[number];
@@ -159,10 +159,6 @@ export function normalizePresetFieldSelection(v: unknown): string[] | undefined 
 	return PRESET_FIELD_NAMES.filter((f) => wanted.has(f));
 }
 
-/**
- * 把预设快照裁剪到指定字段组（不传 = 保留全量浅拷贝）。
- * 「提示词模板」用 groups=["prompt"] 只捕获提示词组字段，应用/分享时就不会携带其它设置。
- */
 export function narrowPresetToGroups(preset: { name: string }, groups?: readonly string[]): Record<string, unknown> {
 	if (!groups || groups.length === 0) return { ...preset };
 	const allow = new Set<string>(groups);
@@ -175,10 +171,6 @@ export function narrowPresetToGroups(preset: { name: string }, groups?: readonly
 	return out;
 }
 
-/**
- * 预设是否只含 prompt 字段组（设置面板「提示词模板」库的判定依据）。
- * 全量快照的预设必然携带其它组字段 → false；未知字段也按非模板处理。
- */
 export function isPromptOnlyPreset(preset: object): boolean {
 	return Object.keys(preset).every((key) => key === "name" || presetFieldGroup(key) === "prompt");
 }

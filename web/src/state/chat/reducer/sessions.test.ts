@@ -42,7 +42,7 @@ describe("reduceSessions · session_rows（一条会话一行）", () => {
 			}),
 		]);
 		expect(next.activeConversationId).toBe("");
-		// 没有跨端运行的行帧把 elsewhere 清空
+
 		const second = reduceSessions(next, { type: "session_rows", project: "/proj/a", rows: [row("a")] })!;
 		expect(second.elsewhere).toEqual([]);
 	});

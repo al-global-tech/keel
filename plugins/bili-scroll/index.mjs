@@ -21,7 +21,6 @@ import { appendVerifyToReport, verifyRecent } from "./lib/verify.mjs?v=2.0.1";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-/** 插件版本：从自己的 manifest 读，不在前端硬编码（发版时界面自动跟着变） */
 function readPluginVersion() {
 	try {
 		const raw = JSON.parse(readFileSync(join(__dirname, "manifest.json"), "utf8"));
@@ -36,7 +35,6 @@ const DEFAULT_WINDOWS = {
 	night: { label: "夜间 (00:30–08:30)", start: "00:30", end: "08:30" },
 };
 
-/** 秒 → mm:ss（总结文档里的回看锚点格式） */
 function fmtStamp(sec) {
 	const s = Math.max(0, Math.floor(Number(sec) || 0));
 	return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -67,8 +65,6 @@ export default {
 		const apiClient = new BilibiliApiClient(credManager);
 		const favOps = new BiliFavOps(storageDir);
 
-		// 智能层：状态库 + 品味账本 + 内容索引 + 意图问答 + 投递协议。
-		// 任何一步初始化失败都只降级、不影响插件主流程。
 		let intel = null;
 		try {
 			const store = new BiliStore(join(storageDir, "db"));
@@ -121,7 +117,7 @@ export default {
 		const unregisterFns = [];
 
 		const cfgFile = join(storageDir, "config.json");
-		// 配置单源：host.getSettings() 是底座，config.json 只存显式改过的 patch，合并时文件优先。
+
 		const readFileCfg = () => {
 			try {
 				if (existsSync(cfgFile)) return JSON.parse(readFileSync(cfgFile, "utf8")) || {};
@@ -131,7 +127,7 @@ export default {
 		const loadLocalCfg = () => {
 			const s = host.getSettings?.() || {};
 			const merged = { ...s, ...readFileCfg() };
-			// 历史脏值：provider/provider/id 会被模型接口直接判为未知模型，这里统一收敛
+
 			if (merged.model) merged.model = normalizeModelId(merged.model);
 			if (merged.visionModel) merged.visionModel = normalizeModelId(merged.visionModel);
 			return merged;
@@ -176,7 +172,7 @@ export default {
 			}
 			return out;
 		};
-		// 固定追加保存前先过格式校验：缺契约键或删掉不可信条款直接拒绝，不落盘
+
 		const FIXED_KEY_KINDS = { analyzeFixed: "analyze", summaryFixed: "summary", dmFixed: "dm" };
 		const checkFixedPatch = (patch) => {
 			for (const [key, kind] of Object.entries(FIXED_KEY_KINDS)) {
@@ -205,8 +201,6 @@ export default {
 		};
 		let restartDmWatcher = () => {};
 
-		// 一次性搬迁：历史上被拼成 provider/provider/id 的模型名会把模型接口直接打死，
-		// 只收敛内存不够 —— 设置页会显示一个列表里不存在的值，所以顺手写回文件。
 		try {
 			const fileOnly = readFileCfg();
 			let dirty = false;
@@ -757,7 +751,6 @@ export default {
 			res.json({ ok: true, added, total: ids.length });
 		});
 
-		// v2.6 手动收藏兑底：偏好页没选目标收藏夹时，落到账号默认收藏夹（第一个），不影响自动收藏的显式配置语义。
 		let favFallbackCache = null;
 		const resolveFavFolderId = async (cfgFid) => {
 			if (cfgFid > 0) return cfgFid;
@@ -786,7 +779,6 @@ export default {
 			else res.json({ ok: false, error: (r && r.error) || "收藏失败" });
 		});
 
-		// v2.6 手动点赞（公开社交动作，仅详情弹窗显式触发；AI 巡检不自动点赞）
 		route("POST", "/like-add", async (req, res) => {
 			const bvid = String(req.body?.bvid || "").trim();
 			if (!/^BV[0-9A-Za-z]{10}$/.test(bvid)) {
@@ -921,11 +913,10 @@ export default {
 			res.json({ ok: true, day, exists: true, text: content });
 		});
 
-		// 详情右栏的数据源：优先 AI 一次性写好的整篇总结，其次回退旧的单篇笔记（kind 区分）。
 		route("GET", "/note", (req, res) => {
 			const bvid = String(req.query?.bvid || "").trim();
 			const day = String(req.query?.day || todayStr()).replace(/[^0-9-]/g, "") || todayStr();
-			// kind=report 强制要原始笔记（首页「载入单条笔记」用），默认先给 AI 总结
+
 			const wantReport = String(req.query?.kind || "") === "report";
 			if (!/^BV[0-9A-Za-z]{10}$/.test(bvid)) {
 				res.status(400).json({ ok: false, error: "bvid 非法" });
@@ -950,9 +941,7 @@ export default {
 			res.status(404).json({ ok: false, kind: "none", error: "Note not found" });
 		});
 
-		// 按需生成 / 重生 AI 内容总结。
-		// 写一篇完整文档动辄 1-2 分钟，所以 POST 只负责起后台任务，前端轮询 /summary-status。
-		const summaryJobs = new Map(); // `${bvid}-${day}` → { state: running|done|error, error? }
+		const summaryJobs = new Map();
 		const summaryJobKey = (bvid, day) => `${bvid}-${day}`;
 
 		const runSummaryJob = async (params) => {
@@ -960,7 +949,7 @@ export default {
 			const key = summaryJobKey(bvid, day);
 			try {
 				const video = intel?.store?.getVideo?.(bvid) || null;
-				// 快路径一：巡检已把字幕入索引 —— 直接拼回带时间戳的正文，秒回
+
 				let subText = "";
 				let evidenceSource = "";
 				let limitations = [];
@@ -974,7 +963,7 @@ export default {
 						evidenceSource = String(segs[0].kind || "index");
 					}
 				} catch {}
-				// 快路径二：只拉字幕轨，不下载媒体、不抽帧、不跑 ASR
+
 				if (subText.length < 20) {
 					const content = await readVideoContent({
 						api: apiClient,
@@ -1067,8 +1056,6 @@ export default {
 			res.json({ ok: true, state: job.state, error: job.error || "" });
 		});
 
-		// 详情弹窗「本账号动作台账」：点赞/收藏用只读查询，评论/私信用 deliveries 状态库。
-		// 查不到的一律 null，前端按「未能查询」展示，不编造。
 		route("GET", "/account-actions", async (req, res) => {
 			const bvid = String(req.query?.bvid || "").trim();
 			if (!/^BV[0-9A-Za-z]{10}$/.test(bvid)) {
@@ -1256,7 +1243,6 @@ export default {
 			res.json({ ok: true, reports: dutyEngine.listReports() });
 		});
 
-		// 提示词可看可改：默认、改写、生效、固定追加四份文本一起给客户端，避免界面显示与实际发送不一致。
 		route("GET", "/prompts", (_req, res) => {
 			res.json({ ok: true, ...describePrompts(loadLocalCfg()) });
 		});
@@ -1265,7 +1251,6 @@ export default {
 			res.json({ ok: true, log: dutyEngine.getRecentLog(100) });
 		});
 
-		// v2.9 轮次状态：顶栏「运行状态」弹窗数据源（列表给摘要 下拉切轮后调 /run 看该轮 AI 动作流水）
 		route("GET", "/runs", (req, res) => {
 			const limit = Math.max(1, Math.min(100, Number(req.query?.limit) || 30));
 			res.json({ ok: true, runs: dutyEngine.listRuns(limit), total: dutyEngine.countRuns() });
@@ -1280,7 +1265,6 @@ export default {
 			res.json({ ok: true, run: r });
 		});
 
-		// 清空：默认连日报/笔记/总结 + 判重表 + 状态库视频一起清；已发评论/私信记录保留
 		route("POST", "/clear", (req, res) => {
 			if (dutyEngine.running) {
 				res.json({ ok: false, error: "巡检正在跑，等这一轮结束再清空（否则刚写的文件会被一起删）" });

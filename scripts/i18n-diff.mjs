@@ -1,25 +1,5 @@
 #!/usr/bin/env node
-/**
- * i18n-diff.mjs — 发布时统计「翻译增量」：相对某个 base tag，文案源头新增/变更了哪些 key。
- *
- * 只看两处源头（语言包的翻译缺口不在这里管，运行时缺 key 会回落英文）：
- *   1. 前端 web/src/i18n/messages/<module>/{zh,en}.json（兼容旧 git ref 的内联字典）；
- *   2. 服务端 server/**.ts 里 pick(lang, zh, en, key) / getServerBlock(lang, key, …) 的 key 增删、
- *      pick 内联中英文源头改字（getServerBlock 传的是标识符而非内联数组，只跟踪 key 增删）。
- *
- * bilingual(en, zh) 无 key，无法归因，不跟踪。
- *
- * 用法：
- *   node scripts/i18n-diff.mjs [--base v0.70.0]            # 人看：控制台表格
- *   node scripts/i18n-diff.mjs --base v0.70.0 --markdown   # CHANGELOG ### i18n / Release 说明片段
- *   node scripts/i18n-diff.mjs --base v0.70.0 --json       # 机器消费
- *   node scripts/i18n-diff.mjs --check-packs               # CI 门禁：locales/*.json key 与 zh 源头对照，缺/多余即 exit 1
- *   node scripts/i18n-diff.mjs --prune                     # 只列死 key（zh 源头已无的 key），不删除（删前需译者确认）
- *   npm run i18n:diff -- --base v0.70.0 --markdown
- *
- * --base 缺省时自动取「上一个 tag」（HEAD 正好落在最新 tag 上则再往前一个）。
- * 对比的是 base..工作区（含未提交修改），发版时工作区即发版内容。
- */
+
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,15 +10,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const I18N_FILE = "web/src/i18n/messages";
 const SERVER_DIR = "server";
 
-/* ------------------------------------------------------------------ */
-/* git                                                                  */
-/* ------------------------------------------------------------------ */
-
 function git(args, repoRoot = root) {
 	return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
-/** 取不到返回 null（base 之前不存在该文件时视为全部新增）。 */
 function gitShow(ref, p, repoRoot = root) {
 	try {
 		return execFileSync("git", ["show", `${ref}:${p}`], {
@@ -203,12 +178,7 @@ function skipRegex(src, i) {
 	return n;
 }
 
-// Compatibility export for release tooling/tests comparing the historical inline layout.
 export { parseLocaleMaps } from "./lib/i18n-catalog.mjs";
-
-/* ------------------------------------------------------------------ */
-/* 服务端：提取 pick / getServerBlock 的 key 与内联中英文源头           */
-/* ------------------------------------------------------------------ */
 
 const norm = (s) => (s ?? "").replace(/\s+/g, " ").trim();
 
@@ -421,11 +391,6 @@ function collectServerKeys(getContent, files) {
 	return { all, dupes };
 }
 
-/* ------------------------------------------------------------------ */
-/* 语言包：locales/*.json 与 zh 源头的 key 对照（CI 门禁 --check-packs） */
-/* ------------------------------------------------------------------ */
-
-/** 返回每个包的 {code, version, missing[], extra[]}（missing 按 zh 顺序，extra 即死 key）。 */
 export function checkPacks({ repoRoot = root } = {}) {
 	const zhKeys = readCatalog({ repoRoot, includeTranslations: false }).zh.order;
 	const zhSet = new Set(zhKeys);
@@ -483,7 +448,7 @@ function diffKeyMaps(oldMap, newOrder, newMap) {
 }
 
 export function diffWorktreeVsBase(base, { repoRoot = root } = {}) {
-	// 每个 ref 独立探测布局；跨模块移动原 key 不应产生虚假的增删。
+
 	const newMaps = readCatalog({ repoRoot, includeTranslations: false });
 	const oldMaps = readCatalog({ repoRoot, ref: base, includeTranslations: false });
 	const zhDiff = diffKeyMaps(oldMaps.zh.map, newMaps.zh.order, newMaps.zh.map);

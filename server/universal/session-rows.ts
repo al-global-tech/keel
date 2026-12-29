@@ -1,10 +1,3 @@
-/**
- * 通用引擎的**会话行**（P0/P3）：用 `SessionIndex` / `ResidencyRegistry` / `SessionFrame`
- * 把同一批会话投影成 `SessionRow[]`，作为 `session_rows` 帧发出。
- *
- * 目录条目的映射函数（`universalConversationRecord` / `crossProjectSubagentConversations`）
- * 同时给跨引擎的 `SessionDirectory` 复用：盘上→目录条目只有这一份口径。
- */
 import type { EngineId } from "../../shared/protocol.js";
 import { normalizePathKey } from "../client-state.js";
 import { type SessionKey, isDefaultConversationTitle, sessionKeyOf } from "../../shared/session.js";
@@ -27,7 +20,6 @@ function firstUserText(conv: UniversalConversation): string {
 	return "";
 }
 
-/** 通用引擎对话是否还有排队输入（侧栏行的「运行」脉冲单源判据）。 */
 export function isPendingUniversalTurn(turn?: {
 	steeringQueue?: readonly unknown[];
 	followUpQueue?: readonly unknown[];
@@ -35,14 +27,12 @@ export function isPendingUniversalTurn(turn?: {
 	return Boolean(turn && ((turn.steeringQueue?.length ?? 0) > 0 || (turn.followUpQueue?.length ?? 0) > 0));
 }
 
-/** 盘上通用引擎会话是否值得进历史列表（有消息 / 置顶 / 已命名，且非一次性子代理）；空白「新对话」不落历史。 */
 export function hasUniversalHistoryRow(conv: UniversalConversation): boolean {
 	if (conv.isSubagent && conv.isEphemeral) return false;
 	const messageCount = conv.messageCount ?? conv.messages.length;
 	return messageCount > 0 || Boolean(conv.pinned) || !isDefaultConversationTitle(conv.title);
 }
 
-/** 一条通用引擎会话 → 目录条目（会话行与跨引擎目录共用这一份映射）。 */
 export function universalConversationRecord(
 	engine: EngineId,
 	project: string,
@@ -75,16 +65,11 @@ export function universalConversationRecord(
 				}
 			: {}),
 		persisted,
-		// 临时标记：用户草稿与一次性子代理都算（一次性子代理同样只活在内存、不进历史，左栏要能看出来）。
+
 		...(!persisted && conv.isEphemeral ? { ephemeral: true } : {}),
 	};
 }
 
-/**
- * 跨引擎子代理（父是 pi 会话、cwd 在别的项目）：不在本席位当前 cwd 的列表里，也要带进本项目
- * （行归到父行所在项目），否则左栏整条消失。只捞「父不在通用引擎里」的（跨引擎）；
- * 通用引擎原生子会话归它自己项目管。
- */
 export function crossProjectSubagentConversations(
 	project: string,
 	load: (cwd: string) => UniversalConversation[],
@@ -104,10 +89,6 @@ export function crossProjectSubagentConversations(
 	return out;
 }
 
-/**
- * 把通用引擎的一批会话投影成会话行并发出去。
- * `options.project` 缺省 = 当前工作区；侧栏展开别的项目时按目标项目出帧（与旧 `sessions` 帧同一个目标）。
- */
 export function emitUniversalShadowSessionRows(
 	host: SessionListHost,
 	engine: EngineId,
@@ -123,7 +104,6 @@ export function emitUniversalShadowSessionRows(
 		parentEngine?: EngineId,
 	): SessionRecord => universalConversationRecord(engine, project, conv, persisted, projectOverride, parentEngine);
 
-	// 一次扫描，两个用途（目录条目 + 血缘分母）：别为了会话行把项目目录读两遍。
 	let snapshot: UniversalConversation[] | undefined;
 	const memoryConvs = host.conversations();
 	const load = (targetCwd: string): UniversalConversation[] => {
@@ -131,7 +111,7 @@ export function emitUniversalShadowSessionRows(
 			normalizePathKey(targetCwd) === projectKey
 				? (snapshot ??= host.listConversations(targetCwd))
 				: host.listConversations(targetCwd);
-		// 内存里的对话是同一批会话的实时真相：标题 / 条数 / 编辑时间 / 临时标记不能用盘上旧副本盖住。
+
 		return raw.map((conv) => memoryConvs.get(conv.id) ?? conv).filter(hasUniversalHistoryRow);
 	};
 
@@ -147,9 +127,7 @@ export function emitUniversalShadowSessionRows(
 			normalizePathKey(targetCwd) === projectKey
 				? [
 						...load(targetCwd).map((conv) => toRecord(conv, true)),
-						// 跨引擎子代理不在这里改写 `project`：归属由合并处按「父行在哪个项目」判定
-						// （`SessionFrameView.mergedSessionRows`）。按被查询项目改写会让每个项目都认领同一批子行，
-						// 前端按「一条会话只落一个项目」去重后，子行被最后到帧的项目抢走 → 父行名下 0 子行。
+
 						...crossProjectExtras.map((conv) => toRecord(conv, true, undefined, "pi")),
 					]
 				: load(targetCwd).map((conv) => toRecord(conv, true)),
@@ -160,10 +138,10 @@ export function emitUniversalShadowSessionRows(
 	const disk = load(project);
 	const diskIds = new Set(disk.map((conv) => conv.id));
 	for (const conv of host.conversations().values()) {
-		// 通用引擎一个席位上可以同时开多个项目的会话：只认目标项目的那几条。
+
 		if (normalizePathKey(conv.cwd ?? host.cwd()) !== projectKey) continue;
 		residency.open(keyOf(conv.id));
-		// 内存里有、盘上没有 → 草稿行（空白对话 / 一次性子代理），`persisted: false`。
+
 		if (!diskIds.has(conv.id)) index.upsertDraft(toRecord(conv, false));
 	}
 
@@ -175,7 +153,7 @@ export function emitUniversalShadowSessionRows(
 		engine,
 		index,
 		residency,
-		// 与旧 `sessions` 帧同一分页口径：一帧最多带列表条数（默认 200），别把上千行全推给客户端。
+
 		limit: setUniversalSessionListLimit(host, project),
 		...(options.hasMore ? { hasMore: true } : {}),
 		elsewhere: host.elsewhere?.() ?? [],

@@ -17,26 +17,24 @@ import { useEscapeKey } from "../shortcut-stack";
 import { useFloatingPanel } from "../use-floating-panel";
 import type { Device } from "./DeviceDirectory";
 
-/** 下拉刷新的原始位移阈值（像素）；视觉拉伸只取一半，最多 56px。 */
 const PULL_TRIGGER = 84;
 const PULL_MAX = 56;
-/** 触屏长按进入备注编辑的时长。 */
+
 const LONG_PRESS_MS = 480;
 
 export type DevicePanelProps = {
 	devices: Device[];
 	error: string;
 	currentDeviceId: string;
-	/** 由 hubUrl 推出的设备访问地址；拿不到就不渲染入口。 */
+
 	targetOf: (deviceId: string) => string | undefined;
 	onOpen: (event: React.MouseEvent<HTMLElement>, deviceId: string, desktop?: boolean) => void;
 	onRemark: (deviceId: string, text: string) => Promise<boolean>;
 	onRefresh: () => void;
-	/** 触控布局：抽屉 + 56px 行 + 44px 触控块 + 行内次行 + 底部备注条。 */
+
 	mobile: boolean;
 };
 
-/** 备注优先作为显示名（与行内展示一致）。 */
 function displayNameOf(device: Device): string {
 	return device.remark?.trim() ? device.remark.trim() : device.name;
 }
@@ -45,11 +43,6 @@ function shortId(id: string): string {
 	return id.length > 12 ? id.slice(0, 8) : id;
 }
 
-/**
- * 设备浮层的内容体（桌面浮层与手机抽屉共用）：
- * 一行一台设备 = 一个可点区域（打开设备）+ 行尾「远程桌面」和「⋯」两个常显动作。
- * 高频动作不进菜单；备注用行内编辑（手机是抽屉底部编辑条，长按也能直接进）。
- */
 export function DevicePanel({
 	devices,
 	error,
@@ -89,7 +82,6 @@ export function DevicePanel({
 		window.setTimeout(() => setSpinning(false), 900);
 	}
 
-	// 菜单必须 portal 到 body + fixed：否则会被 .dp-scroll / 浮层的 overflow 截断
 	const menuZIndex = useOverlayZIndex(!!menu);
 	const menuPanel = useFloatingPanel({
 		open: !!menu,
@@ -99,13 +91,11 @@ export function DevicePanel({
 		onClose: () => setMenu(null),
 	});
 
-	// Escape 先退编辑态，再轮到外层浮层/抽屉关闭（叠栈按注册顺序取最上层）
 	useEscapeKey(() => {
 		setEditingId(null);
 		return true;
 	}, !!editingId);
 
-	// 备注编辑：桌面行内输入框，手机抽屉底部编辑条
 	useEffect(() => {
 		if (!editingId) return;
 		const el = inputRef.current;
@@ -114,7 +104,6 @@ export function DevicePanel({
 		el.setSelectionRange(el.value.length, el.value.length);
 	}, [editingId]);
 
-	// 触屏：列表内下拉刷新（只在滚动到顶部时接管，位移超过阈值才触发）
 	useEffect(() => {
 		const el = scrollRef.current;
 		if (!el || !mobile) return;
@@ -257,7 +246,7 @@ export function DevicePanel({
 						const isSelf = device.id === currentDeviceId;
 						const isEditing = editingId === device.id;
 						const menuOpen = menu?.device.id === device.id;
-						// 本机不提供远程入口：打开自己是重复窗口、远程控制自己是无意义的
+
 						const target = isSelf ? undefined : targetOf(device.id);
 						const meta = [shortId(device.id), device.online ? "" : t("deviceHubOffline")].filter(Boolean).join(" · ");
 						return (
@@ -384,7 +373,7 @@ export function DevicePanel({
 										</>
 									)}
 								</span>
-								{/* 本机不可打开：占位保持「⋯」与其它行右对齐 */}
+								{}
 								{target ? <FiChevronRight className="dp-chev" aria-hidden /> : <span className="dp-chev" aria-hidden />}
 							</li>
 						);

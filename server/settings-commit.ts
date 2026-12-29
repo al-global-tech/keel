@@ -92,13 +92,6 @@ const BOOLEAN_KEYS: readonly (keyof ClientSettings)[] = [
 	"preserveDraftAcrossConversations",
 ];
 
-/**
- * 三引擎共用的设置提交单源管线：
- * 1. 读取 `stateStore` 最新快照作为基线；
- * 2. 执行 map 语义合并（`promptOverrides` / `toolPromptOverrides` / `quickAsk` / `botDraft`）；
- * 3. 执行字段归一化与边界校验；
- * 4. 生成最小补丁写入 `stateStore.saveSettings` 并返回前后快照与变更判定。
- */
 export function commitSettingsPatch(
 	stateStore: Pick<ClientStateStore, "getSettings" | "saveSettings" | "markQuickPhrasesSeeded">,
 	clientId: string,

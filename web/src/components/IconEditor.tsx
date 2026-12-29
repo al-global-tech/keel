@@ -84,7 +84,6 @@ export function IconEditor({ slots, layout, exclude, onClose }: IconEditorProps)
 		return { slot, align, index };
 	};
 
-	/** 所有布局改写都从这里发出：pendingRef 吸收连续操作，避免服务端回执尚未到时互相覆盖。 */
 	const setLayout = (next: UiLayoutPrefs) => {
 		pendingRef.current = next;
 		appSend({ type: "set_settings", uiLayout: next });
@@ -111,7 +110,6 @@ export function IconEditor({ slots, layout, exclude, onClose }: IconEditorProps)
 		);
 	};
 
-	/** 右上角 × 一键隐藏，不必再拖到最下面的隐藏区。 */
 	const hideEntry = (id: string) => {
 		if (dragRef.current) return;
 		setLayout(applyIconHide(pendingRef.current ?? layoutRef.current, id));
@@ -152,7 +150,7 @@ export function IconEditor({ slots, layout, exclude, onClose }: IconEditorProps)
 	};
 
 	const renderChip = (entry: UiSlotEntry, inTray: boolean): ReactNode => {
-		// 固定入口（设置 / 历史 / 文件）服务端强制可见，给 × 只会让人以为点了没反应。
+
 		const hideable = !inTray && !REQUIRED_TOPBAR_ITEM_IDS.has(entry.id);
 		return (
 			<span key={entry.id} className={`icon-editor-chip-wrap${dragId === entry.id ? " dragging" : ""}`}>
@@ -251,7 +249,7 @@ export function IconEditor({ slots, layout, exclude, onClose }: IconEditorProps)
 						);
 					})}
 				</div>
-				{/* 隐藏区常驻面板底部（不跟滚动区一起滚），随时能把条目拖回任意栏位。 */}
+				{}
 				<div className="icon-editor-tray">
 					<div className="icon-editor-tray-head">
 						<span className="icon-editor-zone-title">

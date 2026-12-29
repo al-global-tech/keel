@@ -1,13 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 飞书工作台的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 通用 / 顶栏
+
 		appName: "飞书",
 		workbench: "飞书工作台",
 		statusChecking: "检测中...",
@@ -19,7 +14,6 @@ export const DICT = {
 		settingsTitle: "配置凭证与机器人",
 		settings: "⚙ 配置",
 
-		// 左栏：会话与通道
 		chatsSection: "会话与通道",
 		addChatTitle: "添加自定义会话或接收人",
 		loadingChats: "加载会话中...",
@@ -27,7 +21,6 @@ export const DICT = {
 		removeCustomChatTitle: "移除快捷会话",
 		removeCustomChatConfirm: "确认移除快捷会话 {id} 吗？",
 
-		// 中栏：消息列表
 		messagesList: "消息列表",
 		msgCount: "{n} 条",
 		selectChatPrompt: "请选择左侧会话查看消息",
@@ -39,7 +32,6 @@ export const DICT = {
 		typeImage: "图片",
 		typeFile: "文件",
 
-		// 右栏：阅读与互动
 		readerTitle: "飞书消息阅读与互动面板",
 		readerHint: "选择左侧消息以查看详情、回复会话、引用到 AI 对话、进行智能翻译或发送表情互动。",
 		senderLabel: "发送人:",
@@ -65,7 +57,6 @@ export const DICT = {
 		noSubject: "无标题消息",
 		copied: "✓ 已复制",
 
-		// 发送 / 回复弹窗
 		composeModalTitle: "✏ 发送飞书消息 / 卡片",
 		composeReplyTitle: "↩ 回复消息 ({sender})",
 		composeReplyThreadTitle: "🧵 话题回复 ({sender})",
@@ -96,7 +87,6 @@ export const DICT = {
 		emptyContent: "请输入正文内容！",
 		sendFailed: "发送失败: {error}",
 
-		// 配置弹窗
 		settingsModalTitle: "⚙ 飞书开放平台与机器人配置",
 		presetLabel: "接入模式 / 平台预设:",
 		presetFeishu: "飞书 (国内版 open.feishu.cn)",
@@ -150,7 +140,6 @@ export const DICT = {
 		saveFailed: "保存失败: {error}",
 		pickWorkspaceTitle: "选择飞书机器人执行项目根目录",
 
-		// 状态徽标
 		statusUnconfigured: "未配置",
 		statusWebhook: "Webhook 模式",
 		unreadCount: "{n} 条未读",
@@ -162,7 +151,6 @@ export const DICT = {
 		botError: "🔴 错误",
 		botStopped: "⚪ 未启动",
 
-		// 引用 / 翻译 / 撤回
 		quoteHeader: "> 【飞书消息】{sender} ({date})",
 		quoteDraftLabel: "飞书: {name}",
 		quoteCopied: "已复制引用内容到剪贴板！",
@@ -172,16 +160,14 @@ export const DICT = {
 		recallDone: "消息已成功撤回！",
 		recallFailed: "撤回失败: {error}",
 
-		// 手动添加会话
 		addChatIdPrompt: "请输入飞书会话 ID (oc_xxx / ou_xxx / 邮箱地址):",
 		addChatNamePrompt: "请输入自定义会话备注名称:",
 
-		// 宿主桥
 		unknownError: "未知错误",
 		hostTimeout: "宿主回包超时",
 	},
 	"zh-TW": {
-		// 通用 / 顶栏
+
 		appName: "飛書",
 		workbench: "飛書工作臺",
 		statusChecking: "檢測中...",
@@ -193,7 +179,6 @@ export const DICT = {
 		settingsTitle: "配置憑證與機器人",
 		settings: "⚙ 配置",
 
-		// 左栏：会话与通道
 		chatsSection: "會話與通道",
 		addChatTitle: "新增自定義會話或接收人",
 		loadingChats: "載入會話中...",
@@ -201,7 +186,6 @@ export const DICT = {
 		removeCustomChatTitle: "移除快捷會話",
 		removeCustomChatConfirm: "確認移除快捷會話 {id} 嗎？",
 
-		// 中栏：消息列表
 		messagesList: "訊息列表",
 		msgCount: "{n} 條",
 		selectChatPrompt: "請選擇左側會話檢視訊息",
@@ -213,7 +197,6 @@ export const DICT = {
 		typeImage: "圖片",
 		typeFile: "檔案",
 
-		// 右栏：阅读与互动
 		readerTitle: "飛書訊息閱讀與互動面板",
 		readerHint: "選擇左側訊息以檢視詳情、回覆會話、引用到 AI 對話、進行智慧翻譯或傳送表情互動。",
 		senderLabel: "傳送人:",
@@ -239,7 +222,6 @@ export const DICT = {
 		noSubject: "無標題訊息",
 		copied: "✓ 已複製",
 
-		// 发送 / 回复弹窗
 		composeModalTitle: "✏ 傳送飛書訊息 / 卡片",
 		composeReplyTitle: "↩ 回覆訊息 ({sender})",
 		composeReplyThreadTitle: "🧵 話題回覆 ({sender})",
@@ -270,7 +252,6 @@ export const DICT = {
 		emptyContent: "請輸入正文內容！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 配置弹窗
 		settingsModalTitle: "⚙ 飛書開放平臺與機器人配置",
 		presetLabel: "接入模式 / 平臺預設:",
 		presetFeishu: "飛書 (國內版 open.feishu.cn)",
@@ -324,7 +305,6 @@ export const DICT = {
 		saveFailed: "儲存失敗: {error}",
 		pickWorkspaceTitle: "選擇飛書機器人執行專案根目錄",
 
-		// 状态徽标
 		statusUnconfigured: "未配置",
 		statusWebhook: "Webhook 模式",
 		unreadCount: "{n} 條未讀",
@@ -336,7 +316,6 @@ export const DICT = {
 		botError: "🔴 錯誤",
 		botStopped: "⚪ 未啟動",
 
-		// 引用 / 翻译 / 撤回
 		quoteHeader: "> 【飛書訊息】{sender} ({date})",
 		quoteDraftLabel: "飛書: {name}",
 		quoteCopied: "已複製引用內容到剪貼簿！",
@@ -346,16 +325,14 @@ export const DICT = {
 		recallDone: "訊息已成功撤回！",
 		recallFailed: "撤回失敗: {error}",
 
-		// 手动添加会话
 		addChatIdPrompt: "請輸入飛書會話 ID (oc_xxx / ou_xxx / 郵箱地址):",
 		addChatNamePrompt: "請輸入自定義會話備註名稱:",
 
-		// 宿主桥
 		unknownError: "未知錯誤",
 		hostTimeout: "宿主回包超時",
 	},
 	en: {
-		// Common / top bar
+
 		appName: "Feishu",
 		workbench: "Feishu workbench",
 		statusChecking: "Checking…",
@@ -367,7 +344,6 @@ export const DICT = {
 		settingsTitle: "Configure credentials and bot",
 		settings: "⚙ Settings",
 
-		// Left column: chats and channels
 		chatsSection: "Chats & channels",
 		addChatTitle: "Add a custom chat or recipient",
 		loadingChats: "Loading chats…",
@@ -375,7 +351,6 @@ export const DICT = {
 		removeCustomChatTitle: "Remove shortcut chat",
 		removeCustomChatConfirm: "Remove the shortcut chat {id}?",
 
-		// Middle column: message list
 		messagesList: "Messages",
 		msgCount: "{n} messages",
 		selectChatPrompt: "Select a chat on the left to see its messages",
@@ -387,7 +362,6 @@ export const DICT = {
 		typeImage: "Image",
 		typeFile: "File",
 
-		// Right column: reader and actions
 		readerTitle: "Feishu message reader and interactions",
 		readerHint:
 			"Pick a message on the left to see its details, reply in the chat, quote it into the AI conversation, translate it, or react with an emoji.",
@@ -414,7 +388,6 @@ export const DICT = {
 		noSubject: "Untitled message",
 		copied: "✓ Copied",
 
-		// Compose / reply modal
 		composeModalTitle: "✏ Send a Feishu message / card",
 		composeReplyTitle: "↩ Reply to message ({sender})",
 		composeReplyThreadTitle: "🧵 Reply in thread ({sender})",
@@ -445,7 +418,6 @@ export const DICT = {
 		emptyContent: "Enter a message body first.",
 		sendFailed: "Send failed: {error}",
 
-		// Settings modal
 		settingsModalTitle: "⚙ Feishu Open Platform and bot settings",
 		presetLabel: "Integration mode / platform preset:",
 		presetFeishu: "Feishu (China, open.feishu.cn)",
@@ -501,7 +473,6 @@ export const DICT = {
 		saveFailed: "Save failed: {error}",
 		pickWorkspaceTitle: "Choose the project root the Feishu bot runs in",
 
-		// Status badges
 		statusUnconfigured: "Not configured",
 		statusWebhook: "Webhook mode",
 		unreadCount: "{n} unread",
@@ -513,7 +484,6 @@ export const DICT = {
 		botError: "🔴 Error",
 		botStopped: "⚪ Not running",
 
-		// Quote / translate / recall
 		quoteHeader: "> [Feishu message] {sender} ({date})",
 		quoteDraftLabel: "Feishu: {name}",
 		quoteCopied: "Quoted content copied to the clipboard.",
@@ -524,22 +494,18 @@ export const DICT = {
 		recallDone: "Message recalled.",
 		recallFailed: "Recall failed: {error}",
 
-		// Manually adding a chat
 		addChatIdPrompt: "Enter the Feishu chat ID (oc_xxx / ou_xxx / email address):",
 		addChatNamePrompt: "Enter a display name for this chat:",
 
-		// Host bridge
 		unknownError: "unknown error",
 		hostTimeout: "Host reply timed out",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

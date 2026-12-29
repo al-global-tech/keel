@@ -14,10 +14,6 @@ export interface SessionGatingRefreshHost {
 	botFaceOf(conv: Conversation): unknown;
 }
 
-/**
- * 会话门控 / 插件工具刷新的运行态：运行中的回合不立刻改活动工具表（避免同一回合工具列表变化
- * 打穿输入缓存），推迟到下一轮 `agent_start` 重放。
- */
 export function createSessionGatingRefresh(host: SessionGatingRefreshHost) {
 	const deferredPluginSync = new Set<string>();
 	const isSessionBusy = (conv: Conversation, session: unknown): boolean =>

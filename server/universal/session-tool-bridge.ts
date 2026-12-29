@@ -1,8 +1,3 @@
-/**
- * 会话工具桥接与内部 MCP 装配（从 `UniversalSession` 拆出）。
- *
- * 负责发现磁盘技能、组装 `buildKeelHostTools` 宿主工具候选，以及筛选内部 MCP 工具。
- */
 import { join } from "node:path";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ServerMessage, ToolBridgeEngineId } from "../../shared/protocol.js";
@@ -53,7 +48,6 @@ export interface SessionToolBridgeHost {
 	send?(msg: ServerMessage): void;
 }
 
-/** 工具桥接里的 `skill` 目录：磁盘发现的技能减去设置里禁用的那些。 */
 export function bridgeSkills(host: SessionToolBridgeHost, cwd: string): SkillCatalogEntry[] {
 	const disabled = new Set(host.getStateStore()?.getSettings(host.clientId)?.disabledSkills ?? []);
 	return discoverDiskSkills({ cwd, agentDir: host.agentDir })

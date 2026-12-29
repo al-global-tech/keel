@@ -17,12 +17,6 @@ interface ClientTerminalEntry {
 	getLang: () => ServerLang;
 }
 
-/**
- * 引擎无关的客户端级用户终端注册表（单源持有 `ownerKind: "client"` 终端）。
- *
- * 生命周期独立于任何对话引擎（Pi / DSH / Claude / Codex / Agy / Durable）与单次 WebSocket 连接：
- * 切换引擎、切换对话或断线重连都不会销毁或隐藏用户自己打开的终端。
- */
 export class ClientTerminalRegistry {
 	private readonly clients = new Map<string, ClientTerminalEntry>();
 
@@ -115,11 +109,6 @@ export class ClientTerminalRegistry {
 		entry.sinks.delete(send);
 	}
 
-	/**
-	 * 拦截并处理属于客户端级（`ownerKind: "client"`）的终端消息。
-	 * 返回 `true` 表示已由独立终端宿主接管，不再进入引擎路由；
-	 * 返回 `false` 表示属于对话级（`ownerKind: "conversation"` / `agentBash`）或非终端消息。
-	 */
 	handleMessage(clientId: string, msg: ClientMessage, pasteContext?: NativeCliPasteContext): boolean {
 		switch (msg.type) {
 			case "terminal_create": {

@@ -1,4 +1,3 @@
-/// <reference lib="dom" />
 import { getMessage } from "./i18n.js";
 
 export const BRIDGE_VERSION = 1;

@@ -11,16 +11,6 @@ export { CLAIM_FILES_TOOL_NAME };
 
 export const CLAIM_FILES_ACTIONS = ["claim", "release", "list"] as const;
 
-/**
- * 工具提示词（纯英文精简，三处职责分离）：description 说这是什么，snippet 说何时想起它，
- * 这里说「怎么做 / 顺序 / 禁区」。
- *
- * 现实一点：**主对话的提示词是宿主渲染的**（`server/prompt-composer.ts`，`{{guidelines}}` 那段
- * 已经下线），所以 guidelines 真正落地的地方是子代理（走 SDK 默认提示词）与工具提示词编辑器；
- * 主对话的行为触发点靠两件事：snippet（进工具列表）+ 每轮开头的事实注入
- * （`claimBriefingText` → `HostToolPorts.claimReminder` → `domains/turns/turn-context.ts` 的持久旁注）。
- * 两处都改了，才叫「改提示词」。
- */
 export const CLAIM_FILES_PROMPT_GUIDELINES = [
 	"Claim before your first edit once you know the paths: this table is how a parallel run sees you coming",
 	"Conflicting paths come back as conflicts (first-wins): steer around them or ask the user, never overwrite",
@@ -105,7 +95,7 @@ export function makeClaimFilesTool(host: ClaimFilesHost, lang?: () => ServerLang
 						{ ttl },
 					)}`;
 				});
-				// 本对话自己的（前几轮遗留）必须能认出来：否则读表的人会把它们当成并发会话——真这么误判过。
+
 				const ownCount = rows.filter((c) => c.ownerConvId === self.convId).length;
 				if (ownCount > 0) {
 					lines.push(
@@ -262,13 +252,6 @@ export interface ParallelPeerView {
 	isSubagent?: boolean;
 }
 
-/**
- * 新一轮开始时的认领收尾：本对话上一轮已经结束，它留下的认领不再代表「正在开工」。
- *
- * 旧实现只靠 TTL，认领能活过好几十轮；下一条对话（甚至本对话的下一轮）看到它们，
- * 会当成并发会话去绕行——真这么误判过。释放是异步的，所以读侧同步过滤掉自己的旧行，
- * 不让「刚发起的释放还没落盘」变成一次假提示。
- */
 export function refreshClaimsForTurn(store: ClaimStore | undefined, cwd: string, convId: string): Claim[] {
 	if (!store) return [];
 	void store.release(cwd, convId).catch(() => {});
@@ -279,19 +262,17 @@ export interface ClaimBriefingInput {
 	cwd: string;
 	self: { convId: string; title: string };
 	claims: readonly Claim[];
-	/** 同项目里当前正在运行的其他对话（不含自己）；缺省 = 无。 */
+
 	peers?: readonly ParallelPeerView[];
-	/** 本对话已经写过的文件（`extractTouches` 的结果）；惰性求值：没有别人的认领时一次都不算。 */
+
 	touches?: () => readonly TouchedFile[];
 }
 
-/** 简报最多列几条认领：覆盖常规多文件重构（30 条），仅防极端情况撑爆上下文。 */
 const BRIEFING_MAX_CLAIMS = 30;
 const BRIEFING_MAX_PEERS = 5;
 
-/** 简报里的路径一律项目相对：模型读的是相对路径，绝对路径只是白烧 token。 */
 function briefingPath(cwd: string, path: string): string {
-	// 越界判定走单源（`server/path-boundary.ts`）：这里只是展示层，但「是否在项目内」只能有一个答案。
+
 	if (!isInsideRoots(path, [cwd], cwd)) return path;
 	const rel = relative(cwd, path);
 	return rel ? rel.split(sep).join("/") : path;
@@ -315,14 +296,6 @@ function formatPeerNames(peers: readonly ParallelPeerView[]): string {
 const PARALLEL_ASK_CUE =
 	"assess conflict risk first; if you need the same file, coordinate with the owner or use ask_user_question (continue in parallel / wait / watch read-only).";
 
-/**
- * 每轮开工前的「认领简报」（认领表与并行运行者的**统一读侧出口**）：
- *
- * - 只列**别人持有**的认领与**正在并行**的其他对话：自己的认领不构成「需要绕行」的信息；
- * - 既无别人认领、也无并行运行者 = 返回 `undefined` = 这一轮完全不多一段话（零成本，不动前缀缓存）；
- * - 自己已经认领过路径时，省略重复的 `claim_files` 引导句，节省上下文；
- * - 文案必须**确定**（排序、不带剩余 TTL）：同一份状态每轮渲染出同一个字符串，缓存前缀才不会被抖碎。
- */
 export function claimBriefingText(input: ClaimBriefingInput): string | undefined {
 	const others = input.claims
 		.filter((c) => c.ownerConvId !== input.self.convId)
@@ -358,7 +331,7 @@ export function claimBriefingText(input: ClaimBriefingInput): string | undefined
 			? `Steer around the claimed paths above; ${PARALLEL_ASK_CUE}`
 			: `Before editing this project, state your own paths (claim_files, action="claim"); steer around the list above, and ${PARALLEL_ASK_CUE}`,
 	);
-	// 已经写过的文件撞上别人的认领：这是唯一需要现在就打断的信号（其余只是「知道一下」）。
+
 	const clashes = matchClaims([...(input.touches?.() ?? [])], others, input.cwd);
 	if (clashes.length > 0) {
 		const paths = clashes.map(

@@ -195,8 +195,7 @@ describe("http-assets", () => {
 	});
 
 	it("/api/locales 返回包列表与默认语言", () => {
-		// defaultLocale 跟着宿主系统语言（KEEL_LOCALE / LANG）走：不钉死它，测试结果就取决于
-		// 跑测的机器（macOS 上常为 null，CI 上是字符串）。这里显式给一份语言再断言形状。
+
 		const prev = process.env.KEEL_LOCALE;
 		process.env.KEEL_LOCALE = "zh-CN";
 		cleanups.push(() => {

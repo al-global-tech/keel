@@ -1,13 +1,5 @@
 const STYLE_ID = "quota-watch-style";
 
-/**
- * 底栏小卡片的**内容样式**（外壳归宿主：`web/src/components/FooterSlotPopover.tsx`）。
- * 只用宿主已有的设计令牌（`--text` / `--border` / `--accent` / `--green|amber|red`），跟着主题走，不写死颜色；
- * 这里不出现 `position: fixed` / `z-index` / 外层阴影 —— 那是宿主的活儿。
- *
- * 排版取「余额为主角」：主数字大一号、拆分退成 chips、新鲜度与刷新进度放在同一行，
- * 这样「数字在动」与「数据多旧」两件事都不用读文字找。
- */
 const CSS = `
 .qw-card {
 	width: 306px;
@@ -241,7 +233,7 @@ const CSS = `
 export function ensureStyles() {
 	const existing = document.getElementById(STYLE_ID);
 	if (existing) {
-		// 插件热重载时内容会变：同 id 直接换文本，别让旧样式赖着
+
 		existing.textContent = CSS;
 		return;
 	}

@@ -1,12 +1,7 @@
-/// <reference lib="dom" />
-
 import { useSyncExternalStore } from "react";
 
-// 安静模式（issue #956）的偏好单源：纯展示偏好，不进服务端设置、不进协议。
-// "藏不藏" 由这里决定；"长什么样" 由 web/src/quiet-fold.ts + 渲染层决定；主题无关。
 const QUIET_MODE_SETTINGS_KEY = "pi-web-ui:quiet-mode";
 
-/** fold = 每轮留一行可点的折叠行；zero = 不留痕迹，仅悬停露出入口。 */
 export type QuietModeStyle = "fold" | "zero";
 
 export interface QuietModeSettings {

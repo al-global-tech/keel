@@ -122,16 +122,9 @@ export function useChat() {
 	});
 	const wsRef = useRef<WebSocket | null>(null);
 	const bridgeRef = useRef(makeTerminalBridge());
-	/**
-	 * 导航 op 的唯一拥有者（建会话 / 切工作区 / 切会话的进度条与兜底）。
-	 * 决策权在它手里：要发什么、什么时候算完、超时怎么办——组件与 `send.ts` 只调 `start()`。
-	 */
+
 	const opsRef = useRef<NavigationOps | null>(null);
-	/**
-	 * 取导航 op 服务（懒建 + 自愈）：卸载会 `dispose` 整个 scope 树，而 StrictMode 的
-	 * 「挂载 → 卸载 → 再挂载」会让 effect 跑两遍——所以这里按「已收摊就重建」取，
-	 * 不做成一次性单例，否则第二次挂载后 `ops.start()` 会静默失效。
-	 */
+
 	const ensureOps = () => {
 		if (!opsRef.current || opsRef.current.scope.disposed) opsRef.current = new NavigationOps({ dispatch });
 		return opsRef.current;
@@ -151,7 +144,6 @@ export function useChat() {
 	const questionSourceRef = useRef<QuestionSource>("live");
 	const serverRunIdRef = useRef<string | null>(null);
 
-	// 带上手上那份快照的 rev：服务端按它补增量，对不上才重发全量（issue #965）。
 	const requestState = (ws: WebSocket | null): void => {
 		if (!isWsOpen(ws)) return;
 		const rev = chatApi.current.chat.state?.rev;
@@ -185,15 +177,13 @@ export function useChat() {
 	}, []);
 
 	useEffect(() => {
-		// 进度条的收尾不再由这个 hook 判定：决策权在 `NavigationOps`（落地 / 服务端终态 / 断连 / 超时
-		// 全走同一个 `settle`）。这里只留「卸载即收摊」，保证页面离开时子 scope 一起回滚。
+
 		const instance = ensureOps();
 		return () => instance.dispose("unmounted");
-		// `ensureOps` 只读 ref，依赖故意留空。
+
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// 「已声明、还没确认」的目标工作目录：让「先切项目再新建对话」的意图跟着消息走（见 pending-workspace）。
 	const pendingCwdRef = useRef<PendingCwd>(null);
 	const pendingNewChatPromoteRef = useRef<{ prevConvId?: string } | null>(null);
 
@@ -378,7 +368,6 @@ export function useChat() {
 		chat.state?.engineCapabilities,
 	]);
 
-	// 用量采样：每帧都调，`recordUsageSample` 自己判「读数没变就不记」，所以只会在真的花钱/涨上下文时落一条。
 	useEffect(() => {
 		const state = chat.state;
 		if (!state) return;

@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-// align-captions-cjk：把口播稿的 display token 对齐到 ASR 词级时间戳（中文/中英混排安全）。
-//
-//   node scripts/align-captions-cjk.mjs --tokens script-tokens.json --words transcript.json \
-//        --out captions.json [--tail 0.6] [--min-coverage 0.35]
-//
-// 治的是什么：插件市场里的 align-captions.mjs 用 /[^a-z0-9]/ 归一化，中文会被整段剥空，
-// 于是每个 token 的 spoken 形式为空、时间全部塌到第一个词的 start，而脚本仍打印 "clean"、
-// 退出码 0 —— 字幕挤在 0 秒且没有任何告警。这里保留 \p{L}\p{N}，做字符级单调 DP 对齐，
-// 再用线性插值跨过 ASR 的错字/繁体差异：时间只取 ASR，字幕文字始终用稿子的 display 层。
-//
-// 入参：
-//   tokens: { lines: [ { id, tokens: [ "词" | { display, spoken } ] } ] }
-//   words:  [ { text, start, end } ]  或  { words: [ ... ] }
-// 产出：
-//   { lines: [ { id, end, w: [ [display, start], ... ] } ] }  ← 直接喂字幕轨的 LINES 数组
-//
-// 退出码：0 正常（允许告警）/ 2 入参有问题 / 3 覆盖率低于 --min-coverage
 
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -42,14 +25,12 @@ const stream = Array.isArray(parsedWords) ? parsedWords : (parsedWords.words ?? 
 if (!script?.lines?.length) die("tokens file has no lines[]");
 if (!stream.length) die("words file has no words[] / is empty");
 
-// 保留任意书写系统的字母与数字：中文、日文、拉丁、数字都不丢。
 const norm = (s) =>
 	String(s ?? "")
 		.normalize("NFKC")
 		.toLowerCase()
 		.replace(/[^\p{L}\p{N}]/gu, "");
 
-// ---- 听到的一侧：每个字符带插值后的时间 ----
 const heard = [];
 for (const w of stream) {
 	const chars = [...norm(w.text)];
@@ -61,9 +42,8 @@ for (const w of stream) {
 }
 if (!heard.length) die("words file normalizes to no characters");
 
-// ---- 稿子的一侧：每个字符记住它属于哪个 token ----
 const target = [];
-const tokenStart = []; // 扁平 token 序号 -> 它在 target 里的首字符下标
+const tokenStart = [];
 let tokenCount = 0;
 for (const line of script.lines) {
 	for (const tok of line.tokens) {
@@ -71,21 +51,19 @@ for (const line of script.lines) {
 		tokenStart[tokenCount] = target.length;
 		const chars = [...norm(spoken)];
 		for (const ch of chars) target.push({ ch, token: tokenCount });
-		// 纯标点 token 归一化后为空，但仍要占一个锚点，否则 tokenStart 会错位。
+
 		if (!chars.length) target.push({ ch: "", token: tokenCount, empty: true });
 		tokenCount++;
 	}
 }
 if (!target.length) die("tokens normalize to no characters");
 
-// ---- 单调对齐（编辑距离 DP，回溯时只把字符相等的位置当作锚点）----
 const n = target.length;
 const m = heard.length;
 const MATCH = 2;
 const MISMATCH = -1;
 const GAP = -1;
 
-// dir：0 = 对角（匹配/失配），1 = 上（跳过稿子字符），2 = 左（跳过听到的字符）
 let dir = null;
 if (n * m <= 4_000_000) {
 	dir = new Uint8Array((n + 1) * (m + 1));
@@ -135,7 +113,7 @@ if (dir) {
 		}
 	}
 } else {
-	// 超长稿子：小窗口贪心单调走位，顺序保证不变，精度略降。
+
 	let i = 0;
 	let j = 0;
 	const LOOK = 4;
@@ -165,7 +143,6 @@ let matched = 0;
 for (const t of times) if (t !== null) matched++;
 const coverage = matched / n;
 
-// ---- 补洞：锚点之间线性插值，首尾按平均字时长外推 ----
 const known = [];
 for (let i = 0; i < n; i++) if (times[i] !== null) known.push(i);
 if (!known.length) {
@@ -187,7 +164,6 @@ if (!known.length) {
 	for (let i = lastKnown + 1; i < n; i++) times[i] = times[lastKnown] + perChar * (i - lastKnown);
 }
 
-// ---- 出字幕行 ----
 const round = (x) => Math.round(x * 100) / 100;
 const audioEnd = heard[heard.length - 1].t;
 const out = { lines: [] };
@@ -209,7 +185,6 @@ for (let li = 0; li < script.lines.length; li++) {
 	out.lines.push({ id: line.id ?? li, w, end: round(end) });
 }
 
-// 单调性自检：字幕开始时间必须全程不倒退，否则字幕轨会叠字。
 let monotonic = true;
 let prevT = -Infinity;
 for (const line of out.lines) {

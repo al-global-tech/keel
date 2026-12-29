@@ -1,6 +1,6 @@
 export function resolveBotCwd(value: string, base: string): string {
 	const trimmed = value.trim();
-	// SSH 智能体：直连设备工作区原样透传（ssh://user@host:port/path），由服务端规范化。
+
 	if (/^ssh:\/\//i.test(trimmed)) return trimmed;
 	const path = trimmed.replace(/\\/g, "/");
 	if (!path) return "";

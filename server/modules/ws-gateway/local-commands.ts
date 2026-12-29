@@ -1,9 +1,3 @@
-/**
- * WS 网关的本地命令：客户端消息里由本进程直接处理的 20 类命令。
- *
- * 从 server/modules/ws-gateway/index.ts 拆出（见 design/2026-12-17-ws-gateway-split.md）。
- * 无状态工厂直接 import；连接级状态由 LocalCommandLink 注入，let 变量必须实时读写。
- */
 import type { DispatchSession } from "../../core/runtime/engine-service.js";
 import type { ServerMessage } from "../../../shared/protocol.js";
 import { managedRefusal } from "../../managed.js";
@@ -20,7 +14,6 @@ import { respondState } from "./snapshot.js";
 import type { PendingCommandQueue } from "../../ws-pending-queue.js";
 import type { TrackedWebSocket } from "./index.js";
 
-/** 连接级状态端口：let 变量必须实时读写。 */
 export interface LocalCommandLink {
 	send: (msg: ServerMessage) => boolean | void;
 	clientId(): string | null;
@@ -146,7 +139,7 @@ export function createLocalCommands(
 		}
 		const refusal = managedRefusal(msg.type, MANAGED) ?? tabsRefusal(msg.type, TABS);
 		if (refusal) {
-			// 请求型消息必须回它自己的结果包（notice 只是附加提示），否则等待方永久 loading。
+
 			refuse(msg, { text: refusal, textEn: refusal, error: refusal }, send);
 			return;
 		}
@@ -204,7 +197,7 @@ export function createLocalCommands(
 				msg.type === "new_cli_chat" ||
 				msg.type === "switch_conversation" ||
 				msg.type === "switch_session" ||
-				// 统一会话命令按 `key.engine` 路由：不交给 broker，跨引擎会话就落到 pi 的桥接器上 → session_not_found。
+
 				msg.type === "open_session_command" ||
 				msg.type === "session_command" ||
 				msg.type === "dismiss_conversation" ||

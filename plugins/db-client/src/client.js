@@ -9,7 +9,6 @@ function esc(s) {
 
 let reqSeq = 0;
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 export default {
@@ -1331,7 +1330,6 @@ export default {
 			}
 		});
 
-		// 宿主全局语言单源：首帧 t() 已按 locale.current() 取词，切语言后重渲染
 		let offLocale = null;
 		let onLocaleEvent = null;
 		try {

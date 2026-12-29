@@ -61,12 +61,7 @@ export async function matrixApi(homeserverUrl, accessToken, method, path, payloa
 }
 
 export class MatrixBotBridge {
-	/**
-	 * @param {object} options
-	 * @param {any} options.host
-	 * @param {() => any} options.getConfig
-	 * @param {(level: string, msg: string) => void} [options.log]
-	 */
+
 	constructor({ host, getConfig, log } = {}) {
 		this.host = host;
 		this.getConfig = getConfig;

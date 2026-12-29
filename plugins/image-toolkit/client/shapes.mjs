@@ -2,12 +2,6 @@ export const CROP_SHAPES = ["rect", "rounded", "ellipse", "circle", "diamond", "
 
 const K = 0.5522847498307936;
 
-/**
- * 形状路径命令。
- * @param shape  CROP_SHAPES 里的值（"circle" 与 "ellipse" 路径相同，区别只在比例约束）
- * @param w,h    外接矩形尺寸（像素）
- * @param radiusPct  圆角矩形专用：半径占短边百分比（0..50）
- */
 export function shapeCommands(shape, w, h, radiusPct = 12) {
 	const cx = w / 2;
 	const cy = h / 2;

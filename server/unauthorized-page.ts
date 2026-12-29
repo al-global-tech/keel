@@ -1,28 +1,19 @@
-/**
- * 未授权（401）页：口令表单。
- *
- * 表单必须是**原生 POST** + 账号域(`autocomplete="username"`) + 密码域
- * (`autocomplete="current-password"`)，提交后由 `server/auth-login.ts` 的
- * `POST /__pi/auth` 校验并 303 回跳——只有这样浏览器密码管理器才会提示保存密码。
- * 不要再改成 JS `preventDefault()` + `?token=` 跳转（那样永远不弹保存提示）。
- */
 import { pick } from "./i18n.js";
 
 export interface UnauthorizedPageOptions {
 	isLoopback: boolean;
 	isStaleCookie: boolean;
 	port: number;
-	/** 上一次表单提交的口令错误（`?auth_error=1`）。 */
+
 	authFailed?: boolean;
-	/** 登录成功后的回跳路径（已由 `sanitizeNextPath` 清洗）。 */
+
 	nextPath?: string;
-	/** 渲染语言（zh / en / 已安装语言包代码）。缺省 zh。 */
+
 	lang?: string;
-	/** 语言切换器里列出的语言（code + 原生名）。缺省只给 zh / en。 */
+
 	langs?: { code: string; nativeName: string }[];
 }
 
-/** 登录页语言 cookie：localStorage 在登录前读不到，cookie 是唯一能从服务端读到的语言偏好。 */
 export const LANG_COOKIE = "pi_web_lang";
 export const DEFAULT_LANGS: { code: string; nativeName: string }[] = [
 	{ code: "zh", nativeName: "简体中文" },
@@ -37,7 +28,6 @@ function normalizeLangCode(raw: unknown): string | null {
 	return code.replace(/_/g, "-");
 }
 
-/** 从 `Accept-Language` 里取第一个可用语言（浏览器默认偏好）。 */
 function fromAcceptLanguage(header: string | null | undefined, available: readonly string[]): string | null {
 	if (!header) return null;
 	const wanted = header
@@ -54,10 +44,6 @@ function fromAcceptLanguage(header: string | null | undefined, available: readon
 	return null;
 }
 
-/**
- * 登录页语言：显式 `?lang=` > cookie（上次选过的）> Accept-Language > zh。
- * 只认 available 里的代码，避免被任意字符串影响渲染。
- */
 export function resolvePageLang(input: {
 	query?: unknown;
 	cookie?: string | null;
@@ -80,12 +66,10 @@ export function resolvePageLang(input: {
 	return { lang: "zh", explicit: false };
 }
 
-/** 生成语言 cookie（一年有效，SameSite=Lax：登录页与主界面同源）。 */
 export function buildLangCookie(lang: string): string {
 	return `${LANG_COOKIE}=${encodeURIComponent(lang)}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 
-/** 从 Cookie 头里取语言 cookie。 */
 export function readLangCookie(header: string | null | undefined): string | null {
 	if (!header) return null;
 	for (const part of header.split(";")) {
@@ -109,7 +93,7 @@ export function renderUnauthorizedHtml(options: UnauthorizedPageOptions): string
 	const { isLoopback, isStaleCookie, authFailed = false, nextPath = "/" } = options;
 	const lang = options.lang || "zh";
 	const langs = options.langs && options.langs.length > 0 ? options.langs : DEFAULT_LANGS;
-	// 统一走服务端文案单源：zh 内联、其它语言先查已安装语言包（server/i18n.ts 的 pick），再回落英文。
+
 	const tx = (zh: string, en: string, key: string) => pick(lang, zh, en, key);
 	const title = isStaleCookie
 		? tx("访问口令已失效", "Access token expired", "auth.page.titleExpired")
@@ -163,7 +147,7 @@ export function renderUnauthorizedHtml(options: UnauthorizedPageOptions): string
 body {
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	background-color: var(--bg);
-	background-image: 
+	background-image:
 		radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 40%),
 		radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
 	background-attachment: fixed;

@@ -3,7 +3,6 @@ import { detectLang, makeT } from "./i18n.mjs";
 
 const LANE_FILTER = { input: "input", model: "model", tools: "tools" };
 
-/** 泳道 / 页签 / 状态：接口取值 → 词典键（未知取值原样回退）。 */
 const LANE_KEY = { input: "laneInput", model: "laneModel", tools: "laneTools" };
 const TAB_KEY = { overview: "tabOverview", preview: "tabPreview", raw: "tabRaw", source: "tabSource" };
 const STATUS_KEY = { done: "statusDone", running: "statusRunning", error: "statusError" };
@@ -88,7 +87,7 @@ function laneColor(seg) {
 
 export default {
 	mount(container, ctx) {
-		// 默认跟界面语言；面板内的 EN / 中文 按钮只覆盖本面板。
+
 		let lang = detectLang();
 		const t = makeT(() => lang);
 		let convs = [];
@@ -329,7 +328,7 @@ export default {
 			qEl.placeholder = t("search");
 			replayBtn.textContent = replay.on ? `⏹ ${t("exitReplay")}` : `▶ ${t("replay")}`;
 			replayBtn.classList.toggle("on", replay.on);
-			// Target language self-name (EN / CN), not UI copy.
+
 			langBtn.textContent = lang === "zh" ? "EN" : "CN";
 			clearBtn.textContent = `🗑 ${t("clear")}`;
 		}

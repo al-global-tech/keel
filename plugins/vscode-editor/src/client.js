@@ -51,7 +51,6 @@ const b64 = {
 
 const shQuote = (s) => `'${String(s ?? "").replace(/'/g, "'\\''")}'`;
 
-// ---- i18n（插件只维护 ZH/EN 字典，选哪个语言由宿主决定；注释可保留中文） ----
 const HOST_LANG_KEY = "pi-web-ui:lang";
 const UI_LOCALE_EVENT = "pi-web-ui:locale";
 function normalizeLangTag(v) {
@@ -64,7 +63,7 @@ function normalizeLangTag(v) {
 	if (s === "en" || s.startsWith("en-")) return "en";
 	return null;
 }
-/** 宿主当前语言单源：host.locale.current()（老宿主回退 localStorage）。 */
+
 function hostLangRaw() {
 	try {
 		const api = window.__piWebUiHost?.locale;
@@ -80,7 +79,7 @@ function hostLangRaw() {
 function resolveInitialLang() {
 	const tag = normalizeLangTag(hostLangRaw());
 	if (tag) return tag;
-	// 宿主支持多语言但插件仅中英：非中英宿主语言回落到英文
+
 	if (String(hostLangRaw()).trim()) return "en";
 	try {
 		if ((navigator.language || "").toLowerCase().startsWith("en")) return "en";
@@ -1130,16 +1129,13 @@ export default {
 		const flatFiles = new Set();
 		const tabs = new Map();
 		let activeTk = null;
-		/**
-		 * 编辑组（VS Code 式）：每个组有自己的标签集合与 CodeMirror 视图。
-		 * 全局 `tabs` 仍是「文件 → 文档状态」单源，组只决定“哪些标签显示在哪个窗格”。
-		 */
+
 		const groups = new Map();
 		let groupSeq = 0;
 		let activeGroupId = null;
-		/** 分屏树：叶子 = 组，split = 行/列容器；合并时自动收拢单子节点。 */
+
 		let layoutRoot = null;
-		/** 当前聚焦组的视图/状态镜像（既有单视图代码继续用它）。 */
+
 		let view = null;
 		const pinnedTabs = new Set();
 		const multiSel = new Set();
@@ -1159,7 +1155,7 @@ export default {
 		}
 		if (saveBtnEl) saveBtnEl.addEventListener("click", () => void saveActive());
 		if (saveAsBtnEl) saveAsBtnEl.addEventListener("click", () => void saveAsActive());
-		// 插件语言只跟宿主走：host.locale.onChange（v19+）为主，locale 事件 / storage 兼容老宿主。
+
 		const followHostLang = (raw) => {
 			const text = String(raw ?? "").trim();
 			const mapped = text ? (normalizeLangTag(text) ?? "en") : null;
@@ -1314,7 +1310,7 @@ export default {
 				EditorState.allowMultipleSelections.of(true),
 				roComp.of([
 					EditorState.readOnly.of(!!tabs.get(g?.active)?.readonly),
-					// 只读文件连 contenteditable 一起关：手机上点进去不会弹键盘（readOnly 本身仍能选中/复制）
+
 					EditorView.editable.of(!tabs.get(g?.active)?.readonly),
 				]),
 				indentOnInput(),
@@ -1365,7 +1361,7 @@ export default {
 				langComp.of(langFor(parseTk(g?.active ?? "local:").path) ?? []),
 				themeComp.of(isLightTheme() ? cmLight : oneDark),
 				EditorView.updateListener.of((u) => {
-					// 状态可能随标签跨组迁移：组身份必须以“哪个 view 在发事件”为准，不能闭包旧组。
+
 					const g = groupOfView(u.view);
 					if (!g) return;
 					if (u.docChanged || u.selectionSet) {
@@ -1406,10 +1402,6 @@ export default {
 			refreshSaveBtn();
 		}
 
-		// ---------------------------------------------------------------------------
-		// 编辑组（VS Code 式分屏）：组 = 标签集合 + 自己的 EditorView；布局 = 叶子/split 树。
-		// 全局 tabs 仍是文档单源，组只负责“文件显示在哪个窗格”。
-		// ---------------------------------------------------------------------------
 		const emptyHintHTML = () => `${esc(tr("emptyMain"))}<br><small>${esc(tr("emptyHint"))}</small>`;
 		const groupById = (gid) => groups.get(gid) ?? null;
 		const activeGroup = () => groups.get(activeGroupId) ?? [...groups.values()][0] ?? null;
@@ -1614,7 +1606,7 @@ export default {
 			const t = tabs.get(g.active);
 			if (t) t.state = g.view.state;
 		}
-		/** 把一个组的当前标签渲染进它自己的 view（不切换焦点）。 */
+
 		function loadGroupActive(g) {
 			const t = g?.active ? tabs.get(g.active) : null;
 			if (!t) {
@@ -1718,7 +1710,7 @@ export default {
 			renderTabs();
 			ensureActiveGroup();
 		}
-		/** 按 split 树顺序取相邻组（delta = ±1）。 */
+
 		function adjacentGroup(gid, delta) {
 			const order = flattenGroupIds(layoutRoot);
 			const idx = order.indexOf(gid);
@@ -2316,11 +2308,7 @@ export default {
 		}
 
 		let suppressTabClickAt = 0;
-		/**
-		 * 标签拖拽用 Pointer 事件（不用 HTML5 DnD，行为与宿主顶栏一致）：
-		 * 桌面按住移动 6px 即拖；触屏长按走右键菜单里的「移到上一组/下一组」，不抢长按手势。
-		 * 落点可以是任意编辑组（标签栏或正文区），对应 VS Code「拖到窗格里」。
-		 */
+
 		function beginTabPointerDrag(ev, key, el) {
 			if (ev.button !== 0 || ev.pointerType === "touch") return;
 			let dropGroup = null;
@@ -2363,7 +2351,7 @@ export default {
 				clearTarget();
 				if (!commit || !press.active || !press.moved) return;
 				suppressTabClickAt = Date.now();
-				// 只封松手后同步补的 click，避免随后正常点击被吞
+
 				window.setTimeout(() => {
 					suppressTabClickAt = 0;
 				}, 50);
@@ -2392,7 +2380,7 @@ export default {
 			for (const g of groups.values()) {
 				const box = g.tabsEl;
 				box.innerHTML = "";
-				// 固定标签始终排在同组前面（稳定排序保留原有相对顺序）
+
 				const keys = [...g.keys].sort((a, b) => Number(pinnedTabs.has(b)) - Number(pinnedTabs.has(a)));
 				for (const k of keys) {
 					const t = tabs.get(k);
@@ -2435,7 +2423,6 @@ export default {
 			refreshSaveBtn();
 		}
 
-		/** 触屏没有右键：长按标签弹同一份菜单。 */
 		function armTabLongPress(el, key) {
 			let timer = null;
 			let origin = null;
@@ -2756,7 +2743,7 @@ export default {
 				renderQuick();
 				ev.preventDefault();
 			} else if (ev.key === "Enter" && ms[quickSel] && ms[quickSel].type !== "dir") {
-				// 回车打开会随后把焦点交给编辑器；不吃掉默认行为的话，同一个 Enter 会在新文件里插一行
+
 				ev.preventDefault();
 				ev.stopPropagation();
 				const t = ms[quickSel];
@@ -2887,7 +2874,7 @@ export default {
 		}
 
 		let menuOpenedAt = 0;
-		/** 统一的菜单渲染：items = [label, fn|null] */
+
 		function showMenuItems(x, y, items) {
 			menuEl.innerHTML = "";
 			for (const [label, fn] of items) {
@@ -3041,7 +3028,7 @@ export default {
 			menuEl.classList.add("vsc-hidden");
 		}
 		const onDocClick = () => {
-			// 长按（触屏）后松开手指会紧接一个 click：刚弹出的菜单不能被它立刻关掉。
+
 			if (Date.now() - menuOpenedAt < 350) return;
 			hideMenu();
 		};
@@ -3093,7 +3080,7 @@ export default {
 						t.crlf = r.text.includes("\r\n");
 						t.dirty = false;
 						t.conflict = false;
-						// 磁盘内容变了：丢掉离屏组里的旧 EditorState 缓存，下次激活从新文本重建
+
 						delete t.state;
 					}
 					t.savedSize = r.size;
@@ -3440,7 +3427,7 @@ export default {
 					toast(tr("noSsh"));
 					return;
 				}
-				// 文件夹 / ZIP 拖放：保留目录结构，ZIP 自动解到落点目录（复用落点规则 + 服务端 ZipSlip 防护）
+
 				void collectDropEntries(ev.dataTransfer).then((entries) => uploadEntriesTo(t.scope, t.dir, entries));
 			});
 		}

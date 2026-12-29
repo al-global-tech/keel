@@ -1,23 +1,3 @@
-/**
- * 子代理家谱的落盘标记（对齐 DSH 的 `subagent/descriptor` / Codex 的 `thread_spawn_edges`）：
- * 父子关系是**磁盘事实**，不是进程内字段 —— 会话完成 / 切走 / keel 重启之后都还能读回来。
- *
- * 载体：子会话转录（JSONL）里的一条 `type:"custom"` 条目：
- *   `{ type: "custom", customType: "keel/subagent-link", data: SubagentLink, ... }`
- * 它是 log-only：不进模型历史、跨压缩保留（与 `webui/native-cli` 同一种写法）。
- *
- * 字段：
- * - `parentSessionFile` 父会话转录路径（若当时已落盘）
- * - `parentSessionId`   父会话的 session id（uuid —— 稳定身份；重启后父对话重开还是这个 id）
- * - `parentConvId`      派发当时的对话 id（进程内 `c-N` / `sa-x`，仅留档，**不可跨重启**）
- * - `depth`             树深度（根为 0，直接子代 1）
- * - `runId` / `type`    运行身份与派发类型（供账本/管理面用）
- *
- * 身份口径：对话有转录时，对话 id 就是它的 session id（见 `sessionIdFromSessionFile` 与
- * `ClientRuntime.newConversation`），所以 `parentSessionId` 能直接当 `parentId` 用。
- *
- * @module keel/subagent-link
- */
 import { basename } from "node:path";
 import { sessionIdFromFileName } from "./session-id-shape.js";
 import { appendFileSync, closeSync, fstatSync, openSync, readSync } from "node:fs";
@@ -47,10 +27,6 @@ function linkString(value: unknown, cap = 4096): string | undefined {
 	return text;
 }
 
-/**
- * 从转录文件名取稳定 session id：`<ISO 时间戳>_<uuid>.jsonl` → `<uuid>`。
- * 取不到就返回 `undefined`（调用方回落进程内序号，不编造 id）。
- */
 export function sessionIdFromSessionFile(file: unknown): string | undefined {
 	if (typeof file !== "string" || !file) return undefined;
 	return sessionIdFromFileName(basename(file));
@@ -75,7 +51,6 @@ export function createSubagentLink(input: Partial<SubagentLink> = {}): SubagentL
 	return link;
 }
 
-/** 校验并归一一条落盘的 link；不合版本或没有父标识一律 `undefined`（不猜）。 */
 export function parseSubagentLink(data: unknown): SubagentLink | undefined {
 	if (!data || typeof data !== "object" || Array.isArray(data)) return undefined;
 	const raw = data as Record<string, unknown>;
@@ -85,7 +60,6 @@ export function parseSubagentLink(data: unknown): SubagentLink | undefined {
 	return link;
 }
 
-/** 父会话侧的「我有哪些子代理」登记条目（`keel/subagent-child`）：子会话那边的 link 是反查边，这条是父会话的正查表。 */
 export const SUBAGENT_CHILD_CUSTOM_TYPE = "keel/subagent-child";
 export const SUBAGENT_CHILD_VERSION = 1;
 
@@ -112,7 +86,7 @@ export function createSubagentChildRecord(input: Partial<SubagentChildRecord> = 
 	if (id) rec.childSessionId = id;
 	if (runId) rec.runId = runId;
 	if (title) rec.title = title;
-	// 墓碑：子代理被删掉时往父会话补一条 removed=true（append-only，不改旧行）。
+
 	if (input.removed === true) rec.removed = true;
 	return rec;
 }
@@ -126,16 +100,11 @@ export function parseSubagentChildRecord(data: unknown): SubagentChildRecord | u
 	return rec;
 }
 
-/**
- * 从已打开的会话条目树里找子代理家谱标记（最后写入者胜）。
- * `opened.getEntries()` 是 SDK `SessionManager.getEntries()`（已过滤 `session` 头）。
- */
 export interface SubagentUnlinkRecord {
 	version: number;
 	detachedAt: number;
 }
 
-/** 脱离父子关系的 append-only 墓碑（`keel/subagent-unlink`）：最后一次写入者胜。 */
 export function createSubagentUnlinkRecord(input: { detachedAt?: number } = {}): SubagentUnlinkRecord {
 	return {
 		version: SUBAGENT_LINK_VERSION,
@@ -160,14 +129,6 @@ export function subagentLinkOfEntries(entries: unknown): SubagentLink | undefine
 	return link;
 }
 
-/**
- * 从磁盘转录文件里读这条子会话的家谱标记（不开 SDK 会话就能认亲：重启后按账本把子会话挂回父对话用）。
- * 文件不存在 / 没写过 link 都返回 `undefined`（不猜）。最后写入者胜（与 `subagentLinkOfEntries` 同口径）。
- *
- * link 是 log-only 条目，最早在开头，但认亲脚本追加 / 后续轮次继续写转录都会把它推到文件中段——
- * 只读头尾窗口会漏（实测 5 个 2–9MB 的子会话家谱落在中段，读成「无父」）。这里按行全文件流式扫描，
- * 不把整份文件读进内存，也不假设记录位置；遇到 `keel/subagent-unlink` 则清空（后写者胜）。
- */
 const LINK_SCAN_CHUNK = 1024 * 1024;
 
 export function readSubagentLinkFromFile(file: unknown): SubagentLink | undefined {
@@ -191,7 +152,7 @@ export function readSubagentLinkFromFile(file: unknown): SubagentLink | undefine
 			const parsed = parseSubagentLink(entry.data);
 			if (parsed) link = parsed;
 		} catch {
-			// 半写的行直接跳过。
+
 		}
 	};
 	try {
@@ -226,10 +187,6 @@ export function readSubagentLinkFromFile(file: unknown): SubagentLink | undefine
 	return link;
 }
 
-/**
- * 往转录文件追加一条 log-only 的 custom 条目（SDK 条目树口径：带新 id / 接最后一条的 parentId / timestamp）。
- * 会话没打开时用；已经打开的会话优先走 `opened.appendCustomEntry`（SDK 自己维护 leaf）。
- */
 export function appendSubagentCustomEntry(file: string, customType: string, data: unknown): string {
 	let parentId: string | undefined;
 	let endsWithNewline = true;
@@ -281,12 +238,6 @@ interface RestorableConversation {
 	meta: { parentId?: string; kind?: string };
 }
 
-/**
- * 重开历史子会话时把家谱装回对话对象（只在对话还没有 `parentId` 时做：运行中派发的路径自带）。
- * - `parentId` 用父 session id（稳定身份）；父对话重开后的 conversation id 正是它的 session id
- *   （`sessionIdFromSessionFile`）。
- * - 派生的落盘子会话 `kind` 从 `user` 还原成 `child`（和 spawn 时同一值；`isRun` 才认得出它）。
- */
 export function restoreSubagentLink(
 	conv: RestorableConversation | undefined,
 	opened: { getEntries?(): readonly unknown[] } | undefined,

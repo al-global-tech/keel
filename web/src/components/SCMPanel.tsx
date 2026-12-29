@@ -50,8 +50,7 @@ export function ScmPanel({
 	const t = useT();
 	const { locale } = useI18n();
 	const tabs = useAppField("tabs");
-	// `git` tab 未启用的实例（KEEL_TABS）上，服务端会拒 `scm_data` 系列请求；
-	// 客户端不再“发出去等一辈子”，而是直接说清楚（issue #980）。
+
 	const gitTabEnabled = !tabs || tabs.includes("git");
 	const gitTabDisabledText = isZhLocale(locale)
 		? "Git 页面未在此实例启用（KEEL_TABS）"
@@ -179,7 +178,7 @@ export function ScmPanel({
 	};
 	const localBranches = branches.filter((b) => !b.remote);
 	const remoteBranches = branches.filter((b) => b.remote);
-	// 分标签显示当前分支；分离 HEAD / 查询中 / 非仓库都有明确文案（不再靠 select 的 placeholder）。
+
 	const branchLabel = status
 		? status.detached
 			? t("scmDetached")

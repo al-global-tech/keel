@@ -140,7 +140,6 @@ export function sdkCopies(fromFile: string = import.meta.url, options: SdkCopies
 	return out;
 }
 
-/** 版本比较的实现在 `shared/version-compare.ts`（单源）；这里只保留既有的导出面。 */
 import { compareVersions } from "../shared/version-compare.js";
 
 export { compareVersions };

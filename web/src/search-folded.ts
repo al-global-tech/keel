@@ -38,7 +38,7 @@ export function foldedSearchText(m: FoldedMessage, results: ReadonlyMap<string, 
 			parts.push(b.thinking);
 		} else if (b.type === "toolCall") {
 			if (typeof b.name === "string") parts.push(b.name);
-			// 空入参（`{}` / `[]` / `null`，含历史落盘）不参与检索：#1136 的单源判定。
+
 			if (typeof b.argumentsText === "string" && hasToolArgumentsText(b.argumentsText)) {
 				parts.push(b.argumentsText);
 			}

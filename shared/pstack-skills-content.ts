@@ -1,14 +1,3 @@
-/**
- * Pstack 技能内容单源（id / 分类 / 图标 / 描述 / 正文）。
- *
- * 这些字段两端一模一样，改一处必然要同步另一处，所以只留一份：
- * - `server/canvas/pstack-skills-data.ts`：补中文名（画布节点标题与中文提示词）。
- * - `web/src/components/canvas/pstack-skills-data.ts`：补 i18n 名称键。
- *
- * 新增技能：只改这个文件 + 两份标签（服务端中文名、`web/src/i18n/messages/*` 的
- * `canvas.pstack.skill.<id>.name`）。守卫见 `tests/unit/canvas-pstack-skills.test.ts`。
- */
-
 export type PstackCategory = "core" | "architecture" | "principles" | "quality" | "verification" | "communication";
 
 export interface PstackSkillContent {

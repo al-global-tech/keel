@@ -5,21 +5,15 @@ import { appSend } from "../app-globals";
 import { Dropdown, DropdownItem } from "./Dropdown";
 
 interface Props {
-	/** Current effective mode reported by the engine. */
+
 	current: string | null;
-	/** Legal modes, in the order the CLI documents them. */
+
 	modes: string[];
 	compact?: boolean;
 }
 
-/** Modes that drop the guard rails; show a warning marker like the DSH danger preset. */
 const DANGEROUS = new Set(["bypassPermissions"]);
 
-/**
- * Claude Code permission mode picker for the composer chip row.
- *
- * Mirrors DshPermissionBar: the engine owns the value, this only sends the choice.
- */
 export const ClaudePermissionBar = memo(function ClaudePermissionBar({ current, modes, compact = false }: Props) {
 	const t = useT();
 	const [open, setOpen] = useState(false);

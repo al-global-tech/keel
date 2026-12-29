@@ -68,7 +68,7 @@ export type GroupMessage = {
 	taskIds?: string[];
 	targetBotIds?: string[];
 	replyToMessageId?: string;
-	/** 从私聊投递过来的消息：保留来源，渲染时标注"来自与 X 的私聊"。 */
+
 	sharedFrom?: { mode: "as_bot" | "as_forward"; sourceRoomId: string; botId: string; messageIds: string[] };
 };
 export type GroupTask = {
@@ -81,7 +81,7 @@ export type GroupTask = {
 	text: string;
 	report?: string;
 	status: "queued" | "waiting" | "running" | "completed" | "failed" | "interrupted";
-	/** 排队原因（`bot_busy` = 同 Bot 已有任务在跑；`dependency` = 上一轮还没结束）。 */
+
 	blockReason?: string;
 	blockReasonDetail?: string;
 	queuedReason?: string;
@@ -103,7 +103,7 @@ export type GroupDetail = {
 	room: {
 		id: string;
 		name: string;
-		/** `direct` = 与单个 Bot 的私聊房间（无成员/黑板/路由/画布）；缺省为群组。 */
+
 		kind?: "group" | "direct";
 		botIds: string[];
 		primaryBotId?: string;

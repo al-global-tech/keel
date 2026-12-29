@@ -53,21 +53,17 @@ async function ffmpegPcm(executable, input, signal) {
 const MAX_QQ_VOICE_MS = 60000;
 const SAFE_SEGMENT_SECONDS = 58;
 
-/**
- * 把单声道 s16le PCM 按安全时长（默认 58 秒，留 2 秒余量给 SILK 帧对齐）切成多段，
- * 保证每段编码后不超过 QQ 平台 60 秒上限。
- */
 export function slicePcmChunks(pcm, sampleRate, maxSeconds = SAFE_SEGMENT_SECONDS) {
 	const buf = Buffer.isBuffer(pcm) ? pcm : Buffer.from(pcm);
 	if (!buf.length) return [];
 	const rate = Number(sampleRate) > 0 ? Number(sampleRate) : 24000;
-	const bytesPerSample = 2; // s16le mono
+	const bytesPerSample = 2;
 	const maxBytes = Math.max(bytesPerSample, Math.floor(rate * maxSeconds) * bytesPerSample);
 	if (buf.length <= maxBytes) return [buf];
 	const chunks = [];
 	for (let offset = 0; offset < buf.length; offset += maxBytes) {
 		const end = Math.min(buf.length, offset + maxBytes);
-		// 对齐到 2 字节样本边界，避免尾部出现半个采样点。
+
 		const alignedEnd = end - ((end - offset) % bytesPerSample);
 		if (alignedEnd > offset) chunks.push(buf.subarray(offset, alignedEnd));
 	}
@@ -119,7 +115,7 @@ export function createQqVoiceRenderer(host) {
 			pcm = await ffmpegPcm(ffmpeg, pcm, signal);
 			sampleRate = 24000;
 		} else if (audio.format === "wav") {
-			// 短 WAV 直接编码（免去拉取 ffmpeg）；只有超过 60 秒才转标准 PCM 切片。
+
 			const encoded = await codec.encode(pcm, sampleRate);
 			signal?.throwIfAborted();
 			if (encoded.data?.length && encoded.duration <= MAX_QQ_VOICE_MS) {

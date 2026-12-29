@@ -81,17 +81,14 @@ describe("插件 chat 的会话级 agentProfile", () => {
 		expect((profileEntries()[0] as any).data).toEqual({ profile });
 		expect(runtime.options.sessions.replayToolGating).toHaveBeenCalledWith("c-1");
 
-		// 同样的档案再来一轮：不重复追加标记 / 不重复重放
 		await chatFromPlugin(engine as any, "qq", { ...base, agentProfile: profile } as any);
 		expect(profileEntries()).toHaveLength(1);
 		expect(runtime.options.sessions.replayToolGating).toHaveBeenCalledTimes(1);
 
-		// 不传 agentProfile：保持现状
 		await chatFromPlugin(engine as any, "qq", base as any);
 		expect(conv.meta.agentProfile).toEqual(profile);
 		expect(profileEntries()).toHaveLength(1);
 
-		// 显式清空
 		await chatFromPlugin(engine as any, "qq", { ...base, agentProfile: null } as any);
 		expect(conv.meta.agentProfile).toBeUndefined();
 		expect(profileEntries()).toHaveLength(2);

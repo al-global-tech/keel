@@ -1,26 +1,13 @@
-/**
- * 内核的「装 node / 升级全局包」能力（`docs/archive/architecture-kernel.md` §9.2、§10）。
- *
- * 这里只做三件事，判断全在纯函数里、执行全走 `command-spawn`（不开 shell）：
- * 1. 版本比对（当前装的 vs 注册表最新）
- * 2. 生成要跑的命令（npm 全局升级 / 平台对应的 node 安装）
- * 3. 真跑一条命令并带硬超时
- *
- * 为什么升级要"命令 + 重启"两步：npm 只会换盘的代码，正在跑的内核不会自动换成新代码；
- * 重启交给 `kernel-install.ts`（服务托管 → 服务管理器重启；本地 → 杀重生）。
- */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { launchSpawnOptions, resolveCommandLaunch } from "../shared/command-spawn.js";
 
-/** 全局包里的 package.json 路径。 */
 export function globalPackageManifestPath(globalRoot: string): string {
 	return join(globalRoot, "package.json");
 }
 
-/** 从 package.json 文本里取版本；坏 JSON / 缺字段 → null（不抛）。 */
 export function parsePackageVersion(raw: string | null): string | null {
 	if (!raw) return null;
 	try {
@@ -32,7 +19,6 @@ export function parsePackageVersion(raw: string | null): string | null {
 	}
 }
 
-/** 读盘版：包根下 package.json 的版本。 */
 export function readGlobalPackageVersion(globalRoot: string): string | null {
 	try {
 		return parsePackageVersion(readFileSync(globalPackageManifestPath(globalRoot), "utf8"));
@@ -41,7 +27,6 @@ export function readGlobalPackageVersion(globalRoot: string): string | null {
 	}
 }
 
-/** 版本比较在 `shared/version-compare.ts`（单源）：预发布低于同号正式版（`1.2.3-rc.1 < 1.2.3`）。 */
 import { compareVersions } from "../shared/version-compare.js";
 
 export { compareVersions };
@@ -51,7 +36,6 @@ export type UpgradePlan =
 	| { kind: "up-to-date"; current: string }
 	| { kind: "upgrade"; current: string; latest: string; command: string };
 
-/** 该不该升级、升的时候跑哪条命令。 */
 export function planUpgrade(input: { current: string | null; latest: string | null }): UpgradePlan {
 	if (!input.current) return { kind: "unknown", reason: "no-current" };
 	if (!input.latest) return { kind: "unknown", reason: "no-latest" };
@@ -64,7 +48,6 @@ export function planUpgrade(input: { current: string | null; latest: string | nu
 	};
 }
 
-/** 检测 npm 全局安装是否因旧包 `pi-web-ui` 同名 bin（pi-web-ui / piwebui / pwu）冲突而报 EEXIST。 */
 export function isLegacyGlobalBinConflict(output: string): boolean {
 	if (!/\bEEXIST\b/.test(output)) return false;
 	return /(?:^|[\\/ ])(?:pi-web-ui|piwebui|pwu)(?:\.cmd|\.ps1)?(?:\s|$)/m.test(output);
@@ -72,7 +55,6 @@ export function isLegacyGlobalBinConflict(output: string): boolean {
 
 export const DEFAULT_REGISTRY_LATEST_URL = "https://registry.npmjs.org/keel-agent/latest";
 
-/** 向 npm registry 问最新版本；超时/离线/坏 JSON 一律 null（UI 显示"未知"，不报错）。 */
 export async function fetchLatestVersion(options: {
 	url?: string;
 	timeoutMs?: number;
@@ -93,8 +75,6 @@ export async function fetchLatestVersion(options: {
 	}
 }
 
-/** 把命令解析成可 spawn 的 argv（Windows 的 .cmd shim 由 command-spawn 单源还原成 `node <entry>`）。
- * `env` 要与实际 spawn 用的一致（npm 可能在 PATH 外侧，见 `envWithNodeOnPath`）。 */
 export function resolveLaunch(
 	command: string,
 	args: readonly string[],
@@ -115,10 +95,6 @@ export interface CommandRunResult {
 	timedOut: boolean;
 }
 
-/**
- * 跑一条命令（`npm` 的 Windows shim 由 `resolveCommandLaunch` 还原成 `node <entry>`）。
- * 硬超时到点杀进程；输出只留尾部 8KB，够面板报错用。
- */
 export function runCommand(
 	command: string,
 	args: readonly string[],
@@ -164,13 +140,6 @@ export function runCommand(
 	});
 }
 
-/**
- * 装 node 的可执行 argv（与 `kernel-env.ts` 的 `nodeInstallGuide` 文案一一对应）。
- * Linux 返回 null：那要 `sudo` + TTY，GUI 里必然失败，只能把命令交给用户。
- *
- * winget 是 Windows 的 AppExecutionAlias，可能不在 PATH 里、`findNativeCliExecutable` 也找不到；
- * 依次试几个已知落点，全都没有就退回裸 `winget`（由 `runCommand` 报出可读的 ENOENT）。
- */
 export function nodeInstallLaunch(
 	platform: NodeJS.Platform,
 	options: { exists?: (path: string) => boolean; env?: NodeJS.ProcessEnv } = {},

@@ -6,13 +6,6 @@ import { useT } from "../i18n";
 import { useOverlayZIndex } from "../overlay-stack";
 import { terminalDockSideAtPoint, type TerminalDockSide } from "../terminal-dock";
 
-/**
- * 停靠位置三键的图标：走 SVG（Lucide 面板族），**不用 ◧ / ▤ / ◨ 这类几何字符**。
- *
- * 为什么：字符的墨迹盒（ink box）由字体度量决定——`◧` 只有 7.9px 高、`▤` 有 9.6px 高，同一行里
- * 既不同高也不同中心线，跟旁边 13px 的 SVG 图标并排就必然歪一截；换平台字体还会再飘一次。
- * 同一个 24×24 网格盒里的 13px SVG 才共享同一套几何。
- */
 const DOCK_POSITION_ICONS = {
 	left: <LuPanelLeft />,
 	bottom: <LuPanelBottom />,

@@ -395,10 +395,6 @@ export class Live2DWidget {
 		}
 	}
 
-	/**
-	 * 角色显示名：内置模型的文案在词典里（`model.<key>`），自定义/上传模型仍用服务端给的名字。
-	 * `t()` 对缺键回退为 key 本身，所以「取回来还是 key」就说明词典里没有这条。
-	 */
 	_modelLabel(model) {
 		const key = `model.${model?.key ?? ""}`;
 		const label = this.t(key);

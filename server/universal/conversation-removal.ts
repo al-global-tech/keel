@@ -1,7 +1,3 @@
-/**
- * 对话删除与收尾：删单条 / 删整个项目、关闭对话（含子代理与驱动）。
- * 从 universal-session.ts 拆出；会话表与运行态仍归 UniversalSession（端口 ConversationRemovalHost）。
- */
 import type { ServerMessage } from "../../shared/protocol.js";
 import { normalizePathKey } from "../client-state.js";
 import type { BaseAgentDriver } from "./driver-base.js";
@@ -42,7 +38,7 @@ export async function deleteUniversalSession(host: ConversationRemovalHost, path
 		(host.conversations().has(targetId) ? host.cwd() : host.store().findConversationById(targetId)?.cwd) ??
 		host.cwd();
 	if (host.conversations().has(targetId)) {
-		// 先静默摘除内存状态，等持久化删除完成后再统一推刷新，避免把未删的旧记录推回客户端。
+
 		await dismissUniversalConversation(host, targetId, true, true, true);
 	}
 	await host.store().deleteConversation(knownCwd, targetId);
@@ -154,7 +150,7 @@ export async function dismissUniversalConversation(
 	}
 	host.conversationDrivers().delete(id);
 	host.conversations().delete(id);
-	// 对话没了，插件命令 / 扩展写的桌面部到此为止（条目只有这一个回收时机）。
+
 	host.uiBridge().release(id);
 	host.sessionDrafts().delete(id);
 

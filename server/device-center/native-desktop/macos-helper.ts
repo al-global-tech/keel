@@ -6,7 +6,7 @@ import { macDesktopScript } from "./macos.js";
 import { runProcess } from "../../run-process.js";
 
 let building: Promise<string> | undefined;
-/** Permission requests and capture run the identical executable, across reconnects and Node updates. */
+
 export function macDesktopHelper(): Promise<string> {
 	if (process.platform !== "darwin") return Promise.reject(new Error("macOS desktop helper requires macOS."));
 	return (building ??= build().catch((error) => {

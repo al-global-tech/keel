@@ -20,7 +20,7 @@ export function removePlugin(dataDir: string, id: string): { deferred: boolean }
 	} catch {
 		deferred = true;
 	}
-	// 状态独立存放后卸载要连它一起删，否则重装会闦回旧的设置与机密
+
 	const state = pluginStateDir(dataDir, id);
 	try {
 		if (lstatSync(state).isDirectory()) rmSync(state, { recursive: true, force: true });

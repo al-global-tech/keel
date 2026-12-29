@@ -14,20 +14,6 @@ function sleep(ms) {
 	return new Promise((r) => setTimeout(r, ms));
 }
 
-/**
- * 收一段朗读音频。
- *
- * @param {object} o
- * @param {string} o.sessionId  会话 id（网页端 URL 里 /a/chat/s/<uuid> 那段）
- * @param {string} o.messageId  要读的那条消息的 id
- * @param {string} [o.token]    userToken；不给就读 DS_TOKEN
- * @param {'pcm'|'opus'} [o.format='pcm']
- * @param {string} [o.voice]    传了就先用它切一次音色（服务端会话级状态）
- * @param {'count'|'index'} [o.ackMode='count']  ack 里 received_seq 的口径，见下方注释
- * @param {number} [o.timeoutMs]
- * @param {AbortSignal} [o.signal]
- * @returns {Promise<object>} 见文件末尾 return 处
- */
 export async function synthesize({
 	sessionId,
 	messageId,

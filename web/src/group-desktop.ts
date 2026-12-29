@@ -9,7 +9,6 @@ export type GroupDesktop = {
 	members: GroupDevice[];
 };
 
-/** A group member is a Bot; only its explicit hosting device can supply a desktop. */
 export function groupDesktops(detail: GroupDetail | null, devices: readonly Device[]): GroupDesktop[] {
 	const targets = new Map<string, GroupDesktop>();
 	for (const member of detail?.bots ?? []) {

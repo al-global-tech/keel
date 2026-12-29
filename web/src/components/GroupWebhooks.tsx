@@ -122,7 +122,6 @@ export function GroupWebhooks({ roomId, disabled = false }: GroupWebhooksProps) 
 		}
 	};
 
-	/** 复制 + 「已复制」计时反馈（计时/文案属于本页 UI，复制本身走单源）。 */
 	const copyWithFeedback = (text: string, key: string) => {
 		void copyText(text);
 		setCopiedKey(key);

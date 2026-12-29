@@ -18,7 +18,7 @@ export interface DiscoveredCliModel {
 	contextWindow?: number;
 	contextWindowSource?: ContextWindowSource;
 	discoverySource?: DiscoverySource;
-	/** 当 CLI 将同一模型按思考强度拆为不同 model id 时，映射 level -> 实际 CLI model id */
+
 	thinkingVariants?: Record<string, string>;
 }
 
@@ -96,7 +96,6 @@ function cloneModel(m: DiscoveredCliModel): DiscoveredCliModel {
 	};
 }
 
-/** 将用户手动覆盖合并到自动发现结果上，同时保留未覆盖字段的自动发现值。 */
 export function mergeDiscoveryWithOverrides(
 	models: readonly DiscoveredCliModel[],
 	overrides: Record<string, CliModelOverride>,

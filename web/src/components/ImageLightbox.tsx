@@ -39,7 +39,6 @@ export interface ImageLightboxProps extends ImageLightboxTarget {
 	composerSessionId?: string;
 }
 
-/** 图标按钮：文案只走悬浮提示（data-tip 立即出，无原生 title 的延迟），无障碍名默认与提示同源。 */
 function LightboxButton({
 	tip,
 	label,
@@ -50,7 +49,7 @@ function LightboxButton({
 	children,
 }: {
 	tip: string;
-	/** 无障碍名：需要跟提示分开时（如安装中的进度态）单独给 */
+
 	label?: string;
 	disabled?: boolean;
 	onClick: () => void;
@@ -93,7 +92,7 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 	const [loadedImage, setLoadedImage] = useState<{ src: string; width: number; height: number } | null>(null);
 	const size = loadedImage?.src === previewSrc ? loadedImage : { width: 0, height: 0 };
 	const [zoom, setZoom] = useState<number | null>(null);
-	// 默认不是全屏：先按图片原尺寸开一个浮卡，满屏由右上角按钮（或双击图片）切换
+
 	const [fullscreen, setFullscreen] = useState(false);
 	const expanded = useRef(false);
 	expanded.current = fullscreen;
@@ -154,7 +153,7 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 
 	useEffect(() => {
 		const previousFocus = document.activeElement;
-		// 焦点先落脚在关闭键上（键盘/读屏一进来就有出口），但不点亮 focus 环和提示
+
 		closeButton.current?.focus({ focusVisible: false });
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (document.querySelector(".approval-modal, .perm-modal-backdrop")) return;
@@ -309,7 +308,7 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 			ref={root}
 			className="img-lightbox"
 			data-fullscreen={fullscreen ? "true" : undefined}
-			// 预览窗可能从工具详情/文件预览里打开，层级一律由叠栈发放（后开的在上）
+
 			style={{ zIndex }}
 			role="dialog"
 			aria-modal="true"
@@ -318,7 +317,7 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 				if (e.target === e.currentTarget) onClose();
 			}}
 		>
-			{/* 小巧浮卡：默认按图片原尺寸收着开；满屏交给右上角按钮 / 双击图片 / F 键 */}
+			{}
 			<div className="img-lightbox-panel">
 				<div className="img-lightbox-toolbar">
 					<span className="img-lightbox-name" title={previewName}>
@@ -384,7 +383,7 @@ export function ImageLightbox({ src, alt, onClose, onSaveAnnotation, actions, co
 							tip={t("imageAnnotate")}
 							disabled={busy || actionsDisabled}
 							onClick={() => {
-								// 标注要够大的画布：进标注顺手把浮卡铺满
+
 								setFullscreen(true);
 								setAnnotating(true);
 							}}

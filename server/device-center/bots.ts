@@ -10,10 +10,7 @@ export type { LocalBot } from "../../shared/protocol.js";
 export type LocalBotInput = Omit<LocalBot, "id" | "revision"> & {
 	id?: string;
 	revision?: number;
-	/**
-	 * 仅用于写入校验、不进注册表：模型起草的 Bot 若带高权限工具，必须在人工确认时逐项列进这里。
-	 * （人通过设备中心编辑时 authoredBy 会被盖成 human，不受此限。）
-	 */
+
 	approvedTools?: string[];
 };
 export interface LocalBotLease {
@@ -28,7 +25,7 @@ export interface LocalBotRegistry {
 	get(id: string): LocalBot | undefined;
 	upsert(input: LocalBotInput): Promise<LocalBot>;
 	remove(id: string, revision: number): Promise<void>;
-	/** 是否有执行租约（群/设备任务在跑）。私聊发消息前用它做一次可读的忙检查。 */
+
 	busy(id: string): boolean;
 	acquire(id: string): Promise<LocalBotLease>;
 }
@@ -118,15 +115,8 @@ function validate(input: LocalBot): LocalBot {
 	};
 }
 
-/**
- * 本机 Bot 身份的作用域。
- *
- * Bot 属于**这台机器**，不属于某次 Hub 配对；旧版本按 `[hubUrl, deviceId]` 分文件，
- * 换配对/断连一次就“Bot 全不见了”。现在固定一个机器级 scope（见 `adoptLegacyScope`）。
- */
 export const LOCAL_BOT_SCOPE = "local";
 
-/** 候选文件必须是完整合法的 registry（解析 + 每个条目过校验），否则不配当唯一单源。 */
 function parseRegistry(content: string): boolean {
 	try {
 		const parsed: unknown = JSON.parse(content);
@@ -138,11 +128,6 @@ function parseRegistry(content: string): boolean {
 	}
 }
 
-/**
- * 一次性迁移：首次运行（本机 scope 文件还不存在）时，按修改时间从新到旧找一个**合法**的旧
- * scope 文件搬过来。坏文件 / 异构文件一律跳过——迁移只是便利，绝不能把启动搞挂
- * （旧文件全部保留，可人工回滚；迁移幂等）。
- */
 async function adoptLegacyScope(directory: string, target: string): Promise<void> {
 	try {
 		await stat(target);
@@ -242,8 +227,7 @@ export async function createLocalBotRegistry(dataDir: string): Promise<LocalBotR
 		upsert: (input) =>
 			enqueue(async () => {
 				if (!input || typeof input !== "object") fail(400, "BOT_INVALID", "Invalid Bot");
-				// 模型只能起草、不能授权：模型 authorship 的 Bot 携带高权限工具时，
-				// 必须由确认卡把每一项列进 approvedTools，否则这里再拒一次（前端漏判也拦得住）。
+
 				if (input.identity?.authoredBy === "model") {
 					const approved = new Set(input.approvedTools ?? []);
 					const unapproved = (input.tools ?? []).filter((tool) => isBotToolHighPrivilege(tool) && !approved.has(tool));

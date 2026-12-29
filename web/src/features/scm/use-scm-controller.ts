@@ -127,7 +127,7 @@ export function useScmController({
 		clearBusyWatchdog();
 		setBusy(false);
 	}, [clearBusyWatchdog]);
-	/** 刷新按钮转着圈等 `scm_data`：回包丢了也要把圈收掉并给出可见失败。 */
+
 	const armBusyWatchdog = useCallback(() => {
 		clearBusyWatchdog();
 		busyTimerRef.current = setTimeout(() => {
@@ -290,7 +290,7 @@ export function useScmController({
 			if (!chat.ready || chat.status !== "open") return;
 			if (!chat.state?.cwd) return;
 			if (!gitTabEnabled) {
-				// 不发请求：服务端一定会拒，发出去只会把刷新按钮转成永动机。
+
 				settleBusy();
 				setError(gitTabDisabledText);
 				return;
@@ -454,7 +454,6 @@ export function useScmController({
 		[notRepo, runGitCommand, t],
 	);
 
-	// 选分支就是切分支：菜单里点一下直接 checkout，不再有“先选中、再点切换”的两步。
 	const switchBranch = useCallback(
 		(name: string) => {
 			if (!name || notRepo) return;
@@ -528,7 +527,7 @@ export function useScmController({
 						if (done) return;
 						buf += data;
 						if (buf.length > 2_000_000) buf = buf.slice(-2_000_000);
-						// 终端会把整条命令回显一遍（两个 marker 在同一行），因此排除同时包含两个 marker 的行。
+
 						const lines = stripAnsiForScm(buf).split(/\r?\n/);
 						let start = -1;
 						for (let i = lines.length - 1; i >= 0; i--) {
@@ -750,7 +749,6 @@ export function useScmController({
 		[notRepo, runGitCapture, t],
 	);
 
-	// blame 只在这里翻转开关：抓取交给下面的 effect（单触发点，避免两条路径各抳一次）。
 	const handleBlameToggle = useCallback(() => setShowBlame((prev) => !prev), []);
 
 	const handleGenCommitMsg = useCallback(() => {
@@ -828,8 +826,7 @@ export function useScmController({
 			setBlameError(blameTargetPath ? t("scmBlameEmpty") : null);
 			return;
 		}
-		// 依赖里只能放“路径 / 是否未跟踪”：fetchBlame 的身份跟着 chat.terminals 变，
-		// 每次抓取又会新建终端把 terminals 改掉，直接依赖它会无限重渲染（React #185 白屏）。
+
 		fetchBlameRef.current(blameTargetPath);
 	}, [showBlame, blameTargetPath, blameTargetUntracked, t]);
 
@@ -913,7 +910,6 @@ export function useScmController({
 		handlePushTags,
 	]);
 
-	// ⌘⇧P：面板可见时才接管（⌘⇧G 在 App 里是开关 Git 抽屉，⌘K 是全局搜索）。
 	useEffect(() => {
 		if (!active) return;
 		const onKey = (e: KeyboardEvent) => {

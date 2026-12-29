@@ -11,18 +11,12 @@ import {
 	type ScmStatLike,
 } from "../../scm-file-kind";
 
-/**
- * 更改列表：按「已暂存 / 更改」分组，行首勾选框就是暂存开关（GitHub Desktop 的语义）。
- *
- * 分组只表达“这一行属于哪边”，同一个文件可以同时出现在两组（both = 暂存后又改过），
- * 判定全部走 `scm-file-kind`，组件里不再自己解释 x/y。
- */
 export interface ScmChangesListProps {
 	files: readonly ScmFileLike[];
 	stats: ReadonlyMap<string, ScmStatLike>;
 	selectedPath: string | null;
 	notRepo: boolean;
-	/** 还没拿到 status（首次查询 / 断线） */
+
 	pending: boolean;
 	connected: boolean;
 	onSelect: (file: ScmFileLike) => void;

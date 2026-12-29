@@ -75,7 +75,6 @@ describe("checkPluginUpdates", () => {
 		const fetcher = vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })) as PluginManifestFetcher;
 		const gitExec = vi.fn(async () => ({ ok: true, stdout: `${"b".repeat(40)}\tHEAD\n`, stderr: "" }));
 
-		// 没有随包 catalog 版本 → 只能靠 git sha 判更新（两个插件共用同一个仓库）。
 		const out = await checkPluginUpdates(dataDir, gitExec, () => "zh", { pkgRoot, fetcher });
 
 		expect(out.map((p) => p.remoteSha)).toEqual(["bbbbbbbbbbbb", "bbbbbbbbbbbb"]);

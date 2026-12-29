@@ -65,11 +65,6 @@ import {
 	type MarkerSettings,
 } from "./core/runtime/projects-schema.js";
 
-/**
- * 设置 schema 的单源在 keel（`settings-schema` / `settings-normalize` / `ui-layout` / `projects-schema`），
- * 老位置只再导出一次，主应用 100+ 处 import 不用动。真正还住在宿主这边的只有**提示词来源的归一**
- * （`normalizePromptDisabled` / `normalizePromptOverrides`，它们依赖 `prompt-composer` 的 token 表）。
- */
 export * from "./client-state-extensions.js";
 export * from "./core/runtime/projects-schema.js";
 export * from "./core/runtime/settings-normalize.js";
@@ -83,7 +78,7 @@ export function normalizePromptDisabled(
 	if (!stored || stored.promptDisabled === undefined) {
 		return [...DEFAULT_PROMPT_DISABLED];
 	}
-	// 已下线的来源（guidelines / pi_docs 等）从存量名单里剔除，否则面板会一直显示一个不存在的停用项。
+
 	const list = stored.promptDisabled.filter((t) => typeof t === "string" && isPromptToken(t));
 	if (!stored._promptPluginDevConfigured && !list.includes("plugin_dev")) {
 		list.push("plugin_dev");
@@ -91,11 +86,6 @@ export function normalizePromptDisabled(
 	return list;
 }
 
-/**
- * 存量覆盖收敛：
- * - 已下线 / 不存在的来源键直接丢掉（否则永远删不掉的死子键）；
- * - soul 文案与内置默认逐字相同 → 丢掉（等于没覆盖，走自动内容才不会在面板里假“已改”）。
- */
 export function normalizePromptOverrides(overrides?: Record<string, string> | null): Record<string, string> {
 	const out: Record<string, string> = {};
 	for (const [key, value] of Object.entries(overrides ?? {})) {
@@ -161,15 +151,11 @@ function isStateRecord(value: unknown): value is Record<string, ClientState> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * 中断续跑的时效上限：超过这个时长的中断记录不再自动续跑，只提示手动恢复
- * （避免重启后把很久以前的中断重放成新回合）。
- */
 export const INTERRUPTED_RESUME_TTL_MS = 12 * 60 * 60 * 1000;
 
 export class ClientStateStore {
 	private cache: Record<string, ClientState> | null = null;
-	/** 原文件读不出来时置位：读不到 ≠ 没有内容，本次运行一律不写盘，避免把读不到的原文件覆盖成空壳。 */
+
 	private writeBlocked = false;
 	private settingsVersion = 0;
 	private settingsSnapshot: ClientSettings | undefined;
@@ -207,11 +193,11 @@ export class ClientStateStore {
 		}
 		let raw: string | undefined;
 		try {
-			// 瞬时占用（Windows 杀毒 / 索引器持句柄）由退避重试消化；ENOENT 原样抛出，那才是真的「从没存过」。
+
 			raw = readFileSyncRetry(this.filePath);
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-				// 读不出来时既备份不了也拿不到原文：再按空库写盘就是销毁用户设置，只能让本次运行只读。
+
 				this.writeBlocked = true;
 				console.error(`[client-state] 读取 ${this.filePath} 失败，本次以空设置启动并停止写盘（原文件保持不动）`, error);
 			}
@@ -307,14 +293,8 @@ export class ClientStateStore {
 		if (state) state.lastActive = Date.now();
 	}
 
-	/**
-	 * 解析失败/结构不认识时不能直接降级成空库——下一次 save 会把用户全部设置覆盖掉。
-	 * 先把原文件改名留存（与 `composer-drafts` / `model-admin` 同一套 `.corrupt-<ts>` 约定：改名而非拷贝，
-	 * 免得下一次启动又对同一个坏文件留第二份副本），再做空库启动；写盘不禁用——备份已落盘，可写才不会
-	 * 让整个设置面板跟着失效。
-	 */
 	private preserveUnreadable(raw: string, error: unknown): void {
-		if (!raw.trim()) return; // 0 字节 / 全空白：没有内容可救，也不留空副本
+		if (!raw.trim()) return;
 		const backup = `${this.filePath}.corrupt-${Date.now()}`;
 		try {
 			renameSync(this.filePath, backup);
@@ -325,8 +305,7 @@ export class ClientStateStore {
 	}
 
 	private save(): void {
-		// 备份已完成（见 preserveUnreadable）才允许继续写；读不到原文件的场景没备份可做，
-		// 只能拒绝覆盖并如实报错——不许把“没写盘”装成保存成功。
+
 		if (this.writeBlocked) {
 			throw new Error(`配置文件读取失败，本次运行不写盘以避免覆盖：${this.filePath}`);
 		}
@@ -342,14 +321,6 @@ export class ClientStateStore {
 		return this.load()[clientId] ?? { projects: [] };
 	}
 
-	/**
-	 * 记录一个项目。
-	 * - `promote`（默认）= 真实对话活动，把 `lastUsed` 顶到当前时间；项目排序只认这个。
-	 * - `promote: false` = 浏览/切换/恢复，只记 `lastCwd`、清 tombstone、缺省登记（`lastUsed: 0`），
-	 *   不刷新时间，所以只是点开看看不会把项目顶到最新。
-	 * - `clearTombstone`（默认 `true`）= 用户显式打开/发消息时清除删除墓碑；
-	 *   连接/重启初始化恢复应传 `false`，若项目已在墓碑中则忽略，避免已删项目重启后复活。
-	 */
 	remember(clientId: string, cwd: string, opts?: { promote?: boolean; clearTombstone?: boolean }): void {
 		const all = this.load();
 		const targetKey = normalizePathKey(cwd);
@@ -363,7 +334,7 @@ export class ClientStateStore {
 		if (cwd) state.lastCwd = cwd;
 		const now = Date.now();
 		const promote = opts?.promote !== false;
-		// Also persist in global settings so new tabs and sessions inherit it immediately
+
 		const globalState = (all[ClientStateStore.GLOBAL_SETTINGS_KEY] ??= { projects: [] });
 		if (cwd) globalState.lastCwd = cwd;
 		if (promote) {
@@ -376,7 +347,7 @@ export class ClientStateStore {
 				...(globalState.projects ?? []).filter((p) => normalizePathKey(p.path) !== targetKey),
 			].slice(0, RECENT_PROJECTS_MAX);
 		} else {
-			// 浏览不算「最近对话」：已登记的不动时间，没登记的补一条 lastUsed: 0 留着位置
+
 			if (!state.projects.some((p) => normalizePathKey(p.path) === targetKey)) {
 				state.projects = [{ path: cwd, lastUsed: 0 }, ...state.projects].slice(0, RECENT_PROJECTS_MAX);
 			}
@@ -387,7 +358,7 @@ export class ClientStateStore {
 				);
 			}
 		}
-		// Opening the workspace again clears its removal tombstone across all clients and global settings.
+
 		for (const cState of Object.values(all)) {
 			if (cState.removedProjects?.length) {
 				cState.removedProjects = cState.removedProjects.filter((p) => normalizePathKey(p) !== targetKey);
@@ -439,10 +410,6 @@ export class ClientStateStore {
 		return result;
 	}
 
-	/**
-	 * 返回上次打开且仍有效的项目目录（跳过已删除墓碑与不存在的本地目录）。
-	 * 用于服务端无 `--cwd` 启动时恢复上次工作区；若无有效记录则返回 `undefined`。
-	 */
 	getLastCwd(clientId?: string): string | undefined {
 		const all = this.load();
 		const removed = new Set(this.getRemovedProjects(clientId ?? "").map(normalizePathKey));
@@ -465,17 +432,6 @@ export class ClientStateStore {
 		return undefined;
 	}
 
-	/**
-	 * Get recent projects merged across the client's own history, global settings,
-	 * and other clients in this store, filtering out tombstoned paths and non-existent paths.
-	 *
-	 * 性能（issue #441）：先按 lastUsed 排序截断到 30 条，再对候选做存活性探测——
-	 * 旧实现先对全部合并路径逐个同步 existsSync 再截断，Windows 上已断连的网络
-	 * 驱动器单次 existsSync 可阻塞数秒且直接跑在事件循环上，会把整个服务界面
-	 * （所有客户端 WS/HTTP）冻结。截断后探测把单次探测次数封顶 30；探测改异步
-	 * fsPromises.access（调用链本就是 async），不再阻塞事件循环。代价是前 30 名
-	 * 里有失效路径时不再回补更旧的项目（列表可能短于 30），属可接受的取舍。
-	 */
 	async getRecentProjects(clientId: string): Promise<{ path: string; lastUsed: number; name?: string }[]> {
 		const all = this.load();
 		const removedKeys = new Set(this.getRemovedProjects(clientId).map(normalizePathKey));
@@ -495,7 +451,6 @@ export class ClientStateStore {
 			}
 		};
 
-		// Merge client's own projects first, then global settings, then all other clients
 		merge(all[clientId]?.projects);
 		merge(all[ClientStateStore.GLOBAL_SETTINGS_KEY]?.projects);
 		for (const [id, cState] of Object.entries(all)) {
@@ -527,13 +482,6 @@ export class ClientStateStore {
 		);
 	}
 
-	/**
-	 * 记录扫盘发现的项目到全局设置（不碰墓碑）。
-	 *
-	 * 只负责「发现」：没登记过的项目才插入，`lastUsed` 用磁盘 mtime 当初始排序值。
-	 * 已登记项目只在扫描确认存在更新的真实用户消息时才前进 `lastUsed`；空白会话、流式输出、
-	 * 打开/切换与持久化刷新的磁盘 mtime 都不能改写它，避免被动浏览把项目顶到最上面。
-	 */
 	mergeDiscoveredProjects(projects: DiscoveredProject[]): void {
 		if (!projects.length) return;
 		const all = this.load();
@@ -630,16 +578,11 @@ export class ClientStateStore {
 		this.save();
 	}
 
-	/**
-	 * 只读中断列表：续跑链路以「成功才 ack」为准，所以取用与删除必须分开
-	 * （`takeInterrupted` 是旧的「取完即清」语义，不再用于续跑）。
-	 */
 	listInterrupted(clientId: string): NonNullable<ClientState["interrupted"]> {
 		const list = this.load()[clientId]?.interrupted;
 		return list?.length ? structuredClone(list) : [];
 	}
 
-	/** 按 `sessionFile` 精确剔除已成功续跑的记录（`""` 代表没有 sessionFile 的那类）。 */
 	dropInterrupted(clientId: string, sessionFiles: string[]): void {
 		const all = this.load();
 		const state = all[clientId];
@@ -826,20 +769,11 @@ export class ClientStateStore {
 		};
 	}
 
-	/** Persist the settings-panel state (partial merge) — global shared config. */
 	saveSettings(_clientId: string, settings: Partial<ClientSettings>): ClientSettings {
 		const before = this.getSettingsSnapshot(_clientId);
 		const all = this.load();
 		const state = (all[ClientStateStore.GLOBAL_SETTINGS_KEY] ??= { projects: [] });
-		/**
-		 * 生效设置打底、磁盘现值覆盖：磁盘上缺的键回退到**当前生效值**（不是 `[]` / `undefined`）。
-		 *
-		 * `readSettings` 的「老文件不补默认」语义是有意的（`stored ? undefined : DEFAULT`），所以磁盘
-		 * 上「没这个键」不等于「显式设成空」：拿裸磁盘 partial 当 `cur` 会把缺失键写成 `[]`——例如
-		 * 出厂后第一次 `set_settings` 就把 `toolOnDemandTools` 清空（重量级工具从此常驻）、
-		 * 把 `disabledPluginTools` 清空（出厂默认关掉的插件工具全开）。
-		 * 磁盘有值时仍以磁盘现值为准（legacy 形状的 `disabledAgentTools` 由这里的覆盖带着走）。
-		 */
+
 		const cur = { ...before, ...state.settings } as Partial<ClientSettings> & Record<string, unknown>;
 		state.settings = {
 			promptMode: settings.promptMode ?? cur.promptMode ?? "append",
@@ -1005,7 +939,6 @@ export class ClientStateStore {
 		return structuredClone(committed);
 	}
 
-	/** Named settings presets for a client (empty if never saved) — global shared. */
 	getPresets(_clientId: string): SettingsPreset[] {
 		return (this.load()[ClientStateStore.GLOBAL_SETTINGS_KEY]?.presets ?? []).map((p) => {
 			const preset = { ...p };
@@ -1025,7 +958,6 @@ export class ClientStateStore {
 		});
 	}
 
-	/** Persist the named settings presets — global shared config. */
 	savePresets(_clientId: string, presets: SettingsPreset[]): void {
 		const all = this.load();
 		const state = (all[ClientStateStore.GLOBAL_SETTINGS_KEY] ??= { projects: [] });
@@ -1360,11 +1292,6 @@ export class ClientStateStore {
 		};
 	}
 
-	/**
-	 * 【一次性迁移】旧版独立的「启用标记工具（全局）」开关是否被关掉。
-	 * `undefined` = 旧数据里没有这个字段。新语义「全关即全局关闭」由 MarkerService 从 disabledMarkers 派生。
-	 *  sunset 计划：v0.123 移除该兼容分支（旧数据普及后，与「全关即全局关闭」长期并存会造成语义模糊）。
-	 */
 	getLegacyMarkersGlobalOff(): boolean | undefined {
 		const markers = this.load()[ClientStateStore.GLOBAL_SETTINGS_KEY]?.markers as unknown as
 			{ markersEnabled?: unknown } | undefined;
@@ -1375,7 +1302,7 @@ export class ClientStateStore {
 		const all = this.load();
 		const state = (all[ClientStateStore.GLOBAL_SETTINGS_KEY] ??= { projects: [] });
 		const cur = state.markers ?? { disabledMarkers: [...DEFAULT_DISABLED_MARKERS] };
-		// 只落盘 per-marker 黑名单：整块覆盖会顺带清掉旧数据里已下线的 markersEnabled 字段
+
 		state.markers = {
 			disabledMarkers: settings.disabledMarkers ?? cur.disabledMarkers ?? [...DEFAULT_DISABLED_MARKERS],
 		};

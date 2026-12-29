@@ -1,9 +1,3 @@
-/**
- * Codex 适配器：`~/.codex/sessions/YYYY/MM/DD/rollout-<ts>-<uuid>.jsonl`。
- *
- * 第一行必须是 `session_meta`（id / cwd / timestamp 都在这儿），之后的每行是
- * `response_item`；工具调用与结果是 `function_call` / `function_call_output` 两条独立记录。
- */
 import type {
 	BundledTranscript,
 	ConversationSink,
@@ -160,7 +154,6 @@ const capabilities = {
 	blocks: { thinking: false, toolCall: true, toolResult: true, image: false },
 } as const;
 
-/** 日期目录与文件名都按会话创建时间算：Codex 靠目录分片定位，写错日期就等于换个分片。 */
 function rolloutPath(root: string, record: ConversationRecord, sessionId: string): string {
 	const date = new Date(record.createdAt || Date.now());
 	const yyyy = String(date.getUTCFullYear());
@@ -256,10 +249,6 @@ const sink: ConversationSink = {
 	},
 };
 
-/**
- * R 级还原：Codex 的 rollout 文件名带日期分片，落点由会话时间重算；
- * 转录里的 `session_meta.id` 必须与归档记录的一致（原件不改写）。
- */
 async function restore(
 	transcript: BundledTranscript,
 	record: ConversationRecord,

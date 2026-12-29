@@ -42,7 +42,6 @@ export interface ToolsTabPatch {
 	toolPromptOverrides?: Record<string, UiToolPromptOverride>;
 }
 
-/** 设置页「工具与标记」Tab：管理内置/插件工具流式三态、审批策略、终端接管与标记开关。 */
 export function ToolsTab({
 	settings,
 	plugins,

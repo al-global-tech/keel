@@ -37,7 +37,7 @@ afterEach(() => {
 		try {
 			rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 		} catch {
-			// ignore
+
 		}
 	}
 });
@@ -94,7 +94,7 @@ describe("migrateLegacyConversations", () => {
 			JSON.stringify(makeConv("conv-nocwd", "", "没有 cwd 的会话")),
 			"utf8",
 		);
-		// 兄弟引擎目录里的 hash 子目录不是老桶，不能被当成老数据扫
+
 		mkdirSync(join(dir, "universal-sessions", "codex", "somehash"), { recursive: true });
 
 		const store = new UniversalSessionStore(dir, "claude");
@@ -106,7 +106,7 @@ describe("migrateLegacyConversations", () => {
 		const imported = store.findConversationById("conv-old");
 		expect(imported?.conv.title).toBe("老布局会话");
 		expect(imported?.cwd).toBe("D:/work/legacy-proj");
-		// 幂等：再跑一次不会重复计数
+
 		const again = await migrateLegacyConversations({ stateDir: dir, sessionStores: [store] }, { force: true });
 		expect(again.legacySessionsImported).toBe(0);
 	});
@@ -153,7 +153,6 @@ describe("migrateLegacyConversations", () => {
 		expect(r2.reason).toBe("already_migrated");
 		expect(saveConversation).toHaveBeenCalledTimes(1);
 
-		// 改动 client-state.json 后用 force 重跑，原始 .bak 不被覆盖
 		writeFileSync(csFile, JSON.stringify({ __global__: { sessionTitles: { "D:/w": { conv1: "篡改后" } } } }), "utf8");
 		map.get("conv1")!.title = "新标题";
 		const r3 = await migrateLegacyConversations({ stateDir: dir, sessionStores: [store] }, { force: true });

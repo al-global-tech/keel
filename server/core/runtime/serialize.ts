@@ -145,7 +145,7 @@ function serializeAssistantContent(
 		}
 		if (b.type === "thinking") {
 			const raw = typeof b.thinking === "string" ? b.thinking : "";
-			// 已结束或非末尾的空思考块（如仅带签名的尾块）不再下发，避免对话结束后多出空思考胶囊
+
 			if (!raw.trim() && !(streaming && idx === content.length - 1)) {
 				return [];
 			}
@@ -153,8 +153,7 @@ function serializeAssistantContent(
 			return [{ type: "thinking", thinking: text }];
 		}
 		if (b.type === "toolCall") {
-			// 没有入参（`undefined` / `{}` / `[]`）就不写 `argumentsText`：生产者口径单源在
-			// `tool-args-text.ts`，与消费侧 `hasToolArgumentsText` 成对（#1136）。
+
 			const text = formatToolArgumentsText(b.arguments, { pretty: false });
 			if (text === undefined) {
 				return [{ type: "toolCall", id: b.id, name: b.name }];
@@ -185,12 +184,6 @@ export function stripTransientRetryErrors(messages: UiMessage[], retryActive: bo
 	return end === messages.length ? messages : messages.slice(0, end);
 }
 
-/**
- * 收尾（issue #978）：给本轮最终失败的错误气泡补上「已重试 N 次后失败」。
- *
- * 只认「回合结尾的那条错误气泡」，并要求原文与收尾记录一致——上一轮留下的
- * 次数不会被这一轮的错误冒领。不改动原消息对象，返回新数组（缓存靠引用比较）。
- */
 export function withRetrySummary(messages: UiMessage[], summary?: ModelRetryRecord | null): UiMessage[] {
 	if (!summary || summary.attempt <= 0) return messages;
 	const last = messages[messages.length - 1];

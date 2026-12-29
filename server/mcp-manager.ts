@@ -81,7 +81,7 @@ function isRecord(value: unknown): value is Record<string, any> {
 }
 
 async function atomicWrite(filePath: string, value: unknown): Promise<void> {
-	// MCP 配置 / 迁移日志都是用户手改过的真值：落盘成功才返回，失败由调用方按原有契约报出。
+
 	await writeAtomic(filePath, JSON.stringify(value, null, 2) + "\n", { mode: 0o600, fsync: true });
 }
 
@@ -98,10 +98,6 @@ function mutationError(error: unknown): { ok: false; error: string } {
 	return { ok: false, error: error instanceof Error ? error.message : String(error) };
 }
 
-/**
- * 保存前取出该服务器在文件里的原始条目：重命名 / 跨作用域移动时取源条目，否则取目标同名条目。
- * 源文件读不到就当没有（真正的错误由迁移事务报出，不在这里换一套报错）。
- */
 function previousServerEntry(opts: {
 	moving: boolean;
 	targetCfg: ReturnType<typeof editableConfig>;
@@ -119,10 +115,6 @@ function previousServerEntry(opts: {
 	}
 }
 
-/**
- * `exposure` / `toolExposure` 的保存规则：请求里没带就原样保留文件里的值（手写配置不会被界面擦掉）；
- * `null` 删字段；合法值写归一后的结果；非法值忽略（既不写也不删）。
- */
 function exposureFields(
 	server: UiMcpServer,
 	previous: Record<string, unknown> | undefined,

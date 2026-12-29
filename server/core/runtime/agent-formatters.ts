@@ -101,7 +101,7 @@ export function pluginToolToDefinition(tool: PluginAgentTool): ToolDefinition {
 		description: tool.description,
 		promptSnippet: tool.promptSnippet,
 		promptGuidelines: tool.promptGuidelines,
-		// namespace / exposure 必须透传：丢了它们，MCP 工具就一律按 direct 直接声明进上下文。
+
 		...(tool.namespace ? { namespace: tool.namespace } : {}),
 		...(tool.exposure ? { exposure: tool.exposure } : {}),
 		parameters: (tool.parameters ?? {

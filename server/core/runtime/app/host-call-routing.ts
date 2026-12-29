@@ -1,10 +1,3 @@
-/**
- * 宿主工具回调的归属路由：页面调用与手机操控都发给**这个对话现在的持有者**。
- *
- * 对话转手后 `conv.meta.clientId` 指向新客户端，工具却还在旧运行时里被创建；
- * 两处回调（`pageCall` / `phoneCall`）必须按同一口径找持有者，否则工具会把帧发到
- * 一个已经关掉的连接上。规则只写一次，`engine-sessions` 只递依赖。
- */
 import type { Conversation } from "../kernel/conversation/index.js";
 import type { PageCallFn } from "../contracts/page.js";
 import type { PhoneCallFn } from "../contracts/phone.js";

@@ -48,7 +48,6 @@ export interface PromptTabPatch {
 	botDraftPrompt?: string;
 }
 
-/** 设置页「提示词」Tab：系统提示词拼装、片段覆盖、预设模板、提交信息与计划模式提示词。 */
 export function PromptTab({
 	settings,
 	serverSettings,
@@ -69,15 +68,15 @@ export function PromptTab({
 	const promptTemplateDraftRef = useRef(promptTemplateDraft);
 	promptTemplateDraftRef.current = promptTemplateDraft;
 	const templateDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-	/** 模板有未回执的本地修改：服务端快照不得覆盖（focus 只是其中一种情况） */
+
 	const templateDirtyRef = useRef(false);
-	/** 服务端已确认的模板值（未回执前不得被服务端快照覆盖） */
+
 	const templateSentRef = useRef<string | null>(null);
 
 	const [promptOverridesDraft, setPromptOverridesDraft] = useState<Record<string, string>>({});
 	const promptOverridesDraftRef = useRef(promptOverridesDraft);
 	promptOverridesDraftRef.current = promptOverridesDraft;
-	/** 已改但未拿到服务端回执的 token：草稿重建时必须保留，否则“保存了又变回去” */
+
 	const overridesDirtyRef = useRef<Set<string>>(new Set());
 	const overrideCommitTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 	const templateFocus = useRef(false);
@@ -142,7 +141,6 @@ export function PromptTab({
 		}
 	}, [settings]);
 
-	// 服务端回执到达：解除本地占用（用服务端快照比对，不能用叠加了本次补丁的 settings，否则永远算“已确认”）
 	useEffect(() => {
 		const released = releaseConfirmedDrafts(
 			overridesDirtyRef.current,
@@ -386,7 +384,7 @@ export function PromptTab({
 
 	return (
 		<div className="prompt-d-page">
-			{/* 极简顶部栏：标题 + Token 摘要 + 图标按钮 */}
+			{}
 			<div className="prompt-d-top">
 				<div className="prompt-d-top-left">
 					<h3 className="prompt-d-title">{t("settingsSystemPrompt")}</h3>
@@ -437,7 +435,7 @@ export function PromptTab({
 				</div>
 			</div>
 
-			{/* 顶部原地折叠预览：完整提示词 / Tools Schema */}
+			{}
 			{showFullPrompt && (
 				<div className="prompt-d-global-fold">
 					<div className="prompt-d-global-head">
@@ -470,7 +468,7 @@ export function PromptTab({
 				</div>
 			)}
 
-			{/* 模板库原地折叠区 */}
+			{}
 			{showTemplates && (
 				<div className="prompt-d-global-fold">
 					<div className="prompt-d-global-head">
@@ -548,7 +546,7 @@ export function PromptTab({
 				</div>
 			)}
 
-			{/* 极简文字导航 + 模板快捷选择 */}
+			{}
 			<div className="prompt-d-nav">
 				<button
 					type="button"
@@ -594,7 +592,7 @@ export function PromptTab({
 				)}
 			</div>
 
-			{/* 视图 1：拼装来源（整行点击开关 · 预览图标原地折叠 · 点击内容直接变输入框） */}
+			{}
 			{activeTab === "sources" && (
 				<>
 					{templateCustom?.hasExtras && <p className="prompt-assembly-warn">{t("promptAssemblyLegacyWarn")}</p>}
@@ -763,14 +761,14 @@ export function PromptTab({
 				</>
 			)}
 
-			{/* 视图 2：全局 Agent 指令文件 */}
+			{}
 			{activeTab === "files" && (
 				<div className="prompt-d-subview">
 					<GlobalPromptFiles onApplied={() => appSend({ type: "extensions_reload" })} />
 				</div>
 			)}
 
-			{/* 视图 3：Git 提交信息 & 计划模式 */}
+			{}
 			{activeTab === "modes" && (
 				<div className="prompt-d-list">
 					{[

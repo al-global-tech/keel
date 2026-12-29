@@ -1,9 +1,3 @@
-/**
- * 插件授权 / 权限 / DOM 同意三类人工确认的状态机：挂到 PluginManager 的
- * pathAccessRequester、permissionRequester 与 grants 回调上，并向所有客户端广播。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。
- */
 import { randomUUID } from "node:crypto";
 import { WebSocket, type WebSocketServer } from "ws";
 import type { ServerLang } from "../../i18n.js";

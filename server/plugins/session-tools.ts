@@ -1,4 +1,3 @@
-/** 插件工具同步进会话：只操作会话的工具表与刷新钩子，不依赖插件宿主。 */
 export function syncPluginToolsIntoSession(
 	session: {
 		_customTools?: Array<{ name: string } & Record<string, unknown>>;

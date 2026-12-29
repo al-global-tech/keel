@@ -53,9 +53,9 @@ export interface DeviceTaskExecutorOptions {
 	localAuthToken?: string;
 	cwd: string;
 	executionCwd?: string;
-	/** Bot 记忆目录：由承载设备的 dataDir 派生，使记忆工具与本轮执行绑定。 */
+
 	memoryRoot?: string;
-	/** 启动时预读的记忆块（常驻 + 目录 + 预取），单独注入为 device_memory 节。 */
+
 	memoryBlock?: string;
 	workspaceHandleId?: string;
 	workspaceCapability?: import("./task-workspace.js").TaskWorkspaceCapability;

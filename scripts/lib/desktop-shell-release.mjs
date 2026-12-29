@@ -1,17 +1,3 @@
-/**
- * 桌面壳发布判定与更新频道同步的单一事实源（纯函数，不执行外部命令）。
- *
- * 解决的问题：
- * 桌面标准安装包已是纯壳包（内核走全局 npm 包 keel-agent），多数发版只改了服务端/前端，
- * 桌面壳本身没有变动。此模块负责：
- * 1. 从 `desktop/electron-builder.yml` 推导桌面壳的真实输入闭包（源码 + 打包工具 + 壳依赖包）；
- * 2. 判定两个版本之间桌面壳是否真的发生变化（忽略纯内核改动与 `PROTOCOL_VERSION` 常规同步）；
- * 3. 改写 `latest*.yml` 的产物地址：
- *    - 滚动频道 `desktop-latest`（新壳 generic provider）：指向真实版本 tag 的绝对下载 URL；
- *    - 兼容回填到未出桌面包的 `vX.Y.Z` Release（旧壳 github provider）：
- *      Windows/Linux 用 `../<baseTag>/<file>`、macOS 用绝对 URL，保持 `version` 为上次桌面版本，
- *      确保旧壳检查更新既不 404 也不误弹升级。
- */
 import yaml from "js-yaml";
 
 export const DESKTOP_CHANNEL_TAG = "desktop-latest";
@@ -29,7 +15,6 @@ export const SHELL_TOOLING_FILES = new Set([
 
 export const SHELL_RUNTIME_DEV_DEPS = ["electron", "electron-builder"];
 
-/** 从 `desktop/electron-builder.yml` 提取纯壳包显式包含的 server/packages 源码路径与 npm 依赖名。 */
 export function parseShellInputsFromBuilderYml(ymlText) {
 	const serverFiles = new Set();
 	const packageFiles = new Set();
@@ -55,7 +40,6 @@ export function parseShellInputsFromBuilderYml(ymlText) {
 	return { serverFiles, packageFiles, npmPackages };
 }
 
-/** 读取 `desktop/protocol-expectation.ts` 中的 `DESKTOP_KERNEL_MIN_SHELL`（`PROTOCOL_VERSION` 常规 bump 不影响纯壳）。 */
 export function extractProtocolMinShell(content) {
 	if (typeof content !== "string") return undefined;
 	const match = content.match(/export const DESKTOP_KERNEL_MIN_SHELL[^=]*=\s*(null|\d+)\s*;/);
@@ -73,7 +57,6 @@ function readPackageVersion(pkgJson, lockJson, name) {
 	return null;
 }
 
-/** 比对壳相关 npm 依赖（`shell-deps` + `electron` / `electron-builder`）是否在两个版本间发生变化。 */
 export function diffShellNpmDeps({ basePkg, headPkg, baseLock, headLock, shellNpmPackages }) {
 	const watched = new Set([...SHELL_RUNTIME_DEV_DEPS, ...(shellNpmPackages ?? [])]);
 	const diffs = [];
@@ -87,19 +70,6 @@ export function diffShellNpmDeps({ basePkg, headPkg, baseLock, headLock, shellNp
 	return diffs;
 }
 
-/**
- * 判定 `base..head` 的改动列表是否触及桌面壳。
- * @param {{
- *   changedFiles: string[];
- *   builderYml: string;
- *   basePkg?: Record<string, any> | null;
- *   headPkg?: Record<string, any> | null;
- *   baseLock?: Record<string, any> | null;
- *   headLock?: Record<string, any> | null;
- *   baseProtocolExpectation?: string | null;
- *   headProtocolExpectation?: string | null;
- * }} input
- */
 export function detectDesktopShellChanges(input) {
 	const { serverFiles, packageFiles, npmPackages } = parseShellInputsFromBuilderYml(input.builderYml);
 	const reasons = [];
@@ -115,7 +85,7 @@ export function detectDesktopShellChanges(input) {
 		}
 
 		if (file === "desktop/protocol-expectation.ts") {
-			// 纯壳允许全局内核向前演进；只有 KERNEL_MIN_SHELL 变化（或读不到基线内容）才需要发壳。
+
 			const baseMin = extractProtocolMinShell(input.baseProtocolExpectation);
 			const headMin = extractProtocolMinShell(input.headProtocolExpectation);
 			if (baseMin === undefined || headMin === undefined || baseMin !== headMin) {
@@ -187,7 +157,6 @@ export function detectDesktopShellChanges(input) {
 	};
 }
 
-/** 从文件名、相对路径（`../v0.128.0/foo.exe`）或完整 URL 中剥出最终资产文件名（幂等）。 */
 export function extractAssetFilename(rawUrl) {
 	const trimmed = String(rawUrl ?? "").trim();
 	if (!trimmed) return "";
@@ -196,18 +165,6 @@ export function extractAssetFilename(rawUrl) {
 	return parts[parts.length - 1] ?? trimmed;
 }
 
-/**
- * 改写 `latest.yml` / `latest-mac.yml` / `latest-linux.yml` 中的产物路径。
- *
- * - `mode: "absolute"` → `https://github.com/<repo>/releases/download/<tag>/<filename>`
- *   用于 `desktop-latest` 滚动频道（GenericProvider）以及旧版 macOS 自更新（mac-updater.ts）。
- * - `mode: "relative-parent"` → `../<tag>/<filename>`
- *   用于旧版 Windows/Linux 客户端（GitHubProvider，它会把 url 拼在 `/releases/download/<currentTag>/` 下，
- *   经 `new URL` 归一化后准确落到 `/releases/download/<tag>/<filename>`）。
- *
- * @param {string} ymlText
- * @param {{ mode: "absolute" | "relative-parent"; tag: string; repo?: string; releaseNotes?: string }} options
- */
 export function rewriteFeedYmlUrls(ymlText, { mode, tag, repo = DEFAULT_DESKTOP_REPO, releaseNotes = undefined }) {
 	const parsed = yaml.load(ymlText);
 	if (!parsed || typeof parsed !== "object") {

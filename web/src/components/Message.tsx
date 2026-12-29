@@ -276,9 +276,6 @@ export const Message = memo(function Message({
 		return -1;
 	}, [message.role, message.content]);
 
-	// 「一条消息 → 条目」只有 `bgTaskEntriesFromMessage()` 一个入口（先按载荷形状读 `details.job`，
-	// 再退回老插件快照与 XML 正文）。卡片自己解析只认插件快照 → keel 自己的终态通知
-	// （`[Background job …]` + `details.job`）认不出，日志尾巴就会原样摊在对话里。
 	const bgTaskNotification = useMemo(
 		() =>
 			message.role === "custom" && message.customType === BG_TASK_NOTIFICATION_TYPE
@@ -356,7 +353,7 @@ export const Message = memo(function Message({
 					</span>
 				)}
 				{message.model && <span className="msg-model">{message.model}</span>}
-				{/* 本轮回复耗时：内核每条 assistant 回复都带 durationMs（serialize.ts 透传），只在有值时显示。 */}
+				{}
 				{message.role === "assistant" && !!message.durationMs && message.durationMs > 0 && (
 					<span className="msg-duration" title={t("messageDuration")}>
 						{formatDuration(message.durationMs)}

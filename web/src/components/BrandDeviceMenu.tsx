@@ -9,7 +9,6 @@ import { useCoarsePointer } from "../use-coarse-pointer";
 import { useFloatingPanel } from "../use-floating-panel";
 import { DeviceDirectory } from "./DeviceDirectory";
 
-/** 抽屉下滑关闭的位移阈值（px）。 */
 const SHEET_DISMISS = 80;
 
 export function BrandDeviceMenu({
@@ -77,13 +76,13 @@ export function BrandDeviceMenu({
 			clearTimeout(timer);
 		};
 	}, []);
-	// 抽屉：Escape 关闭 + 打开时把焦点交给面板（外接键盘 / 读屏）
+
 	useEscapeKey(close, open && coarse);
 	useEffect(() => {
 		if (!open || !coarse) return;
 		sheetRef.current?.focus();
 	}, [open, coarse]);
-	// 抽屉：只能从顶部抓手条下滑关闭（列表本身留给下拉刷新与滚动）
+
 	useEffect(() => {
 		if (!open || !coarse) return;
 		const onMove = (event: PointerEvent) => {

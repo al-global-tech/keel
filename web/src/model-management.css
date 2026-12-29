@@ -1094,7 +1094,6 @@
 	gap: 8px;
 }
 
-/* 服务商详情卡片的关闭键：只收起详情，不关整个弹窗 */
 .studio-card-close {
 	flex-shrink: 0;
 }
@@ -1126,7 +1125,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* 手机端模型管理：整屏 sheet + 横向服务商导航 + 单列详情 */
 @media (max-width: 768px) {
 	.modal-backdrop:has(> .modal.model-studio-modal) {
 		padding: 0;
@@ -1144,7 +1142,6 @@
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 
-	/* 头部：标题可截断，操作只留图标 */
 	.model-studio-modal .studio-header {
 		padding: 8px 10px;
 		gap: 8px;
@@ -1193,12 +1190,10 @@
 		color: var(--text);
 	}
 
-	/* 主体：导航在上、详情在下 */
 	.model-studio-modal .model-studio-body {
 		flex-direction: column;
 	}
 
-	/* 服务商导航：横向可滑动 chip 条，不再吃掉正文高度 */
 	.model-studio-modal .model-studio-sidebar {
 		flex-direction: row;
 		align-items: center;
@@ -1253,7 +1248,6 @@
 		white-space: nowrap;
 	}
 
-	/* 详情区 */
 	.model-studio-modal .model-studio-main {
 		padding: 10px;
 		gap: 10px;
@@ -1266,7 +1260,6 @@
 		border-radius: 10px;
 	}
 
-	/* 卡头吸顶：保存 / 关闭 / 测试连接始终可达 */
 	.model-studio-modal .studio-card-head {
 		position: sticky;
 		top: 0;
@@ -1316,7 +1309,6 @@
 		flex: 0 0 auto;
 	}
 
-	/* 快捷预设横向滑动 */
 	.model-studio-modal .quick-chips-wrapper {
 		margin-bottom: 10px;
 	}
@@ -1334,13 +1326,11 @@
 		min-height: 36px;
 	}
 
-	/* 表单单列 */
 	.model-studio-modal .form-grid {
 		grid-template-columns: 1fr;
 		gap: 10px;
 	}
 
-	/* 输入框统一 16px：iOS 聚焦不再缩放页面 */
 	.model-studio-modal input:not([type="checkbox"]):not([type="radio"]),
 	.model-studio-modal select,
 	.model-studio-modal textarea,
@@ -1355,7 +1345,6 @@
 		min-height: 40px;
 	}
 
-	/* 模型区操作 */
 	.model-studio-modal .model-section-head {
 		flex-direction: column;
 		align-items: stretch;
@@ -1374,7 +1363,6 @@
 		flex: 1 1 100%;
 	}
 
-	/* 模型矩阵 */
 	.model-studio-modal .model-matrix-card {
 		padding: 10px;
 		gap: 8px;
@@ -1445,7 +1433,6 @@
 		padding: 4px 10px;
 	}
 
-	/* 思考配置抽屉 */
 	.model-studio-modal .matrix-thinking-config-drawer {
 		padding: 8px;
 		gap: 8px;
@@ -1493,7 +1480,6 @@
 		min-height: 80px;
 	}
 
-	/* 密钥与追加模型 */
 	.model-studio-modal .provider-key-item {
 		min-height: 40px;
 		padding: 6px 10px;
@@ -1520,7 +1506,6 @@
 		flex: 1 1 100%;
 	}
 
-	/* 候选模型列表：整屏 */
 	.model-studio-modal .candidate-picker-backdrop {
 		padding: 0;
 		align-items: stretch;
@@ -1554,7 +1539,6 @@
 	}
 }
 
-/* 超窄屏再收一档 */
 @media (max-width: 480px) {
 	.model-studio-modal .studio-header-actions > div {
 		display: none;

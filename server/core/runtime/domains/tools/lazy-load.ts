@@ -6,30 +6,20 @@ import {
 } from "../../../../../shared/tool-catalog.js";
 import { isNeverLazyTool } from "../../tool-names.js";
 
-/**
- * `load_tools` 的判定（老实现 `loadLazyTools()`，`agentService:3633`）：**只算，不写**。
- *
- * 拒绝顺序是老实现的原文顺序，换不得：未知 → 永不延迟（核心/常驻本就在活跃集里）
- * → 已经加载过（按**活跃集**判断，不只按已加载集合：只标记没激活的半吊子状态要能被修正，
- * 否则模型会被一句「已经加载过了」堵死，见 issue #652）→ 不在按需名单（常驻，直接调用即可）
- * → 已被关闭/当前模式拦截 → 当前预设不允许。原因原文写回工具结果，模型能自己纠正。
- *
- * 写侧（`markLazyToolsLoaded` + 门控重放 + 出帧）留在 `app/tool-gating.ts`：域层不做副作用编排。
- */
 export interface LazyLoadPlanInput {
-	/** 模型请求加载的名字（已去重、trim）。 */
+
 	names: readonly string[];
-	/** 会话库存里的全部工具名（`getAllTools()`）。 */
+
 	all: readonly string[];
-	/** 会话当前活跃集（`getActiveToolNames()`）。 */
+
 	active: readonly string[];
-	/** 会话级已加载集合（`loadedLazyToolsOf()`）。 */
+
 	loaded: ReadonlySet<string>;
-	/** 按需名单（`lazyOnDemandOf()`）。 */
+
 	onDemand: readonly string[];
-	/** 生效禁用集（设置 + 模式闸门；`presetGateDisabledTools()`）。 */
+
 	disabled: ReadonlySet<string>;
-	/** 当前 agent 预设。 */
+
 	preset: string;
 	lang: ServerLang;
 }
@@ -43,7 +33,7 @@ export function planLazyTools(input: LazyLoadPlanInput): LazyLoadPlan {
 	const lang = input.lang;
 	const known = new Set(input.all);
 	const active = new Set(input.active);
-	// 预设白名单与 `allowedToolNames` 同一口径：只问「这个预设允许它吗」，不另立一套。
+
 	const presetAllowed = new Set(filterToolsByPreset(input.all, input.preset));
 	const onDemand = new Set(normalizeLazyOnDemandList(input.onDemand));
 	const accepted: string[] = [];
@@ -72,7 +62,7 @@ export function planLazyTools(input: LazyLoadPlanInput): LazyLoadPlan {
 			rejected.push({ name, reason: pick(lang, "已经加载过了", "already loaded", "loadtools.already") });
 			continue;
 		}
-		// 名单制：不在名单里的常驻可用，无需加载。
+
 		if (!onDemand.has(name)) {
 			rejected.push({
 				name,
@@ -109,13 +99,6 @@ export function planLazyTools(input: LazyLoadPlanInput): LazyLoadPlan {
 	return { accepted, rejected };
 }
 
-/**
- * 会话里「可以加载但还没加载」的工具（`load_tools` 的目录，老实现 `lazyToolCatalog().infos` 同一划分）。
- *
- * 划分本体在 `tool-catalog.partitionLazyTools`（与提示词目录、门控禁用名单共用一份）；
- * 这里只多一步「已激活的不再列」——在「有转录但 loaded 集合还没跟上」的过渡态下，
- * 激活集可能比 loaded 更大，不多这一步就会把已生效的工具又列成可加载。
- */
 export function pendingLazyToolNames(input: {
 	all: readonly string[];
 	active: readonly string[];

@@ -1,11 +1,3 @@
-// Compact parser for pi-background-tasks snapshot lists rendered in chat.
-// Source format: `formatSnapshotList` in pi-background-tasks `src/core/common.ts`:
-//   `<icon> <id> <status> <age>[ exit=N][ pid=N][ telemetry] — <name>[ error=...]`
-//   `    output: <abs path>`
-// Single purpose: turn that plain text into a structured snapshot so chat stays
-// compact when collapsed. Returns empty items when the text is not a task list
-// (e.g. log content, "No background tasks…"). Pure, no DOM.
-
 import type { BgJobStatus } from "./types";
 
 export type BgTaskStatus = BgJobStatus;
@@ -38,10 +30,6 @@ function normStatus(raw: string): BgTaskStatus {
 	return normalizeBgTaskStatus(raw) ?? (raw as BgTaskStatus);
 }
 
-/**
- * 状态词表的唯一归一入口：插件在列表里写 `done`/`error`/`stopped`，在快照与通知里写
- * `completed`/`failed`/`killed`。认不出的状态返回 `null`（调用方按「不是任务」处理，别瞎猜）。
- */
 export function normalizeBgTaskStatus(raw: unknown): BgTaskStatus | null {
 	if (typeof raw !== "string") return null;
 	switch (raw.trim().toLowerCase()) {

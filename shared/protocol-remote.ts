@@ -1,8 +1,3 @@
-/**
- * 远程 SSH 探测 / 目录 / 配置档的跨端协议类型。
- * 从 protocol.ts 按域拆出；protocol.ts 继续作为统一出口。
- */
-
 export type RemoteSshAuth =
 	| { type: "password"; password?: string }
 	| { type: "key"; privateKeyPath?: string; privateKey?: string; passphrase?: string }

@@ -1,13 +1,3 @@
-/**
- * 跨对话协作（`communicate`）的宿主实现。
- *
- * 队列 / 限额 / 请求环检测 / 收件箱全在 `conversation-communication.ts`（内核单源），这里只回答
- * 四件「只有运行时知道」的事：地址怎么解析、项目边界怎么算、消息投到哪里、请求升级给谁。
- *
- * 投递走 `ClientRuntime.noteConversation()`——**唯一喂轮出口**（`TurnRunner` → `feed` →
- * `session-turns`），绝不直连 `sendUserMessage`/`session.steer`；压缩门关着时返回 `queued`，
- * 消息留在收件箱等对方下一轮 `read`（如实告知「没投进去」，不假装送达）。
- */
 import { normalizePathKey } from "../projects-schema.js";
 import {
 	conversationCommunication,
@@ -27,18 +17,14 @@ import { makeCommunicateTool } from "../adapters/tools/communicate.js";
 import type { ClientRuntime } from "./client-runtime.js";
 
 export interface CommunicationHostDeps {
-	/** 本客户端的运行时（对话注册表与投递出口都在它身上）。 */
+
 	runtime(): ClientRuntime;
-	/** 把问题交给用户（`escalate` 路径）：答案回来即结算那条 pending question。 */
+
 	askUser(conversationId: string, questions: UiQuestion[], signal: AbortSignal): Promise<QuestionResult>;
-	/** 冷目标挂回（缺省 undefined）：内存里没这条对话时，按运行账本 + 转录把它挂回来。 */
+
 	reviveTarget?(id: string): Promise<Conversation | undefined>;
 }
 
-/**
- * 地址对象必须**按对话复用同一份**：内核单例的收件箱 / pending 表都是按 `CommunicationEndpoint`
- * 的对象身份做键的（`Map<endpoint, …>`）。每次现造一个对象 = 同一个对话读不到自己刚收到的消息。
- */
 export interface CommunicationHostBundle {
 	host: CommunicationHost;
 	endpointOf(conv: Conversation): CommunicationEndpoint;
@@ -60,7 +46,6 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 	const convOf = (endpoint: CommunicationEndpoint): Conversation | undefined =>
 		deps.runtime().registry.get(endpoint.id);
 
-	/** 项目边界：沿父链走到根，用根对话的 cwd（子代理工作树仍属于同一个项目）。 */
 	const projectOf = (endpoint: CommunicationEndpoint): string => {
 		let conv = convOf(endpoint);
 		const seen = new Set<string>();
@@ -82,7 +67,7 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 		const runtime = deps.runtime();
 		const sender = runtime.registry.get(senderId);
 		const lower = target.toLowerCase();
-		// 没接冷恢复钩子的宿主保持同步返回（老语义，单测直接拿返回值）。
+
 		if (!deps.reviveTarget) {
 			if (lower === "self" && sender) return endpointOf(sender);
 			if (lower === "parent") {
@@ -103,7 +88,7 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 			const direct = runtime.registry.get(target);
 			return direct ? endpointOf(direct) : undefined;
 		}
-		// 接了冷恢复钩子：内存里能直接解析的仍然同步返回；只有「冷目标」才走 Promise（先挂回再解析）。
+
 		const revive = async (id: string | undefined): Promise<Conversation | undefined> => {
 			if (!id) return undefined;
 			const hit = runtime.registry.get(id);
@@ -158,7 +143,7 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 		const from = convOf(sender);
 		const to = convOf(target);
 		if (!from || !to) throw new Error("Communication endpoint is no longer available");
-		// 项目边界由 `conversation-communication` 用 `projectKey` 先判过一次，这里只补「不能跨 Bot 执行」。
+
 		if ((from.meta.botId ?? "") !== (to.meta.botId ?? ""))
 			throw new Error("Communication cannot cross Bot execution boundaries");
 	};
@@ -174,7 +159,7 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 		if (!conv) throw new Error("Communication target conversation is gone");
 		if (!conv.acceptsTurns) throw new Error("Communication target conversation is gone");
 		const source = sender ? convOf(sender) : undefined;
-		// 门关着（压缩 / 等回话 / 退役窗口）不是「投递失败」：留在收件箱，对方下一轮 `read` 取。
+
 		if (conv.compaction) return "queued";
 		const text = formatCommunicationMessage(envelope, {
 			...(source?.meta.title ? { title: source.meta.title } : {}),
@@ -206,10 +191,7 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 			return out;
 		},
 		deliver,
-		/**
-		 * `escalate`：把已经升级的请求交给用户回答。答案原样结算回那条 pending question，
-		 * 取消/超时也如实结算（绝不留下永不 settle 的 Promise）。
-		 */
+
 		askUser: (sender, question: PendingQuestion, signal) => {
 			void (async () => {
 				try {
@@ -223,14 +205,12 @@ export function createCommunicationHost(deps: CommunicationHostDeps): Communicat
 	return { host, endpointOf };
 }
 
-/** 给某条对话造 `communicate` 工具定义（定义归内核适配器，地址由这一支绑定）。 */
 export function makeCommunicateToolFor(bundle: CommunicationHostBundle, conv: Conversation): unknown {
 	return makeCommunicateTool({
 		communicate: (action, args, signal) => communicateFrom(bundle, conv, action, args, signal),
 	});
 }
 
-/** 一条 `communicate` 调用的薄壳：把内核单例接到当前对话的（稳定）地址上。 */
 export function communicateFrom(
 	bundle: CommunicationHostBundle,
 	conv: Conversation,

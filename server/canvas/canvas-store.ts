@@ -1,9 +1,3 @@
-/**
- * canvas-store.ts — 画布协作工程持久化与模板管理器。
- *
- * 画布工程存放在 <dataDir>/canvas/<graphId>.json 中。
- * 提供画布的增删改查、列表摘要、以及内置开箱即用模板。
- */
 import { CanvasRuntimeError, canvasRuntimeMessage } from "../../shared/canvas-runtime-messages.js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -112,10 +106,6 @@ export function createDefaultCanvasGraph(id = "default"): CanvasGraph {
 	};
 }
 
-/**
- * 节点材料的规格校验：只收路径字符串、按 `MATERIAL_LIMITS.maxItems` 截断、去重。
- * 不做可达性判定（不 stat）——那是 `server/material.ts#normalizeMaterials` 的事。
- */
 export function sanitizeNodeMaterials(raw: unknown): string[] {
 	const items: unknown[] = Array.isArray(raw) ? raw : [];
 	const out: string[] = [];
@@ -131,10 +121,6 @@ export function sanitizeNodeMaterials(raw: unknown): string[] {
 	return out;
 }
 
-/**
- * 合并 run 级与节点级材料：**节点级优先**（先出现者胜），按路径去重。
- * 上限不在这里截断：超限交给 `normalizeMaterials` 记 `over-cap`，避免静默丢项。
- */
 export function mergeCanvasMaterials(
 	nodeMaterials: readonly string[] = [],
 	runMaterials: readonly string[] = [],
@@ -151,7 +137,6 @@ export function mergeCanvasMaterials(
 	return out;
 }
 
-/** 规格落盘/读取时的材料归一：合法值就地写回，空值删字段（老规格无 materials 保持逐字节不变）。 */
 function reconcileGraphMaterials(graph: CanvasGraph): CanvasGraph {
 	for (const node of graph.nodes ?? []) {
 		const materials = sanitizeNodeMaterials(node.materials);
@@ -186,8 +171,7 @@ export function listCanvasGraphs(dataDir: string): CanvasGraphSummary[] {
 	const dir = ensureCanvasDir(dataDir);
 	const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
 	if (files.length === 0) {
-		// 内置模板只在内存里给出去：读路径不能 await 落盘，而漂浮的种子写入可能后落地、把用户后来保存的版本盖回去。
-		// 真正的落盘发生在第一次 `saveCanvasGraph`（已 await）。
+
 		const def = createDefaultCanvasGraph();
 		return [
 			{
@@ -225,7 +209,7 @@ export function loadCanvasGraph(dataDir: string, id: string): CanvasGraph {
 	const path = join(dir, `${id}.json`);
 	if (!existsSync(path)) {
 		if (id === "default") {
-			// 同上：读路径只给内存模板，持久化留给 `saveCanvasGraph`。
+
 			return createDefaultCanvasGraph(id);
 		}
 		throw new CanvasRuntimeError(`Canvas graph not found: ${id}`, "error.graphNotFound", { id });
@@ -233,10 +217,6 @@ export function loadCanvasGraph(dataDir: string, id: string): CanvasGraph {
 	return reconcileGraphMaterials(JSON.parse(readFileSync(path, "utf8")) as CanvasGraph);
 }
 
-/**
- * 保存画布工程（真值存储）：`await` 返回时文件已落盘，下一次 `loadCanvasGraph` / `new` 实例必能读到本笔内容。
- * 读-合并-写回只在调用方按序 `await` 时成立：并发写入会互相覆盖，所以每个调用点都必须 `await`。
- */
 export async function saveCanvasGraph(
 	dataDir: string,
 	graph: CanvasGraph,
@@ -292,11 +272,6 @@ async function saveCanvasGraphLocked(
 	return { conflict: false, graph };
 }
 
-/**
- * 同一份画布文件的「读-合并-写回」必须互斥：结构写（saveCanvasGraph）与运行态写
- * （saveCanvasRuntimeState/标记中断）都在读盘后改一部分字段再写回，交错就会互相覆盖
- * （异步化之后窗口变宽，issue #966）。锁只按文件、只在本进程内。
- */
 const graphLocks = new Map<string, Promise<unknown>>();
 
 function withGraphLock<T>(file: string, run: () => Promise<T>): Promise<T> {
@@ -328,10 +303,6 @@ const RUNTIME_FIELDS = [
 	"actualModel",
 ] as const;
 
-/**
- * 把「运行态」字段从 `source` 覆盖到 `target`（拓扑/名称等结构字段保持 `target` 的）。
- * 单源：落盘合并与广播投影都用它，避免两处各写一份字段清单。
- */
 export function applyCanvasRuntimeFields(target: CanvasGraph, source: CanvasGraph): void {
 	const rt = new Map(source.nodes.map((n) => [n.id, n]));
 	for (const node of target.nodes) {

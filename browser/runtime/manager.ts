@@ -46,17 +46,14 @@ export interface BrowserManagerOptions {
 	assetsDir: string;
 	dataDir: string;
 	onChange?: () => void;
-	/** 把文件拖到网页上时 Chromium 会试着导航到 file://，这里接管 .crx（其余照旧拦掉）。 */
+
 	onFileDrop?: (file: string) => void;
-	/**
-	 * 标签生命周期钩子，供 `electron-chrome-extensions` 记账（chrome.tabs 需要知道有哪些标签、谁在前台）。
-	 * 钩子在宿主侧可空：扩展层没装或初始化失败时浏览器照常工作。
-	 */
+
 	extensionHooks?: {
 		addTab?: (contents: WebContents, window: BrowserWindow) => void;
 		selectTab?: (contents: WebContents) => void;
 	};
-	/** 页面右键菜单：宿主返回 true 表示已自行弹出（含扩展 contextMenus 项）。 */
+
 	onContextMenu?: (contents: WebContents, params: Electron.ContextMenuParams) => boolean;
 }
 export interface BrowserDownload {
@@ -72,7 +69,7 @@ interface TabRecord {
 	state: BrowserTab;
 	view: WebContentsView;
 }
-/** 单个标签的脚本运行态：按文档重置，从不落盘。 */
+
 interface TabScriptRun {
 	generation: number;
 	injected: Set<string>;
@@ -83,13 +80,7 @@ interface TabScriptRun {
 	debuggerAttached: boolean;
 }
 const ISOLATED_SCRIPT_WORLD = 999;
-/**
- * Passkey 的平台认证器配置（CDP `WebAuthn.addVirtualAuthenticator`）。
- *
- * - `transport: "internal"`：网站看到的是“本机平台认证器”（就是它让 `isUVPAA()` 变成 true）。
- * - `hasResidentKey`：可发现凭据（不先输账号也能登，passkey 的标准形态）。
- * - `hasUserVerification/isUserVerified`：用户验证由本地确认（见 `docs/archive/architecture-browser.md`）。
- */
+
 const PASSKEY_AUTHENTICATOR = {
 	protocol: "ctap2",
 	transport: "internal",
@@ -100,15 +91,12 @@ const PASSKEY_AUTHENTICATOR = {
 } as const;
 interface PasskeySession {
 	enabled: boolean;
-	/** 本地确认闸门是否已挂到「新文档」上（每个标签一次）。 */
+
 	gateInjected: boolean;
 	authenticatorId: string | null;
 }
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-/**
- * 下载不再往页面里注入圆钮：状态统一由外壳工具栏的「下载」按钮（徽标 = 进行中数量）与下载面板展示。
- */
-/** file:// URL → 本地路径；不是合法 file URL 就返回空串（恢复标签时遇到就丢掉）。 */
+
 function safeFilePath(url: string): string {
 	try {
 		return fileURLToPath(url);
@@ -120,19 +108,19 @@ type Bounds = { x: number; y: number; width: number; height: number };
 
 export class BrowserManager {
 	readonly storage: BrowserStorage;
-	/** 自定义新标签页 / 主题（用户内容住在 `dataDir/custom/`，不进构建产物） */
+
 	readonly customization: BrowserCustomization;
 	readonly session: Session;
 	private readonly tabs = new Map<string, TabRecord>();
-	/** 每个标签当前注入的主题覆盖 CSS 的 key：换样式时先撤旧的，不叠层 */
+
 	private readonly themeKeys = new Map<string, string>();
 	private readonly downloads = new Map<string, { state: BrowserDownload; item?: DownloadItem; finishedAt?: number }>();
 	private activeTabId: string | null = null;
 	private readonly sessionScripts = new Map<string, PageScript>();
 	private readonly scriptRuns = new Map<string, TabScriptRun>();
-	/** 每个标签的 passkey 会话（CDP 虚拟认证器）；换文档不需要重建。 */
+
 	private readonly passkeySessions = new Map<string, PasskeySession>();
-	/** 这些 WebContents 的调试器是 passkey 挂上的：document-start 逻辑不能把它拆了。 */
+
 	private readonly passkeyDebuggable = new WeakSet<WebContents>();
 	private visible = true;
 	private bounds: Bounds = { x: 0, y: 0, width: 0, height: 0 };
@@ -144,8 +132,7 @@ export class BrowserManager {
 	constructor(private readonly options: BrowserManagerOptions) {
 		this.storage = new BrowserStorage(options.dataDir, safeStorage);
 		this.customization = new BrowserCustomization(options.dataDir);
-		// 窗口自己也得有底色：外壳页 body 是透明的，视图没盖住的那些地方（启动首帧、分栏缝隙、
-		// 标签页切换的空档）露出来的就是它——不给值就是系统默认的白色。
+
 		this.paintChrome();
 		this.session = session.fromPath(path.resolve(options.dataDir, "session"));
 		this.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
@@ -159,7 +146,7 @@ export class BrowserManager {
 		let selected: string | undefined;
 		for (const [index, url] of (saved?.urls ?? []).entries()) {
 			try {
-				// 双击打开的本地文件标签是 file://，恢复时不能走 normalizeBrowserUrl（只放行 http(s)）
+
 				const localFile = /^file:\/\//i.test(url) ? safeFilePath(url) : "";
 				const id = localFile ? this.createTab("", { localFile }) : this.createTab(url);
 				if (index === saved?.activeIndex) selected = id;
@@ -174,8 +161,7 @@ export class BrowserManager {
 
 	createTab(url = "", options: { localFile?: string } = {}): string {
 		this.ensureAlive();
-		// 本地文件（系统里双击的 PDF）直接 file:// 加载：normalizeBrowserUrl 只放行 http(s)，
-		// 这条路径由宿主主动调用，不接受网页传入的任意 file://。
+
 		const target = options.localFile ? pathToFileURL(path.resolve(options.localFile)).href : this.targetUrl(url);
 		const id = randomUUID();
 		const view = new WebContentsView({
@@ -188,11 +174,11 @@ export class BrowserManager {
 				webSecurity: true,
 				allowRunningInsecureContent: false,
 				webviewTag: false,
-				// Chromium 内置 PDF 阅读器靠 plugins；不开启时打开 PDF 会变成空白页
+
 				plugins: true,
 			},
 		});
-		// 页面画出第一帧之前，视图露的是自己的背景色（默认白）：先铺成主题底色，新标签页才不会白闪一下
+
 		view.setBackgroundColor(this.chromeBackground());
 		const state: BrowserTab = {
 			id,
@@ -219,7 +205,7 @@ export class BrowserManager {
 		const update = () => {
 			if (this.disposed || this.tabs.get(id) !== record || wc.isDestroyed()) return;
 			state.url = wc.getURL() || state.url;
-			// 没有 <title> 的本地页，Chromium 会拿文件名当标题：新标签页这时退回固定文案，别让标题栏出现 newtab.html
+
 			const title = wc.getTitle();
 			state.title =
 				this.isNewTabPage(state.url) && (!title || /\.html?$/i.test(title)) ? "新标签页" : title || state.title;
@@ -256,7 +242,7 @@ export class BrowserManager {
 			if (details.url.startsWith("file:") && !this.isInternalContents(wc)) details.preventDefault();
 		});
 		wc.on("will-attach-webview", (event) => event.preventDefault());
-		// 站点图标：favicon 是站点自己的文件（http(s)）或内联 data:，只认这两种
+
 		wc.on("page-favicon-updated", (_event, icons) => {
 			if (this.disposed || this.tabs.get(id) !== record) return;
 			const icon = pickTabFavicon(icons);
@@ -264,14 +250,13 @@ export class BrowserManager {
 			state.favicon = icon;
 			this.changed();
 		});
-		// 每份新文档重置一次脚本运行态：dom-ready 只会补注入本代还没跑过的脚本，
-		// 因此重复 dom-ready / 双通道注入都不会让同一脚本在一个文档里跑两遍。
+
 		wc.on("did-start-navigation", ((details: unknown, _url?: unknown, _inPlace?: unknown, mainFrame?: unknown) => {
 			const params = (details ?? {}) as { isMainFrame?: unknown; isSameDocument?: unknown };
 			const isMain = typeof params.isMainFrame === "boolean" ? params.isMainFrame : mainFrame !== false;
 			if (!isMain || params.isSameDocument === true) return;
 			this.resetScriptRun(id);
-			// 新文档的图标要等站点重新上报，先把上一个站点的带走
+
 			if (state.favicon) {
 				state.favicon = undefined;
 				this.changed();
@@ -280,7 +265,7 @@ export class BrowserManager {
 		wc.on("context-menu", (_event, params) => {
 			this.options.onContextMenu?.(wc, params);
 		});
-		// F12 / Ctrl+Shift+I：页面拿着键盘焦点时外壳页收不到，所以在这里拦（见 toggleDevTools）
+
 		wc.on("before-input-event", (event, input) => {
 			if (input.type !== "keyDown") return;
 			const inspect = (input.control || input.meta) && input.shift && input.key.toLowerCase() === "i";
@@ -297,10 +282,9 @@ export class BrowserManager {
 		wc.on("dom-ready", () => {
 			if (wc.isDestroyed() || this.disposed) return;
 			const current = wc.getURL() || "";
-			// 自定义主题也盖内部页：外壳 / 面板在宿主那边注入，标签页归这里
+
 			if (this.isInternalPage(current)) void this.applyTheme(id, wc).catch(() => {});
-			// 本地文件（PDF 阅读器是 Chromium 内部文档）不注入滚动条 CSS：
-			// 它会被挂到 PDF 的滚动容器上，实测让滚动明显卡顿。
+
 			const isLocalFile = current.startsWith("file:");
 			const isWebsite = isWebUrl(current);
 			if (!isLocalFile && !this.isInternalPage(current)) {
@@ -308,8 +292,7 @@ export class BrowserManager {
 					if (this.storage.getSettings().customScrollbar !== false) {
 						void wc.insertCSS(SCROLLBAR_CSS).catch(() => {});
 					}
-					// 翻译脚本只对 http(s) 网站注入；preload 的 __piTranslate 窄桥也只在这些页面可用
-					// （外壳工具栏的「翻译此页」按钮调用的就是它）
+
 					if (isWebsite && TRANSLATE_SCRIPT) {
 						void wc
 							.executeJavaScript(TRANSLATE_SCRIPT)
@@ -318,7 +301,7 @@ export class BrowserManager {
 				} catch {}
 			}
 			if (!isLocalFile) void this.applyPageScripts(id).catch(() => {});
-			// passkey：先确保本标签有平台认证器，再把属于这个站点的凭据装回去
+
 			if (isWebUrl(current)) void this.syncPasskeyCredentials(id, wc).catch(() => {});
 		});
 		wc.on("did-finish-load", () => {
@@ -333,7 +316,7 @@ export class BrowserManager {
 				const isLocalFile = current.startsWith("file:");
 				if (!isLocalFile && !this.isInternalPage(current)) {
 					try {
-						// 密码自动填充下拉：只对真网站注入（内部页没有登录表单，也不该拿到那条桥）
+
 						if (isWebUrl(current) && AUTOFILL_SCRIPT) {
 							void wc.executeJavaScript(AUTOFILL_SCRIPT).catch(() => {});
 						}
@@ -349,7 +332,7 @@ export class BrowserManager {
 		wc.once("destroyed", () => {
 			if (!this.disposed && this.tabs.get(id) === record) this.closeTab(id);
 		});
-		// 扩展层要在标签进入前台之前先认识它（chrome.tabs.onCreated 早于 onActivated）
+
 		this.options.extensionHooks?.addTab?.(wc, this.options.window);
 		this.activateTab(id);
 		void wc.loadURL(target).catch(() => {
@@ -415,13 +398,7 @@ export class BrowserManager {
 	reload(): void {
 		this.activeContents()?.reload();
 	}
-	/**
-	 * 开关某个标签页的开发者工具（默认当前标签，独立窗口打开不影响分栏布局）。
-	 *
-	 * 内置浏览器没有“另开一个真 Chrome”这条退路：网站自己出问题（验证码一直转圈、脚本报错）时，
-	 * 用户的控制台就在这——所以 F12 / Ctrl+Shift+I 由主进程直接接管（页面有焦点时也收得到），
-	 * 不依赖外壳页先拿到键盘事件。只给用户用，不挂到 agent 的浏览器工具上。
-	 */
+
 	toggleDevTools(tabId?: string): boolean {
 		const wc = tabId ? this.getWebContents(tabId) : this.activeContents();
 		if (!wc || wc.isDestroyed()) return false;
@@ -466,19 +443,13 @@ export class BrowserManager {
 	getDownloads(): BrowserDownload[] {
 		return [...this.downloads.values()].map(({ state }) => ({ ...state }));
 	}
-	/**
-	 * 注入失败不再静默：站点把桥挡住 / 脚本在页面里抛错时，主进程日志里至少留一条。
-	 * 以前全是 `.catch(() => {})`，用户报「某个站整颗钮看不见」时一点线索都没有。
-	 */
+
 	private reportInjection(contents: WebContents, what: string, error: unknown): void {
 		if (this.disposed) return;
 		const target = contents.isDestroyed() ? "（页面已关闭）" : contents.getURL();
 		console.warn(`[browser] ${what}注入失败 ${target}：${messageOf(error)}`);
 	}
-	/**
-	 * 下载状态只在主进程记账：外壳工具栏的徽标与下载面板都通过 `downloads.list` 读，
-	 * 页面里不再注入任何悬浮圆钮（2024 版悬浮球已下线，全部工具搬到外壳第二行工具栏）。
-	 */
+
 	listBookmarks(): ReturnType<BrowserStorage["listBookmarks"]> {
 		return this.storage.listBookmarks();
 	}
@@ -496,7 +467,7 @@ export class BrowserManager {
 	saveSettings(value: unknown): boolean {
 		const before = this.storage.getSettings().theme;
 		const result = this.storage.saveSettings(value);
-		// 换主题要连「还没画出来的那块」一起换：只改 CSS 的话，浅色主题下新建标签页仍会先闪一帧深色
+
 		if (this.storage.getSettings().theme !== before) this.paintChrome();
 		this.changed();
 		return result;
@@ -507,10 +478,6 @@ export class BrowserManager {
 		return result;
 	}
 
-	// ── 自定义新标签页 / 主题 ──────────────────────────────────────
-	// 代码是缓存、状态独立：用户内容只住 customization.dir，读完即用、不参与构建。
-	// 改完当场生效：新标签页重载、主题重注入（不整页刷新，免得弄丢工作区/Office 的未保存编辑）。
-	/** 当前应该打开的新标签页地址（有自定义就是那个 file: URL）。 */
 	newTabUrl(): string {
 		return this.customization.newTabUrl(internalPageUrl("newtab", this.options.assetsDir));
 	}
@@ -537,12 +504,10 @@ export class BrowserManager {
 		return status;
 	}
 
-	/** 主题覆盖 CSS 原文：外壳 / 面板的注入由宿主自己做（它们不是标签）。 */
 	themeCss(): string {
 		return this.customization.themeCss();
 	}
 
-	/** 重新把当前主题注入到所有内部页标签（外壳与面板由宿主另行处理）。 */
 	async refreshTheme(): Promise<void> {
 		for (const [id, record] of this.tabs) {
 			const wc = record.view.webContents;
@@ -552,13 +517,12 @@ export class BrowserManager {
 		}
 	}
 
-	/** 把所有新标签页标签拨到当前版本（写/删自定义后立即看到效果）。 */
 	reloadNewTabPages(): void {
 		const target = this.newTabUrl();
 		for (const record of this.tabs.values()) {
 			if (this.disposed || record.view.webContents.isDestroyed()) continue;
 			if (!this.isNewTabPage(record.state.url)) continue;
-			// 已经在新地址上的标签要重载才拿得到新正文；还停在旧地址（内置 ↔ 自定义）的直接拨过去
+
 			if (record.state.url === target) record.view.webContents.reload();
 			else void record.view.webContents.loadURL(target).catch(() => {});
 		}
@@ -600,7 +564,6 @@ export class BrowserManager {
 		return this.internalPage(url) === "newtab";
 	}
 
-	/** 输入 URL → 实际打开的 URL：新建/打开 newtab 统一走自定义版本，旧的自定义地址专回 newtab。 */
 	private targetUrl(input: string): string {
 		const builtin = internalPageUrl("newtab", this.options.assetsDir);
 		if (this.customization.isCustomFile(input.trim())) return this.customization.newTabUrl(builtin);
@@ -608,20 +571,12 @@ export class BrowserManager {
 		return normalized === builtin ? this.customization.newTabUrl(builtin) : normalized;
 	}
 
-	// ── 页面脚本（Agent 注入的临时 / 永久脚本）──────────────────────────────
-	// 设计约束：脚本不做能力/体积/条数限制；只保证「同一文档同脚本只跑一次」、
-	// 「重跑/删除先调上一轮 cleanup」、内部页与主进程永不执行脚本代码。
 	listPageScripts(): PageScript[] {
 		const persistent = this.storage.listScripts().map((script) => ({ ...script, persistent: true }));
 		const session = [...this.sessionScripts.values()].map((script) => ({ ...script, persistent: false }));
 		return [...persistent, ...session];
 	}
 
-	/**
-	 * tabId / origin → origin（供 script.create 缺省 matches 时取保守默认）。
-	 * 不给 target 时落到用户当前正在看的标签（与 browser_page 的 active 语义同一事实源），
-	 * 不落到后台标签上。
-	 */
 	resolveScriptOrigin(target?: string): string | undefined {
 		const tabId = target ?? this.activeTabId ?? undefined;
 		const record = tabId ? this.tabs.get(tabId) : undefined;
@@ -641,7 +596,6 @@ export class BrowserManager {
 		return undefined;
 	}
 
-	/** create / update 共用一条路（同一 id 或同名 = 更新，不会重复注入）。 */
 	savePageScript(input: unknown, options: { createdBy?: "agent" | "user" } = {}): PageScript {
 		this.ensureAlive();
 		const payload = (input ?? {}) as Record<string, unknown>;
@@ -653,7 +607,7 @@ export class BrowserManager {
 				...payload,
 				id: base?.id ?? wantedId,
 				createdBy: payload.createdBy ?? options.createdBy,
-				// `persist` 是给模型用的口语字段，记录字段叫 persistent
+
 				...(typeof payload.persist === "boolean" ? { persistent: payload.persist } : {}),
 			},
 			base,
@@ -683,7 +637,6 @@ export class BrowserManager {
 		return true;
 	}
 
-	/** 强制在当前文档重跑一次（重跑前先调上一轮 cleanup）。ref 可以是 id 或 name。 */
 	async runPageScript(ref: string, tabId?: string): Promise<ScriptRunReport> {
 		const script = this.findPageScript(ref, ref);
 		const report = emptyReport();
@@ -839,7 +792,6 @@ export class BrowserManager {
 		}
 	}
 
-	/** document-start 只能靠 CDP 在「新文档首行」注入；失败就降级成 dom-ready 并记错误。 */
 	private async syncDocumentStartScripts(state: TabScriptRun, wc: WebContents, url: string): Promise<void> {
 		const dbg = (wc as unknown as { debugger?: Electron.Debugger }).debugger;
 		if (!dbg || typeof dbg.sendCommand !== "function") return;
@@ -853,7 +805,7 @@ export class BrowserManager {
 			await this.removeCdpScript(dbg, identifier);
 		}
 		if (!wanted.length) {
-			// passkey 还要用同一个调试器（虚拟认证器绑在 CDP 会话上），不能因为它没脚本就拆掉
+
 			if (this.passkeyDebuggable.has(wc)) {
 				state.debuggerAttached = false;
 				return;
@@ -900,7 +852,6 @@ export class BrowserManager {
 		} catch {}
 	}
 
-	/** 撤销：调用页面里的 cleanup + 移除注入的 CSS + 摘掉 CDP 注册。 */
 	private cleanupPageScript(tabId: string, state: TabScriptRun, ids: string[]): void {
 		const record = this.tabs.get(tabId);
 		const wc = record?.view.webContents;
@@ -922,11 +873,6 @@ export class BrowserManager {
 		}
 	}
 
-	/**
-	 * 给标签挂一个“平台认证器”（CDP 虚拟认证器）：网站看到的 `isUVPAA()` / `passkeyPlatformAuthenticator`
-	 * 就是它。Electron 自己不提供 Windows Hello 那层实现（见 docs/archive/architecture-browser.md），
-	 * 所以 passkey 的生成/断言全在 Chromium 内部完成，私钥由我们加密保管。
-	 */
 	private installPasskeys(tabId: string, wc: WebContents): void {
 		const dbg = (wc as unknown as { debugger?: Electron.Debugger }).debugger;
 		if (!dbg || typeof dbg.sendCommand !== "function") return;
@@ -937,7 +883,6 @@ export class BrowserManager {
 			});
 	}
 
-	/** 确保本标签的虚拟认证器已就位（可能要在先 attach 调试器），返回它的 id。 */
 	private async ensurePasskeyAuthenticator(tabId: string, wc: WebContents): Promise<string | null> {
 		const session = this.passkeySessions.get(tabId);
 		const dbg = (wc as unknown as { debugger?: Electron.Debugger }).debugger;
@@ -952,7 +897,7 @@ export class BrowserManager {
 				session.enabled = true;
 			}
 			if (!session.gateInjected && PASSKEY_GATE_SCRIPT) {
-				// 闸门要赶在页面脚本之前装：document-start 注入 + 当前这份文档补一次
+
 				session.gateInjected = true;
 				try {
 					await dbg.sendCommand("Page.enable");
@@ -975,7 +920,6 @@ export class BrowserManager {
 		}
 	}
 
-	/** 进新页面时把属于这个 host 的凭据装进虚拟认证器（换站就换成那家的）。 */
 	private async syncPasskeyCredentials(tabId: string, wc: WebContents): Promise<void> {
 		const url = wc.getURL();
 		const origin = webOrigin(url);
@@ -988,10 +932,10 @@ export class BrowserManager {
 		try {
 			entries = passkeysForHost(this.storage.listPasskeys(), new URL(url).hostname);
 		} catch {
-			// safeStorage 不可用：没有可装的凭据，但藏读器仍可让网站自己注册（注册后也存不进）
+
 			entries = [];
 		}
-		// 先清空再装：导航可能换了站点，旧站点的凭据不该留在新页面的认证器里
+
 		try {
 			await dbg.sendCommand("WebAuthn.clearCredentials", { authenticatorId });
 		} catch {}
@@ -1002,7 +946,6 @@ export class BrowserManager {
 		}
 	}
 
-	/** CDP 事件：网站刚注册了一把新 passkey，或刚用已有的登录（signCount 会涨）。 */
 	private handlePasskeyEvent(tabId: string, wc: WebContents, method: string, params: Record<string, unknown>): void {
 		const session = this.passkeySessions.get(tabId);
 		if (!session?.authenticatorId || params?.authenticatorId !== session.authenticatorId) return;
@@ -1053,11 +996,11 @@ export class BrowserManager {
 	private ensureAlive(): void {
 		if (this.disposed) throw new Error("Browser manager is disposed");
 	}
-	/** 视图 / 窗口的基线底色：页面还没画出任何像素时露出来的就是这一块（单源见 `palette.ts`）。 */
+
 	private chromeBackground(): string {
 		return themeBackground(this.storage.getSettings().theme);
 	}
-	/** 把当前主题底色铺到窗口与所有标签视图上（建窗口时一次，换主题时再来一次）。 */
+
 	private paintChrome(): void {
 		if (this.disposed) return;
 		const background = this.chromeBackground();

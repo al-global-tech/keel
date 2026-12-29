@@ -189,7 +189,7 @@ export const GoalBar = memo(function GoalBar({
 				className="goalbar-icon-btn"
 				onClick={() => {
 					setGoalPanelOpen(false);
-					// 收起面板 = 不再写目标，否则输入框会一直挂着「输入要达成的目标…」
+
 					setGoalCompose(false);
 				}}
 			>

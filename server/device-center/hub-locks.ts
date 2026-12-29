@@ -65,7 +65,7 @@ export interface HubLockManagerOptions {
 	defaultTtlMs?: number;
 	autoCleanupIntervalMs?: number;
 	persistPath?: string;
-	/** 运行中任务判定：清理过期锁时跳过仍存活的持锁任务（防长任务被静默摘锁）。 */
+
 	isAlive?: (taskId: string) => boolean;
 }
 
@@ -81,7 +81,7 @@ export class HubLockManager {
 		this.defaultTtlMs = options.defaultTtlMs ?? DEFAULT_RESOURCE_LOCK_TTL_MS;
 		this.persistPath = options.persistPath;
 		this.isAlive = options.isAlive;
-		// 房间锁是重启后要还原的真值：走串行落盘器（同一文件有序、不阻塞事件循环），每个改锁方法 await 落盘后才改内存。
+
 		this.writer = options.persistPath
 			? createSerializedJsonWriter(options.persistPath, { label: "room-locks.json" })
 			: undefined;
@@ -135,11 +135,6 @@ export class HubLockManager {
 		}
 	}
 
-	/**
-	 * 落盘快照。`overrides` 里的房间用「草稿」替换当前内存：先写草稿、写成功后再把草稿换成内存，
-	 * 这样即使落盘失败也不会留下一条只在内存里的锁（重启后就不见了）。
-	 * 空草稿（无活跃锁且无等待者）不出现在快照里，等于从文件里剔除该房间。
-	 */
 	private serializeRooms(overrides?: Map<string, RoomLockState>) {
 		const serializedRooms: Record<string, { activeLocks: RoomActiveLock[]; waitingQueue: RoomLockWaiter[] }> = {};
 		const push = (roomId: string, state: RoomLockState) => {
@@ -157,7 +152,6 @@ export class HubLockManager {
 		return serializedRooms;
 	}
 
-	/** 落盘成功才返回；失败原样抛出（锁状态不能“看起来拿到了”）。 */
 	private async persist(overrides?: Map<string, RoomLockState>): Promise<void> {
 		if (!this.writer) return;
 		await this.writer.writeNow({ version: 1, updatedAt: Date.now(), rooms: this.serializeRooms(overrides) });
@@ -273,7 +267,6 @@ export class HubLockManager {
 		return promoted;
 	}
 
-	/** 心跳续期：运行中任务的锁到期前延长，避免长任务被静默摘锁。 */
 	async renewLocks(roomId: string, taskId: string, now = Date.now(), ttlMs?: number): Promise<string[]> {
 		const stored = this.rooms.get(roomId);
 		if (!stored) return [];
@@ -326,7 +319,7 @@ export class HubLockManager {
 			let renewedAny = false;
 			for (const [key, lock] of Array.from(roomState.activeLocks.entries())) {
 				if (lock.expiresAt <= now) {
-					// 持锁任务仍存活（running 且心跳/租约有效）时续期而非摘锁，互斥不中断。
+
 					if (alive?.(lock.taskId)) {
 						lock.expiresAt = now + this.defaultTtlMs;
 						renewedAny = true;
@@ -406,7 +399,7 @@ export class HubLockManager {
 	}
 
 	async clearRoom(roomId: string): Promise<void> {
-		// 空草稿 = 从落盘快照里剔除该房间，写成功后内存才跟着删。
+
 		await this.persist(new Map([[roomId, this.cloneRoomState()]]));
 		this.rooms.delete(roomId);
 	}

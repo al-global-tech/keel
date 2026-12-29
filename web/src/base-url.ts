@@ -3,7 +3,6 @@ import { withToken } from "./auth-token";
 
 let cachedBase: string | null = null;
 
-/** Capability root, including when the page is a nested resource or index.html. */
 export function relayBase(pathname: string): string | null {
 	return (
 		pathname.match(/^\/device\/[^/]+\/__relay\/[^/]+\//)?.[0] ??
@@ -14,7 +13,7 @@ export function relayBase(pathname: string): string | null {
 
 export function resolveBase(pathname?: string): string {
 	if (pathname === undefined) {
-		// The actual capability URL takes precedence over inherited/re-written base metadata.
+
 		const location = (globalThis as unknown as { location?: { pathname?: string } }).location;
 		const capability = location?.pathname && relayBase(location.pathname);
 		if (capability) return capability;
@@ -64,7 +63,6 @@ export function appResourceUrl(path: string): string {
 	return getMobileRuntime() ? withToken(url) : url;
 }
 
-/** Native service resources need CORS mode so the browser sends the capability-bound Origin. */
 export function appResourceCrossOrigin(url?: string): "anonymous" | undefined {
 	return url && isMobileServerUrl(url) ? "anonymous" : undefined;
 }

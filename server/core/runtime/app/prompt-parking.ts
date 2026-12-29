@@ -1,13 +1,8 @@
 import type { TransportPort } from "../contracts/ports.js";
 import type { TurnInput } from "../contracts/session.js";
 
-/** 每个对话最多攒这么多条压缩期排队消息。 */
 const MAX_PARKED = 64;
 
-/**
- * 压缩期间用户发来的消息（#1048）：门关时只在这里排队，压缩结束由 `take` 一次性取走
- * （多条合并成一条）。只管排队与回执，真正投递仍走运行时的唯一喂轮出口。
- */
 export class PromptParking {
 	private readonly queues = new Map<string, TurnInput[]>();
 
@@ -31,7 +26,7 @@ export class PromptParking {
 				...(input.attachments?.length ? { attachments: [...input.attachments] } : {}),
 			},
 		]);
-		// 前端回显气泡据此不再按 TTL 回收（#1049）；clientId 是幂等键，前端只按它认领（#1229）。
+
 		transport.send({
 			type: "prompt_queued",
 			conversationId,
@@ -55,7 +50,7 @@ export class PromptParking {
 		const queuedImages = queue.flatMap((input) => input.queuedImages ?? []);
 		const attachments = queue.flatMap((input) => input.attachments ?? []);
 		return {
-			// 合并后只能挂一个幂等键：取最早一条，其余回显靠正文基线/泄漏上限收口。
+
 			...(queue[0]?.clientId ? { clientId: queue[0].clientId } : {}),
 			text: queue.map((input) => input.text).join("\n\n"),
 			visibleText: queue.map((input) => input.visibleText ?? input.text).join("\n\n"),
@@ -66,6 +61,4 @@ export class PromptParking {
 	}
 }
 
-/** SDK 在压缩期间拒绝提交提示词时抛的错。文案匹配的单源在内核 gate（`domains/turns/gate.ts`）：
- * 这里只保留同名出口（老 import 面不变），别再写第二份正则——两份迟早分叉。 */
 export { isCompactionRejection } from "../domains/turns/gate.js";

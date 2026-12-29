@@ -35,7 +35,6 @@ export interface EngineMeta {
 	installCommand?: string;
 }
 
-/** Display-only metadata; install package and command come from the shared engine catalog. */
 const ENGINE_UI_META: Array<Omit<EngineMeta, "id" | "packageName" | "installCommand"> & { id: EngineId }> = [
 	{
 		id: "pi",

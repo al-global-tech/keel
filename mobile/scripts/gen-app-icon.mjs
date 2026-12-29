@@ -1,14 +1,3 @@
-// mobile/scripts/gen-app-icon.mjs
-// 生成 Android 图标与启动图（仓库忽略 *.png，所以图标靠这个脚本复现，不要手改二进制）。
-//
-// 视觉与 web/public/favicon.svg 同一套：紫底圆角方块 + 白色 π（三根圆角条，不依赖字体）。
-//
-// 用法：node scripts/gen-app-icon.mjs
-// 产物：
-//   res/mipmap-*/ic_launcher.png          48/72/96/144/192
-//   res/mipmap-*/ic_launcher_round.png    同上（圆形底）
-//   res/mipmap-*/ic_launcher_foreground.png  108/162/216/324/432（透明底，图形在安全区内）
-//   res/drawable*/splash.png              按现有各密度尺寸重绘（深底 + 居中品牌块）
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,9 +9,8 @@ const res = join(root, "android", "app", "src", "main", "res");
 const BRAND = [0x8b, 0x5c, 0xf6];
 const GLYPH = [0xff, 0xff, 0xff];
 const SPLASH_BG = [0x10, 0x12, 0x16];
-const SS = 4; // 超采样倍数：先画 4x 再盒式滤波缩小，边缘才不锯齿
+const SS = 4;
 
-// favicon.svg（viewBox 64）里的三根圆角条，单位是 64 格。
 const BARS = [
 	[14, 17, 36, 6.5],
 	[17.5, 23.5, 6.5, 25],
@@ -46,7 +34,6 @@ function insideCircle(px, py, cx, cy, r) {
 	return dx * dx + dy * dy <= r * r;
 }
 
-/** 在 w×h 的画布上按 supersample 逐像素决定 RGBA，再缩小。 */
 function paint(width, height, shade) {
 	const sw = width * SS;
 	const sh = height * SS;
@@ -71,7 +58,7 @@ function paint(width, height, shade) {
 			const samples = SS * SS;
 			const alpha = acc[3] / samples;
 			if (alpha <= 0) continue;
-			// 先把超采样里的 alpha 加权色还原成直通色，再写回（PNG 用直通 alpha）
+
 			out[base] = Math.round(acc[0] / acc[3]);
 			out[base + 1] = Math.round(acc[1] / acc[3]);
 			out[base + 2] = Math.round(acc[2] / acc[3]);
@@ -81,10 +68,9 @@ function paint(width, height, shade) {
 	return out;
 }
 
-/** 画一整枚图标：底（圆角方块或圆形）+ 白 π。 */
 function iconShader(size, { round = false, withGlyph = true } = {}) {
 	const corner = size * CORNER;
-	const scale = (size * 0.508) / GLYPH_BOX.w; // favicon 里 π 占 32.5/64
+	const scale = (size * 0.508) / GLYPH_BOX.w;
 	const ox = (size - GLYPH_BOX.w * scale) / 2 - GLYPH_BOX.x * scale;
 	const oy = (size - GLYPH_BOX.h * scale) / 2 - GLYPH_BOX.y * scale;
 	return (px, py) => {
@@ -112,7 +98,6 @@ function iconShader(size, { round = false, withGlyph = true } = {}) {
 	};
 }
 
-/** 自适应图标前景：透明底，π 收进 66% 安全区。 */
 function foregroundShader(size) {
 	const target = size * 0.42;
 	const scale = target / GLYPH_BOX.w;
@@ -138,7 +123,6 @@ function foregroundShader(size) {
 	};
 }
 
-/** 启动图：整屏深底 + 居中品牌块（与 App 深色背景、图标同色，起屏不闪白）。 */
 function splashShader(width, height) {
 	const side = Math.min(width, height) * 0.26;
 	const left = (width - side) / 2;
@@ -169,7 +153,6 @@ function splashShader(width, height) {
 	};
 }
 
-// ---- PNG 编码（无需第三方依赖） ----
 const CRC_TABLE = (() => {
 	const table = new Int32Array(256);
 	for (let index = 0; index < 256; index++) {
@@ -199,14 +182,14 @@ function encodePng(width, height, rgba) {
 	const stride = width * 4;
 	const raw = Buffer.alloc((stride + 1) * height);
 	for (let y = 0; y < height; y++) {
-		raw[y * (stride + 1)] = 0; // filter: none
+		raw[y * (stride + 1)] = 0;
 		rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
 	}
 	const ihdr = Buffer.alloc(13);
 	ihdr.writeUInt32BE(width, 0);
 	ihdr.writeUInt32BE(height, 4);
-	ihdr[8] = 8; // bit depth
-	ihdr[9] = 6; // RGBA
+	ihdr[8] = 8;
+	ihdr[9] = 6;
 	return Buffer.concat([
 		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
 		chunk("IHDR", ihdr),
@@ -221,7 +204,6 @@ function write(path, width, height, rgba) {
 	return path;
 }
 
-// ---- 产物 ----
 const DENSITIES = [
 	["mdpi", 48, 108],
 	["hdpi", 72, 162],

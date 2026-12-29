@@ -1,8 +1,3 @@
-/**
- * 会话行投影的不变量（设计稿 §2 / §4）：
- * **一条会话一行** —— 盘上条目（`SessionIndex`）∪ 内存草稿（`ResidencyRegistry`）按 `SessionKey` 唯一，
- * 驻留只是行上的布尔值，血缘来自 `LineageIndex`。
- */
 import { describe, expect, it } from "vitest";
 import { sessionKeyOf } from "../shared/session.js";
 import { LineageIndex } from "./lineage.js";

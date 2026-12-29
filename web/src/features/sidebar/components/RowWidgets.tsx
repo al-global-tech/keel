@@ -58,7 +58,7 @@ export function SubagentTreeBadge({
 			onClick={(e) => {
 				e.stopPropagation();
 				onToggle();
-				// 点完移交焦点：否则浏览器焦点留在徽标上，依赖 focus-within 的按钮组不会收起。
+
 				try {
 					e.currentTarget.blur();
 				} catch {}
@@ -217,10 +217,6 @@ export function EngineGlyph({
 	);
 }
 
-/**
- * 完成证据角标：只标「没核对通过」的三种裁决，`pass` 不占位（免噪声）。
- * 详情（哪些文件/命令没对上）在完成通知与 get_result 里，这里只负责别让未验证看起来像已验证。
- */
 export function subagentVerdictBadge(v: SessionRowView, t: Translate) {
 	const verdict = v.subagentVerdict;
 	if (!verdict || verdict === "pass") return null;
@@ -242,11 +238,6 @@ export function ConversationRowIndicator({ children, time }: { children: ReactNo
 	return time ? <span className="conv-time">{time}</span> : null;
 }
 
-/**
- * 行尾状态角标的唯一渲染出口。**优先级由 `../row-status.ts` 单源裁定**（`rowStatusOf`），
- * 这里只认「最终该显示哪一种」——两族行各写一份 `<span className="status-*">` 时，
- * 类名/标题/顺序一定会漂移（以前就有过：历史行少了完成待看的脉冲态）。
- */
 export type { RowStatusKind };
 
 export function RowStatusIndicator({
@@ -257,10 +248,10 @@ export function RowStatusIndicator({
 	onQuestionClick,
 }: {
 	kind?: RowStatusKind;
-	/** 时间戳（毫秒）：只在没有状态图标时显示（`ConversationRowIndicator` 的既有口径）。 */
+
 	time?: number;
 	title?: string;
-	/** 问卷角标可点（跨端行「看一眼问题」）。 */
+
 	questionClickable?: boolean;
 	onQuestionClick?: (event: ReactMouseEvent<HTMLSpanElement>) => void;
 }) {
@@ -331,10 +322,6 @@ export function EphemeralBadge({ title, ariaLabel }: { title: string; ariaLabel:
 	);
 }
 
-/**
- * 交接来源徽标：这条对话是"接续自另一个引擎"的。
- * 出处来自 `ConversationSummary.handoffFrom`（服务端投影），悬停显示来源引擎与对话 id。
- */
 export function handoffBadge(v: SessionRowView, t: Translate): JSX.Element | null {
 	const from = v.handoffFrom;
 	if (!from) return null;

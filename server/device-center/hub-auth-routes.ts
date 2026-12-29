@@ -1,6 +1,3 @@
-/**
- * Hub 账户认证、服务自升级与设备配对 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Express, Request } from "express";
 import type { IncomingMessage } from "node:http";

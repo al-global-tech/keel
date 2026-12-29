@@ -16,7 +16,7 @@ export function findChromeExecutable(): string {
 		const bundled = chromium.executablePath();
 		if (bundled && fs.existsSync(bundled)) return bundled;
 	} catch {
-		// fall back to system Chrome / Edge / Chromium
+
 	}
 
 	const candidates =
@@ -68,7 +68,6 @@ export interface IsolatedKeelServer {
 	stop(): Promise<void>;
 }
 
-/** 在 os.tmpdir 下拉起完全隔离的 Keel 服务进程（独立数据/模型目录/动态端口）。 */
 export async function startIsolatedKeelServer(opts: {
 	mockBaseUrl: string;
 	models?: Array<{ id: string; name: string }>;
@@ -109,7 +108,7 @@ export async function startIsolatedKeelServer(opts: {
 		path.join(agentDir, "settings.json"),
 		JSON.stringify({ defaultProvider: providerId, defaultModel: models[0].id, defaultProviderId: providerId }),
 	);
-	// Keel 全局默认模型存在服务端 client-state（`__settings__`），新建草稿会话优先读这里。
+
 	const defaultModelRef = `${providerId}/${models[0].id}`;
 	fs.writeFileSync(
 		path.join(dataDir, "client-state.json"),
@@ -146,18 +145,18 @@ export async function startIsolatedKeelServer(opts: {
 				try {
 					execFileSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
 				} catch {
-					// already exited
+
 				}
 			} else {
 				try {
 					child.kill("SIGKILL");
 				} catch {
-					// already exited
+
 				}
 			}
 		}
 		fs.closeSync(logFd);
-		// Windows 下文件句柄释放稍滞后，重试删除临时目录；失败不阻塞测试退出（系统临时目录自清理）。
+
 		for (let i = 0; i < 5; i++) {
 			try {
 				fs.rmSync(rootDir, { recursive: true, force: true });
@@ -173,7 +172,7 @@ export async function startIsolatedKeelServer(opts: {
 			const res = await fetch(`${baseUrl}/api/health`);
 			if (res.ok) return { baseUrl, token, dataDir, agentDir, workDir, logFile, stop };
 		} catch {
-			// not ready yet
+
 		}
 		if (child.exitCode !== null) {
 			const log = fs.existsSync(logFile) ? fs.readFileSync(logFile, "utf8").slice(-2000) : "";

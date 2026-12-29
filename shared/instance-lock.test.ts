@@ -37,7 +37,6 @@ function writeLock(payload: unknown): void {
 	writeFileSync(kernelLockPath(dataDir), typeof payload === "string" ? payload : JSON.stringify(payload));
 }
 
-/** 造一个 `/proc/<pid>/stat`；rest 固定 20 个字段，最后一个是 starttime。 */
 function writeStat(pid: number, startTicks: number, comm = "node"): void {
 	mkdirSync(join(procRoot, String(pid)), { recursive: true });
 	const rest = [
@@ -69,7 +68,6 @@ function writeUptime(seconds: number): void {
 	writeFileSync(join(procRoot, "uptime"), `${seconds}.00 2000.00\n`);
 }
 
-/** 进程在 `uptime` 之上启动了 `offsetMs` 毫秒时对应的 starttime ticks。 */
 function ticksFor(offsetMs: number): number {
 	return (UPTIME_SECONDS * 1000 + offsetMs) / 10;
 }
@@ -87,7 +85,7 @@ describe("acquireKernelLock", () => {
 		expect(second.state).toBe("denied");
 		if (second.state !== "denied") throw new Error("expected denied");
 		expect(second.holder?.pid).toBe(111);
-		// 原锁不被覆盖
+
 		expect(readKernelLock(dataDir)?.pid).toBe(111);
 	});
 
@@ -118,7 +116,7 @@ describe("acquireKernelLock", () => {
 	});
 
 	it("默认探活：本进程自己一定活着（回归：EPERM/ESRCH 判定）", () => {
-		// 先让"另一个 pid"占位，再用真实探活验证：自己的 pid 一定判为 alive
+
 		writeLock({ pid: process.pid, port: null, version: "", cwd: "", startedAt: Date.now() });
 		expect(acquireKernelLock({ dataDir, pid: 888 }).state).toBe("denied");
 	});

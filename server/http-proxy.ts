@@ -1,11 +1,3 @@
-/**
- * server/http-proxy.ts
- *
- * Propagates HTTP proxy settings from ~/.pi/agent/settings.json and environment
- * variables (HTTP_PROXY / HTTPS_PROXY / ALL_PROXY) to process.env and sets up
- * undici's global dispatcher with EnvHttpProxyAgent, ensuring that Node's
- * native fetch() and SDK HTTP calls route through the configured proxy.
- */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
@@ -147,12 +139,6 @@ export function resolveProxySettings(agentDir: string): ProxyConfig {
 	};
 }
 
-/**
- * Initialize HTTP proxy support:
- * 1. If httpProxy is present in settings.json and env is not set, populate HTTP_PROXY and HTTPS_PROXY.
- * 2. If any proxy is configured (settings or env), set up undici's global dispatcher with EnvHttpProxyAgent
- *    so that global fetch() uses the proxy.
- */
 export function initHttpProxy(agentDir: string): { active: boolean; proxyUrl?: string } {
 	const config = resolveProxySettings(agentDir);
 

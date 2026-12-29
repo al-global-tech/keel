@@ -65,9 +65,6 @@ export const GroupDrawer = memo(function GroupDrawer({
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	}, [isOpen, onClose]);
 
-	// 成员卡片上的「打开私聊」只对本机 Bot 成立：私聊是 **本机** 的普通对话 + Bot 绑定，
-	// 远端设备上的 Bot 在 Hub 上只有 id，本机注册表里取不到（`resolveBotChatBot` 会当它不存在），
-	// 所以先用 `chat-status` 拿本机 deviceId，再把远端成员改成一行提示，而不是给个点了报错的按钮。
 	const [localDeviceId, setLocalDeviceId] = useState("");
 	useEffect(() => {
 		if (!isOpen || activeTab !== "bots" || localDeviceId) return;
@@ -77,7 +74,7 @@ export const GroupDrawer = memo(function GroupDrawer({
 				if (controller.signal.aborted) return;
 				if (typeof status?.deviceId === "string" && status.deviceId) setLocalDeviceId(status.deviceId);
 			})
-			// 拿不到身份就按「本机」处理：宁可让服务端回一条准确提示，也不要凭空禁掉入口。
+
 			.catch(() => {});
 		return () => controller.abort();
 	}, [isOpen, activeTab, localDeviceId]);

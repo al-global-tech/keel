@@ -1,8 +1,3 @@
-/**
- * Responsibility: 派单 brief 的单源——六段归一化、准入校验与提示词渲染（纯函数）。
- * Invariants: 不碰 IO、不读设置；只判「写得够不够清楚」，不判模板存不存在（spawn 自己查）。
- *   这里**不承担**任何工具白名单 / 安全模式语义：那部分没有执行体，别再把约束写回执里。
- */
 import { Type } from "typebox";
 import { pick, type ServerLang } from "./i18n.js";
 
@@ -26,7 +21,6 @@ export interface DelegationBrief {
 	context: string;
 }
 
-/** 门槛只拦「一句话糊弄」：任务 20 字、交付物 10 字，其余段非空即可。 */
 const MIN_LENGTH: Record<DelegationSection, number> = {
 	task: 20,
 	expected_outcome: 10,
@@ -49,7 +43,6 @@ function str(v: unknown): string {
 	return typeof v === "string" ? v : "";
 }
 
-/** 脏参数不抛错：非对象/缺字段一律归一成空串，交给校验报错。 */
 export function normalizeDelegationBrief(raw: unknown): DelegationBrief {
 	const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 	return {
@@ -62,7 +55,6 @@ export function normalizeDelegationBrief(raw: unknown): DelegationBrief {
 	};
 }
 
-/** 第一个不合格的段（模型一次只改一处更容易改对），全合格返回 null。 */
 export function validateDelegationBrief(brief: DelegationBrief, lang: ServerLang = "en"): string | null {
 	for (const section of DELEGATION_SECTIONS) {
 		const min = MIN_LENGTH[section];
@@ -112,7 +104,6 @@ export function buildDelegationPrompt(brief: DelegationBrief, templateName: stri
 	].join("\n");
 }
 
-/** 六段参数 schema：字段名从 `DELEGATION_SECTIONS` 派生，别在工具里再抄一遍。 */
 export const delegationBriefSchema = Type.Object(
 	Object.fromEntries(DELEGATION_SECTIONS.map((section) => [section, Type.String()])) as Record<
 		DelegationSection,
@@ -120,10 +111,6 @@ export const delegationBriefSchema = Type.Object(
 	>,
 );
 
-/**
- * `conversation(action="spawn")` 的 brief 分支：点名模板 → 六段校验 → 渲染提示词。
- * 模板**必须**显式给：内置模板里就有一个叫 `delegate` 的，放任 `type` 回落会把六段派单静默换成它。
- */
 export function resolveBriefSpawn(input: {
 	brief: unknown;
 	templateName?: string;

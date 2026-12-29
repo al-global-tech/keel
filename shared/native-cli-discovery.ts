@@ -22,7 +22,6 @@ function versions(directory: string): string[] {
 	}
 }
 
-/** 可能住着 CLI 的安装目录（顺序即优先级）。`node-path.ts` 复用同一份清单，别再写第二份。 */
 export function* installDirectories(options: NativeCliDiscoveryOptions): Generator<string> {
 	const windows = (options.platform ?? process.platform) === "win32";
 	const path = windows ? win32 : posix;
@@ -80,13 +79,10 @@ export function* installDirectories(options: NativeCliDiscoveryOptions): Generat
 	if (nvm)
 		for (const version of versions(nvm)) yield windows ? path.join(nvm, version) : path.join(nvm, version, "bin");
 
-	// 固定系统目录是**最后的猜测**（不是用户配置的），排在版本管理器之后：PATH 里看不到 node 时，
-	// 用户显式装的 fnm/nvm 版本比 `/usr/local/bin` 的猜中优先。
 	if (!windows)
 		for (const directory of ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/snap/bin"]) yield directory;
 	else {
-		// CreateProcess 在 PATH 之外还会查 `%SystemRoot%\System32`（cmd.exe / powershell.exe / taskkill 都住那儿）。
-		// 子进程出口统一先解析再 spawn 之后，缺这两条会把「系统组件本来能起」变成解析失败。
+
 		const systemRoot = get("SystemRoot") || get("windir") || "C:\\Windows";
 		yield path.join(systemRoot, "System32");
 		yield systemRoot;
@@ -125,8 +121,7 @@ export function findNativeCliExecutable(
 		const found = check(path.resolve(cwd, directory, executable));
 		if (found) return found;
 	}
-	// 默认开启：只扫 PATH 在桌面壳里等于「装了 fnm/nvm 也当没装」——
-	// 这个默认值踩过一次（main.ts 没传 autoDetect，于是 fnm 里的 node 找不到）。
+
 	if (options.autoDetect !== false) {
 		for (const directory of installDirectories(options)) {
 			const found = check(path.resolve(cwd, directory, executable));

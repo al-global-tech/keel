@@ -1,9 +1,7 @@
-/** 内存存储：测试与「无盘宿主」用。进程退出即消失，语义与 fs 实现一致。 */
 import type { ConversationStore } from "../ports.js";
 import type { ConversationRecord, ConversationSummary } from "../types.js";
 import { SCHEMA_VERSION } from "../types.js";
 
-/** 结构化克隆：读写两侧不共享引用，否则调用方改一下就把「真值」改了，测试会假绿。 */
 function clone<T>(value: T): T {
 	return structuredClone(value);
 }
@@ -23,7 +21,7 @@ function summarize(record: ConversationRecord): ConversationSummary {
 }
 
 export interface MemoryStore extends ConversationStore {
-	/** 测试用：直接看内存里现在有几条。 */
+
 	size(): number;
 }
 

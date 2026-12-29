@@ -1,16 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * 洛雪音乐播放器的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 注意：平台名（网易云/酷我…）与歌单分类标签（全部/华语…）在下面分成「界面文案」和「接口词表」两类：
- * 只有界面文案进词典；分类标签本身既是接口入参（tag=全部）又是服务端返回的展示值，属于数据，不翻译。
- */
 export const DICT = {
 	zh: {
-		// 通用
+
 		appName: "洛雪音乐",
 		close: "关闭",
 		cancel: "取消",
@@ -19,7 +11,6 @@ export const DICT = {
 		noData: "无数据",
 		unknownReason: "未知原因",
 
-		// 顶部导航
 		tabSearch: "🔍 搜索",
 		tabTop: "🔥 排行榜",
 		tabPlaylist: "🎶 歌单",
@@ -33,7 +24,6 @@ export const DICT = {
 		badgeActiveSource: "⚡ 音源: {name} ({version})",
 		shortcutHint: "快捷键: 空格(播放/暂停) · 方向键(快进/音量)",
 
-		// 次级栏（音源 / 榜单 / 分类）
 		sourcePlatformLabel: "音源平台:",
 		platformLabel: "平台:",
 		chartLabel: "榜单:",
@@ -48,7 +38,6 @@ export const DICT = {
 		chartSoar: "🚀 飙升榜",
 		chartNew: "🌟 新歌榜",
 
-		// 列表操作条与表头
 		playAll: "播放全部",
 		addAll: "➕ 全部入队",
 		addAllTitle: "将当前列表整张加入播放队列(无确认框)",
@@ -61,7 +50,6 @@ export const DICT = {
 		thDuration: "时长",
 		thActions: "操作",
 
-		// 列表空态提示
 		tipSearch: "输入关键词开始搜索音乐",
 		tipTop: "正在加载排行榜...",
 		tipPlaylist: "歌单内暂无歌曲或正在加载中...",
@@ -69,7 +57,6 @@ export const DICT = {
 		tipQueue: "播放队列为空，点击歌曲直接入队",
 		tipHistory: "暂无播放记录，成功播放的歌曲会自动保存在这里",
 
-		// 底部播放条
 		pickSongHint: "选择一首歌曲开始播放",
 		modeLoop: "列表循环",
 		modeRandom: "随机播放",
@@ -88,14 +75,12 @@ export const DICT = {
 		albumFallback: "精选",
 		nowPlaying: "正在播放",
 
-		// 歌词
 		noLyrics: "暂无歌词",
 		noValidLyrics: "暂无有效歌词",
 		lyricLoadFailed: "歌词加载失败",
 		lyricInlineNoLyrics: "{name} - {singer} (暂无歌词)",
 		lyricSeekTitle: "点击跳转到 {time}",
 
-		// 歌曲行操作
 		rowDoubleClickPlay: "双击播放",
 		favorite: "收藏",
 		unfavorite: "取消收藏",
@@ -103,7 +88,6 @@ export const DICT = {
 		addToQueueNoDialog: "直接加入播放队列(不弹窗)",
 		downloadAudio: "下载音频",
 
-		// 歌单
 		playlistCategoryTitle: "精选热门歌单",
 		playlistCount: "{count} 个歌单",
 		importPlaylist: "导入/直达歌单",
@@ -128,17 +112,14 @@ export const DICT = {
 		playlistDetailFailed: "无法获取歌单详情: {error}",
 		playlistDetailLoadFailed: "加载歌单详情失败: {error}",
 
-		// 排行榜
 		loadingTopSongs: "正在获取排行榜歌曲...",
 		topSongsFailed: "获取排行榜歌曲失败",
 		topChartLoadFailed: "加载排行榜失败: {error}",
 
-		// 搜索
 		searching: "正在检索 {keyword}...",
 		searchNoResults: "未找到相关歌曲",
 		searchFailed: "搜索失败: {error}",
 
-		// 歌单导入弹窗
 		importModalTitle: "🔗 导入 / 直达歌单",
 		importModalHint: "输入各大音乐平台的歌单分享链接或歌单 ID，即可立即在线解析并试听整份歌单：",
 		importPlatformLabel: "所属平台:",
@@ -152,7 +133,6 @@ export const DICT = {
 		importInputRequired: "请输入歌单链接或ID",
 		importBadId: "未能识别出有效的歌单 ID，请检查链接或输入纯数字 ID",
 
-		// 自定义音源弹窗
 		userApiTitle: "自定义音源与高音质管理",
 		currentSource: "当前活跃音源",
 		probeBtn: "🔍 测试可用性",
@@ -176,7 +156,6 @@ export const DICT = {
 		downloading: "正在下载与解析...",
 		scriptRequired: "脚本内容或 URL 不能为空",
 
-		// Toast 提示
 		toastStreamRetry: "网络流异常，正在重连当前进度...",
 		toastReResolve: "正在重新解析音源并恢复播放...",
 		toastPlaybackRecovered: "播放已恢复",
@@ -207,12 +186,11 @@ export const DICT = {
 		aiPlayAll: "AI 已为你开始播放整份歌单 ({count} 首)",
 		toastAppendQueue: "已追加至播放队列: {name}",
 
-		// 播放量缩写
 		playCountHundredMillion: "{n}亿",
 		playCountTenThousand: "{n}万",
 	},
 	"zh-TW": {
-		// 通用
+
 		appName: "洛雪音樂",
 		close: "關閉",
 		cancel: "取消",
@@ -221,7 +199,6 @@ export const DICT = {
 		noData: "無資料",
 		unknownReason: "未知原因",
 
-		// 顶部导航
 		tabSearch: "🔍 搜尋",
 		tabTop: "🔥 排行榜",
 		tabPlaylist: "🎶 歌單",
@@ -235,7 +212,6 @@ export const DICT = {
 		badgeActiveSource: "⚡ 音源: {name} ({version})",
 		shortcutHint: "快捷鍵: 空格(播放/暫停) · 方向鍵(快進/音量)",
 
-		// 次级栏（音源 / 榜单 / 分类）
 		sourcePlatformLabel: "音源平臺:",
 		platformLabel: "平臺:",
 		chartLabel: "榜單:",
@@ -250,7 +226,6 @@ export const DICT = {
 		chartSoar: "🚀 飆升榜",
 		chartNew: "🌟 新歌榜",
 
-		// 列表操作条与表头
 		playAll: "播放全部",
 		addAll: "➕ 全部入隊",
 		addAllTitle: "將當前列表整張加入播放佇列(無確認框)",
@@ -263,7 +238,6 @@ export const DICT = {
 		thDuration: "時長",
 		thActions: "操作",
 
-		// 列表空态提示
 		tipSearch: "輸入關鍵詞開始搜尋音樂",
 		tipTop: "正在載入排行榜...",
 		tipPlaylist: "歌單內暫無歌曲或正在載入中...",
@@ -271,7 +245,6 @@ export const DICT = {
 		tipQueue: "播放佇列為空，點選歌曲直接入隊",
 		tipHistory: "暫無播放記錄，成功播放的歌曲會自動儲存在這裡",
 
-		// 底部播放条
 		pickSongHint: "選擇一首歌曲開始播放",
 		modeLoop: "列表迴圈",
 		modeRandom: "隨機播放",
@@ -290,14 +263,12 @@ export const DICT = {
 		albumFallback: "精選",
 		nowPlaying: "正在播放",
 
-		// 歌词
 		noLyrics: "暫無歌詞",
 		noValidLyrics: "暫無有效歌詞",
 		lyricLoadFailed: "歌詞載入失敗",
 		lyricInlineNoLyrics: "{name} - {singer} (暫無歌詞)",
 		lyricSeekTitle: "點選跳轉到 {time}",
 
-		// 歌曲行操作
 		rowDoubleClickPlay: "雙擊播放",
 		favorite: "收藏",
 		unfavorite: "取消收藏",
@@ -305,7 +276,6 @@ export const DICT = {
 		addToQueueNoDialog: "直接加入播放佇列(不彈窗)",
 		downloadAudio: "下載音訊",
 
-		// 歌单
 		playlistCategoryTitle: "精選熱門歌單",
 		playlistCount: "{count} 個歌單",
 		importPlaylist: "匯入/直達歌單",
@@ -330,17 +300,14 @@ export const DICT = {
 		playlistDetailFailed: "無法獲取歌單詳情: {error}",
 		playlistDetailLoadFailed: "載入歌單詳情失敗: {error}",
 
-		// 排行榜
 		loadingTopSongs: "正在獲取排行榜歌曲...",
 		topSongsFailed: "獲取排行榜歌曲失敗",
 		topChartLoadFailed: "載入排行榜失敗: {error}",
 
-		// 搜索
 		searching: "正在檢索 {keyword}...",
 		searchNoResults: "未找到相關歌曲",
 		searchFailed: "搜尋失敗: {error}",
 
-		// 歌单导入弹窗
 		importModalTitle: "🔗 匯入 / 直達歌單",
 		importModalHint: "輸入各大音樂平臺的歌單分享連結或歌單 ID，即可立即線上解析並試聽整份歌單：",
 		importPlatformLabel: "所屬平臺:",
@@ -354,7 +321,6 @@ export const DICT = {
 		importInputRequired: "請輸入歌單鏈接或ID",
 		importBadId: "未能識別出有效的歌單 ID，請檢查連結或輸入純數字 ID",
 
-		// 自定义音源弹窗
 		userApiTitle: "自定義音源與高音質管理",
 		currentSource: "當前活躍音源",
 		probeBtn: "🔍 測試可用性",
@@ -378,7 +344,6 @@ export const DICT = {
 		downloading: "正在下載與解析...",
 		scriptRequired: "指令碼內容或 URL 不能為空",
 
-		// Toast 提示
 		toastStreamRetry: "網路流異常，正在重連當前進度...",
 		toastReResolve: "正在重新解析音源並恢復播放...",
 		toastPlaybackRecovered: "播放已恢復",
@@ -409,12 +374,11 @@ export const DICT = {
 		aiPlayAll: "AI 已為你開始播放整份歌單 ({count} 首)",
 		toastAppendQueue: "已追加至播放佇列: {name}",
 
-		// 播放量缩写
 		playCountHundredMillion: "{n}億",
 		playCountTenThousand: "{n}萬",
 	},
 	en: {
-		// Common
+
 		appName: "LX Music",
 		close: "Close",
 		cancel: "Cancel",
@@ -423,7 +387,6 @@ export const DICT = {
 		noData: "No data",
 		unknownReason: "unknown reason",
 
-		// Top navigation
 		tabSearch: "🔍 Search",
 		tabTop: "🔥 Charts",
 		tabPlaylist: "🎶 Playlists",
@@ -437,7 +400,6 @@ export const DICT = {
 		badgeActiveSource: "⚡ Source: {name} ({version})",
 		shortcutHint: "Shortcuts: Space (play/pause) · arrow keys (seek/volume)",
 
-		// Secondary bar (sources / charts / categories)
 		sourcePlatformLabel: "Source:",
 		platformLabel: "Platform:",
 		chartLabel: "Chart:",
@@ -452,7 +414,6 @@ export const DICT = {
 		chartSoar: "🚀 Rising",
 		chartNew: "🌟 New",
 
-		// List action bar and table headers
 		playAll: "Play all",
 		addAll: "➕ Queue all",
 		addAllTitle: "Queue the whole current list (no confirmation)",
@@ -465,7 +426,6 @@ export const DICT = {
 		thDuration: "Length",
 		thActions: "Actions",
 
-		// Empty-list hints
 		tipSearch: "Type a keyword to start searching for music",
 		tipTop: "Loading charts…",
 		tipPlaylist: "No songs in this playlist yet, or still loading…",
@@ -473,7 +433,6 @@ export const DICT = {
 		tipQueue: "The queue is empty — click a song to queue it",
 		tipHistory: "Nothing played yet — songs you play are saved here automatically",
 
-		// Bottom player bar
 		pickSongHint: "Pick a song to start playing",
 		modeLoop: "Repeat list",
 		modeRandom: "Shuffle",
@@ -492,14 +451,12 @@ export const DICT = {
 		albumFallback: "Featured",
 		nowPlaying: "Now playing",
 
-		// Lyrics
 		noLyrics: "No lyrics",
 		noValidLyrics: "No usable lyrics",
 		lyricLoadFailed: "Failed to load lyrics",
 		lyricInlineNoLyrics: "{name} - {singer} (no lyrics)",
 		lyricSeekTitle: "Jump to {time}",
 
-		// Song row actions
 		rowDoubleClickPlay: "Double-click to play",
 		favorite: "Favorite",
 		unfavorite: "Remove favorite",
@@ -507,7 +464,6 @@ export const DICT = {
 		addToQueueNoDialog: "Queue directly (no dialog)",
 		downloadAudio: "Download audio",
 
-		// Playlists
 		playlistCategoryTitle: "Curated playlists",
 		playlistCount: "{count} playlists",
 		importPlaylist: "Import / open playlist",
@@ -532,17 +488,14 @@ export const DICT = {
 		playlistDetailFailed: "Could not load playlist details: {error}",
 		playlistDetailLoadFailed: "Failed to load playlist details: {error}",
 
-		// Charts
 		loadingTopSongs: "Loading chart songs…",
 		topSongsFailed: "Failed to load chart songs",
 		topChartLoadFailed: "Failed to load the chart: {error}",
 
-		// Search
 		searching: "Searching for {keyword}…",
 		searchNoResults: "No matching songs",
 		searchFailed: "Search failed: {error}",
 
-		// Playlist import dialog
 		importModalTitle: "🔗 Import / open playlist",
 		importModalHint:
 			"Paste a playlist share link or playlist ID from any major music platform to resolve and preview the whole playlist:",
@@ -557,7 +510,6 @@ export const DICT = {
 		importInputRequired: "Enter a playlist link or ID",
 		importBadId: "No valid playlist ID found — check the link or enter a numeric ID",
 
-		// Custom source dialog
 		userApiTitle: "Custom sources and hi-fi quality",
 		currentSource: "Active source",
 		probeBtn: "🔍 Test availability",
@@ -581,7 +533,6 @@ export const DICT = {
 		downloading: "Downloading and parsing…",
 		scriptRequired: "The script or URL cannot be empty",
 
-		// Toasts
 		toastStreamRetry: "Network stream error — reconnecting at the current position…",
 		toastReResolve: "Re-resolving the source and resuming playback…",
 		toastPlaybackRecovered: "Playback resumed",
@@ -613,18 +564,15 @@ export const DICT = {
 		aiPlayAll: "The agent started the whole playlist for you ({count} songs)",
 		toastAppendQueue: "Appended to the play queue: {name}",
 
-		// Play count abbreviations
 		playCountHundredMillion: "{n} × 100M",
 		playCountTenThousand: "{n} × 10K",
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

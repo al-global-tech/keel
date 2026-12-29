@@ -1,7 +1,6 @@
 import { buildFixPrompt, isAiFixMessage } from "./ai-fix.mjs";
 import { makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 function appUrl() {

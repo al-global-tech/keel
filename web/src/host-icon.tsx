@@ -127,17 +127,6 @@ import {
 import { SiDiscord, SiGithub, SiImessage, SiMatrix, SiQq, SiTelegram, SiWechat, SiWhatsapp } from "react-icons/si";
 import { PluginIcon } from "./plugin-icon";
 
-/**
- * 宿主图标词表（唯一事实源）。
- *
- * 规矩：UI 里出现的图标只认「名字」——数据层（UiSlotEntry.icon / 插件 manifest.icon /
- * 画布节点类型 / 右键菜单项）写名字，渲染层统一走 `hostEntryIcon`（宿主条目）或
- * `HostIcon`（普通 JSX）。**禁写 emoji 当图标**：emoji 在不同系统/字体下字形与基线各不相同，
- * 换个平台就变脸，也不跟着 `currentColor` 走。守卫：`tests/unit/no-emoji-icon.test.ts`。
- *
- * 图标库只有两家：`react-icons/lu`（Lucide，线性图标，除品牌外的全部）+ `react-icons/si`
- * （Simple Icons，仅品牌 logo——Lucide 有意不画商标）。
- */
 const HOST_ICON_NODES: Record<string, ReactNode> = {
 	activity: <LuActivity />,
 	alert: <LuTriangleAlert />,
@@ -273,7 +262,7 @@ const HOST_ICON_NODES: Record<string, ReactNode> = {
 	x: <LuX />,
 	zap: <LuZap />,
 	zoom: <LuZoomIn />,
-	// 品牌（Lucide 不画商标 → Simple Icons）
+
 	discord: <SiDiscord />,
 	imessage: <SiImessage />,
 	matrix: <SiMatrix />,
@@ -285,13 +274,11 @@ const HOST_ICON_NODES: Record<string, ReactNode> = {
 
 export const HOST_ICON_NAMES: readonly string[] = Object.keys(HOST_ICON_NODES);
 
-/** 名字 → 图标节点；未登记返回 undefined（不猜、不兜底画字形）。 */
 export function hostIconNode(name: string | undefined): ReactNode | undefined {
 	if (!name) return undefined;
 	return HOST_ICON_NODES[name.trim().toLowerCase()];
 }
 
-/** 普通 JSX 场景的宿主图标：`<HostIcon name="pin" />`（尺寸吃 font-size，颜色吃 currentColor）。 */
 export function HostIcon({ name, className }: { name: string; className?: string }): JSX.Element | null {
 	const node = hostIconNode(name);
 	if (node === undefined) return null;
@@ -302,13 +289,6 @@ export function HostIcon({ name, className }: { name: string; className?: string
 	);
 }
 
-/**
- * 宿主条目（UiSlotEntry / 插件元数据）的图标解析：`iconSvg` > 词表名 > 第三方插件的自绘字符。
- * 最后一段只留给「装进来的第三方插件」——内置插件与宿主条目一律用词表名。
- *
- * `className` 落在**返回的图标元素自己**身上（不额外包一层）：栏位/菜单的样式与「藏文字时只留图标」
- * 的 `:not(.plugin-icon-svg):not(.bar-item-icon)` 口径都按单元素写的，多包一层就会被一起藏掉。
- */
 export function hostEntryIcon(entry: { icon?: string; iconSvg?: string }, className?: string): ReactNode {
 	if (entry.iconSvg) {
 		return <PluginIcon icon={entry.icon} iconSvg={entry.iconSvg} className={className} />;

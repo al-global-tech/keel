@@ -1,5 +1,3 @@
-// 生成物，勿手改：node scripts/gen-core-dispatch-surface.mjs
-
 export const DISPATCH_SURFACE = [
 	"cwd",
 	"workspaceRoots",

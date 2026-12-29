@@ -1,6 +1,3 @@
-/**
- * 群组黑板 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import type { Express, Request, Response } from "express";
 import type { IncomingMessage } from "node:http";
 import type { createGroupEvents } from "./group-events.js";

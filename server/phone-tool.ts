@@ -9,7 +9,6 @@ const PHONE_CALL_MAX_TIMEOUT_MS = 60_000;
 
 export type { PhoneCallResult } from "./core/runtime/contracts/phone.js";
 
-/** `op` 的枚举：schema 显式列出，运行时仍接受任意非空字符串（旧客户端兼容）。 */
 export const PHONE_OPS = [
 	"status",
 	"dump",
@@ -26,16 +25,12 @@ type PhoneOp = (typeof PHONE_OPS)[number];
 
 export const PHONE_KEYS = ["back", "home", "recents", "notifications", "quickSettings"] as const;
 
-/** 只读档：读屏与控件树，不会改变手机状态。 */
 export const PHONE_READ_OPS = ["status", "dump", "screenshot"] as const;
 
-/** 操控档：会改变手机状态（点击/滑动/输入/按键/启动应用），每次都要用户审批（按 `PHONE_APPROVAL_GROUPS` 分档）。 */
-/** 审批分档的单源在 keel（`server/core/runtime/phone-approval.ts`）：这里只再导出一遍。 */
 export { PHONE_APPROVAL_GROUPS, PHONE_CONTROL_OPS, phoneOpRulePattern } from "../shared/phone-approval.js";
 
 type PhoneKey = (typeof PHONE_KEYS)[number];
 
-/** 每 op 的签名是参数文档的唯一归属地，字段本身不再写说明。 */
 export const PHONE_OP_SIGNATURE =
 	"status | dump(maxNodes?,maxDepth?) | tap(x,y) | long_press(x,y,durationMs?) | " +
 	"swipe(x1,y1,x2,y2,durationMs?) | input(text) | key(back|home|recents|notifications|quickSettings) | " +
@@ -88,7 +83,6 @@ export function formatPhoneError(op: string, error: string): string {
 	].join("\n");
 }
 
-/** 客户端回来的截图统一成长这样（宿主桥把 base64 拼成 dataUrl）。 */
 export function extractPhoneShot(
 	result: unknown,
 ): { data: string; mimeType: string; width?: number; height?: number } | undefined {
@@ -159,7 +153,7 @@ export function makePhoneTool(
 				throw new Error('phone requires a non-empty `op` (e.g. "dump", "tap").\nphone 需要非空的 op（如 dump/tap）。');
 			}
 			const args = collectPhoneArgs(p);
-			// key 是枚举，但放在 args 里过桥，保持一个入口。
+
 			if (typeof p.key === "string" && p.key.length > 0) args.name = p.key;
 			const resolved = await clientSession.phoneCall(
 				{ op, args, timeoutMs: normalizePhoneCallTimeoutMs(p.timeoutMs) },

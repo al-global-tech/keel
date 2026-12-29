@@ -4,11 +4,6 @@ import { MEMORY_TOOL_NAME } from "../core/runtime/tool-names.js";
 import type { MemoryService } from "./service.js";
 import type { MemoryCaller, MemorySearchHit, MemorySearchMode, MemoryWriteMode } from "./types.js";
 
-/**
- * AI Agent Tool 适配器：直接复用 `MemoryService` 同源函数，不另起实现。
- * 供任何对话、Bot 或插件按需注入给模型调用。
- */
-
 function formatSearchHits(hits: MemorySearchHit[]): string {
 	if (hits.length === 0) return "No matching memory entries found.";
 	return hits
@@ -30,16 +25,15 @@ function errResult(err: unknown) {
 
 export interface MemoryToolFactoryOptions {
 	defaultScope?: string;
-	/** 搜索未显式指定 scopes 时的默认检索范围列表（如 `[workspaceScope, "global"]`）。 */
+
 	defaultScopes?: readonly string[];
-	/** 只读模式（例如子代理）：拒绝 `write` 与 `delete`。 */
+
 	readOnly?: boolean;
 	caller: MemoryCaller;
 }
 
 const MEMORY_WRITE_TEXT_KEYS = ["content", "text", "value", "memory", "fact", "note", "body"] as const;
 
-/** 从模型入参中兼容提取写入正文（支持 content / text / value / memory / fact / note / body 等常见键）。 */
 export function pickMemoryWriteText(
 	raw: Record<string, unknown> | null | undefined,
 	preferredKeys: readonly string[] = MEMORY_WRITE_TEXT_KEYS,
@@ -105,10 +99,6 @@ type UnifiedMemoryInput = {
 	prefix?: string;
 };
 
-/**
- * 统一单工具适配器（`memory`）：合并 search / read / write / list / delete 到单一多 op 工具，
- * 供主对话、子代理（`readOnly: true`）、外部引擎桥接与插件复用。
- */
 export function makeMemoryTool(service: MemoryService, options: MemoryToolFactoryOptions): ToolDefinition {
 	const defaultScope = options.defaultScope ?? "global";
 	const defaultScopes =

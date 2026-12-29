@@ -18,7 +18,7 @@ afterEach(() => {
 		try {
 			rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 		} catch {
-			// Windows 临时目录偶发占用，忽略清理失败
+
 		}
 	}
 });
@@ -60,7 +60,6 @@ describe("runConversationMigration 宿主装配", () => {
 		expect(report?.legacyTitlesFound).toBe(1);
 		expect(report?.universalTitlesRestored).toBe(1);
 
-		// 第二次启动：marker 幂等
 		const again = await runConversationMigration({ dataDir, agentDir });
 		expect(again?.skipped).toBe(true);
 		expect(again?.reason).toBe("already_migrated");

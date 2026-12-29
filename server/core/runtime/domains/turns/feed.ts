@@ -20,11 +20,6 @@ function imagesOf(input: string | TurnInput): TurnImageContent[] | undefined {
 	return typeof input === "string" ? undefined : input.images;
 }
 
-/**
- * 新树里唯一碰 SDK 喂轮入口的地方：`session-turns.ts` 仍是唯一出口（#958）。
- *
- * 运行模式只改变 SDK 的 `streamingBehavior`，正文与图片始终来自同一个 `TurnInput`。
- */
 export function feedTurn(
 	session: TurnCapableSession,
 	input: string | TurnInput,
@@ -51,7 +46,6 @@ export function feedSteer(
 	});
 }
 
-/** 唯一喂轮出口之外的边界只通过此守卫识别会话退役错误，不直接引用 `session-turns.js`。 */
 export function isSessionRetiredError(error: unknown): boolean {
 	return error instanceof SessionRetiredError || (error instanceof Error && error.name === "SessionRetiredError");
 }

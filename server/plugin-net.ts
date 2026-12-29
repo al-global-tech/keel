@@ -1,8 +1,3 @@
-/**
- * 插件出网请求（pluginNetFetch）：重定向、超时与错误归一。
- * 从 server/plugins.ts 拆出。
- */
-
 const NET_FETCH_MAX_REDIRECTS = 5;
 
 export interface PluginNetFetchInit {

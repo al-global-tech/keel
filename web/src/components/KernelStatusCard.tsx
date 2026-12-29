@@ -3,12 +3,6 @@ import { appUrl } from "../base-url";
 import { useT } from "../i18n";
 import { parseKernelStatus, splitKernelUptime, type KernelStatusModel } from "../kernel-status";
 
-/**
- * 只读的内核状态行（Web 端）。
- *
- * 装了系统服务之后内核独立于任何客户端，浏览器里也该能确认"我连的内核常驻吗、归谁托管、跑的哪一版"。
- * 装服务只能由桌面壳做，所以这里只展示、不给按钮（见 docs/archive/architecture-kernel.md §5）。
- */
 export function KernelStatusCard() {
 	const t = useT();
 	const [model, setModel] = useState<KernelStatusModel | null>(null);

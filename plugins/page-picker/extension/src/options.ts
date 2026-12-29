@@ -1,6 +1,3 @@
-/// <reference path="./chrome.d.ts" />
-/// <reference lib="dom" />
-
 import {
 	DEFAULT_SETTINGS,
 	normalizeServerUrl,

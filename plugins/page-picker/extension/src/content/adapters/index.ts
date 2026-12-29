@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 import type { MatchedRule, SourceRef } from "../../shared/contract.js";
 import { reactSource } from "./react.js";
 import { vueSource } from "./vue.js";

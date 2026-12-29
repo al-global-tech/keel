@@ -35,7 +35,7 @@ test("快路径：有字幕轨就返回，不进入媒体抽帧", async () => {
 		assert.equal(r.source, "subtitle_track");
 		assert.ok(r.fullText.includes("280B 总参"));
 		assert.equal(api.calls(), 1);
-		// 没有 python 环境时，若误入媒体流水线会抛错/长时间等待
+
 		assert.ok(Date.now() - started < 3000, "快路径必须在秒级返回");
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

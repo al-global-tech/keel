@@ -98,7 +98,7 @@ import {
 	MAX_SPLIT_RATIO,
 } from "./browser-policy.js";
 import { parseTranslateBridgeRequest, translateTexts } from "../browser/runtime/translate-engines.js";
-// 窗口级快捷键的判定只有一份（壳/标签页/Agent 视图共用），见 desktop/window-shortcuts.ts
+
 import { clampZoomLevel, matchWindowShortcut, type WindowShortcut } from "./window-shortcuts.js";
 
 const TEXT_EXTENSIONS = new Set([
@@ -120,19 +120,14 @@ const TEXT_EXTENSIONS = new Set([
 	".svg",
 ]);
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
-/** 密码 CSV 导入的文件上限：5000 行导出撑死几百 KB，超过就是选错文件了。 */
+
 const MAX_CREDENTIAL_CSV_BYTES = 8 * 1024 * 1024;
 const object = (value: unknown): Record<string, unknown> =>
 	value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
-/** 引用选段的上限：再长就不是「引用」而是「搬正文」了，剩下的让 Agent 自己去页面读。 */
 const QUOTE_MAX_CHARS = 6000;
 
-/**
- * 页面级动作的脚本：翻译开关必须在站点自己的文档里点（`translate.js` 注入的 `__PI_TRANSLATE__`），
- * 主进程只负责转达。返回字符串就是外壳上 toast 要显示的那句话。
- */
 const PAGE_TRANSLATE_SCRIPT = `(() => {
 	const api = window.__PI_TRANSLATE__;
 	if (!api || typeof api.togglePage !== "function") return "当前页面不支持全文翻译";
@@ -142,24 +137,17 @@ const PAGE_TRANSLATE_SCRIPT = `(() => {
 	return state === "translated" ? "已恢复原文" : "正在翻译此页…";
 })()`;
 
-/** 页面翻译状态：`getState()` 快照，读不到（脚本未注入）时返回 `null` 字面量。 */
 const PAGE_TRANSLATE_STATE_SCRIPT = `(() => {
 	const api = window.__PI_TRANSLATE__;
 	if (!api || typeof api.getState !== "function") return "null";
 	return JSON.stringify(api.getState());
 })()`;
 
-/** 整页 Markdown：正文只能由页面自己取（只有它知道 DOM），剪贴板由主进程写。 */
 const PAGE_MARKDOWN_SCRIPT = `(() => {
 	const body = document.body ? document.body.innerText : "";
 	return "# " + (document.title || location.href) + "\\n\\n来源：" + location.href + "\\n\\n" + body.slice(0, 30000);
 })()`;
 
-/**
- * 库实例是进程级的：`electron-chrome-extensions` 每个 session 只允许一个实例（内部会注册
- * `ipcMain.handle("crx-msg-remote")`，第二次构造会直接抛错）。所以按 session 缓存实例，
- * 每次开窗只把「当前宿主」换掉，扩展请求始终落到活着的那个 BrowserManager 上。
- */
 const extensionInstances = new WeakMap<Session, ElectronChromeExtensions>();
 const extensionHosts = new WeakMap<Session, DesktopBrowserHost>();
 
@@ -169,7 +157,6 @@ function extensionHost(session: Session): DesktopBrowserHost {
 	return host;
 }
 
-/** 把弹窗尺寸夹进 Chrome 的 800×600 区间，并按锚点重新摆位（右边缘贴住锚点）。 */
 function applyPopupSize(win: BrowserWindow, size: Partial<PopupSize>, anchor: PopupPoint, area: PopupArea): void {
 	if (win.isDestroyed()) return;
 	const fitted = clampPopupSize(size);
@@ -177,11 +164,6 @@ function applyPopupSize(win: BrowserWindow, size: Partial<PopupSize>, anchor: Po
 	win.setBounds({ ...placed, width: fitted.width, height: fitted.height });
 }
 
-/**
- * 量弹窗页内容的尺寸：量两趟——宽度一变文字会重新折行，第二趟才是最终高度；
- * 量不到（页面没有可量的元素 / 脚本报错）就退回兜底尺寸，不能把弹窗卡成看不见。
- * 调用前窗口得是个正常视口：库的弹窗停在 25×25，那种视口下量出来没意义。
- */
 async function measurePopupContent(win: BrowserWindow): Promise<PopupSize> {
 	let size: PopupSize = { ...POPUP_DEFAULT_SIZE };
 	for (let pass = 0; pass < 2; pass++) {
@@ -193,13 +175,12 @@ async function measurePopupContent(win: BrowserWindow): Promise<PopupSize> {
 		size = next;
 		if (win.isDestroyed()) return size;
 		win.setContentSize(size.width, size.height);
-		// 隐藏窗口不跑 rAF，用定时器让渲染层先把新视口应用上
+
 		await new Promise((done) => setTimeout(done, 16));
 	}
 	return size;
 }
 
-/** 库的 `PopupView` 没导出类型，这里只收窄我们用到的成员。 */
 interface BrowserActionPopup {
 	whenReady?: () => Promise<void>;
 	isDestroyed?: () => boolean;
@@ -208,11 +189,6 @@ interface BrowserActionPopup {
 	browserWindow?: BrowserWindow;
 }
 
-/**
- * 工具栏动作图标的弹窗（库的 `PopupView`）：它等 `preferred-size-changed` 来定尺寸并显示，
- * 而 `chrome-extension://` 页面实测不发这个事件，窗口会卡在最小尺寸且一直藏着（点了没反应）。
- * 这里用面板弹窗同一套量法接管：先给个正常视口，量出内容尺寸后按库自己的锚点重新定位再显示。
- */
 async function fitBrowserActionPopup(popup: BrowserActionPopup): Promise<void> {
 	await popup.whenReady?.();
 	const win = popup.browserWindow;
@@ -222,13 +198,12 @@ async function fitBrowserActionPopup(popup: BrowserActionPopup): Promise<void> {
 	const size = await measurePopupContent(win);
 	if (win.isDestroyed() || popup.isDestroyed?.()) return;
 	win.setContentSize(size.width, size.height);
-	// 定位与显示都交给库：锚点与对齐方式在它手里（<browser-action-list> 给的 anchorRect）
+
 	popup.updatePosition?.();
 	popup.show?.();
 	if (!win.isDestroyed()) win.focus();
 }
 
-/** 内核运维动作（主进程注入；宿主只负责转发渲染层请求）。 */
 export interface KernelBridge {
 	refresh: () => Promise<BrowserKernelState | undefined>;
 	environment: () => Promise<KernelEnvironmentView>;
@@ -241,49 +216,39 @@ export interface KernelBridge {
 export class DesktopBrowserHost {
 	readonly browser: BrowserManager;
 	private agent: WebContentsView | null = null;
-	/** 扩展自己的页面窗口（动作弹窗 / 选项页）：同一种窗口同一扩展只开一个。 */
+
 	private extensionWindows = new Map<string, BrowserWindow>();
-	/** 动作弹窗最近一次亮出的时刻：算失焦宽限用（面板关闭会把焦点还给外壳）。 */
+
 	private readonly actionPopupShownAt = new WeakMap<BrowserWindow, number>();
-	/** `chrome.windows.create` 开出的窗口：扩展可以自己关掉。 */
+
 	private readonly extensionWins = new Set<BrowserWindow>();
-	/** chrome.* 语义层（tabs/windows/contextMenus/notifications…）：全部落回本类与 BrowserManager。 */
+
 	private chromeExtensions?: ElectronChromeExtensions;
-	/** `declarativeNetRequest` 的静态规则：Electron 只存不拦，这里用 session.webRequest 真正执行。 */
+
 	private readonly networkRules: DeclarativeNetworkRules;
 	private readonly extensionBridgeReady: Promise<void>;
 	private networkRulesDirty = false;
 	private networkRuleCount = 0;
 	private mode: BrowserMode;
 	private splitRatio: number;
-	/** passkey 本地确认小窗（同一时刻只留一个）。 */
+
 	private passkeyPrompt: BrowserWindow | null = null;
 	private agentUrl = "";
 	private agentReady = false;
-	/**
-	 * Agent 页面是否**自己声明**能收「引用到输入框」（`pi-desktop:browser-reference-ready`）。
-	 * 页面就绪 ≠ 界面认这条通道：壳更新了、内核（= 提供界面的那份代码）没更新时，
-	 * 老界面只会把事件丢掉。所以「插进去了」只能以这句话为准，不能拿 agentReady 冒充。
-	 */
+
 	private agentReferenceReady = false;
 	private agentGeneration = 0;
 	private agentError: string | undefined;
-	/**
-	 * 内核状态与运维动作（`docs/archive/architecture-kernel.md`）：壳只负责展示与转发，
-	 * 判定/安装逻辑全在 `desktop/kernel-mode.ts` / `kernel-install.ts`，主进程注入。
-	 */
+
 	private kernelState: BrowserKernelState | undefined;
-	/** “本机还没有任何内核”（纯壳包首次启动）：覆盖层据此给安装/修复出口。 */
+
 	private kernelMissing: BrowserState["kernelMissing"] | undefined;
-	/** 内核在跑但装包不完整（见 `BrowserState.kernelRepair`）；null/undefined = 没事。 */
+
 	private kernelRepair: BrowserState["kernelRepair"] | undefined;
 	private kernelBridge: KernelBridge | null = null;
-	/** 搜索浮层：外壳自己的 DOM 浮层盖住整块内容区时，临时把内容视图藏起来 */
+
 	private overlay = false;
-	/**
-	 * 面板浮层：一块面板一个独立视图（`panel.html`），比页面视图晚加入 = 盖在它上面。
-	 * 它只占面板自己那块矩形，页面和 Agent 分栏在矩形之外照常可见、可点——不再像以前那样整块隐藏内容区。
-	 */
+
 	private panelView: WebContentsView | null = null;
 	private panelName: string | undefined;
 	private panelSize: { width: number; height: number } | undefined;
@@ -293,9 +258,9 @@ export class DesktopBrowserHost {
 	private shortcutContents = new WeakSet<WebContents>();
 	private lastAgentShortcut = "";
 	private lastAgentShortcutAt = 0;
-	/** 主题覆盖在外壳 / 面板上的注入 key：换样式先撤旧的，不叠层 */
+
 	private readonly themeKeys = new WeakMap<WebContents, string>();
-	/** 自定义新标签页 / 主题的自动化入口（`browser_design` 工具经 page-call 走进来） */
+
 	private readonly designHost: BrowserDesignHost = {
 		designStatus: () => this.browser.designStatuses(),
 		designDocument: (kind) => this.browser.designDocument(kind),
@@ -327,16 +292,12 @@ export class DesktopBrowserHost {
 			assetsDir: string;
 			browserPreload: string;
 			agentPreload: string;
-			/** 桌面主 Agent 视图的持久化 clientId（仅注入主 Agent 视图，不共享给普通标签页）。 */
+
 			agentClientId?: string;
 			dataDir: string;
-			/** Agent 页就绪（含重新加载）：主进程用它把双击文件/点链接的待打开目标送进界面。 */
+
 			onAgentReady?: () => void;
-			/**
-			 * Agent 页加载完后确认「界面真的能用」：内核活着不代表它能提供界面
-			 * （缺 `web/dist/index.html` 时回的也是一张页面，`did-finish-load` 照样成功）。
-			 * 判据由主进程提供（探 `/api/health.web`），渲染层只负责展示结论。
-			 */
+
 			probeAgentBuild?: () => Promise<{ ok: boolean; message?: string }>;
 		},
 	) {
@@ -355,7 +316,7 @@ export class DesktopBrowserHost {
 		});
 		this.networkRules = new DeclarativeNetworkRules(this.browser.session);
 		this.networkRules.start();
-		// 扩展上下文 → 主进程的窄桥（只给 captureVisibleTab 用），必须在任何扩展加载前就位
+
 		this.extensionBridgeReady = installExtensionBridge(this.browser.session, options.dataDir).catch((err: Error) =>
 			console.warn(`[desktop] [extensions] 扩展桥注册失败：${err.message}`),
 		);
@@ -369,7 +330,7 @@ export class DesktopBrowserHost {
 		window.on("enter-full-screen", () => this.layout());
 		window.on("leave-full-screen", () => this.layout());
 		window.webContents.on("did-finish-load", () => this.publish());
-		// 外壳也要盖自定义主题：每次新文档重新注入一次
+
 		window.webContents.on("dom-ready", () => this.applyChromeTheme());
 		this.attachShortcuts(window.webContents);
 		this.publish();
@@ -400,8 +361,7 @@ export class DesktopBrowserHost {
 			(event.sender === this.window.webContents ||
 				event.sender === this.panelView?.webContents ||
 				this.browser.isInternalContents(event.sender)) &&
-			// 自定义新标签页同样是本地文件故能拿桥，但与内置页不再同权（凭据类动作在 call 里另行拒绝），
-			// 信任边界由宿主拼，不接受调用方传路径
+
 			isBrowserAssetUrl(event.sender.getURL(), this.options.assetsDir, [this.browser.customization.path("newtab")])
 		);
 	}
@@ -420,14 +380,14 @@ export class DesktopBrowserHost {
 			if (!this.internal(event)) throw new Error("Untrusted browser shell request");
 			return this.call(text(action), object(args), event.sender);
 		});
-		// Agent 页订阅「引用到输入框」后自己报一声：只有这时壳才敢说「已引用」
+
 		ipcMain.handle("pi-desktop:browser-reference-ready", (event) => {
 			if (event.senderFrame !== event.sender.mainFrame) return false;
 			if (!this.agent || event.sender !== this.agent.webContents) return false;
 			this.agentReferenceReady = true;
 			return true;
 		});
-		// 全局字号（#1100）：界面是唯一写入方（改值 + 落盘全在 web/src/ui-scale.ts），壳只按该值缩放整窗。
+
 		ipcMain.handle("pi-desktop:ui-scale-set", (event, scale: unknown) => {
 			if (event.senderFrame !== event.sender.mainFrame) return false;
 			if (!this.agent || event.sender !== this.agent.webContents) return false;
@@ -477,7 +437,7 @@ export class DesktopBrowserHost {
 			if (!this.isTrustedContents(event.sender, "window")) throw new Error("Untrusted request");
 			return this.getState();
 		});
-		// 启动模式：浏览器面板与应用设置页共用同一份设置（BrowserSettings.defaultMode）
+
 		ipcMain.handle("pi-desktop:browser-get-startup-mode", (event) => {
 			if (!this.isTrustedContents(event.sender, "window")) throw new Error("Untrusted request");
 			return this.browser.getSettings().defaultMode;
@@ -494,7 +454,7 @@ export class DesktopBrowserHost {
 			if (this.mode === "agent") this.setMode("split");
 			return tabId;
 		});
-		// 网页侧自动填充下拉的两个口子（`browser/renderer/autofill.js`）
+
 		ipcMain.handle("pi-browser:autofill-lookup", (event) => {
 			const origin = this.webFrameOrigin(event);
 			return this.browser.storage
@@ -502,10 +462,7 @@ export class DesktopBrowserHost {
 				.filter((entry) => webOrigin(entry.url) === origin)
 				.map((entry) => ({ id: entry.id, name: entry.name, username: entry.username }));
 		});
-		// 网页划词 / 全页翻译：只认 browser session 的 http(s) frame，按 origin 校验。
-		// 引擎在国内可直连的腾讯翻译（默认）与 Google 网页翻译之间二选一，凭据全在主进程，
-		// 主引擎整批失败会自动换另一个再试一次（translate-engines 的 fallback），
-		// 页面只拿译文字符串（AI 翻译已下线：整页要几十次请求，模型成本/延迟都不划算）。
+
 		ipcMain.handle("pi-browser:translate", async (event, payload: unknown) => {
 			this.webFrameOrigin(event);
 			const settings = this.browser.getSettings();
@@ -516,7 +473,7 @@ export class DesktopBrowserHost {
 				engine: settings.translateEngine,
 			});
 		});
-		// 翻译配置（目标语言 / 是否自动提示）：页面脚本初始化时问一次，不必把设置塞进注入源码
+
 		ipcMain.handle("pi-browser:translate-config", (event) => {
 			this.webFrameOrigin(event);
 			const settings = this.browser.getSettings();
@@ -535,9 +492,7 @@ export class DesktopBrowserHost {
 			await fillCredential(event.sender, entry);
 			return true;
 		});
-		// 下载的「打开所在文件夹」（`__piDownloads.reveal`）：页面只给 id，路径由主进程自己的下载记录解析。
-		// 悬浮球已下线，「下载」入口挪到外壳工具栏的下载面板（`download.reveal`）；这条窄桥留着是为了
-		// 不破坏已经加载的旧页面 / 扩展里对 `__piDownloads` 的调用，能力边界一字未改。
+
 		ipcMain.handle("pi-browser:downloads-reveal", (event, id: unknown) => {
 			this.webFrameOrigin(event);
 			const item = this.browser.getDownloads().find((entry) => entry.id === id && entry.state === "completed");
@@ -545,7 +500,7 @@ export class DesktopBrowserHost {
 			shell.showItemInFolder(item.path);
 			return true;
 		});
-		// 扩展页面的 chrome.tabs.captureVisibleTab → 主进程截图（见 browser/runtime/extension-bridge.ts）
+
 		ipcMain.handle("pi-browser:capture-visible-tab", async (event, options: unknown) => {
 			if (event.sender.session !== this.browser.session) throw new Error("Untrusted capture request");
 			const origin = event.senderFrame?.url || event.sender.getURL();
@@ -554,10 +509,6 @@ export class DesktopBrowserHost {
 		});
 	}
 
-	/**
-	 * 网页窄桥（自动填充 / 翻译 / passkey 确认 / 下载圆钮）的发送方校验：只认浏览器 session 里的
-	 * **网站 frame**，返回它的 origin。后面所有动作都按这个 origin 或 session 卡。
-	 */
 	private webFrameOrigin(event: IpcMainInvokeEvent): string {
 		if (event.sender.session !== this.browser.session) throw new Error("Untrusted website request");
 		const url = event.senderFrame?.url || event.sender.getURL();
@@ -566,12 +517,6 @@ export class DesktopBrowserHost {
 		return origin;
 	}
 
-	/**
-	 * passkey 的本地确认：弹一个无边框小窗（“正在验证本机凭据…” → “已通过”），到时自动通过。
-	 *
-	 * Electron 没有可用的平台生物识别（见 docs/archive/architecture-browser.md），所以这里**不假装**做了生物识别：
-	 * 文案明说是本地确认。弹窗本身出不来也不拦路——直接放行，passkey 照常用。
-	 */
 	private async confirmPasskey(_origin: string): Promise<boolean> {
 		if (this.passkeyPrompt && !this.passkeyPrompt.isDestroyed()) {
 			try {
@@ -687,10 +632,6 @@ export class DesktopBrowserHost {
 		});
 	}
 
-	/**
-	 * 静态 DNR 规则刷新：读已加载扩展的 `declarative_net_request.rule_resources`，
-	 * 编成 webRequest 判定。扩展加载/停用/移除后都会走到这里（合并成一次刷新）。
-	 */
 	private scheduleNetworkRulesRefresh(): void {
 		if (this.networkRulesDirty) return;
 		this.networkRulesDirty = true;
@@ -713,10 +654,6 @@ export class DesktopBrowserHost {
 		}
 	}
 
-	// ── 自定义新标签页 / 主题 ────────────────────────────────────────────
-	// 存储与「改完立刻生效」在 BrowserManager；宿主只负责三件事：
-	// 外壳 / 面板的主题注入、预览截图、以及写入后把外壳一并刷一遍。
-
 	private saveDesign(kind: BrowserDesignKind, content: unknown): BrowserDesignStatus {
 		const status = this.browser.saveDesign(kind, content);
 		this.applyChromeTheme();
@@ -729,21 +666,19 @@ export class DesktopBrowserHost {
 		return status;
 	}
 
-	/** 预览：开/激活一块新标签页并截图（Electron 藏起来的视图截不到图，所以必须先看得见）。 */
 	private async previewDesign(kind: BrowserDesignKind): Promise<BrowserDesignPreview> {
 		const newTab = this.browser.newTabUrl();
 		const existing = this.browser.getTabs().find((tab) => tab.internal && tab.url === newTab);
 		const id = existing?.id ?? this.browser.createTab("newtab");
 		this.browser.activateTab(id);
-		// 搜索浮层不在时才算真的看得见：先撤浮层，再把模式/布局推到「页面可见」
+
 		this.overlay = false;
 		if (this.mode === "agent") this.setMode("browser");
 		else this.layout();
 		await this.browser.navigate("newtab", id);
 		const contents = this.browser.getWebContents(id);
 		if (!contents) throw new Error("Preview tab disappeared before it could be captured");
-		// 刚加载完时合成器可能还没出第一帧：capturePage 会返回空图，甚至直接拒个 UnknownVizError。
-		// 两种都当成「再等等」，重试用尽才如实报「看不见」，不做假成功。
+
 		const capture = async (): Promise<Electron.NativeImage | undefined> => {
 			try {
 				return await contents.capturePage();
@@ -778,7 +713,6 @@ export class DesktopBrowserHost {
 		};
 	}
 
-	/** 外壳与（已打开的面板）各盖一份当前主题：新文档重建后重新注入。 */
 	private applyChromeTheme(): void {
 		if (this.disposed || this.window.isDestroyed()) return;
 		void this.injectChromeTheme(this.window.webContents).catch(() => {});
@@ -802,7 +736,6 @@ export class DesktopBrowserHost {
 		} catch {}
 	}
 
-	/** `chrome.tabs.captureVisibleTab`：截当前激活标签（Chrome 语义：只截可见区域）。 */
 	private async captureVisibleTab(options: Record<string, unknown>): Promise<string> {
 		const id = this.browser.getActiveTabId();
 		const contents = id ? this.browser.getWebContents(id) : undefined;
@@ -816,12 +749,6 @@ export class DesktopBrowserHost {
 		return `data:image/png;base64,${image.toPNG().toString("base64")}`;
 	}
 
-	/**
-	 * 接上 `electron-chrome-extensions`：Electron 只实现了 15 个 chrome.* 命名空间，且 `tabs` 缺
-	 * create/remove/captureVisibleTab；库补齐 tabs/windows/contextMenus/notifications/cookies/
-	 * webNavigation/permissions/commands 的语义，但**不拥有**窗口与标签——全部回落到本类与 BrowserManager，
-	 * 所以标签仍是我们的 WebContentsView、窗口仍是这个 BrowserWindow。
-	 */
 	private installChromeExtensions(): void {
 		const session = this.browser.session;
 		extensionHosts.set(session, this);
@@ -830,8 +757,7 @@ export class DesktopBrowserHost {
 			try {
 				extensions = new ElectronChromeExtensions({
 					session,
-					// 库是进程级的（每个 session 一个实例，自己注册 ipcMain 处理器），回调必须查「当前宿主」，
-					// 否则关窗再开窗时会把扩展请求路由到已经 dispose 的 BrowserManager 上
+
 					createTab: (details) => extensionHost(session).createTabForExtension(details),
 					selectTab: (contents) => extensionHosts.get(session)?.selectTabForExtension(contents),
 					removeTab: (contents) => extensionHosts.get(session)?.removeTabForExtension(contents),
@@ -840,8 +766,7 @@ export class DesktopBrowserHost {
 					requestPermissions: (extension, permissions) =>
 						extensionHost(session).askExtensionPermissions(extension, permissions),
 				});
-				// 工具栏动作图标的弹窗由库创建（它依赖 preferred-size 事件定尺寸并显示，
-				// 而扩展页不发这个事件），这里接管成「量内容尺寸 → 定位 → 显示」
+
 				extensions.on("browser-action-popup-created", (popup: unknown) => {
 					void fitBrowserActionPopup(popup as BrowserActionPopup).catch((err: Error) =>
 						console.warn(`[desktop] [extensions] 工具栏弹窗定尺寸失败：${err.message}`),
@@ -849,13 +774,13 @@ export class DesktopBrowserHost {
 				});
 				extensionInstances.set(session, extensions);
 			} catch (err) {
-				// 扩展语义层挂了不该带走整个浏览器：继续用两层 shim 的降级路径
+
 				console.warn(`[desktop] [extensions] 扩展语义层初始化失败：${(err as Error).message}`);
 				return;
 			}
 		}
 		this.chromeExtensions = extensions;
-		// 构造 BrowserManager 时恢复的标签比扩展层先存在，这里补登记（addTab 幂等）
+
 		for (const tab of this.browser.getTabs()) {
 			const contents = this.browser.getWebContents(tab.id);
 			if (contents) extensions.addTab(contents, this.window);
@@ -865,13 +790,12 @@ export class DesktopBrowserHost {
 		if (activeContents) extensions.selectTab(activeContents);
 	}
 
-	/** `chrome.tabs.create` 的实现：新标签仍然由 BrowserManager 拥有。 */
 	private async createTabForExtension(details: chrome.tabs.CreateProperties): Promise<[WebContents, BrowserWindow]> {
 		const url = typeof details.url === "string" ? details.url : undefined;
 		const id = this.browser.createTab(url);
 		const contents = this.browser.getWebContents(id);
 		if (!contents) throw new Error("Failed to create tab");
-		// 扩展开标签和用户点 + 一样：不能让新标签藏在 Agent 模式后面
+
 		if (this.mode === "agent") this.setMode("split");
 		return [contents, this.window];
 	}
@@ -887,7 +811,7 @@ export class DesktopBrowserHost {
 	}
 
 	private removeExtensionWindow(window: Electron.BaseWindow): void {
-		// 应用主窗口是应用本身，不是扩展的普通窗口
+
 		if (window === this.window) throw new Error("Refusing to close the application window");
 		if (!window.isDestroyed()) window.destroy();
 	}
@@ -896,10 +820,6 @@ export class DesktopBrowserHost {
 		return this.browser.getTabs().find((tab) => this.browser.getWebContents(tab.id) === contents)?.id;
 	}
 
-	/**
-	 * `chrome.windows.create`：开一个真正独立的 Electron 窗口（popup 就是无边框小窗）。
-	 * Chrome 里这个窗口自带一个标签，所以建完要 addTab，否则 `chrome.tabs.query` 看不见它。
-	 */
 	private async createExtensionWindow(details: chrome.windows.CreateData): Promise<BrowserWindow> {
 		const popup = details.type === "popup";
 		const width = Math.max(320, Math.round(Number(details.width) || (popup ? 480 : 1024)));
@@ -944,7 +864,6 @@ export class DesktopBrowserHost {
 		return win;
 	}
 
-	/** `chrome.permissions.request`：和网站权限一样问一次人，不默默同意。 */
 	private async askExtensionPermissions(
 		extension: Electron.Extension,
 		permissions: chrome.permissions.Permissions,
@@ -962,24 +881,18 @@ export class DesktopBrowserHost {
 		return response === 1;
 	}
 
-	/**
-	 * 页面右键菜单：Chrome 的顺序是「编辑项 → 扩展项 → 页面项」。
-	 * 扩展项由 `chrome.contextMenus` 在库侧记账，这里只负责拼原生菜单。
-	 */
 	private showPageContextMenu(contents: WebContents, params: Electron.ContextMenuParams): boolean {
 		const template: Electron.MenuItemConstructorOptions[] = [];
 		if (params.isEditable) {
 			template.push({ role: "cut" }, { role: "copy" }, { role: "paste" }, { type: "separator" }, { role: "selectAll" });
 		} else if (params.selectionText.trim()) {
 			template.push({ role: "copy" });
-			// 选中文字 → 输入框：把选段连同它所在的标签页（标题 + 地址）一起推给 Agent，
-			// 只说「这段文字」，模型不知道它在哪个页面就没法继续看上下文。
+
 			template.push({
 				label: "引用到输入框 / Quote to input",
 				click: () => this.quoteSelectionToAgent(contents, params.selectionText),
 			});
-			// 划词翻译：内容脚本注入了 showSelection，调它弹出译文浮层；
-			// 脚本尚未注入时用 selectionText 兜底，直接把译文塞进浮层做不到——故只在该帧加菜单项。
+
 			template.push({
 				label: "翻译选中内容 / Translate selection",
 				click: () => {
@@ -995,7 +908,7 @@ export class DesktopBrowserHost {
 			extensionItems = this.chromeExtensions?.getContextMenuItems(contents, params) ?? [];
 		} catch {}
 		if (extensionItems.length) {
-			// 库返回的是已构建好的 MenuItem（运行时 buildFromTemplate 接受），TS 的模板类型更窄
+
 			template.push(...(extensionItems as unknown as Electron.MenuItemConstructorOptions[]), { type: "separator" });
 		}
 		const history = contents.navigationHistory;
@@ -1031,10 +944,6 @@ export class DesktopBrowserHost {
 		};
 	}
 
-	/**
-	 * “这台机器没有可跑的内核”（纯壳包首次启动 / 用户把内核卸了）。
-	 * 传 null = 内核已经能用，把覆盖层收回去；与 `setAgentError` 成对使用（前者说“为什么”，后者说“下一步能做什么”）。
-	 */
 	setKernelMissing(missing: BrowserState["kernelMissing"] | null): void {
 		const next = missing ?? undefined;
 		if (JSON.stringify(this.kernelMissing) === JSON.stringify(next)) return;
@@ -1042,10 +951,6 @@ export class DesktopBrowserHost {
 		this.publish();
 	}
 
-	/**
-	 * 「内核在跑，但装包不完整」：覆盖层要留着并给修复/重试/退出。
-	 * 与 `kernelMissing` 分开：一个说“还没有内核”，一个说“连上的内核需要修”。
-	 */
 	setKernelRepair(repair: BrowserState["kernelRepair"] | null): void {
 		const next = repair ?? undefined;
 		if (JSON.stringify(this.kernelRepair) === JSON.stringify(next)) return;
@@ -1053,14 +958,12 @@ export class DesktopBrowserHost {
 		this.publish();
 	}
 
-	/** 主进程算好内核状态后推过来（面板与 `pi-browser:state` 都用这一个字段）。 */
 	setKernelState(state: BrowserKernelState | undefined): void {
 		if (JSON.stringify(this.kernelState) === JSON.stringify(state)) return;
 		this.kernelState = state;
 		this.publish();
 	}
 
-	/** 内核运维动作的注入口：宿主不知道内核怎么装/怎么重启，那些都在主进程。 */
 	setKernelBridge(bridge: KernelBridge | null): void {
 		this.kernelBridge = bridge;
 	}
@@ -1076,7 +979,6 @@ export class DesktopBrowserHost {
 		this.layout();
 	}
 
-	/** 外壳与所有内部页（新标签页等）：内部视图拿不到别的视图里的 `window` 事件，只能由宿主转。 */
 	private broadcast(channel: string, payload: unknown): void {
 		const targets = [
 			this.window.webContents,
@@ -1099,17 +1001,15 @@ export class DesktopBrowserHost {
 		this.browser.setVisible(!this.overlay && layout.showBrowser);
 		if (this.agent && !this.agent.webContents.isDestroyed()) {
 			this.agent.setBounds(layout.agent);
-			// 启动中不禁用可见性：晚显一次可见性会留下陈旧的输入/拖拽区域（整窗拖不动、点不了）
-			// 只有确定失败（agentError）才隐藏它，让 shell 的错误卡露出来并给出切换出口
+
 			this.agent.setVisible(!this.overlay && layout.showAgent && this.agentError === undefined);
 		}
 		this.raisePanelLayer();
 	}
 
-	/** 面板浮层：开到工具栏下沿、贴窗口右侧的一块矩形里，页面与 Agent 分栏照常可见 */
 	private async openPanelLayer(panel: string, tab?: string): Promise<boolean> {
 		if (!(BROWSER_PANELS as readonly string[]).includes(panel)) throw new Error("Invalid panel");
-		// 工具栏上的按钮本身就是开关：同一个面板再点一次就是收起
+
 		if (this.panelView && this.panelName === panel) {
 			this.closePanelLayer();
 			return false;
@@ -1128,11 +1028,11 @@ export class DesktopBrowserHost {
 		this.panelName = panel;
 		this.panelSize = panelLayerDefaultSize(panel);
 		this.panelVisible = false;
-		// 先按默认尺寸给视图一个真实视口（没进窗口也要量尺寸），否则页面量到的是 0×0
+
 		this.placePanelLayer();
 		const url = pathToFileURL(join(this.options.assetsDir, "panel.html"));
 		url.searchParams.set("panel", panel);
-		// 合并面板（vault）有两个标签，外壳可以指定先开哪个（工具栏钥匙图标 → totp）
+
 		if (tab) url.searchParams.set("tab", tab);
 		view.webContents.on("dom-ready", () => {
 			if (this.panelView === view) void this.injectChromeTheme(view.webContents).catch(() => {});
@@ -1142,7 +1042,7 @@ export class DesktopBrowserHost {
 			console.warn(`[desktop] [panel] 面板加载失败：${error.message}`);
 			this.closePanelLayer();
 		});
-		// 面板量出自己要多大就会报一次尺寸（`panel` 的 size 消息），量不出来也按默认尺寸兜底亮出来
+
 		setTimeout(() => {
 			if (this.panelView === view) this.showPanelLayer();
 		}, PANEL_LAYER_SHOW_DELAY).unref?.();
@@ -1166,10 +1066,6 @@ export class DesktopBrowserHost {
 		view.setBounds(panelLayerBounds({ width, height }, size));
 	}
 
-	/**
-	 * 页面视图每次挂载都会盖到最上层（切标签、改模式），浮层要重新顶回去。
-	 * 只有真被压下去了才重新挂载：反复摘了就挂会让这块视图重建渲染上下文（看得出闪，目标页也会掉）。
-	 */
 	private raisePanelLayer(): void {
 		const view = this.panelView;
 		if (!view || !this.panelVisible || this.window.isDestroyed()) return;
@@ -1190,13 +1086,10 @@ export class DesktopBrowserHost {
 		if (!view) return;
 		if (!this.window.isDestroyed()) this.window.contentView.removeChildView(view);
 		if (!view.webContents.isDestroyed()) view.webContents.close({ waitForBeforeUnload: false });
-		// 焦点还给外壳：面板没了，Ctrl+L / Ctrl+T 这些外壳快捷键得接着好用。
-		// 但动作弹窗（失焦即关）正占着焦点时得让开：扩展面板行是「先开弹窗、再收面板」，
-		// 这里一抢焦点，弹窗立刻 blur 自关，用户看到的就是弹窗一闪而逝。
+
 		if (!this.window.isDestroyed() && !this.focusedActionPopup()) this.window.webContents.focus();
 	}
 
-	/** 焦点是否正被某个扩展动作弹窗（`action.default_popup`，失焦即关）占着。 */
 	private focusedActionPopup(): boolean {
 		for (const [key, win] of this.extensionWindows) {
 			if (!key.startsWith("popup:") || win.isDestroyed()) continue;
@@ -1205,7 +1098,6 @@ export class DesktopBrowserHost {
 		return false;
 	}
 
-	/** 窗口级快捷键的执行端（判定在 `desktop/window-shortcuts.ts`）。 */
 	private runWindowShortcut(action: WindowShortcut, contents: WebContents): void {
 		switch (action.action) {
 			case "reload":
@@ -1239,11 +1131,6 @@ export class DesktopBrowserHost {
 		}
 	}
 
-	/**
-	 * 应用级字号（#1100）：值由界面持有（`web/src/ui-scale.ts`），壳只把它变成整窗缩放。
-	 * 这里只做数值合法性兜底（NaN / 离谱值会让 `setZoomFactor` 抛错或把窗口缩成一块）；
-	 * 档位与 75%–200% 的范围是界面的事，不在这里复制一份。
-	 */
 	private applyUiScale(scale: unknown): boolean {
 		const value = typeof scale === "number" ? scale : Number.NaN;
 		if (!Number.isFinite(value) || value < 0.5 || value > 3) return false;
@@ -1295,8 +1182,7 @@ export class DesktopBrowserHost {
 		if (this.shortcutContents.has(contents)) return;
 		this.shortcutContents.add(contents);
 		contents.on("before-input-event", (event, input) => {
-			// 判定只有一份（`matchWindowShortcut`），这里只负责执行：哪个视图、做什么。
-			// 壳渲染层不再自己接窗口级按键——main 先 preventDefault，渲染层那份永远收不到。
+
 			const action = matchWindowShortcut(input, {
 				agentView: contents === this.agent?.webContents,
 				shellView: contents === this.window.webContents,
@@ -1307,8 +1193,7 @@ export class DesktopBrowserHost {
 				this.runWindowShortcut(action, contents);
 				return;
 			}
-			// 其余带修饰键的键位（Ctrl+J / Ctrl+W / PageUp/Down…）在有 Agent 视图时转给内核界面，
-			// 由它自己决定含义（关对话 / 翻页），窗口不抢。
+
 			if (contents === this.agent?.webContents && this.forwardAgentShortcut(input)) event.preventDefault();
 		});
 	}
@@ -1363,10 +1248,7 @@ export class DesktopBrowserHost {
 					} catch {}
 				}
 			});
-			// 新的**主帧文档**导航就作废上一份声明：刷新 / 换界面后旧的「我接了」不算数。
-			// 判据只能取 did-start-navigation（文档开始加载那一刻），不能用 did-start-loading：
-			// 页面起来之后子帧 / 后台加载也会再发一次 loading，把刚到的声明抹掉；
-			// 也不能用 did-finish-load：界面报到早于 load 事件结束。
+
 			this.agent.webContents.on("did-start-navigation", (details) => {
 				if (!details.isMainFrame || details.isSameDocument) return;
 				this.agentReferenceReady = false;
@@ -1376,7 +1258,7 @@ export class DesktopBrowserHost {
 				this.agentReady = true;
 				this.agentError = undefined;
 				this.publish();
-				// 启动占位消失在 Agent 模式时，把焦点交给刚就绪的页面，避免用户再点一下
+
 				if (this.mode === "agent") this.agent.webContents.focus();
 				try {
 					this.options.onAgentReady?.();
@@ -1388,7 +1270,7 @@ export class DesktopBrowserHost {
 			this.agent.webContents.on("render-process-gone", (_event, details) =>
 				this.setAgentError(`Agent renderer: ${details.reason}`),
 			);
-			// 隐藏窗口截图靠页面标题里的 nonce 认窗口（见 agentPageWindowTitle）。
+
 			this.agent.webContents.on("page-title-updated", (_event, title) => {
 				const next = agentPageWindowTitle(title);
 				if (!next || !this.agent || !isTrustedAgentUrl(this.agent.webContents.getURL(), this.agentUrl)) return;
@@ -1409,15 +1291,11 @@ export class DesktopBrowserHost {
 		this.agentReady = false;
 		this.agentReferenceReady = false;
 		this.agentError = error;
-		// 加载失败比“装包不完整”更靠前：覆盖层改说失败原因，不再报修复按钮
+
 		this.kernelRepair = undefined;
 		this.publish();
 	}
 
-	/**
-	 * 页面「加载完成」不等于「界面能用」：内核缺 web/dist 时回的也是一张 503 诊断页，
-	 * `did-finish-load` 照样成功。所以加载完再问一次内核「你的界面资源齐吗」，不齐就留着覆盖层给修复出口。
-	 */
 	private async probeAgentBuild(): Promise<void> {
 		const probe = this.options.probeAgentBuild;
 		if (!probe) return;
@@ -1426,7 +1304,7 @@ export class DesktopBrowserHost {
 		try {
 			verdict = await probe();
 		} catch {
-			return; // 探测本身失败（内核没了/超时）→ 走原有的加载失败路径，不在这里误报
+			return;
 		}
 		if (!verdict || this.disposed || generation !== this.agentGeneration) return;
 		if (verdict.ok) {
@@ -1437,9 +1315,7 @@ export class DesktopBrowserHost {
 	}
 
 	private async call(action: string, args: Record<string, unknown>, sender: WebContents): Promise<unknown> {
-		// 自定义新标签页与内置页不再同权：它是持久化的用户与 Agent 可写 HTML，
-		// 一旦被提示注入写入恶意 JS，就能经桥批量取明文密码并外传。
-		// 内置 vault 与 panel 页保留完整桥；自定义页拒绝凭据类高危动作。
+
 		if (isCustomCredentialAction(action)) {
 			try {
 				const url = sender.getURL();
@@ -1455,8 +1331,7 @@ export class DesktopBrowserHost {
 			case "state":
 				return this.getState();
 			case "focus": {
-				// 内部页要键盘焦点（新标签页的搜索框）：只认「自己就是当前活动标签」的请求。
-				// Agent 模式或地址浮层开着时不给——那时用户正在别处打字，抢走就是丢字。
+
 				if (this.mode === "agent" || this.overlay) return false;
 				const active = this.browser.getWebContents(this.browser.getActiveTabId() ?? "");
 				if (!active || active.isDestroyed() || active !== sender) return false;
@@ -1464,14 +1339,14 @@ export class DesktopBrowserHost {
 				return true;
 			}
 			case "overlay":
-				// 搜索浮层专用：外壳 DOM 盖住整块内容区时，内容视图得让位（原生视图不能被 DOM 覆盖）
+
 				if (sender === this.window.webContents) {
 					this.overlay = args.open === true;
 					this.layout();
 				}
 				return true;
 			case "panel": {
-				// 面板浮层：外壳开/收面板，面板自己回报「我要多大」。尺寸只认面板视图自己的话
+
 				const size = object(args.size);
 				if (sender === this.panelView?.webContents && Number(size.width) > 0 && Number(size.height) > 0) {
 					this.panelSize = { width: Number(size.width), height: Number(size.height) };
@@ -1481,7 +1356,7 @@ export class DesktopBrowserHost {
 				}
 				const event = text(args.event);
 				if (event && (BROWSER_PANEL_EVENTS as readonly string[]).includes(event)) {
-					// 面板在自己的视图里，改完书签/设置/扩展要通知外壳与新标签页
+
 					this.broadcast("pi-browser:panel-event", event);
 					return true;
 				}
@@ -1534,7 +1409,7 @@ export class DesktopBrowserHost {
 				return true;
 			case "agent.connect":
 				await this.connectAgent(text(args.url));
-				// 手动换了内核：面板的状态/模式/按钮必须跟着重算，否则"重启内核"会去重启旧的那个。
+
 				await this.kernelBridge?.refresh();
 				return true;
 			case "kernel.status":
@@ -1562,7 +1437,7 @@ export class DesktopBrowserHost {
 				this.publish();
 				return true;
 			case "bookmarks.import": {
-				// 导出文件由宿主读、宿主解析：书签 HTML 可能几 MB，渲染层不需要正文，只要回执里的条数
+
 				const chosen = await dialog.showOpenDialog(this.window, {
 					properties: ["openFile"],
 					filters: [
@@ -1609,7 +1484,7 @@ export class DesktopBrowserHost {
 				return true;
 			}
 			case "passwords.list":
-				// 只下发投影：明文密码借 `passwords.reveal` 按 id 取，和 TOTP 的「secret 不出主进程」同一条口径
+
 				return this.browser.storage.listPasswords().map(publicCredential);
 			case "passwords.reveal": {
 				const entry = this.browser.storage.listPasswords().find((item) => item.id === text(args.id));
@@ -1627,7 +1502,7 @@ export class DesktopBrowserHost {
 				if (id) {
 					const index = entries.findIndex((item) => item.id === id);
 					if (index < 0) throw new Error("This credential no longer exists");
-					// 没给新密码就沿用旧的：渲染层拿不到明文，不能让它把整份列表写回去
+
 					entries[index] = { ...entries[index], name, url, username, ...(password ? { password } : {}) };
 				} else {
 					if (!password) throw new Error("Password is required");
@@ -1644,7 +1519,7 @@ export class DesktopBrowserHost {
 				return this.browser.storage.listPasswords().map(publicCredential);
 			}
 			case "passwords.import": {
-				// 密码 CSV 的正文只在主进程里过一遍：渲染层既读不到文件也看不到这 500 行明文
+
 				const chosen = await dialog.showOpenDialog(this.window, {
 					properties: ["openFile"],
 					filters: [{ name: "CSV 密码文件", extensions: ["csv", "tsv", "txt"] }],
@@ -1675,7 +1550,7 @@ export class DesktopBrowserHost {
 			case "passwords.available":
 				return this.browser.storage.isEncryptionAvailable();
 			case "passkeys.list":
-				// 同样只下发投影：privateKey 永远不出主进程
+
 				return this.browser.storage.listPasskeys().map(publicPasskey);
 			case "passkeys.remove": {
 				const id = text(args.id);
@@ -1750,7 +1625,7 @@ export class DesktopBrowserHost {
 				if (!item) throw new Error("Download not available");
 				return shell.openPath(item.path);
 			}
-			// 在文件管理器里定位（不执行文件）：传的只是 id，路径永远由主进程自己的记录给
+
 			case "download.reveal": {
 				const item = this.browser.getDownloads().find((item) => item.id === args.id && item.state === "completed");
 				if (!item) throw new Error("Download not available");
@@ -1835,7 +1710,6 @@ export class DesktopBrowserHost {
 		return join(this.options.dataDir, "extensions");
 	}
 
-	/** 已装扩展清单：Electron 的 loadExtension 不随重启保留，重启后靠这份清单恢复（旧版本存纯字符串数组）。 */
 	private async readInstalled(): Promise<InstalledExtension[]> {
 		try {
 			const file = join(this.extensionRoot(), "installed.json");
@@ -1861,7 +1735,7 @@ export class DesktopBrowserHost {
 
 	private async loadExtensionDir(dir: string): Promise<{ id: string; name: string; version: string }> {
 		const target = resolve(dir);
-		// 同一目录重复安装（如重装同一份 .crx）直接复用已有扩展，避免重复 loadExtension 抛错
+
 		const existing = this.browser.session.extensions.getAllExtensions().find((item) => resolve(item.path) === target);
 		const extension = existing ?? (await this.browser.session.extensions.loadExtension(target));
 		await this.rememberExtension(target, true).catch((err: Error) =>
@@ -1870,10 +1744,6 @@ export class DesktopBrowserHost {
 		return { id: extension.id, name: extension.name, version: extension.version };
 	}
 
-	/**
-	 * 扩展管理列表：会话里加载的 + 清单里记住但停用的。停用的扩展不在会话里，
-	 * 名字和版本回磁盘读 manifest 补；读不到就留空，由渲染层退化成目录名。
-	 */
 	private async listExtensions(): Promise<ExtensionEntry[]> {
 		const loaded = this.browser.session.extensions.getAllExtensions().map(({ id, name, version, path, manifest }) => ({
 			id,
@@ -1894,7 +1764,6 @@ export class DesktopBrowserHost {
 		return entries;
 	}
 
-	/** 停用 = 从会话卸载（目录与扩展存储都留着）；启用 = 重新 loadExtension，加载成功才落 enabled=true。 */
 	private async setExtensionEnabled(dir: string, enabled: boolean): Promise<boolean> {
 		const target = resolve(dir);
 		if (enabled) {
@@ -1909,7 +1778,6 @@ export class DesktopBrowserHost {
 		return false;
 	}
 
-	/** 移除 = 卸载 + 从清单里忘掉（不删磁盘目录，用户选的解压目录不该被浏览器删）。 */
 	private async forgetExtension(dir: string): Promise<void> {
 		const target = resolve(dir);
 		const loaded = this.browser.session.extensions.getAllExtensions().find((item) => resolve(item.path) === target);
@@ -1918,7 +1786,6 @@ export class DesktopBrowserHost {
 		this.scheduleNetworkRulesRefresh();
 	}
 
-	/** 重新加载：先卸载再加载同一目录，改完扩展代码不用重启应用。 */
 	private async reloadExtension(dir: string): Promise<void> {
 		const target = resolve(dir);
 		const loaded = this.browser.session.extensions.getAllExtensions().find((item) => resolve(item.path) === target);
@@ -1928,12 +1795,6 @@ export class DesktopBrowserHost {
 		this.scheduleNetworkRulesRefresh();
 	}
 
-	/**
-	 * 打开扩展自己的页面：工具栏弹窗（`action.default_popup`，无边框、失焦即关）或选项页
-	 * （`options_ui.page` / `options_page`，普通窗口——它是表单页，不是动作弹窗）。
-	 * Electron 不渲染扩展图标和 popup，所以用同一 session 的独立窗口加载 chrome-extension:// 页；
-	 * 浏览器导航策略不变：只能打开「已加载扩展自己声明的页面」，不接受任意 chrome-extension:// 地址。
-	 */
 	private async openExtensionPage(
 		dir: string,
 		anchor: Record<string, unknown>,
@@ -1953,12 +1814,12 @@ export class DesktopBrowserHost {
 			return true;
 		}
 		const action = kind === "popup";
-		// 动作弹窗先按兜底尺寸开（隐藏），量出扩展页自己要的宽高后再摆位显示
+
 		const size: PopupSize = action ? { ...POPUP_DEFAULT_SIZE } : { width: 900, height: 680 };
 		const frame = this.window.getBounds();
 		const anchorX = Number(anchor.x);
 		const anchorY = Number(anchor.y);
-		// 锚点 = 工具栏/面板那一行的右下角（屏幕坐标）；没有就贴主窗口右上角
+
 		const point: PopupPoint = {
 			x: Number.isFinite(anchorX) ? Math.round(anchorX) : frame.x + frame.width - 24,
 			y: Number.isFinite(anchorY) ? Math.round(anchorY) : frame.y + 56,
@@ -1982,7 +1843,7 @@ export class DesktopBrowserHost {
 			maximizable: !action,
 			fullscreenable: false,
 			hasShadow: true,
-			// 动作弹窗贴着内容方方正正：macOS 默认的窗口圆角会把扩展页四角切掉一块
+
 			roundedCorners: action ? false : undefined,
 			webPreferences: {
 				session: this.browser.session,
@@ -2000,8 +1861,7 @@ export class DesktopBrowserHost {
 			closing = true;
 			if (!win.isDestroyed()) win.close();
 		};
-		// 动作弹窗挂在工具栏上，点别处就该关；选项页是正常窗口，失焦不关。
-		// 刚亮出来的那一小段不算失焦：显示前后的焦点抖动（收面板、量尺寸）不能把弹窗吞掉。
+
 		if (action)
 			win.on("blur", () => {
 				if (Date.now() - (this.actionPopupShownAt.get(win) ?? 0) < ACTION_POPUP_BLUR_GRACE_MS) return;
@@ -2011,7 +1871,7 @@ export class DesktopBrowserHost {
 			this.extensionWindows.delete(key);
 			if (!this.disposed && !this.window.isDestroyed()) this.window.focus();
 		});
-		// 扩展页自己不导航：外部链接交给系统浏览器
+
 		win.webContents.setWindowOpenHandler(({ url: destination }) => {
 			if (isWebUrl(destination)) void shell.openExternal(destination);
 			return { action: "deny" };
@@ -2024,7 +1884,7 @@ export class DesktopBrowserHost {
 			}
 		});
 		win.once("ready-to-show", () => {
-			// 动作弹窗不在这里亮：等下面量完尺寸、重新摆位再显示，否则用户会看见 400×560 的空白框跳一下
+
 			if (win.isDestroyed() || action) return;
 			win.show();
 			win.focus();
@@ -2036,7 +1896,7 @@ export class DesktopBrowserHost {
 			throw err;
 		}
 		if (action && !win.isDestroyed()) {
-			// 量一遍扩展页内容的尺寸再摆位显示；量不到就保持兜底尺寸，不能把弹窗卡成看不见
+
 			applyPopupSize(win, await measurePopupContent(win), point, area);
 			if (!win.isDestroyed()) {
 				this.actionPopupShownAt.set(win, Date.now());
@@ -2047,11 +1907,6 @@ export class DesktopBrowserHost {
 		return true;
 	}
 
-	/**
-	 * 扩展行右键菜单：菜单项由渲染层给（文案、勾选态、可用态都在前端），
-	 * 主进程只负责弹原生菜单并把选中项 id 回传（关掉菜单返回 null），不在这里做业务判断。
-	 */
-	/** 在活动标签页里跑一小段脚本：翻译开关这类事只能在站点文档里做，外壳不能直接摸 DOM。 */
 	private async runPageCommand(script: string): Promise<string> {
 		const contents = this.browser.getWebContents(this.browser.getActiveTabId() ?? "");
 		if (!contents || contents.isDestroyed()) throw new Error("当前没有可操作的网页");
@@ -2059,10 +1914,6 @@ export class DesktopBrowserHost {
 		return typeof result === "string" ? result : "";
 	}
 
-	/**
-	 * 页面翻译状态（`__PI_TRANSLATE__.getState()`）：翻译是页面里的异步活，
-	 * IPC 不能阻塞等它跑完，所以外壳点完按钮后轮询这个口子拿进度/完成。
-	 */
 	private async pageTranslateState(): Promise<{
 		pageState?: string;
 		done?: number;
@@ -2074,12 +1925,11 @@ export class DesktopBrowserHost {
 			const parsed: unknown = raw ? JSON.parse(raw) : null;
 			return parsed && typeof parsed === "object" ? (parsed as { pageState?: string }) : null;
 		} catch {
-			// 脚本未注入 / 页面已经跳走：就当没状态，调用方自己收尾
+
 			return null;
 		}
 	}
 
-	/** 整页 Markdown：页面取正文 → 主进程写剪贴板（页面自己写受焦点/权限影响，不可靠）。 */
 	private async copyPageMarkdown(): Promise<string> {
 		const markdown = await this.runPageCommand(PAGE_MARKDOWN_SCRIPT);
 		if (!markdown.trim()) throw new Error("当前页面没有可复制的正文");
@@ -2087,10 +1937,6 @@ export class DesktopBrowserHost {
 		return "已复制页面 Markdown";
 	}
 
-	/**
-	 * 标签页右键菜单（原生）：DOM 浮层会被原生内容视图盖住，只有原生菜单能稳定压在最上面。
-	 * 「引用到输入框」把这一页的标题 + 地址推给 Agent 视图的输入框（跨视图只能走主进程）。
-	 */
 	private async showTabMenu(id: string, anchor: Record<string, unknown>): Promise<string | null> {
 		const tabs = this.browser.getTabs();
 		const tab = tabs.find((item) => item.id === id);
@@ -2114,7 +1960,7 @@ export class DesktopBrowserHost {
 			Menu.buildFromTemplate(template).popup({
 				window: this.window,
 				...(Number.isFinite(x) && Number.isFinite(y) ? { x: Math.round(x), y: Math.round(y) } : {}),
-				// 关闭（含点空白/取消）一定回调，这里统一收口
+
 				callback: () => resolveMenu(picked),
 			});
 		});
@@ -2124,7 +1970,7 @@ export class DesktopBrowserHost {
 			return "已复制链接";
 		}
 		if (choice === "reload") {
-			// reload() 只作用于当前标签，先切过去再刷
+
 			this.browser.activateTab(id);
 			this.browser.reload();
 		}
@@ -2133,15 +1979,10 @@ export class DesktopBrowserHost {
 		return null;
 	}
 
-	/** 标签页 → Agent 输入框：Agent 视图与外壳是两个视图，只能由主进程转一手。 */
 	private quoteTabToAgent(tab: { id: string; url: string; title: string }): string {
 		return this.sendBrowserReference({ tabId: tab.id, url: tab.url, title: tab.title || tab.url }, tab.url);
 	}
 
-	/**
-	 * 页面选中文字 → Agent 输入框：选段跟着它所在的标签页（标题 + 地址）一起走。
-	 * 只给标题/地址与选中的文字，不给整页内容——Agent 有自己的浏览器工具，要全文自己读。
-	 */
 	private quoteSelectionToAgent(contents: WebContents, raw: string): string {
 		const text = String(raw || "")
 			.trim()
@@ -2157,13 +1998,6 @@ export class DesktopBrowserHost {
 		);
 	}
 
-	/**
-	 * 跨视图投递的唯一出口：Agent 未就绪就退回剪贴板，不假装成功。
-	 *
-	 * 「就绪」分两层：`agentReady` 只说页面加载完了，`agentReferenceReady` 才是界面真的订阅了
-	 * 这条通道。壳与内核各自更新（界面由内核提供，版本可以落后于壳）时，前者为真而后者为假——
-	 * 这时发过去也只会被丢掉，所以直接按「不支持」退剪贴板，并让用户知道该升谁。
-	 */
 	private sendBrowserReference(payload: Record<string, unknown>, fallbackCopy: string): string {
 		const target = this.agent?.webContents;
 		if (!target || target.isDestroyed() || !this.agentReady) {
@@ -2175,7 +2009,7 @@ export class DesktopBrowserHost {
 			return "当前内核界面不支持引用（请升级内核后再试），已复制到剪贴板";
 		}
 		target.send("pi-desktop:browser-reference", payload);
-		// 纯浏览器模式下看不到输入框：引用完切成分栏，用户立刻能看到插进去的那一段
+
 		if (this.mode === "browser") this.setMode("split");
 		return "已引用到 Agent 输入框";
 	}
@@ -2212,17 +2046,12 @@ export class DesktopBrowserHost {
 			menu.popup({
 				window: this.window,
 				...(Number.isFinite(x) && Number.isFinite(y) ? { x: Math.round(x), y: Math.round(y) } : {}),
-				// 菜单关闭（含点空白/取消）一定回调，这里统一收口
+
 				callback: () => resolveMenu(picked),
 			});
 		});
 	}
 
-	/**
-	 * 安装 .crx：剥掉签名头 → 解到 data/extensions/crx-<内容哈希> → 校验 manifest → 加载。
-	 * 目录名取自 crx 内容哈希，同时保证「同一份 crx 重装不换路径」（Electron 的扩展 id 取自路径，
-	 * 路径稳定才不会丢扩展存储），也保证「不同 crx 不互相覆写」。
-	 */
 	private async installCrx(file: string): Promise<{ id: string; name: string; version: string }> {
 		if (!/\.crx$/i.test(file)) throw new Error("Only .crx files can be installed this way");
 		const buf = await readFile(file);
@@ -2247,7 +2076,7 @@ export class DesktopBrowserHost {
 				throw err;
 			}
 		}
-		// Electron 缺一批 chrome.* API：在我们自己的解包目录里挂兼容层，否则这类扩展的 SW 一启动就崩
+
 		await applyExtensionCompat(target).catch((err: Error) =>
 			console.warn(`[desktop] [extensions] 兼容层写入失败：${err.message}`),
 		);
@@ -2256,8 +2085,6 @@ export class DesktopBrowserHost {
 		return loaded;
 	}
 
-	/** 启动时把上次装过的扩展重新加载（文件夹与 .crx 一视同仁），单个失败不拦其它。 */
-	/** 拖到网页上的 .crx：主进程装着，结果用系统弹窗告诉用户（网页里的渲染层看不到这次拖放）。 */
 	private async installDroppedCrx(file: string): Promise<void> {
 		try {
 			const extension = await this.installCrx(file);
@@ -2281,7 +2108,7 @@ export class DesktopBrowserHost {
 		for (const record of await this.readInstalled()) {
 			if (this.disposed) return;
 			if (!record.enabled) continue;
-			// 老版本装的 crx 目录可能还是没带兼容层的，开机时自愈（只限我们自己的目录，不碰用户选的解压目录）
+
 			if (isInside(root, record.path) && (await compatVersionOf(record.path)) < COMPAT_VERSION) {
 				await applyExtensionCompat(record.path).catch((err: Error) =>
 					console.warn(`[desktop] [extensions] 兼容层升级失败（${record.path}）：${err.message}`),
@@ -2293,7 +2120,7 @@ export class DesktopBrowserHost {
 				console.warn(`[desktop] [extensions] 恢复扩展失败（${record.path}）：${(err as Error).message}`);
 			}
 		}
-		// 启动恢复的扩展一次刷新网络规则（拦截层必须在用户开始浏览前就位）
+
 		this.scheduleNetworkRulesRefresh();
 	}
 
@@ -2308,14 +2135,13 @@ export class DesktopBrowserHost {
 		return entry;
 	}
 
-	/** 截当前标签页找二维码：不读 DOM，图片/画布/内联 SVG 一视同仁（需二维码在视口内）。 */
 	private async scanTotp(): Promise<{ url: string; uri: string }> {
 		const contents = this.browser.getWebContents(this.browser.getActiveTabId() ?? "");
 		if (!contents) throw new Error("Open the page showing the QR code first");
 		const url = contents.getURL();
 		const data = decodeQrNativeImage(await contents.capturePage());
 		if (!data) throw new Error("No QR code found on this page (scroll it into view and retry)");
-		// 只接受 otpauth://：普通网址二维码要明确报错，不能被当成密钥存进去
+
 		parseOtpauth(data);
 		return { url, uri: data };
 	}
@@ -2336,7 +2162,7 @@ export class DesktopBrowserHost {
 			order: entries.length,
 		});
 		if (typeof args.label === "string" && args.label.trim()) entry.label = args.label.trim();
-		// 同一 issuer/account/secret 重复扫码不堆重复项
+
 		const duplicate = entries.find(
 			(item) => item.secret === entry.secret && item.account === entry.account && item.issuer === entry.issuer,
 		);

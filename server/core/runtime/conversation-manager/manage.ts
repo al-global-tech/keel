@@ -1,6 +1,3 @@
-/**
- * 管理命令分派（§2.3）：close / delete / rename / pin / unpin / persist / detach / dismiss_finished。
- */
 import type { SessionCommand, SessionCommandResult } from "../../../../shared/session.js";
 import type { ManageOpOutcome, ManagePorts } from "./types.js";
 

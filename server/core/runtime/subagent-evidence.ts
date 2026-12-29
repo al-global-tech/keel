@@ -1,15 +1,3 @@
-/**
- * 子代理完成证据单源：子代理自述「做完了」不够，必须给出可核对的证据，
- * 而且证据要拿它自己的转录来对账（不是再问一遍模型）。
- *
- * 三层职责：
- *   · `normalizeEvidenceInput`：把模型传的 evidence 归一化并限量（不可信输入）。
- *   · `collectTranscriptFacts`：从子代理转录里抽「真的改过哪些文件、真的跑过哪些命令」。
- *   · `verifyEvidence`：对账，产出裁决 + 硬矛盾（驳回）/ 软疑点（降级为 partial）。
- *
- * 只做**可证伪**的判断：声称跑过的命令在转录里找不到 → 驳回；声称没改文件但转录有编辑 →
- * 驳回；声称改过的文件找不到写入调用 → 只记疑点（bash 里 sed/mv 也会改文件，不能一票否决）。
- */
 import { SUBAGENT_WRITE_TOOL_NAMES } from "./subagent-security-gate.js";
 
 export type SubagentEvidenceVerdict = "pass" | "partial" | "unverified" | "blocked";
@@ -27,9 +15,9 @@ export interface SubagentEvidence {
 	none: boolean;
 	blocked?: string;
 	verdict: SubagentEvidenceVerdict;
-	/** 硬矛盾：证据与转录冲突，完成请求被驳回。 */
+
 	issues: string[];
-	/** 软疑点：无法证实但也不能证伪，裁决降级为 partial。 */
+
 	warnings: string[];
 	matchedFiles: number;
 	matchedCommands: number;
@@ -97,18 +85,10 @@ export type EvidenceErrorCode = "not_object" | "empty" | "invalid_fields";
 export type NormalizedEvidence =
 	{ ok: true; value: SubagentEvidenceInput } | { ok: false; error: EvidenceErrorCode; fields?: string[] };
 
-/** 数组里混进非字符串元素才算真形状错误；空数组只是「这个字段用不到」。 */
 function hasNonStringElement(raw: unknown): boolean {
 	return Array.isArray(raw) && raw.some((item) => typeof item !== "string");
 }
 
-/**
- * 归一化模型传入的 evidence；不做对账，只保证形状与上限。
- *
- * 网关强制填满可选字段的模型（OpenAI 系）会传 `{blocked:"",commands:[],files:[],none:true}`：
- * 空数组/空字符串/false 一律按「未填写」处理，否则它越照推荐格式填越被判非法（#938）。
- * 冲突（例如 `none:true` 又带非空 files）不在这一层否决，交给 `verifyEvidence` 拿转录对账。
- */
 export function normalizeEvidenceInput(raw: unknown): NormalizedEvidence {
 	if (raw === undefined || raw === null) return { ok: true, value: {} };
 	if (!isRecord(raw)) return { ok: false, error: "not_object" };
@@ -157,10 +137,6 @@ function commandOf(args: Record<string, unknown>): string {
 	return normalizeCommandText(value);
 }
 
-/**
- * 从转录里抽事实。只认三种载体：assistant 的 `toolCall` 块、`bashExecution` 记录、
- * `toolResult`（用于把失败标记贴回对应命令）。
- */
 export function collectTranscriptFacts(
 	messages: readonly unknown[],
 	opts: { writeTools?: ReadonlySet<string> } = {},
@@ -231,7 +207,6 @@ function listFor(items: string[], limit: number): string {
 	return `${items.slice(0, limit).join("; ")} (+${items.length - limit})`;
 }
 
-/** 对账：返回带裁决与问题清单的证据记录。 */
 export function verifyEvidence(
 	input: SubagentEvidenceInput,
 	facts: TranscriptFacts,
@@ -325,7 +300,6 @@ export function evidenceVerdictLabel(verdict: SubagentEvidenceVerdict, lang: str
 	}
 }
 
-/** 一行人话证据摘要：`证据已核对（2 文件、1 命令）` / `verified (2 files, 1 command)`。 */
 export function formatEvidenceSummary(evidence: SubagentEvidence, lang: string): string {
 	const zh = lang === "zh";
 	const label = evidenceVerdictLabel(evidence.verdict, lang);

@@ -71,7 +71,7 @@ export function createHubUpgradeManager(options: {
 }): HubUpgradeManager {
 	const path = join(options.dataDir, "hub-upgrade.json");
 	let submitting = false;
-	// Windows 杀毒 / 索引器会短暂占用刚写完的文件，rename 因此报 EPERM/EBUSY —— 统一由 atomic-file 退避重试。
+
 	async function write(job: StoredHubUpgradeJob) {
 		await writeAtomic(path, `${JSON.stringify(job, null, 2)}\n`, { mode: 0o600, fsync: true });
 	}

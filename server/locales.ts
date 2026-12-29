@@ -141,7 +141,7 @@ export function removePack(dataDir: string, code: string): boolean {
 }
 
 export interface InstallOpts {
-	/** Lets unit tests stub the network. Defaults to global fetch. */
+
 	fetchFn?: typeof fetch;
 	baseUrl?: string;
 	version?: string;
@@ -184,7 +184,7 @@ export async function installPack(
 			const v = validatePack(data, code);
 			if (!v.ok) throw new Error(`invalid pack ${code}: ${v.error}`);
 			const file = packPath(dataDir, code);
-			// 语言包是用户显式安装的真值：先落盘成功再返回，失败由下面的 catch 报出（install 返回失败）。
+
 			await writeJsonAtomic(file, v.pack, 0);
 			return { code, nativeName: v.pack.nativeName, version: v.pack.version };
 		} catch (e) {

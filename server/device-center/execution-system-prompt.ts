@@ -11,7 +11,7 @@ interface PromptEvent {
 interface ExecutionPrompt {
 	readonly bot: { readonly systemPrompt?: string };
 	readonly instructions: string;
-	/** 启动时装载的记忆块（常驻 + 目录 + 预取），单独成节，与平台规则分开。 */
+
 	readonly memoryBlock?: string;
 }
 
@@ -38,7 +38,6 @@ function renderExecutionSections(sections: Record<string, string>): string {
 		.join("\n\n");
 }
 
-/** 将 Bot 自身提示词、执行指令与记忆块追加到系统提示词末尾（幂等替换同名标签段）。 */
 export function appendBotExecutionSections(base: string, execution: ExecutionPrompt): string {
 	const cleaned = stripOwnedSections(base).trimEnd();
 	const rendered = renderExecutionSections(buildExecutionSections(execution));

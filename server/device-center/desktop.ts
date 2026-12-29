@@ -62,14 +62,14 @@ type CaptureOptions = {
 	display?: string;
 	onDisplays?: (displays: DesktopDisplays) => void;
 	onFrame: (jpeg: Buffer) => void;
-	/** H.264 access units; only the video backend calls this instead of `onFrame`. */
+
 	onVideo?: (frame: VideoFrame) => void;
 	onError: (message: string) => void;
 	onClose: () => void;
 	readOnly?: boolean;
 	preview?: boolean;
 };
-/** Video session shape handed to the viewer in the `video` control message. */
+
 const VIDEO_CODEC = process.platform === "darwin" ? "avc1.42E01F" : "avc1.640033";
 type Capture = {
 	setCursorMode?(mode: DesktopCursorMode): void;
@@ -84,7 +84,7 @@ export interface DeviceDesktopOptions {
 	authorize: (req: IncomingMessage) => boolean;
 	env?: NodeJS.ProcessEnv;
 	dataDir?: string;
-	/** Optional filesystem root for isolated desktop file-transfer fixtures. */
+
 	fileHome?: string;
 	native?: {
 		status: () => { supported: boolean; backend: string; reason?: string };
@@ -489,7 +489,7 @@ export function createDeviceDesktop({
 				replaced++;
 				return;
 			}
-			// H.264 frames cannot be replaced like JPEG: skip ahead to the next keyframe instead.
+
 			if (videoDropping) {
 				if (!frame.key) {
 					replaced++;
@@ -793,11 +793,10 @@ export function createDeviceDesktop({
 				}
 			}
 		});
-		// Wait briefly for the viewer hello so a WebCodecs-capable client can open an H.264 session
-		// instead of the JPEG one; fall back to JPEG when the first message never arrives.
+
 		const startCapture = () => {
 			if (ended || failing) return;
-			// Windows probes vendor/system hardware encoders; macOS uses ScreenCaptureKit + VideoToolbox.
+
 			const useVideo = videoRequested && !native && !ended && !failing && process.platform === "win32";
 			const useNativeVideo = videoRequested && !native && !ended && !failing && process.platform === "darwin";
 			try {

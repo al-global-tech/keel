@@ -1,17 +1,3 @@
-/**
- * macOS 无证书场景的应用内自更新通道（绕开 Squirrel.Mac / ShipIt）。
- *
- * 背景：electron-updater 在 macOS 上把更新包验证与替换硬编码交给 ShipIt，
- * 而 ShipIt 强制校验 Apple Developer ID 签名；无正式签名或 ad-hoc 签名时，
- * ShipIt 会直接拒绝更新（"code has no resources but signature indicates they must be present"
- * 或因 CDHash 变化被拒）。
- *
- * 本模块实现 UpdaterAdapter 接口，直接复用现有的状态机与面板：
- * 1. 拉取 latest-mac.yml 并按当前架构挑选 .zip + sha512；
- * 2. Node 流式下载并校验 sha512，支持进度回报与取消；
- * 3. 调用系统 /usr/bin/ditto 解压出新版 .app 并校验结构；
- * 4. 退出时由 detached shell 看门狗等待进程退出 → 原子替换 .app（失败回滚）→ open -n 重启。
- */
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -52,27 +38,26 @@ export interface MacLatestFeedInfo {
 
 export interface MacSelfUpdaterOptions {
 	currentVersion: string;
-	/** 覆盖 feed 基地址（测试模式 PI_DESKTOP_UPDATE_FEED 或自定义服务器）；设置后不走镜像回退。 */
+
 	feedBaseUrl?: string | null;
-	/** 从 app-update.yml 读到的默认 feed 基地址（generic provider 优先，允许镜像回退）。 */
+
 	defaultFeedUrl?: string | null;
-	/** 备用镜像基地址列表（主源失败/超时时回退；未传则读 PI_DESKTOP_UPDATE_MIRRORS）。 */
+
 	mirrorFeedUrls?: string[];
-	/** 从 app-update.yml 读取的 GitHub 仓库（owner/repo），默认 xing-shuyin/keel。 */
+
 	githubRepo?: string;
-	/** 当前可执行文件路径（默认 process.execPath）。 */
+
 	execPath?: string;
-	/** 当前进程架构（默认 process.arch）。 */
+
 	arch?: string;
-	/** 当前进程 PID（默认 process.pid）。 */
+
 	pid?: number;
-	/** 退出应用回调（主进程传入 () => app.quit()）。 */
+
 	quitApp: () => void;
-	/** 日志输出。 */
+
 	log?: (message: string) => void;
 }
 
-/** 从可执行文件路径（如 /Applications/keel.app/Contents/MacOS/keel）解析所属 .app bundle 路径。 */
 export function resolveMacAppBundlePath(execPath: string): string | null {
 	if (!execPath || typeof execPath !== "string") return null;
 	let current = resolve(execPath);
@@ -87,10 +72,6 @@ export function resolveMacAppBundlePath(execPath: string): string | null {
 	return null;
 }
 
-/**
- * 校验当前 .app 是否满足原地自更新条件。
- * 拒绝 App Translocation、只读卷或无写权限的位置，抛出带明确语义的错误（供 classifyUpdaterError 归类）。
- */
 export function validateMacSelfUpdateTarget(appPath: string): void {
 	if (!appPath || !appPath.endsWith(".app")) {
 		throw new Error("当前未从 .app 应用包运行，无法原地更新");
@@ -108,14 +89,10 @@ export function validateMacSelfUpdateTarget(appPath: string): void {
 	}
 }
 
-/** Shell 单引号安全转义：' -> '\''。 */
 export function escapeShSingleQuoted(value: string): string {
 	return value.replace(/'/g, "'\\''");
 }
 
-/**
- * 解析 latest-mac.yml，按当前架构选出对应的 .zip 更新包。
- */
 export function parseLatestMacYml(raw: string, arch: string = process.arch): MacLatestFeedInfo {
 	const parsed = yaml.load(raw) as Record<string, unknown> | null;
 	if (!parsed || typeof parsed !== "object") {
@@ -152,7 +129,6 @@ export function parseLatestMacYml(raw: string, arch: string = process.arch): Mac
 	return { version, file: chosen, releaseNotes };
 }
 
-/** 轻量语义化版本比较：a > b 返回 1，a < b 返回 -1，相等返回 0。 */
 export function compareSemver(a: string, b: string): number {
 	const na = normalizeVersion(a);
 	const nb = normalizeVersion(b);
@@ -173,10 +149,6 @@ export function compareSemver(a: string, b: string): number {
 	return preA > preB ? 1 : -1;
 }
 
-/**
- * 生成 macOS 退出后原地替换并重启的看门狗 shell 脚本。
- * 流程：等待旧进程退出 → 备份旧 .app → 移入新 .app（失败回滚）→ 清理备份与临时目录 → open -n 拉起新版 → 自删脚本。
- */
 export function buildMacQuitInstallScript(options: {
 	appPath: string;
 	stagedAppPath: string;
@@ -224,7 +196,6 @@ export function buildMacQuitInstallScript(options: {
 	].join("\n");
 }
 
-/** 异步检测 .app 是否带有正式的 Apple Developer ID Application 签名。 */
 export function hasAppleDeveloperSignature(appPath: string): Promise<boolean> {
 	return new Promise((resolveDone) => {
 		execFile("codesign", ["-dvv", appPath], { timeout: 5000 }, (err, stdout, stderr) => {
@@ -238,7 +209,6 @@ export function hasAppleDeveloperSignature(appPath: string): Promise<boolean> {
 	});
 }
 
-/** 从 app-update.yml 读取 GitHub owner/repo，读不到则回退到默认值。 */
 export function readGithubRepoFromAppUpdate(resourcesPath: string | undefined): string {
 	if (!resourcesPath) return DEFAULT_MAC_UPDATE_REPO;
 	const ymlPath = join(resourcesPath, "app-update.yml");
@@ -253,17 +223,11 @@ export function readGithubRepoFromAppUpdate(resourcesPath: string | undefined): 
 			if (match?.[1]) return match[1];
 		}
 	} catch {
-		// 忽略解析异常，回退默认仓库
+
 	}
 	return DEFAULT_MAC_UPDATE_REPO;
 }
 
-/**
- * 从 app-update.yml 读取更新 feed 基地址：
- * - generic provider（新桌面壳默认）：直接返回配置的 `url`（如 `.../releases/download/desktop-latest`）；
- * - github provider（旧壳兼容）：拼接 `https://github.com/<owner>/<repo>/releases/latest/download`；
- * - 缺失或解析失败返回 null（由调用方回退默认桌面频道）。
- */
 export function readFeedUrlFromAppUpdate(resourcesPath: string | undefined): string | null {
 	if (!resourcesPath) return null;
 	const ymlPath = join(resourcesPath, "app-update.yml");
@@ -278,7 +242,7 @@ export function readFeedUrlFromAppUpdate(resourcesPath: string | undefined): str
 			return `https://github.com/${raw.owner.trim()}/${raw.repo.trim()}/releases/latest/download`;
 		}
 	} catch {
-		// 忽略解析异常
+
 	}
 	return null;
 }
@@ -315,9 +279,6 @@ function findExtractedApp(extractDir: string, preferredName: string): string | n
 	return join(extractDir, (exact ?? apps[0]!).name);
 }
 
-/**
- * 构造符合 UpdaterAdapter 接口的 macOS 自更新适配器。
- */
 export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): UpdaterAdapter {
 	const log = options.log ?? (() => {});
 	const listeners = new Map<string, Set<(payload: unknown) => void>>();
@@ -355,7 +316,7 @@ export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): Upd
 			try {
 				rmSync(stagingDir, { recursive: true, force: true });
 			} catch {
-				// 忽略清理异常
+
 			}
 		}
 		stagingDir = null;
@@ -454,7 +415,6 @@ export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): Upd
 			const controller = new AbortController();
 			activeAbort = controller;
 
-			// 兼容外部传入的 cancelToken（如 CancellationToken 或自定义对象）
 			const tokenObj = cancelToken as { onCancel?: (cb: () => void) => void; aborted?: boolean } | undefined;
 			if (tokenObj?.aborted) controller.abort();
 			if (typeof tokenObj?.onCancel === "function") {
@@ -543,7 +503,7 @@ export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): Upd
 				stdio: "ignore",
 			});
 			child.unref();
-			// 防止退出时触发 cleanupStaging 把刚移交出去的 stagedAppPath 删掉
+
 			stagingDir = null;
 			stagedAppPath = null;
 			options.quitApp();
@@ -553,7 +513,6 @@ export function createMacSelfUpdaterAdapter(options: MacSelfUpdaterOptions): Upd
 	return adapter;
 }
 
-/** 生成适配 createMacSelfUpdaterAdapter 的取消令牌。 */
 export function createMacCancelToken(): {
 	token: { aborted: boolean; onCancel: (cb: () => void) => void; cancel: () => void };
 } {

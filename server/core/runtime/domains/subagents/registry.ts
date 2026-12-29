@@ -12,7 +12,7 @@ export interface SubagentRecord {
 	settledAt?: number;
 	error?: string;
 	prompt?: string;
-	/** 完成通知开关：spawn 时定，跟 run 走；终态收口处判，调用点不许各自决定。 */
+
 	notifyOnDone?: boolean | "manual";
 }
 
@@ -22,9 +22,9 @@ export type SubagentClearTimer = (handle: SubagentTimerHandle) => void;
 
 export interface SubagentRegistryOptions {
 	now(): number;
-	/** 并发闸上限：0 表示不设限（缺省按 `getMaxSubagents()` 读取 `KEEL_MAX_SUBAGENTS` / 默认 `16`）。 */
+
 	fanoutMax?: number;
-	/** 层级上限：`parentId` 已到该层就拒派，0 表示不设限（缺省）。主对话没登记，算 0 层。 */
+
 	depthMax?: number;
 	setTimer?: SubagentSetTimer;
 	clearTimer?: SubagentClearTimer;
@@ -39,7 +39,6 @@ export class SubagentRegistryError extends Error {
 	}
 }
 
-/** `observed` 是触发时的观测值：fanout 看在跑数量，depth 看父对话层级。 */
 export class SubagentLimitError extends Error {
 	readonly reason: SubagentLimitReason;
 	readonly limit: number;
@@ -72,7 +71,6 @@ interface SettleWaiter {
 const defaultSetTimer: SubagentSetTimer = (callback, ms) => setTimeout(callback, ms);
 const defaultClearTimer: SubagentClearTimer = (handle) => clearTimeout(handle);
 
-/** 缺省计时器是 Node 的 `Timeout`，注入的假计时器（测试）不一定带 `unref`。 */
 function unrefTimer(handle: SubagentTimerHandle): void {
 	const unref = (handle as { unref?: () => void }).unref;
 	if (typeof unref === "function") unref.call(handle);
@@ -87,10 +85,6 @@ function copyOf(record: SubagentRecord): SubagentRecord {
 	return { ...record };
 }
 
-/**
- * 子代理账本：谁是子代理、跟谁、什么状态、什么时候起止，只由这里持有。
- * 结算等待是「边沿」语义（任意一个变化就回），由等待方自己重新判定是否真收口。
- */
 export class SubagentRegistry {
 	private readonly records = new Map<string, SubagentRecord>();
 	private readonly waiters = new Set<SettleWaiter>();
@@ -112,7 +106,6 @@ export class SubagentRegistry {
 		return this.fixedFanoutMax ?? getMaxSubagents();
 	}
 
-	/** 重复 id 抛 `SubagentRegistryError`：账本不覆盖已有记录。 */
 	register(input: {
 		id: string;
 		parentId: string;
@@ -136,10 +129,6 @@ export class SubagentRegistry {
 		return copyOf(record);
 	}
 
-	/**
-	 * 子代理结算：幂等，重复结算不改状态与时间。
-	 * 返回是否「这次调用有账可结」：已结算仍是 true（幂等），未知 id 才是 false。
-	 */
 	settle(id: string, outcome: { state: SubagentSettleState; error?: string }): boolean {
 		const record = this.records.get(id);
 		if (!record) return false;
@@ -147,7 +136,7 @@ export class SubagentRegistry {
 		record.state = outcome.state;
 		record.settledAt = this.now();
 		if (outcome.error !== undefined) record.error = outcome.error;
-		// 先取快照：`finish` 会把自己从 `this.waiters` 里摘掉。
+
 		const waiters = [...this.waiters];
 		for (const waiter of waiters) {
 			if (waiter.ids.has(id)) waiter.finish({ reason: "settled", id });
@@ -155,7 +144,6 @@ export class SubagentRegistry {
 		return true;
 	}
 
-	/** 返工重启：把已结算的子代理重新置为 running，以便新一轮结束后再次收口。 */
 	reopen(id: string): boolean {
 		const record = this.records.get(id);
 		if (!record) return false;
@@ -170,9 +158,6 @@ export class SubagentRegistry {
 		return record ? copyOf(record) : undefined;
 	}
 
-	/**
-	 * 跨客户端会话过户重编：将已登记的子代理 id 及等待它的 waiter 一起换成新 id。
-	 */
 	remap(oldId: string, newId: string, parentId?: string): void {
 		const record = this.records.get(oldId);
 		if (!record) return;
@@ -188,9 +173,6 @@ export class SubagentRegistry {
 		}
 	}
 
-	/**
-	 * 父会话撞号重编时，把属于该父对话的子代理的 parentId 一起翻修。
-	 */
 	updateParentId(oldParentId: string, newParentId: string): void {
 		for (const record of this.records.values()) {
 			if (record.parentId === oldParentId) {
@@ -199,7 +181,6 @@ export class SubagentRegistry {
 		}
 	}
 
-	/** `startedAt` 升序；同刻按登记顺序（稳定排序）。`scope.parentId` 只看直系。 */
 	list(scope: { parentId?: string } = {}): SubagentRecord[] {
 		const parentId = scope.parentId;
 		return [...this.records.values()]
@@ -212,7 +193,6 @@ export class SubagentRegistry {
 		return this.list({ parentId });
 	}
 
-	/** 并发闸：在跑数量满 `fanoutMax`、或父对话已到 `depthMax` 层就拒（抛 `SubagentLimitError`）。 */
 	assertCanSpawn(parentId: string): void {
 		const running = this.runningCount();
 		const fanoutMax = this.effectiveFanoutMax();
@@ -225,10 +205,6 @@ export class SubagentRegistry {
 		}
 	}
 
-	/**
-	 * 等 `ids` 里任意一个发生状态变化：已有终态立刻回，`settle` 一发生就回。
-	 * 四条出口（已终态 / 状态变化 / 超时 / abort）都会清掉定时器与 abort 监听。
-	 */
 	waitForSettle(ids: readonly string[], opts: SettleWaitOptions): Promise<SettleWaitResult> {
 		const unique = [...new Set(ids)].filter((id) => typeof id === "string" && id.length > 0);
 		const settled = unique.find((id) => this.records.get(id)?.settledAt !== undefined);
@@ -266,10 +242,6 @@ export class SubagentRegistry {
 		return count;
 	}
 
-	/**
-	 * 父对话层级：只数登记过的祖先（主对话这类没登记的父算 0 层），有环就截断。
-	 * 于是 `depthMax: 1` = 主对话派出去的子代理不能再派（与设置项口径一致）。
-	 */
 	private depthUnder(parentId: string): number {
 		let depth = 0;
 		const seen = new Set<string>();

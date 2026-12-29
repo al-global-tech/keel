@@ -3,7 +3,6 @@ import { isDesktopShell, type DesktopShellWindow } from "./desktop.js";
 
 const DESKTOP_REPO = "xing-shuyin/keel";
 
-/** 运行时通道（双层模型的 L2）在渲染层的样子；旧壳没这个字段 → 面板不显示这一段。 */
 export interface DesktopRuntimeUpdaterState {
 	enabled: boolean;
 	phase:
@@ -27,7 +26,6 @@ export interface DesktopRuntimeUpdaterState {
 	checkedAt: number | null;
 }
 
-/** 主进程更新状态机的快照（desktop/updater.ts 的 UpdaterState，字段一一对应）。 */
 export interface DesktopUpdaterState {
 	mode: "auto" | "manual";
 	modeReason: "ready" | "dev" | "portable" | "no-feed" | "forced";
@@ -49,7 +47,6 @@ export interface DesktopUpdaterState {
 	runtime?: DesktopRuntimeUpdaterState;
 }
 
-/** 旧桌面壳广播的增量事件形状：新渲染层照样认，避免「壳没更新、界面先更新」时面板失灵。 */
 export interface LegacyDesktopUpdaterEvent {
 	state: "checking" | "available" | "up-to-date" | "downloading" | "downloaded" | "error";
 	version?: string | null;
@@ -65,19 +62,17 @@ export interface DesktopUpdaterBridge {
 	skip?: (version: string | null) => Promise<unknown>;
 	quitAndInstall: () => Promise<unknown>;
 	applyRuntime?: () => Promise<unknown>;
-	/** MSI 本地安装（FilesInUse 绕行）：旧壳没有该方法时面板不显示按钮。 */
+
 	installLocalMsi?: () => Promise<unknown>;
 	onEvent: (cb: (msg: unknown) => void) => () => void;
 }
 
-/** 主进程 `pi-desktop:update-install-local-msi` 的返回：ok 时应用随即退出，无需处理后续状态。 */
 export interface MsiQuitInstallResult {
 	ok: boolean;
 	cancelled?: boolean;
 	error?: string;
 }
 
-/** 主进程返回校验：形状不对（旧壳 / 半截数据）一律按失败处理。 */
 export function parseMsiQuitInstallResult(raw: unknown): MsiQuitInstallResult {
 	if (!raw || typeof raw !== "object") return { ok: false, error: "bad-response" };
 	const record = raw as Record<string, unknown>;
@@ -128,7 +123,6 @@ function notes(value: unknown): { version: string; markdown: string }[] {
 	return out;
 }
 
-/** 运行时通道快照：字段不全（旧壳）就整段不显示，不做半截渲染。 */
 export function parseRuntimeUpdaterState(raw: unknown): DesktopRuntimeUpdaterState | null {
 	if (!raw || typeof raw !== "object") return null;
 	const record = raw as Record<string, unknown>;
@@ -148,7 +142,6 @@ export function parseRuntimeUpdaterState(raw: unknown): DesktopRuntimeUpdaterSta
 	};
 }
 
-/** 把主进程快照校验成渲染层类型；形状不对（旧壳 / 半截数据）返回 null。 */
 export function parseUpdaterState(raw: unknown): DesktopUpdaterState | null {
 	if (!raw || typeof raw !== "object") return null;
 	const record = raw as Record<string, unknown>;
@@ -186,7 +179,6 @@ export function parseUpdaterState(raw: unknown): DesktopUpdaterState | null {
 	};
 }
 
-/** 旧壳的增量事件 → 新快照字段（只补出该事件能确定的那些字段）。 */
 export function legacyUpdaterPatch(event: unknown): Partial<DesktopUpdaterState> | null {
 	if (!event || typeof event !== "object") return null;
 	const record = event as Partial<LegacyDesktopUpdaterEvent>;
@@ -232,7 +224,6 @@ export function desktopReleasesUrl(version: string | null | undefined): string {
 		: `https://github.com/${DESKTOP_REPO}/releases/latest`;
 }
 
-/** 快照是否还有该提示的更新（忽略的版本不算）。 */
 export function hasPendingUpdate(state: DesktopUpdaterState | null): boolean {
 	if (!state) return false;
 	if (state.phase !== "available" && state.phase !== "downloading" && state.phase !== "downloaded") return false;
@@ -242,18 +233,18 @@ export function hasPendingUpdate(state: DesktopUpdaterState | null): boolean {
 
 export interface DesktopUpdaterController {
 	state: DesktopUpdaterState | null;
-	/** 桥不存在 / 壳太旧时为 null。 */
+
 	bridge: DesktopUpdaterBridge | null;
-	/** 本次前端调用本身失败（IPC 通道挂了），与主进程的 error 状态分开。 */
+
 	actionError: string | null;
 	check: (options?: { manual?: boolean; channel?: "shell" | "runtime" }) => void;
 	download: (channel?: "shell" | "runtime") => void;
 	cancel: (channel?: "shell" | "runtime") => void;
 	skip: (version: string | null) => void;
 	quitAndInstall: () => void;
-	/** 「立即重启服务」：切换指针 + 重启 + 健康检查（失败自动回滚）。 */
+
 	applyRuntime: () => void;
-	/** 「退出并安装本地 MSI」：用户取消选包时返回 {ok:false, cancelled:true}；ok 时应用随即退出。 */
+
 	installLocalMsi: () => Promise<MsiQuitInstallResult>;
 	refresh: () => void;
 }
@@ -270,15 +261,13 @@ export function useDesktopUpdater(): DesktopUpdaterController {
 		};
 	}, []);
 
-	/** 拉一次快照：面板打开、窗口重新加载后都能立刻回到「已发现 / 已下载」的真实状态。 */
 	const refresh = useCallback(() => {
 		if (!bridge?.getState) return;
 		bridge
 			.getState()
 			.then((raw) => {
 				const snapshot = parseUpdaterState(raw);
-				// 只用快照补「还没有状态」的情况：慢网络下 getState 可能比广播晚到，
-				// 让它覆盖已经推进到 downloaded 的状态就成了回退。
+
 				if (snapshot && mounted.current) setState((prev) => prev ?? snapshot);
 			})
 			.catch(() => {});
@@ -314,9 +303,6 @@ export function useDesktopUpdater(): DesktopUpdaterController {
 		[bridge],
 	);
 
-	// 下面这些只负责「发出去」：状态一律等主进程广播回来。
-	// 本地先乐观改 phase 会出事——比如 main 因为正在下载而拒绝这次检查，就没人再广播，
-	// 面板会永远停在「正在检查」。渲染层不猜业务状态。
 	const check = useCallback(
 		(options: { manual?: boolean; channel?: "shell" | "runtime" } = {}) => run((b) => b.check(options)),
 		[run],
@@ -329,7 +315,7 @@ export function useDesktopUpdater(): DesktopUpdaterController {
 	const skip = useCallback((version: string | null) => run((b) => b.skip?.(version) ?? Promise.resolve(false)), [run]);
 	const quitAndInstall = useCallback(() => run((b) => b.quitAndInstall()), [run]);
 	const applyRuntime = useCallback(() => run((b) => b.applyRuntime?.() ?? Promise.resolve(false)), [run]);
-	// MSI 安装走返回值（ok 即退出），不走广播状态：失败才有文案，成功直接显示「正在退出并安装」。
+
 	const installLocalMsi = useCallback(async (): Promise<MsiQuitInstallResult> => {
 		if (!bridge?.installLocalMsi) return { ok: false, error: "no-bridge" };
 		try {

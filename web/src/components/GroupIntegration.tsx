@@ -29,7 +29,7 @@ export interface GroupIntegrationProps {
 	onIntegrationChange?: (integration: DeviceIntegration | null) => void;
 	bots: GroupDevice[];
 	disabled?: boolean;
-	/** Retained for existing callers; this panel resolves text through useT(). */
+
 	zh: boolean;
 }
 

@@ -11,12 +11,6 @@ export interface PrepareUserTurnInput {
 	notice?(level: "warning", text: string, textEn: string): void;
 }
 
-/**
- * 当前用户轮次的唯一结构化载荷。
- *
- * `text` 是模型正文（含文件引用、视觉桥与引用块），`visibleText` 是用户原话，
- * `attachments` 只保存队列可恢复的内容地址。运行状态不再改变这份内容。
- */
 export interface PreparedUserTurn {
 	text: string;
 	visibleText: string;
@@ -25,12 +19,6 @@ export interface PreparedUserTurn {
 	attachments: QueuedPromptAttachment[];
 }
 
-/**
- * 附件只在这里构建一次，并直接投影成当前用户消息的正文与图片块。
- *
- * 不能把附件另送 `sendCustomMessage(deliverAs: "nextTurn")`：`nextTurn` 会跨轮缓冲，
- * 插话和追问只能看到纯文本，切走对话时附件还会丢。
- */
 export async function prepareUserTurn(input: PrepareUserTurnInput): Promise<PreparedUserTurn> {
 	const attachments = [...(input.attachments ?? [])];
 	const base: PreparedUserTurn = {

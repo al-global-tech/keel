@@ -1,7 +1,3 @@
-/**
- * 图片自然尺寸缓存（#1205）：同一 src 卸载后重新挂载时先按已知宽高占位，
- * 浏览器不用等解码再重排，滚动补偿也不会被每张图的延迟布局打断。
- */
 const sizes = new Map<string, { w: number; h: number }>();
 const MAX_ENTRIES = 500;
 

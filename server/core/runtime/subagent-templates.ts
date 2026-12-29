@@ -568,10 +568,6 @@ export function canonicalizeTemplate<T extends TemplateText>(t: T): T {
 
 const SECURITY_MODES: readonly SubagentSecurityMode[] = ["normal", "readonly", "verify"];
 
-/**
- * 旧数据 / 脏数据：只认三个枚举值。缺省返回 undefined（语义是「没声明过，走模板名启发式」），
- * 不能归一成 "normal"，否则升级后名字里带 explore/review 的老模板会被静默放宽。
- */
 function normalizeSecurityMode(raw: unknown): SubagentSecurityMode | undefined {
 	return typeof raw === "string" && (SECURITY_MODES as readonly string[]).includes(raw)
 		? (raw as SubagentSecurityMode)
@@ -608,7 +604,7 @@ function normalize(raw: unknown): SubagentTemplate | null {
 
 export class SubagentTemplatesStore {
 	private templates: SubagentTemplate[] | null = null;
-	/** 两条队列各管一份文件：`main` = 真值（save/delete 并发时不许互相覆盖），`seeded` = 可重建的播种标记。 */
+
 	private readonly writers: Record<"main" | "seeded", SerializedJsonWriter | null> = { main: null, seeded: null };
 
 	constructor(private readonly filePath: string) {}
@@ -651,7 +647,6 @@ export class SubagentTemplatesStore {
 		return this.templates;
 	}
 
-	/** 主文件排队写：save / delete 都是 fire-and-forget 派发，裸写并发会让旧快照盖回新状态。 */
 	private async persist(): Promise<void> {
 		try {
 			await this.writer("main").writeNow(this.templates);
@@ -681,8 +676,7 @@ export class SubagentTemplatesStore {
 
 	private saveSeeded(names: Set<string>): void {
 		this.seededNames = names;
-		// 播种标记是投影（内存里刚刚已经记下），丢了顶多把内置模板再露一次：排队写。
-		// 队列的链一经拒绝就永久拒绝（见 `serialized-json-writer`），所以失败后换新链。
+
 		void this.writer("seeded")
 			.writeNow([...names].sort())
 			.catch(() => {

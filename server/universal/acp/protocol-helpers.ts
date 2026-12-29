@@ -16,19 +16,14 @@ import type {
 export { toAcpMcpServers };
 
 export interface BuildAcpPromptOptions {
-	/** Prepended on the first turn of a session when non-empty. */
+
 	systemPromptAppendix?: string;
-	/** Whether the current turn already belongs to an existing session. */
+
 	hasExistingSession?: boolean;
-	/** Human-readable driver label for image validation errors. */
+
 	driverLabel?: string;
 }
 
-/**
- * Builds ACP `session/prompt` content blocks from prompt text and Keel attachments.
- * Inline images are emitted as native ACP `image` blocks; non-image attachments are
- * appended to the leading text block via `describeCliAttachment`.
- */
 export function buildAcpPromptContent(
 	prompt: string,
 	attachments: readonly PromptAttachment[] | undefined,
@@ -55,10 +50,6 @@ export function buildAcpPromptContent(
 	return content;
 }
 
-/**
- * 适配器广告了 `sessionCapabilities.systemPrompt` —— 按 ACP v1 schema，**广告存在即支持 `append`**
- * （`mode` 只列额外模式，`append` 没有单独条目），而且只有广告了才允许发 `systemPrompt` 参数。
- */
 export function supportsSessionSystemPrompt(initResult: { agentCapabilities?: unknown }): boolean {
 	const caps = initResult.agentCapabilities as Record<string, any> | undefined;
 	const sessionCaps = caps?.sessionCapabilities ?? caps?.session_caps;
@@ -66,7 +57,6 @@ export function supportsSessionSystemPrompt(initResult: { agentCapabilities?: un
 	return Boolean(systemPrompt && typeof systemPrompt === "object");
 }
 
-/** 把宿主提示词挂到 `session/new|load|resume` 的参数上；空串不加字段（空的 `content` 会被适配器拒）。 */
 export function withSessionSystemPrompt(params: Record<string, unknown>, appendix: string): Record<string, unknown> {
 	const text = appendix.trim();
 	if (!text) return params;
@@ -162,13 +152,6 @@ function findCompanionNoteKey(questionId: string, properties: Record<string, any
 	return undefined;
 }
 
-/**
- * Converts an ACP `elicitation/create` JSON Schema (`requestedSchema`) into Keel `UiQuestion[]`.
- * Supports `oneOf`/`anyOf`, `enum`/`enumNames`, `items.oneOf`/`items.anyOf`/`items.enum` (multi-select),
- * option `preview` metadata (Claude), freeform string properties, companion `<id>_other` (Agy) /
- * `<id>_custom` (Claude) / Codex `_note` freeform fields, and strips Codex's synthetic
- * "None of the above" fallback choice when Keel's freeform input handles it.
- */
 export function questionsFromAcpElicitation(schema: Record<string, any>, message?: string): UiQuestion[] {
 	const properties = schema?.properties;
 	if (!properties || typeof properties !== "object") return [];
@@ -226,16 +209,6 @@ export function questionsFromAcpElicitation(schema: Record<string, any>, message
 	return questions;
 }
 
-/**
- * 用户「驳回并附言」的附言。
- *
- * ACP elicitation **只有 `accept` 会读 `content`**（协议原文："It is only meaningful for `accept`.
- * Receivers ignore it for `decline` and `cancel`."），也没有 `reason` 字段 —— 把带附言的驳回映射成
- * `cancel` 就等于把附言丢掉，模型只看到「问卷被取消」。所以这一种驳回必须伪装成「已提交的自由文本
- * 答案」（与 CLI-stdio 路径 #1143 的 `allow` + `answers` 同一语义）。
- *
- * 无附言的取消 / 超时 / abort 不在此列，仍走 `cancel`。
- */
 export function acpUserNote(result: QuestionResult): string {
 	if (!result || typeof result !== "object" || Array.isArray(result)) return "";
 	if (!("cancelled" in result) || result.userNote !== true) return "";
@@ -243,7 +216,6 @@ export function acpUserNote(result: QuestionResult): string {
 	return reason ? `[User dismissed with note] ${reason}` : "";
 }
 
-/** Maps a Keel `QuestionResult` back into an ACP `elicitation/create` `content` object. */
 export function acpElicitationContent(
 	questions: readonly UiQuestion[],
 	schema: Record<string, any>,
@@ -252,7 +224,7 @@ export function acpElicitationContent(
 	const note = acpUserNote(result);
 	if (note) {
 		const first = questions[0];
-		// 没有解析出问题就等于没有地方落笔：宁可让调用方回 cancel，也不要一个空的 accept。
+
 		if (!first) return {};
 		const properties = (schema?.properties ?? {}) as Record<string, any>;
 		return { [findCompanionNoteKey(first.id, properties) ?? first.id]: note };
@@ -296,7 +268,6 @@ export function acpElicitationContent(
 	return content;
 }
 
-/** Formats Keel questionnaire answers as a plain-text follow-up reply for async elicitations. */
 export function formatAcpQuestionAnswersText(questions: readonly UiQuestion[], result: QuestionResult): string {
 	const note = acpUserNote(result);
 	if (note) {
@@ -316,7 +287,6 @@ export function formatAcpQuestionAnswersText(questions: readonly UiQuestion[], r
 	return blocks.join("\n\n");
 }
 
-/** Collects user answers for an ACP `elicitation/create` request via `sink.onAskUserQuestions`. */
 export async function askAcpElicitationQuestions(
 	params: AcpElicitationCreateParams,
 	sink: AgentEventSink,
@@ -339,7 +309,6 @@ export async function askAcpElicitationQuestions(
 	return { questions, schema, result };
 }
 
-/** Runs an ACP `elicitation/create` server request through `sink.onAskUserQuestions`. */
 export async function handleAcpElicitationRequest(
 	params: AcpElicitationCreateParams,
 	sink: AgentEventSink,
@@ -353,7 +322,6 @@ export async function handleAcpElicitationRequest(
 	return { action: "accept", content: acpElicitationContent(questions, schema, result) };
 }
 
-/** Extracts a tool name from an ACP `tool_call` or `tool_call_update` payload. */
 export function extractAcpToolName(update: Record<string, any>): string {
 	if (typeof update.name === "string" && update.name) return update.name;
 	if (typeof update.title === "string" && update.title) return update.title;
@@ -361,7 +329,6 @@ export function extractAcpToolName(update: Record<string, any>): string {
 	return "tool";
 }
 
-/** Extracts tool arguments from an ACP `tool_call` or `tool_call_update` payload. */
 export function extractAcpToolArgs(update: Record<string, any>): Record<string, unknown> {
 	if (update.args && typeof update.args === "object" && !Array.isArray(update.args)) {
 		return update.args as Record<string, unknown>;
@@ -399,11 +366,6 @@ function renderAcpToolContentItem(item: any): string {
 	return "";
 }
 
-/**
- * Text of an ACP compaction summary (`CompactionUpdate.summary` or one
- * `CompactionSummaryChunk.content`). Not every content block is displayable text;
- * the same renderer as tool output decides what earns a place in the summary.
- */
 export function acpCompactionSummaryText(blocks: unknown): string {
 	if (!Array.isArray(blocks)) return "";
 	return blocks.map(renderAcpToolContentItem).filter(Boolean).join("\n").trim();
@@ -419,7 +381,6 @@ function extractAcpMetaOutput(update: Record<string, any>): string {
 	return "";
 }
 
-/** Whether `rawOutput` only carries an exit-code wrapper (e.g. Codex non-terminal `commandEnd`). */
 export function isAcpExitCodeOnlyOutput(update: Record<string, any>): boolean {
 	if (Array.isArray(update.content) && update.content.length > 0) return false;
 	if (extractAcpMetaOutput(update)) return false;
@@ -429,7 +390,6 @@ export function isAcpExitCodeOnlyOutput(update: Record<string, any>): boolean {
 	);
 }
 
-/** Extracts tool output / error fields from an ACP `tool_call_update` payload. */
 export function extractAcpToolOutput(
 	update: Record<string, any>,
 	driverLabel = "ACP",
@@ -464,35 +424,17 @@ export function extractAcpToolOutput(
 	};
 }
 
-/**
- * `session/prompt` 的用量与同一回合 `usage_update` 的上下文信息。
- */
 export interface AcpUsageOptions {
-	/** `usage_update.size`：引擎报的上下文窗口。 */
+
 	contextWindow?: number;
-	/** `usage_update.used`：最近一次 API 调用的 prompt+output，即上下文占用。 */
+
 	contextUsed?: number;
-	/** `usage_update.cost`：会话累计成本读数（不是本回合增量）。 */
+
 	cost?: { amount?: number; currency?: string };
-	/**
-	 * 适配器报的 `inputTokens` 是否已经包含缓存计数（默认 true = 含）。
-	 *
-	 * agy（Gemini 的 `promptTokenCount` 含 cached）需要再减一次；claude 与 codex 适配器
-	 * 已经减过了（Anthropic 的 `input_tokens` 不含缓存计数，codex-acp 的 `toTokenCount()`
-	 * 也自己减了 `cachedInputTokens` + `cacheWriteInputTokens`），再减一次就会把输入 token
-	 * 少算成 `input - cached`。
-	 */
+
 	inputIncludesCache?: boolean;
 }
 
-/**
- * Converts ACP `session/prompt` usage (+ the turn's `usage_update`) into `AgentTurnUsage`.
- *
- * Context occupancy comes from `usage_update.used` — the *last* API call's
- * prompt+output. `usage.totalTokens` is the turn's accumulated spend across every
- * tool-call iteration, so it is only a fallback: as occupancy it would count the
- * same conversation prefix once per iteration and inflate the bar.
- */
 export function parseAcpUsage(
 	resultUsage: AcpUsagePayload | undefined,
 	options: AcpUsageOptions = {},
@@ -519,10 +461,6 @@ export function parseAcpUsage(
 	return usage;
 }
 
-/**
- * `usage_update.cost` 是引擎**会话累计**成本（claude 适配器直接用 CLI 的 `total_cost_usd`）。
- * 只认 USD：其它币种没法定价，宁可不报也不要错算。
- */
 function acpCostOf(cost: AcpUsageOptions["cost"]): number | undefined {
 	const amount = cost?.amount;
 	if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) return undefined;
@@ -530,7 +468,6 @@ function acpCostOf(cost: AcpUsageOptions["cost"]): number | undefined {
 	return currency === "USD" ? amount : undefined;
 }
 
-/** Selects the best matching ACP permission option for an approve/deny decision. */
 export function pickAcpPermissionOption(
 	options: readonly AcpPermissionOption[] | undefined,
 	decision: "approve" | "edit" | "deny",
@@ -542,8 +479,7 @@ export function pickAcpPermissionOption(
 		if (match) return match.optionId;
 	}
 	if (decision === "deny") return undefined;
-	// 批准也不兜到 reject_* 上：审核了放行、引擎却按拒绝执行，是同一种谎的两面。
-	// 只有「没说 kind」的选项（老适配器 / 自定义 kind）才允许当兜底。
+
 	return options.find(
 		(opt) =>
 			typeof opt.optionId === "string" &&
@@ -553,7 +489,6 @@ export function pickAcpPermissionOption(
 	)?.optionId;
 }
 
-/** Formats an ACP `session/request_permission` response from a host approval decision. */
 export function formatAcpPermissionResponse(
 	params: AcpPermissionRequestParams,
 	decision: "approve" | "edit" | "deny" | "cancel",

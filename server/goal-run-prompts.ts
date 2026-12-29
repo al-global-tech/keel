@@ -8,21 +8,6 @@ import {
 } from "./material.js";
 import { GOAL_EXEC_FAILED_ROUNDS_LIMIT } from "./goal-run-rounds.js";
 
-/**
- * 目标回路里所有「给模型看的话」与「给用户看的回执」：执行者每轮、审查者每轮、调研问卷、
- * 结论重试、受阻原因、审查卡片、执行对话标题。
- *
- * 老实现（`server/goal-service.ts`）与宿主适配器（`core-goal-run-adapter.ts`）共用这一份：
- * prompt 措辞与 verdict 契约只此一处，改口径不会只改到一半。
- */
-
-/**
- * 调研问卷 prompt：要求模型先把需求问清楚，最后只回一段 `GOAL:` / `STEPS:` 的固定格式
- * （`parseWizardOutput` 的契约）。
- *
- * `askTool` 是老/新两个引擎问用户的手段：老树是自己的 `goal_ask`，新树是标准 `ask_user_question`
- * （问卷载体不同、产出格式一样——两个入口、一份契约，不是两套 prompt）。
- */
 export function goalScopePrompt(input: {
 	draft: string;
 	contextSummary?: string;
@@ -55,48 +40,30 @@ export function goalScopePrompt(input: {
 	].join("\n");
 }
 
-/** 轮数后缀：`/12`；不限（0 / Infinity）时为空串——状态文案的唯一样式来源。 */
 export function roundsSuffix(budget: number): string {
 	return budget > 0 && Number.isFinite(budget) ? `/${budget}` : "";
 }
 
-/**
- * 把材料清单拼进目标段落。
- *
- * `materialsBlock` 是 `describeMaterials()` 的唯一产物（R3），空/未传时**原样返回**：
- * 无材料的目标 prompt 与今天逐字节一致（R10）。
- */
 export function withMaterialBlock(goalText: string, materialsBlock?: string): string {
 	const block = (materialsBlock ?? "").trim();
 	return block ? `${goalText}\n\n${block}` : goalText;
 }
 
-/**
- * 规格里只存字符串（R1）：非字符串项丢弃（脏数据不抛错）；全空 → `undefined`。
- * 缺字段 ≡ `[]`（R9），并让无材料的目标快照与今天逐字节一致（R10）。
- */
 export function goalMaterialRefs(raw: unknown): string[] | undefined {
 	const items = Array.isArray(raw) ? raw.filter((m): m is string => typeof m === "string") : [];
 	return items.length > 0 ? [...items] : undefined;
 }
 
-/** 执行侧环境：目标执行者 / 向导都是满血对话（自带 read/bash），材料只会以指针形式下发。 */
 const GOAL_EXEC_ENV: DeliveryContext = { hasFs: true, vision: true };
 
 export interface GoalMaterialsComposition {
-	/** 给模型的清单文本（`describeMaterials()` 唯一产物）；空串 = 没有材料 */
+
 	block: string;
 	pointers: MaterialRef[];
-	/** 记账回执（R6 / R7 不许静默）：`null` = 无需告知 */
+
 	notice: { text: string; textEn: string } | null;
 }
 
-/**
- * 纯逻辑：已归一的材料 → 投递计划 + 清单 + 记账回执。
- *
- * R5：投递形式（inline / 指针 / 降级）只由 `planMaterialDelivery()` 决定，这里只把执行侧事实递进去；
- * R3：清单文本只由 `describeMaterials()` 产出，本函数不另写材料文案（`notice` 是用户可见回执，不进 prompt）。
- */
 export function composeGoalMaterials(
 	materials: readonly MaterialRef[],
 	failed: ReadonlyArray<{ ref: string; reason: string }> = [],
@@ -118,7 +85,6 @@ export function composeGoalMaterials(
 	return { block: describeMaterials(plan.pointers), pointers: plan.pointers, notice };
 }
 
-/** 执行者每轮 prompt（纯函数，供回放单测）。 */
 export function goalExecutorPrompt(
 	lang: ServerLang,
 	input: { goalText: string; round: number; budget: number; feedback?: string; materialsBlock?: string },
@@ -135,7 +101,6 @@ export function goalExecutorPrompt(
 	);
 }
 
-/** 审查者每轮 prompt（纯函数）。与执行者共用**同一份** `materialsBlock`，保证两侧看到同一张清单。 */
 export function goalReviewerPrompt(
 	lang: ServerLang,
 	input: {
@@ -184,7 +149,7 @@ export function goalReviewerPrompt(
 		},
 	);
 }
-/** 审查前的问卷结论重试：只回 JSON（第二次仍未给出就按 invalid 收尾）。 */
+
 export function goalVerdictRetryPrompt(lang: ServerLang): string {
 	return pick(
 		lang,
@@ -194,7 +159,6 @@ export function goalVerdictRetryPrompt(lang: ServerLang): string {
 	);
 }
 
-/** 审查卡片（`goal-review` 自定义消息）的正文：开始 / 通过 / 未通过三条。 */
 export function goalCardText(
 	lang: ServerLang,
 	kind: "start" | "pass" | "fail",
@@ -228,7 +192,6 @@ export function goalCardText(
 	);
 }
 
-/** 执行对话 / 审查对话的标题（左栏可辨认是哪个目标派出来的）。 */
 export function goalRoleTitle(lang: ServerLang, goalText: string): string {
 	const brief = goalText.replace(/\s+/g, " ").trim().slice(0, 40);
 	const withTail = goalText.trim().length > 40 ? "…" : "";
@@ -238,10 +201,6 @@ export function goalRoleTitle(lang: ServerLang, goalText: string): string {
 	});
 }
 
-/**
- * 受阻/失败原因文案（喂回执行者与写进 `goal_status.feedback` 的同一份口径）。
- * `kind` 见下面的两张表；缺键时原样回显，便于定位新加的口径。
- */
 export function goalFailureText(lang: ServerLang, kind: string, detail = ""): string {
 	const detailZh = detail ? `（${detail.slice(0, 160)}）` : "";
 	const detailEn = detail ? ` (${detail.slice(0, 160)})` : "";
@@ -275,10 +234,6 @@ export function goalFailureText(lang: ServerLang, kind: string, detail = ""): st
 	return pick(lang, zh[kind] ?? kind, en[kind] ?? kind, `goal.role.failure.${kind}`);
 }
 
-/**
- * 审查意见兜底：verdict 有结论但 feedback 为空时，按「pass / 沿用上一轮 / 要求补证据」补一句，
- * 保证喂回执行者的永远是可执行的具体要求（老实现 `ensureReviewerFeedback` 同一份口径）。
- */
 export function goalReviewerFeedback(
 	lang: ServerLang,
 	verdict: "pass" | "fail",

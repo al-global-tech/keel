@@ -1,17 +1,7 @@
-/**
- * Native CLI hook wiring: one event model, one dispatcher, per-engine config.
- *
- * Engines disagree on *how* to learn about lifecycle: Claude/Codex take hook config on the command
- * line, agy only reads a `hooks.json` from a customization root (its `--settings` rejects a `hooks`
- * key outright). They also disagree on payload keys (`conversationId` vs `session_id`) and on the
- * meaning of an empty hook result (agy denies a tool on `{}`). Everything engine-specific lives in
- * the tables below; the dispatcher script is generated from them, so the mapping has one source.
- */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { writeAtomic } from "./atomic-file.js";
 import path from "node:path";
 
-/** Superset every engine is measured against; engines emit the subset they support. */
 export const NATIVE_CLI_HOOK_TYPES = [
 	"session",
 	"submitted",
@@ -28,21 +18,17 @@ export const NATIVE_CLI_HOOK_TYPES = [
 ] as const;
 export type NativeCliHookType = (typeof NATIVE_CLI_HOOK_TYPES)[number];
 
-/**
- * Rule order matters: the first matching rule wins, so the tool-specific subagent rules precede the
- * generic tool rules and the error variants precede plain `Stop`.
- */
 export interface NativeCliHookRule {
-	/** Engine event name as written in that engine's hook config. */
+
 	event: string;
 	type: NativeCliHookType;
-	/** Only apply when `toolCall.name` equals this value. */
+
 	tool?: string;
-	/** Only apply when `terminationReason` equals this value. */
+
 	termination?: string;
-	/** Only apply when `invocationNum` equals this value. */
+
 	invocation?: number;
-	/** Only apply when `notification_type`/`notificationType` equals this value. */
+
 	notification?: string;
 }
 
@@ -50,7 +36,7 @@ export const NATIVE_CLI_HOOK_RULES: readonly NativeCliHookRule[] = [
 	{ event: "SessionStart", type: "session" },
 	{ event: "SessionEnd", type: "end" },
 	{ event: "UserPromptSubmit", type: "submitted" },
-	// agy has no prompt-submit event; PreInvocation 0 is the first model call of a user turn.
+
 	{ event: "PreInvocation", type: "submitted", invocation: 0 },
 	{ event: "PreInvocation", type: "working" },
 	{ event: "PostInvocation", type: "working" },
@@ -68,15 +54,13 @@ export const NATIVE_CLI_HOOK_RULES: readonly NativeCliHookRule[] = [
 	{ event: "PostToolUse", type: "tool" },
 	{ event: "Stop", type: "error", termination: "ERROR" },
 	{ event: "StopFailure", type: "error" },
-	// An interrupted turn still ends the turn for the UI.
+
 	{ event: "StopInterrupt", type: "done" },
 	{ event: "Stop", type: "done" },
 ];
 
-/** What each engine can actually report; the dispatcher never invents events outside this set. */
 export const NATIVE_CLI_HOOK_CAPABILITIES: Record<string, readonly NativeCliHookType[]> = {
-	// agy has no permission event: "approval" is synthesized by the dispatcher when a gated tool
-	// turns into PreToolUse decision "ask".
+
 	agy: ["session", "submitted", "working", "tool", "approval", "subagent", "done", "error"],
 	claude: [...NATIVE_CLI_HOOK_TYPES],
 	codex: ["session", "submitted", "working", "tool", "approval", "compact", "subagent", "done", "error", "end"],
@@ -85,11 +69,11 @@ export const NATIVE_CLI_HOOK_CAPABILITIES: Record<string, readonly NativeCliHook
 };
 
 export interface NativeCliHookEngineSpec {
-	/** Engine events this engine will have configured, in the order the engine expects them. */
+
 	events: readonly string[];
-	/** Flat events take handler arrays directly; grouped events wrap them in a matcher group. */
+
 	grouped: readonly string[];
-	/** Tool matcher used for grouped events. */
+
 	matcher: string;
 }
 
@@ -114,7 +98,7 @@ export const NATIVE_CLI_HOOK_ENGINES: Record<string, NativeCliHookEngineSpec> = 
 			"StopFailure",
 			"SessionEnd",
 		],
-		// Claude requires the matcher wrapper on every event (only agy accepts flat handler arrays).
+
 		grouped: [
 			"SessionStart",
 			"UserPromptSubmit",
@@ -132,8 +116,7 @@ export const NATIVE_CLI_HOOK_ENGINES: Record<string, NativeCliHookEngineSpec> = 
 		matcher: "*",
 	},
 	codex: {
-		// codex-cli 0.170.0 supports these events; the payload is Claude-shaped
-		// (hook_event_name / session_id / transcript_path).
+
 		events: [
 			"SessionStart",
 			"UserPromptSubmit",
@@ -148,7 +131,7 @@ export const NATIVE_CLI_HOOK_ENGINES: Record<string, NativeCliHookEngineSpec> = 
 			"StopInterrupt",
 			"SessionEnd",
 		],
-		// Every codex event takes the matcher-wrapped shape.
+
 		grouped: [
 			"SessionStart",
 			"UserPromptSubmit",
@@ -167,10 +150,8 @@ export const NATIVE_CLI_HOOK_ENGINES: Record<string, NativeCliHookEngineSpec> = 
 	},
 };
 
-/** Hook name used inside shared config files; user hooks keep their own names and still run. */
 export const NATIVE_CLI_HOOK_ENTRY = "pi-web-ui-observer";
 
-/** agy reads hooks from a customization root, not from `--settings`. */
 export function agySharedHooksPath(home: string): string {
 	return path.join(home, ".gemini", "config", "hooks.json");
 }
@@ -185,7 +166,6 @@ function handler(command: string, timeout = 5): NativeCliHookHandler {
 	return { type: "command", command, timeout };
 }
 
-/** Event → handlers for one engine, using that engine's flat/grouped shape. */
 export function nativeCliHookEvents(
 	engine: string,
 	command: string,
@@ -202,17 +182,12 @@ export function nativeCliHookEvents(
 	return result as Record<string, NativeCliHookHandler[]>;
 }
 
-/** The named entry agy's shared `hooks.json` gets; merge it in, never replace the file. */
 export function agySharedHookEntry(command: string, timeout = 5): Record<string, unknown> {
 	return nativeCliHookEvents("agy", command, timeout);
 }
 
 export class SharedHookConfigError extends Error {}
 
-/**
- * Merge our named entry into an existing hooks document. Other named hooks are preserved verbatim so
- * a user's own hooks keep working; malformed documents are rejected instead of overwritten.
- */
 export function mergeAgySharedHooks(existing: string | null, command: string, timeout = 5): string {
 	let document: Record<string, unknown> = {};
 	if (existing?.trim()) {
@@ -232,7 +207,6 @@ export function mergeAgySharedHooks(existing: string | null, command: string, ti
 	return JSON.stringify(ordered, null, 2) + "\n";
 }
 
-/** Claude/Codex hook objects for command-line injection (`--settings` / `--config`). */
 export function claudeHookSettings(command: string, timeout = 5): string {
 	return JSON.stringify({ hooks: nativeCliHookEvents("claude", command, timeout) });
 }
@@ -264,19 +238,14 @@ export function codexHookConfigArgs(command: string, timeout = 5): string[] {
 	return args;
 }
 
-/** Per-engine stdout policy. agy treats an empty `{}` from PreToolUse as a denial. */
 function outputPolicy(engine: string): { preToolUse: string; other: string } {
 	return engine === "agy" ? { preToolUse: '{"decision":"allow"}', other: "{}" } : { preToolUse: "", other: "" };
 }
 
-/**
- * The dispatcher every engine points at. It routes by the identity carried in the payload, so one
- * shared config serves every conversation; each session reads only its own directory.
- */
 export interface NativeCliHookApprovalPolicy {
-	/** "allow" leaves every tool call untouched; "ask" routes matched tools to the CLI prompt. */
+
 	mode: "allow" | "ask";
-	/** Exact tool names, or "*" for every tool. Empty means no tool is gated. */
+
 	tools: readonly string[];
 }
 
@@ -375,7 +344,6 @@ process.exit(0);
 `;
 }
 
-/** Load/merge/verify the shared agy hooks document; returns the command that is now installed. */
 export async function ensureAgySharedHooks(
 	home: string,
 	command: string,
@@ -395,7 +363,6 @@ export async function ensureAgySharedHooks(
 	return { path: file, changed: true };
 }
 
-/** Only our named entry is removed; user hooks stay in place. */
 export async function removeAgySharedHooks(home: string): Promise<boolean> {
 	const file = agySharedHooksPath(home);
 	let existing: string;
@@ -420,19 +387,12 @@ export async function removeAgySharedHooks(home: string): Promise<boolean> {
 	return true;
 }
 
-/** The CLI inherits this variable, so one shared hook config routes per conversation exactly. */
 export const NATIVE_CLI_HOOK_KEY_ENV = "KEEL_NATIVE_CLI_KEY";
 
-/** One directory per conversation keeps each session reading only its own events. */
 export function nativeCliHookSpoolDir(dataDir: string): string {
 	return path.join(dataDir, "native-cli", "hook-spool");
 }
 
-/**
- * Codex runs hook commands without a shell: `"node" "script"` is treated as one literal file name
- * and silently never runs (measured on codex-cli 0.170.0). Windows needs the cmd wrapper; agy and
- * claude go through a shell and keep the plain quoted form.
- */
 export function nativeCliHookCommand(
 	engine: string,
 	nodePath: string,

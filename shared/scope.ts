@@ -1,26 +1,3 @@
-/**
- * 轻量作用域（scope）：**注册即 effect，卸载自动回滚**。
- *
- * 借 `@deepseek-ai/cordis` 的四条语义（见 `docs/archive/architecture-ui.md`「导航 op 的生命周期」），
- * 但不引它的插件加载器与生态——这里只有三样东西：父子树、逆序回滚、有序决策链。
- *
- * 为什么需要它：「新建对话」这条路上的清理（进度条消失、定时器清掉、帧监听解绑）以前散在
- * 4 个地方，靠人记得写；漏一处就留下僵尸进度条或泄漏的 20 秒兜底定时器。把「清理」变成
- * `dispose()` 的**唯一实现**，任何收尾原因（落地 / 服务端终态 / 断连 / 超时 / 换引擎）都只是
- * 不同的 reason，同一个 teardown。
- *
- * 语义对齐 cordis（只搬语义，不搬工程外壳）：
- * - `derive()`        → 子 scope（cordis 里叫 fork；这里改名避开 `child_process.fork` 的单源守卫），
- *                        父 dispose 时连带（幂等、自底向上）
- * - `effect(fn)`      → fn 返回 teardown；本 scope 结束时**逆序**回滚
- * - `on/emit/bail`    → 监听挂在 scope 上，随 scope 解绑；`bail` = 有序决策链，第一个非 null 胜出
- * - `setTimeout`      → 定时器也是 effect，随 scope 自动清
- * - `provide/inject`  → 服务声明式依赖（消费方只认名字，不认实现）
- *
- * 零依赖、DOM/Node 无关（只用 `setTimeout` / `clearTimeout`），前后端同一份。
- */
-
-/** 收尾原因：调用方只传字符串，便于日志与断言（不进协议）。 */
 export type DisposeReason = string;
 
 type Listener = (arg: unknown) => unknown;
@@ -43,15 +20,10 @@ export class Scope {
 		return this.disposedWith !== null;
 	}
 
-	/** 收尾原因（未 dispose 为 null）。诊断与审计读它，不参与调度。 */
 	get disposeReason(): DisposeReason | null {
 		return this.disposedWith;
 	}
 
-	/**
-	 * 登记一个副作用：`fn` 现在执行一次，返回的 teardown 在本 scope 结束时逆序执行。
-	 * 已经 dispose 的 scope 上登记会**立刻**执行 teardown（幂等：迟到的登记不会泄漏）。
-	 */
 	effect(fn: () => (() => void) | void): void {
 		if (this.disposedWith !== null) {
 			runTeardown(fn());
@@ -61,7 +33,6 @@ export class Scope {
 		if (typeof teardown === "function") this.effects.push(teardown);
 	}
 
-	/** 监听一个事件；随 scope 自动解绑。 */
 	on(event: string, fn: Listener): void {
 		if (this.disposedWith !== null) return;
 		const list = this.listeners.get(event) ?? [];
@@ -76,7 +47,6 @@ export class Scope {
 		});
 	}
 
-	/** 并行派发：所有监听者都跑；抛错不影响其余（错误汇总后交给调用方决定要不要记）。 */
 	emit(event: string, arg: unknown): unknown[] {
 		const results: unknown[] = [];
 		for (const fn of [...(this.listeners.get(event) ?? [])]) {
@@ -89,10 +59,6 @@ export class Scope {
 		return results;
 	}
 
-	/**
-	 * 有序决策链：按登记顺序问每个监听者，**第一个返回非 null/undefined 的胜出**。
-	 * 这就是「完成了吗」这类判断的唯一形状——顺序写在一处，不再是散落各处的 if。
-	 */
 	bail<T = unknown>(event: string, arg: unknown): T | null {
 		for (const fn of [...(this.listeners.get(event) ?? [])]) {
 			const result = fn(arg);
@@ -101,7 +67,6 @@ export class Scope {
 		return null;
 	}
 
-	/** 定时器也是 effect：scope 结束自动清（超时兜底不会变成泄漏）。 */
 	setTimeout(fn: () => void, ms: number): void {
 		const id = setTimeout(fn, ms);
 		this.effect(() => () => clearTimeout(id));
@@ -128,10 +93,6 @@ export class Scope {
 		return this.services.get(name) as T | undefined;
 	}
 
-	/**
-	 * 结束本 scope：先子后己，先登记后登记逆序回滚，再派发 `dispose`。
-	 * **幂等**——第二次调用什么都不做，所以任何收尾路径都可以放心地调它。
-	 */
 	dispose(reason: DisposeReason): void {
 		if (this.disposedWith !== null) return;
 		this.disposedWith = reason;

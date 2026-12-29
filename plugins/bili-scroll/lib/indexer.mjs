@@ -1,18 +1,7 @@
-/**
- * 内容索引：把"每次现读字幕"换成"读一次、切片、入库、之后检索"。
- *
- * 关键点：
- * - 只索引真正的正文证据（字幕轨 / ASR）；简介和 B 站 AI 总结单独存，默认不参与检索，
- *   免得被当成"看过视频"。
- * - 切片保留时间戳，报告和回答可以给到 ?t=754 这种秒级深链。
- * - 检索优先 FTS5(trigram)，不可用时 store 内部退回 LIKE。
- * - 同一 bvid 的 ingest 做并发合流，避免巡检和聊天同时抓同一条。
- */
 import { jaccard, tokens } from "./taste.mjs?v=2.4.0";
 
 const MAX_TEXT = 40_000;
 
-/** 解析 `[mm:ss] 正文`（分钟可以超过 59，B 站字幕就是这样）。 */
 export function parseTimestamped(text) {
 	const out = [];
 	const re = /^\[(\d{1,3}):(\d{2})\]\s*(.+)$/;
@@ -29,7 +18,6 @@ export function parseTimestamped(text) {
 	return out;
 }
 
-/** 把细碎字幕行合并成 ~20-45s、≤220 字的检索片段。 */
 export function chunkLines(lines, { targetChars = 180, maxSpan = 45, gap = 12 } = {}) {
 	const out = [];
 	let cur = null;
@@ -82,10 +70,6 @@ export class ContentIndex {
 		this.inflight = new Map();
 	}
 
-	/**
-	 * 建索引（幂等）。已有片段且 force=false 直接返回缓存。
-	 * @returns {Promise<{ok:boolean,bvid:string,count:number,source:string,cached:boolean,text:string,limitations:string[]}>}
-	 */
 	async ingest(bvid, { meta = null, force = false, signal = undefined } = {}) {
 		const id = String(bvid);
 		if (!/^BV[0-9A-Za-z]{10}$/.test(id)) {
@@ -149,7 +133,7 @@ export class ContentIndex {
 			segments = chunkLines(parseTimestamped(sub.timestampedText)).map((s) => ({ ...s, kind: "subtitle" }));
 			source = "subtitle_track";
 		} else if (sub?.source === "ai_conclusion" || sub?.source === "description_fallback") {
-			// 只留作"检索提示"，不当作内容证据
+
 			limitations.push("no_subtitle_track");
 			const hint = String(sub.fullText || "").slice(0, 4000);
 			if (hint) {
@@ -189,7 +173,6 @@ export class ContentIndex {
 		};
 	}
 
-	/** 直接写入外部已拿到的字幕正文（duty 的 ASR 路径复用它）。 */
 	putTimedText(bvid, timestampedText, { kind = "asr", meta = null } = {}) {
 		const segs = chunkLines(parseTimestamped(timestampedText)).map((s) => ({ ...s, kind }));
 		if (!segs.length) return 0;
@@ -198,7 +181,6 @@ export class ContentIndex {
 		return segs.length;
 	}
 
-	/** 写入没有时间戳的正文（本地 Whisper 转写没有 word 级时间轴）。 */
 	putPlainText(bvid, text, { kind = "asr", meta = null, chunk = 500 } = {}) {
 		const clean = String(text || "").trim();
 		if (!clean) return 0;
@@ -219,10 +201,6 @@ export class ContentIndex {
 		}));
 	}
 
-	/**
-	 * 视频里最能回答 query 的时间点（用于报告/回答里的引用）。
-	 * 额外补一条片尾段落：口播视频的结论常在最后 15%。
-	 */
 	quote(bvid, query = "", { limit = 2 } = {}) {
 		const segs = this.store.segmentsFor(bvid).filter((s) => Number.isFinite(s.t0));
 		if (!segs.length) return [];
@@ -254,7 +232,6 @@ export class ContentIndex {
 			}));
 	}
 
-	/** 一段时间里被索引到的、和 topic 相关的视频，按发布时间倒序。 */
 	timeline(topic, { days = 30, limit = 20 } = {}) {
 		const since = Date.now() / 1000 - days * 86400;
 		const rows = this.store.searchSegments(topic, { limit: Math.min(300, limit * 8) });
@@ -288,7 +265,6 @@ export class ContentIndex {
 		return out.slice(0, limit);
 	}
 
-	/** 两条视频的内容相似度：优先用已索引的片段文本，否则退回标题。 */
 	similarity(a, b) {
 		const ta = this.#contentTokens(a);
 		const tb = this.#contentTokens(b);
@@ -311,10 +287,6 @@ export class ContentIndex {
 		return tokens(text);
 	}
 
-	/**
-	 * 内容级去重：同一件事被 5 个视频讲时，指出"看哪条就够"。
-	 * @returns {Array<{representative:Object, others:Object[], similarity:number}>}
-	 */
 	cluster(items, { threshold = 0.5 } = {}) {
 		const list = (items || []).filter((x) => x?.bvid);
 		const groups = [];

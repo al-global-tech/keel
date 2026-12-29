@@ -5,7 +5,6 @@ import { gitEnv, runGit } from "./git-run.js";
 import { isInsideRoots, realPathOrNearest } from "./path-boundary.js";
 import { runProcess, type RunProcessResult } from "./run-process.js";
 
-/** 调用方（`deps.gitTimeoutMs`）缺省值：clone 是慢命令，不能用 git-run 的 15s 默认。 */
 const DEFAULT_CALLER_GIT_TIMEOUT_MS = 5 * 60_000;
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_FILES = 32;
@@ -49,7 +48,7 @@ export function samePath(a: string, b: string): boolean {
 }
 
 export function isInsideRoot(root: string, abs: string): boolean {
-	// 边界判定单源在 server/path-boundary.ts（参数次序：target 在前）；这里只保留旧导出名。
+
 	return isInsideRoots(abs, [root]);
 }
 
@@ -103,17 +102,13 @@ interface GitRunResult {
 	stderrTail: string;
 }
 
-/**
- * 跑一条 git 命令：默认走单源 `runGit`（逐行日志走 `onLine` / `onStderrLine`）；
- * 只有显式注入了 `deps.gitBin`（单测的注入点）才退回 `runProcess`，因为 `runGit` 只会跑 `git`。
- */
 async function gitRun(
 	bin: string,
 	args: string[],
 	opts: { cwd: string; timeoutMs: number; onLine: (line: string) => void },
 ): Promise<GitRunResult> {
 	const stderrLines: string[] = [];
-	// 归一行内残留的 \r（git 进度条），保留旧实现的日志形态。
+
 	const normalize = (raw: string): string | null => {
 		const line = raw.replace(/\r/g, " ").trimEnd();
 		return line === "" ? null : line;

@@ -1,18 +1,8 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * GitHub 工作台面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案。
- *
- * 不进词典的字符串（数据 / 开发者向）：
- * - FILTERS / KINDS 的第一列（repository、review-requested、pr…）既是接口入参又是 `is:` 搜索词的取值；
- * - `buildReference()` 的 `PR #42` / `Issue #42` 会写进附件引用并持久化到草稿；
- * - 服务端 `index.mjs` 的校验错误与 `gh` CLI 错误文本（开发者向，由宿主原样展示）。
- */
 export const DICT = {
 	zh: {
-		// 头部与连接状态
+
 		appName: "GitHub 工作台",
 		connecting: "正在连接…",
 		refreshInbox: "刷新待办",
@@ -36,7 +26,6 @@ export const DICT = {
 		selectItem: "选择一条待办",
 		selectItemHint: "查看详情、参与讨论，或交给 AI 处理",
 
-		// 待办分类（第一列是接口值，这里只翻译展示文案）
 		filterRepository: "仓库待办",
 		filterReviewRequested: "待我评审",
 		filterAssigned: "分配给我",
@@ -44,7 +33,6 @@ export const DICT = {
 		filterMentioned: "提到我的",
 		filterCustom: "自定义搜索",
 
-		// 列表
 		inbox: "待办",
 		sortRecent: "最近更新",
 		commentCountLabel: "{count} 条评论",
@@ -55,12 +43,10 @@ export const DICT = {
 		pageSummary: "第 {page} 页 · {total} 条待办",
 		loadingInboxQuick: "马上就好",
 
-		// 状态
 		stateMerged: "已合并",
 		stateOpen: "进行中",
 		stateClosed: "已关闭",
 
-		// 详情
 		backToList: "返回列表",
 		detailUpdated: "{date} 更新",
 		processWithAi: "交给 AI 处理",
@@ -83,7 +69,6 @@ export const DICT = {
 		commentTarget: "发布到 #{number}",
 		publishComment: "发布评论",
 
-		// 加载、操作与提示
 		searchIncomplete: "搜索结果不完整，可缩小条件后重试。",
 		loadingDetail: "正在加载详情",
 		loadingDetailHint: "获取正文与最近讨论",
@@ -106,7 +91,7 @@ export const DICT = {
 		finishingPrevious: "正在完成上一次操作…",
 	},
 	"zh-TW": {
-		// 头部与连接状态
+
 		appName: "GitHub 工作臺",
 		connecting: "正在連線…",
 		refreshInbox: "重新整理待辦",
@@ -130,7 +115,6 @@ export const DICT = {
 		selectItem: "選擇一條待辦",
 		selectItemHint: "檢視詳情、參與討論，或交給 AI 處理",
 
-		// 待办分类（第一列是接口值，这里只翻译展示文案）
 		filterRepository: "倉庫待辦",
 		filterReviewRequested: "待我評審",
 		filterAssigned: "分配給我",
@@ -138,7 +122,6 @@ export const DICT = {
 		filterMentioned: "提到我的",
 		filterCustom: "自定義搜尋",
 
-		// 列表
 		inbox: "待辦",
 		sortRecent: "最近更新",
 		commentCountLabel: "{count} 條評論",
@@ -149,12 +132,10 @@ export const DICT = {
 		pageSummary: "第 {page} 頁 · {total} 條待辦",
 		loadingInboxQuick: "馬上就好",
 
-		// 状态
 		stateMerged: "已合併",
 		stateOpen: "進行中",
 		stateClosed: "已關閉",
 
-		// 详情
 		backToList: "返回列表",
 		detailUpdated: "{date} 更新",
 		processWithAi: "交給 AI 處理",
@@ -177,7 +158,6 @@ export const DICT = {
 		commentTarget: "釋出到 #{number}",
 		publishComment: "釋出評論",
 
-		// 加载、操作与提示
 		searchIncomplete: "搜尋結果不完整，可縮小條件後重試。",
 		loadingDetail: "正在載入詳情",
 		loadingDetailHint: "獲取正文與最近討論",
@@ -200,7 +180,7 @@ export const DICT = {
 		finishingPrevious: "正在完成上一次操作…",
 	},
 	en: {
-		// Header and connection status
+
 		appName: "GitHub Workbench",
 		connecting: "Connecting…",
 		refreshInbox: "Refresh inbox",
@@ -224,7 +204,6 @@ export const DICT = {
 		selectItem: "Select an item",
 		selectItemHint: "View details, join the discussion, or hand it to AI",
 
-		// Inbox categories (the first column is the API value; only the label is translated)
 		filterRepository: "Repository inbox",
 		filterReviewRequested: "Review requested",
 		filterAssigned: "Assigned to me",
@@ -232,7 +211,6 @@ export const DICT = {
 		filterMentioned: "Mentions",
 		filterCustom: "Custom search",
 
-		// List
 		inbox: "Inbox",
 		sortRecent: "Recently updated",
 		commentCountLabel: "{count} comments",
@@ -243,12 +221,10 @@ export const DICT = {
 		pageSummary: "Page {page} · {total} items",
 		loadingInboxQuick: "Almost there",
 
-		// State
 		stateMerged: "Merged",
 		stateOpen: "Open",
 		stateClosed: "Closed",
 
-		// Details
 		backToList: "Back to list",
 		detailUpdated: "updated {date}",
 		processWithAi: "Hand to AI",
@@ -271,7 +247,6 @@ export const DICT = {
 		commentTarget: "Posting to #{number}",
 		publishComment: "Post comment",
 
-		// Loading, actions and notices
 		searchIncomplete: "The search results are incomplete; narrow the filters and try again.",
 		loadingDetail: "Loading details",
 		loadingDetailHint: "Fetching the description and recent discussion",
@@ -295,12 +270,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

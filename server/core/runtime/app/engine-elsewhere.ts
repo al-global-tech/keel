@@ -16,11 +16,6 @@ export interface ElsewhereDeps {
 	questionTitleOf?: (clientId: string, conversationId: string) => string | undefined;
 }
 
-/**
- * 跨客户端「别处运行中」行（issue #145 / #291）：
- * 把别的客户端里持有的对话下发给当前页（只读感知 + 手动过户定位）。
- * 离线残骸在宽限期内标 `ownerOffline` 下发，到期后自动消失。
- */
 export function listExternalRunning(
 	deps: ElsewhereDeps,
 	excludeClientId: string,
@@ -36,7 +31,7 @@ export function listExternalRunning(
 					localFiles.add(resolve(conv.meta.sessionFile));
 				} catch {}
 			} else {
-				// 无转录路径的占位会话才按 cwd+标题去重；有独立 sessionFile 的同名会话是不同对话，不能互吞。
+
 				localCwdTitles.add(`${conv.meta.cwd}\0${conv.meta.title}`);
 			}
 		}
@@ -63,8 +58,7 @@ export function listExternalRunning(
 			if (isSubagent && (!conv.meta.parentId || !parentIds.has(conv.meta.parentId))) continue;
 
 			const hasQ = deps.hasQuestionOf ? deps.hasQuestionOf(clientId, conv.id) : false;
-			// 空白对话（默认标题 + 一条消息都没有）不列入别处：`sessionFile` 只是开会话时预定的路径，
-			// 空白新对话也带着它（`model_change` 就落盘），拿它当「有内容」会让每个关掉的页面留一行幽灵行。
+
 			if (
 				!streaming &&
 				!hasQ &&
@@ -130,7 +124,6 @@ export function listExternalRunning(
 	return [...dedupMap.values()];
 }
 
-/** 查找某个转录文件是否正被别的客户端持有（用于避免多端双写）。 */
 export function findSessionOwner(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -185,7 +178,7 @@ export function armOfflineRowExpiry(
 		activity = Math.max(activity, conv.meta.lastActiveAt || 0);
 	}
 	const since = Math.max(offlineSince.get(clientId) ?? 0, activity || 0);
-	// +50ms 缓冲：避免 Node.js 定时器提前 1ms 触发时 `now - since < ttl` 导致本次没清掉且再无下次定时器。
+
 	const delay = Math.max(100, since + ttl - Date.now() + 50);
 	const timer = setTimeout(() => {
 		offlineTimers.delete(clientId);

@@ -1,15 +1,3 @@
-/**
- * 单轮执行器：把 `prompt()` 里的编排段按结论落地。
- *
- * 从 `universal-session.ts` 的 `prompt()` 原样搬出：活跃回合的排队/投递、历史重放等待、
- * 斜杠命令段、新回合的登记、入站副作用、流式面装配与发送。本模块不产出判定：
- * 开场优先级仍由 `planTurnOpen` 决定，入站副作用仍由 `planIngest` 决定，
- * 投递门仍由 `turns/gate.ts` 的 `turnGateOf()` 判定，喂轮仍只走
- * `server/core/runtime/session-turns.ts`（经 `turn-send.ts`）。
- *
- * host 由 `UniversalSession` 传入（它实现了下列全部成员；TS 的 private 可见性
- * 由调用点的 `as unknown as` 桥接，成员名与类上保持一致，方便逐一核对）。
- */
 import { randomUUID } from "node:crypto";
 import { isDefaultConversationTitle } from "../../shared/session.js";
 import type { PlanStep, PromptAttachment, UiMessage } from "../../shared/protocol.js";
@@ -39,7 +27,6 @@ type SinkHost = UniversalTurnSinkHost;
 type SendHost = UniversalTurnSendHost;
 type SlashHost = UniversalSlashHost;
 
-/** 会话交给执行器的成员面；成员名与 `UniversalSession` 上的一致。 */
 export interface UniversalTurnRunHost {
 	readonly clientId: string;
 	readonly disposed: boolean;
@@ -104,7 +91,6 @@ export interface UniversalTurnRunHost {
 	spawnSubagent: SlashHost["spawnSubagent"];
 }
 
-/** 活跃回合上的输入：排队或投递（结论来自 `planTurnOpen`）。 */
 export interface ActiveTurnInput {
 	turn: ActiveUniversalTurn;
 	open: Extract<TurnOpenPlan, { kind: "queue-follow-up" } | { kind: "deliver" }>;
@@ -115,10 +101,6 @@ export interface ActiveTurnInput {
 	isSlash: boolean;
 }
 
-/**
- * 执行「排队 / 投递」结论。返回 `true` 表示输入已被消化（排队或插队），
- * 返回 `false` 表示走完了中断重发路径，调用方继续开新一轮。
- */
 export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: ActiveTurnInput): Promise<boolean> {
 	const { turn, text, attachments } = input;
 	if (input.open.kind === "queue-follow-up") {
@@ -133,12 +115,12 @@ export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: A
 		);
 		return true;
 	}
-	// 三件副作用：真注入、入插队队列、或中断重发。
+
 	let effectivePlan = input.open.delivery;
 	let turnStillActive = true;
 	if (effectivePlan === "inject") {
 		if (await host.steerActiveTurn(turn, text, attachments, input.clientId)) return true;
-		// 注入没成：如果 await 期间原回合已经自然收口，不再对已结束回合 abort，直接顺延开新一轮。
+
 		turnStillActive = host.activeTurns.get(turn.conv.id) === turn;
 		if (turnStillActive) {
 			effectivePlan = planAfterFailedInject(turn, input.isSlash);
@@ -166,7 +148,6 @@ export async function handleActiveTurnInput(host: UniversalTurnRunHost, input: A
 	return false;
 }
 
-/** 没有活跃回合（或投递已走完）之后的开场：重放等待、斜杠段、登记检查、开新一轮。 */
 export interface ContinueTurnInput {
 	text: string;
 	attachments?: PromptAttachment[];
@@ -180,8 +161,7 @@ export interface ContinueTurnInput {
 
 export async function continueUniversalTurn(host: UniversalTurnRunHost, input: ContinueTurnInput): Promise<void> {
 	const { targetConv, targetCwd, text, attachments, queue, rebuiltContext, clientId, controllerId } = input;
-	// A historical conversation may still be replaying its native children; the
-	// transient ACP run owns the driver, so wait instead of failing "already running".
+
 	const pendingReplay = host.acpReplay.promises.get(targetConv.id);
 	if (pendingReplay) {
 		try {
@@ -265,9 +245,7 @@ async function runUniversalTurn(host: UniversalTurnRunHost, input: RunTurnInput)
 	startTurnTiming(targetConv);
 	const conv = targetConv;
 	const isCurrent = () => host.activeTurns.get(conv.id) === turn && !host.disposed;
-	// Reachability for native-subagent traffic is **connection-scoped**, not turn-scoped:
-	// a background child may keep running after `finalizeTurn` removed the turn. It only
-	// requires that the conversation (and the host) is still alive.
+
 	const isReachable = () => !host.disposed && host.conversations.has(conv.id);
 	const now = Date.now();
 
@@ -294,7 +272,7 @@ interface IngestInput {
 	text: string;
 	attachments?: PromptAttachment[];
 	rebuiltContext: string;
-	/** 发起这条提示词的客户端幂等键：落到 user 消息上供前端精确收口（#1229）。 */
+
 	clientId?: string;
 	turn: ActiveUniversalTurn;
 	now: number;
@@ -327,7 +305,6 @@ async function ingestUniversalTurn(host: UniversalTurnRunHost, input: IngestInpu
 	});
 	const finalPrompt = formatPromptWithSkills(text, scanResult.detectedSkills);
 
-	// 入站要落哪些副作用是纯函数的事（`planIngest`）：标题、上下文重建、附件卡、落盘、草稿、广播。
 	const ingest = planIngest({
 		text,
 		messages: conv.messages,
@@ -395,7 +372,6 @@ interface StreamTurnInput extends IngestedTurn {
 	isReachable(): boolean;
 }
 
-/** 装配流式面（assistant 占位、首帧、run_start、计时器、sink）并把提示词交给回合发送。 */
 async function streamAndSendTurn(host: UniversalTurnRunHost, input: StreamTurnInput): Promise<void> {
 	const { conv, turn, now } = input;
 	const driver = turn.driver;

@@ -1,8 +1,3 @@
-/*
- * 会话 recap：一次性侧查询，把「目标 / 进度 / 下一步」压成一行（可选三段）。
- * 边界：只读 user/assistant 文本（不碰工具结果、附件、文件内容）；模型必须由请求显式指定，
- * 绝不做 first-available 兜底；不进主会话上下文、不写会话记录。
- */
 import type { Express, Request, Response } from "express";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { modelSessionId } from "./model-session.js";
@@ -57,7 +52,6 @@ const SYSTEM_PROMPT = [
 	"no markdown, no code fences, no extra keys, no quoting of the whole answer.",
 ].join("\n");
 
-/** 压成一行：换行/控制字符一律成空格，连续空白收起。 */
 function flatten(value: string): string {
 	return value
 		.replace(/\r\n?/g, " ")
@@ -66,7 +60,6 @@ function flatten(value: string): string {
 		.trim();
 }
 
-/** 服务端最后一道闸：单行 + 截断。 */
 export function sanitizeRecapLine(value: string, limit: number): string {
 	const flat = flatten(value);
 	if (flat.length <= limit) return flat;
@@ -99,7 +92,6 @@ export function parseRecapRequest(body: unknown): RecapRequest {
 	};
 }
 
-/** 首条用户消息当「大致目标」，尾部若干轮当「现在」；总字符预算从尾部往前收。 */
 export function buildRecapTranscript(snapshot: Pick<QuickAskConversationSnapshot, "name" | "messages">): {
 	transcript: string;
 	turns: number;
@@ -125,9 +117,8 @@ export function buildRecapTranscript(snapshot: Pick<QuickAskConversationSnapshot
 	return { transcript: `${head}Recent turns (oldest first):\n${blocks.join("\n")}`, turns };
 }
 
-/** 宽松解析：模型偶尔裹代码围栏或前后加话，认不出三段就退回整段单行文本。 */
 export function parseRecapOutput(raw: string): { text: string; segments: RecapSegments | null } {
-	// 先解析再截断：整段 JSON 一旦被长度闸切掉尾部，就再也认不出三段了。
+
 	const flat = flatten(raw);
 	const start = flat.indexOf("{");
 	const end = flat.lastIndexOf("}");
@@ -142,7 +133,7 @@ export function parseRecapOutput(raw: string): { text: string; segments: RecapSe
 				return { text: sanitizeRecapLine(`${goal} ${now}`, RECAP_MAX_TEXT_CHARS), segments };
 			}
 		} catch {
-			// 落回单行文本：结构化失败不该让整次生成失败。
+
 		}
 	}
 	if (!flat) throw new RecapError(502, "Recap model returned no text");
@@ -170,7 +161,7 @@ export async function generateRecap(
 	if (!model) throw new RecapError(400, `Model not found: ${request.model}`);
 	const key = snapshot.path || request.sessionFile || request.conversationId || snapshot.name;
 	const { transcript, turns } = buildRecapTranscript(snapshot);
-	// 0 轮的会话没有可回顾的正文：宁可 404，也不要让模型凭空编一段。
+
 	if (turns === 0) throw new RecapError(404, "Conversation has no user or assistant text yet");
 	const result = await runtime.completeSimple(
 		model,

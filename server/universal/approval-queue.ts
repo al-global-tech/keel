@@ -1,10 +1,3 @@
-/**
- * 工具审批队列：引擎发来的审批请求、无人可答/无人值守超时的自动拒绝、
- * 人工决议与快照投影。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）：
- * 只碰自己这两张表，其余通过窄端口进。
- */
 import type { ServerMessage, UiToolApproval } from "../../shared/protocol.js";
 import { unattendedApprovalTimeoutMs } from "../tool-approval.js";
 import type { BaseAgentDriver } from "./driver-base.js";
@@ -23,23 +16,17 @@ export interface PendingApprovalEntry {
 	toolName: string;
 	driver?: BaseAgentDriver;
 	conversationId?: string;
-	/** Re-sent to a sink that attaches after a refresh, so the dialog survives the gap. */
+
 	frame: Extract<ServerMessage, { type: "tool_approval_pending" }>;
 }
 
 export class ApprovalQueue {
 	private readonly pending = new Map<string, PendingApprovalEntry>();
-	/** Auto-deny timers for approvals nobody may answer (unattended runs). */
+
 	private readonly timers = new Map<string, NodeJS.Timeout>();
 
 	constructor(private readonly host: ApprovalQueueHost) {}
 
-	/**
-	 * Ask the UI to approve one engine tool call. Shared by the session driver and its
-	 * subagents: subagent prompts are surfaced in the parent conversation so a human can
-	 * answer them, and they keep the same safety rails (deny when nobody is attached,
-	 * watchdog for unattended clients).
-	 */
 	request(
 		requestId: string,
 		toolName: string,
@@ -117,7 +104,7 @@ export class ApprovalQueue {
 		if (!entry) return false;
 		this.pending.delete(id);
 		this.clearTimer(id);
-		// A subagent prompt must be answered on the subagent own driver (its own CLI process).
+
 		void (entry.driver ?? this.host.defaultDriver()).respondApproval(entry.requestId, decision, editedParams, reason);
 		this.host.send({ type: "tool_approval_resolved", id });
 		return true;
@@ -130,7 +117,6 @@ export class ApprovalQueue {
 		this.timers.delete(id);
 	}
 
-	/** Deny every outstanding approval (turn aborted/ended) so the engine never hangs. */
 	denyPending(reason: string, conversationId?: string): void {
 		if (this.pending.size === 0) return;
 		for (const [id, entry] of this.pending) {
@@ -142,11 +128,6 @@ export class ApprovalQueue {
 		}
 	}
 
-	/**
-	 * Project pending approvals into the snapshot so a refreshed page restores the dialogs.
-	 * Approvals resolved while nobody was attached are gone from the map; a later full
-	 * snapshot (attach, new_chat, switch_session, takeover) restore the dialog by itself.
-	 */
 	pendingForSnapshot(conversationId: string): UiToolApproval[] {
 		const out: UiToolApproval[] = [];
 		for (const entry of this.pending.values()) {

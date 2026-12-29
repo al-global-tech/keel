@@ -1,9 +1,3 @@
-/**
- * 自定义细滚动条（注入到标签页里的那段 CSS）。
- *
- * 曾经和悬浮球（已下线的 `dock.js`）住在一起，球没了之后这段还得留：
- * 它是「网站滚动条统一成 4px」的唯一实现，与悬浮球无关。
- */
 export const SCROLLBAR_CSS = `
 ::-webkit-scrollbar {
   width: 4px !important;

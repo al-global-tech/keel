@@ -1,9 +1,3 @@
-/**
- * 通用引擎会话的模型运行态：模型列表同步、切换模型、思考档位、兼容性回退。
- *
- * 为什么单列一个邻居文件：这些规则只围绕「当前模型 / 可用模型表 / 驱动」打转；
- * 字段仍归 `UniversalSession`（端口 `ModelOpsHost`），这里只放决策与编排。
- */
 import type { ModelInfo, ServerMessage } from "../../shared/protocol.js";
 import { clampThinkingLevelToSupported, isThinkingLevel } from "../../shared/thinking-levels.js";
 import type { ClientStateStore } from "../client-state.js";
@@ -164,7 +158,7 @@ export function setUniversalThinking(host: ModelOpsHost, level: string): void {
 	for (const driver of new Set([host.driver(), ...host.conversationDrivers().values()])) {
 		if (typeof driver.setThinkingLevel === "function") driver.setThinkingLevel(level);
 	}
-	// 扩展档位（宿主声明的非标准值）只留当前对话的当前模型，不写全局/按模型默认设置。
+
 	if (host.currentModel() && isThinkingLevel(level)) {
 		saveModelThinkingLevelToSettings(host.currentModel(), level, host.agentDir());
 	}

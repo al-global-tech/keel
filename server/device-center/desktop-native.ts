@@ -114,14 +114,6 @@ function powershellPath(): string {
 	return join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
 }
 
-/**
- * macOS 上「有没有 Swift 工具链」：等价于 `xcrun --find swift`，但**只查文件系统**。
- *
- * 为什么不用 xcrun：它会 fork 一个子进程，而 `nativeDesktopStatus()` 是同步能力探测（会被
- * UI 状态查询与启动路径直接调用）；一旦 xcrun 卡在「Xcode 许可未同意」的交互上，整个服务端
- * 事件循环就被钉住（同步子进程没有超时可用）。xcode-select 的落点本身就是文件：
- * `DEVELOPER_DIR` 环境变量 → `/var/db/xcode_select_link` 符号链接 → CommandLineTools → Xcode.app。
- */
 function macSwiftToolchainAvailable(): boolean {
 	const candidates: string[] = [];
 	const configured = process.env.DEVELOPER_DIR?.trim();
@@ -201,7 +193,7 @@ export async function requestNativeDesktopPermissions(
 			settled = true;
 			clearTimeout(timeout);
 			signal?.removeEventListener("abort", abort);
-			// 先 SIGTERM，宽限后由 stop() 收整棵树（原路径只 kill 主进程，孙进程会漏）。
+
 			if (child && !closed) void stopChild?.({ graceMs: 1500 });
 			reject(error);
 		}
@@ -278,9 +270,9 @@ export type NativeDesktopOptions = {
 	onClose: () => void;
 	readOnly?: boolean;
 	preview?: boolean;
-	/** 原生采集编码通道：帧走 onVideo，不传输原始像素。 */
+
 	video?: boolean;
-	/** H.264 访问单元；只有 video 模式会调用。 */
+
 	onVideo?: (frame: VideoFrame) => void;
 };
 export type NativeDesktopHandle = {
@@ -299,7 +291,6 @@ export function startNativeDesktop(options: NativeDesktopOptions): NativeDesktop
 		: startNativeDesktopOnce(options);
 }
 
-/** Input-only helper for the H.264 backend: same SendInput path, no screen capture thread. */
 export function startNativeDesktopInput(options: NativeDesktopOptions): NativeDesktopHandle {
 	return startNativeDesktopOnce(options, undefined, true);
 }
@@ -362,7 +353,7 @@ function startNativeDesktopOnce(
 		}
 		if (!child.stdin.destroyed) child.stdin.end('{"type":"close"}\n');
 		timer = setTimeout(() => {
-			// 宽限期到：交给 stop() 收整棵进程树（原路径只 kill 主进程，孙进程会漏）。
+
 			void stopChild?.({ graceMs: 0 });
 		}, 1500);
 		timer.unref();

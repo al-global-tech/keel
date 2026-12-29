@@ -47,7 +47,6 @@ export function readHostVersion(): string | null {
 	return ver ? ver : null;
 }
 
-/** 超过这个体积的 payload 不记指纹（避免超大载荷序列化/哈希开销）。 */
 export const SETTING_TYPES = new Set(["text", "password", "number", "boolean", "select", "secret"]);
 
 export const SETTING_OPTIONS_FROM = new Set(["models", "thinkingLevels"]);

@@ -17,7 +17,7 @@ export interface BottomDockTab {
 	label: string;
 	hint?: string;
 	element: ReactNode;
-	/** 对应插槽条目（`bottomdock.tabs`）：右键标签即「隐藏」。 */
+
 	entry?: import("../ui-slots").UiSlotEntry;
 }
 
@@ -26,12 +26,6 @@ const DEFAULT_BOTTOM = 318;
 const MIN_SIDE = 240;
 const DEFAULT_SIDE = 360;
 
-/**
- * 底部抽屉（全宽）：高度 + 折叠 + 拖拽把手 + 多标签。
- *
- * 为什么标签用"全挂载 + 隐藏"而不是只挂当前项：终端 tab 里是 xterm 实例，
- * 切到插件标签再切回来必须保住 scrollback 和 PTY 绑定，卸载重建等于把会话打断。
- */
 export function BottomDock({
 	open,
 	collapsed,

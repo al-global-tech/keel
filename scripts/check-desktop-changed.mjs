@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * 检测两个版本之间「桌面壳」是否发生实质变化，用于决定是否需要重打三平台桌面安装包。
- *
- * 用法：
- *   node scripts/check-desktop-changed.mjs --base v0.128.0 --head HEAD
- *   node scripts/check-desktop-changed.mjs --tag v0.129.0 --github-output "$GITHUB_OUTPUT"
- *   node scripts/check-desktop-changed.mjs --force
- */
+
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -65,12 +58,8 @@ function parseJsonSafe(raw) {
 	}
 }
 
-/**
- * 查找「上一次真正发布过桌面安装包」的 tag（跳过已经复用旧壳的 Release 与当前 tag 自身）。
- * 优先读 `desktop-latest` 的 `desktop-release.json`，读不到再扫描最近的 GitHub Releases。
- */
 function findLastDesktopReleaseTag(excludeTag) {
-	// 1) 优先从 desktop-latest 的元数据资产读取
+
 	const metaRes = runCmd("gh", [
 		"release",
 		"download",
@@ -87,7 +76,6 @@ function findLastDesktopReleaseTag(excludeTag) {
 		}
 	}
 
-	// 2) 回退：扫描最近的 Release，找到第一个带 setup.exe 且非 desktop-reused 的 v* Release
 	const listRes = runCmd("gh", [
 		"api",
 		"repos/{owner}/{repo}/releases?per_page=30",

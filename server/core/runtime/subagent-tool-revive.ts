@@ -1,7 +1,3 @@
-/**
- * 子代理工具里的冷目标接回与续写原会话回执文案。
- * 从 `subagents.ts` 抽出，守住 2100 行预算。
- */
 import { pick, type ServerLang } from "./i18n.js";
 import type { SubagentResumeResult } from "./subagents.js";
 
@@ -18,7 +14,6 @@ function shortId(id: string): string {
 	return id.length > 12 ? id.slice(0, 12) + "…" : id;
 }
 
-/** 冷目标（重启前已收口的持久子会话）不在内存里：从账本接回原会话再送这一轮；接不回来返回 undefined。 */
 export async function reviveColdSteer(
 	host: ReviveHost,
 	selfId: string | undefined,

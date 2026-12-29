@@ -10,14 +10,13 @@ export function reduceSessions(state: ChatState, action: Action): ChatState | un
 			if (action.activeKey) {
 				return { ...state, activeSessionKey: action.activeKey };
 			}
-			// 共享视图没有 activeKey 时保留共享身份；其余情况清空旧 activeSessionKey。
+
 			if (!action.shared && !state.state?.sharedConversation) {
 				return { ...state, activeSessionKey: undefined };
 			}
 			return state;
 		}
-		// 会话行（一条会话一行）：按项目归一化键存（行 + 分页下界），侧栏唯一行数据源。
-		// 当前活动对话只认快照的 `sessionKey`，跨端运行信息就在各行的 `activity.elsewhere` 里。
+
 		case "session_rows": {
 			const projectKey = normalizeSessionPathKey(action.project) || action.project;
 			return {
@@ -36,7 +35,7 @@ export function reduceSessions(state: ChatState, action: Action): ChatState | un
 		case "optimistic_delete_session": {
 			const target = normalizeSessionPathKey(action.path);
 			if (!target) return state;
-			// 行帧同步摘掉这一行（按转录地址或会话 id 命中）：删除后不用等服务器重发整帧。
+
 			let nextSessionRows = state.sessionRows;
 			if (state.sessionRows) {
 				let changed = false;
@@ -77,7 +76,6 @@ export function reduceSessions(state: ChatState, action: Action): ChatState | un
 	}
 }
 
-/** 行里的跨端运行事实（`activity.elsewhere`）→ 旧 `elsewhere` 列表形态，供侧栏/菜单继续复用。 */
 function elsewhereFromRows(rows: readonly SessionRow[]): ElsewhereRunning[] {
 	const out: ElsewhereRunning[] = [];
 	for (const row of rows) {

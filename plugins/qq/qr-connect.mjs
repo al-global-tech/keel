@@ -15,29 +15,19 @@
 import { importOnDemand } from "./on-demand-dep.mjs";
 
 export const QR_CONNECT_DEP = "@tencent-connect/qqbot-connector@1.2.0";
-/** 只用来兜住「SDK 已经起来了但一直没回调二维码」的异常，正常路径由回调推进。 */
-const QR_FIRST_DISPLAY_TIMEOUT_MS = 20000;
 
-/** @typedef {"idle"|"starting"|"waiting"|"expired"|"success"|"failed"} QrConnectStatus */
+const QR_FIRST_DISPLAY_TIMEOUT_MS = 20000;
 
 function initialState() {
 	return { status: "idle", url: "", appId: "", error: null, updatedAt: Date.now() };
 }
 
-/**
- * @param {object} options
- * @param {any} options.host 宿主（只用 log / broadcast / ensureDeps）
- * @param {(creds: {appId: string, appSecret: string, userOpenid?: string}[]) => Promise<{appId?: string}|void>} options.onCredentials
- *   绑定成功后的落盘动作；返回值里的 appId 会回显到状态里。
- * @param {(spec: string[]) => Promise<any>} [options.load] 取 SDK（默认真实动态 import），测试可注入。
- * @param {(level: string, msg: string) => void} [options.log]
- */
 export function createQrConnector({ host, onCredentials, load, log } = {}) {
 	const logger = log || ((level, msg) => host?.log?.(level, msg));
 	const loadSdk = load || (() => loadQrConnectSdk(host));
 	let state = initialState();
 	let stopFn = null;
-	/** 首帧二维码/失败的 settle 句柄：start() 要等它才能把状态回给调用方。 */
+
 	let settleFirst = null;
 
 	function getState() {
@@ -104,7 +94,7 @@ export function createQrConnector({ host, onCredentials, load, log } = {}) {
 					},
 					onQrExpired() {
 						if (state.status === "success") return;
-						// 不保留旧 url：过期后旧码再扫只会得到「已失效」，让 SDK 的刷新帧来推进。
+
 						setState({ status: "expired", url: "", error: null });
 					},
 					onSuccess(creds) {
@@ -156,7 +146,7 @@ export function createQrConnector({ host, onCredentials, load, log } = {}) {
 
 	function cancel({ error = null } = {}) {
 		clearTimer();
-		// 已成功就不再退回 idle：绑定结论已被落盘，退回去只会让面板撒谎。
+
 		if (state.status === "success") return getState();
 		setState({ ...initialState(), error });
 		settle();
@@ -171,7 +161,6 @@ export function createQrConnector({ host, onCredentials, load, log } = {}) {
 	return { start, cancel, dispose, getState, isBusy: () => state.status === "starting" || state.status === "waiting" };
 }
 
-/** 可选依赖取用：先让宿主装，再按入口文件导入（与 voice.mjs 的 silk-wasm 同一机制）。 */
 async function loadQrConnectSdk(host) {
 	if (typeof host?.ensureDeps !== "function") {
 		throw new Error("当前宿主不支持按需安装依赖（host.ensureDeps 缺失），请升级 pi-web-ui");

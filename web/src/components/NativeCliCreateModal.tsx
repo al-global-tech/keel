@@ -18,18 +18,12 @@ export interface NativeCliCreateModalProps {
 	disabled?: boolean;
 }
 
-// 单行能容下的路径字符数（560px 弹窗里文字宽约 500px ≈ 56 个 ASCII 字符）：
-// 超出走尾部优先的中段省略，完整路径始终留在 title 里，CSS ellipsis 只做兜底。
 const CWD_PATH_BUDGET = 56;
 
 export function NativeCliCreateModal(props: NativeCliCreateModalProps) {
 	return <NativeCliCreateForm key={props.cwd ?? ""} {...props} />;
 }
 
-/**
- * 新建 CLI 对话 = 新建自定义 CLI：预设引擎一律从「新建对话」下拉里的 CLI 药丸直接开，
- * 这里只收「可执行文件 + 参数」，不再列引擎清单，避免同一个入口给出两套开法。
- */
 function NativeCliCreateForm({ cwd, onClose, onCreate, disabled = false }: NativeCliCreateModalProps) {
 	const t = useT();
 	const formId = useId();
@@ -38,11 +32,10 @@ function NativeCliCreateForm({ cwd, onClose, onCreate, disabled = false }: Nativ
 	const [executable, setExecutable] = useState("");
 	const [cliName, setCliName] = useState("");
 	const [argumentText, setArgumentText] = useState("");
-	// 自定义 CLI 默认记入「我的 CLI」：下次直接从新建对话下拉启动，不用再填一遍命令。
+
 	const [rememberCli, setRememberCli] = useState(true);
 	const [keepAlive, setKeepAlive] = useState(false);
-	// 本机创建不需要任何探测：命令由用户自己填。只有远端要问一次 tmux 能力，
-	// 否则「保活」勾选只能空口承诺一份拿不到的会话。
+
 	const [persistence, setPersistence] = useState<NativeCliDiscoveryResult["persistence"]>(undefined);
 	const [probed, setProbed] = useState(!remote);
 	const [discoveryError, setDiscoveryError] = useState<string | null>(null);
@@ -82,7 +75,7 @@ function NativeCliCreateForm({ cwd, onClose, onCreate, disabled = false }: Nativ
 	const select = () => {
 		if (!canCreate) return;
 		const command = executable.trim();
-		// 保存失败不阻塞启动：下拉里没有就下回再存，CLI 本身先开起来。
+
 		if (rememberCli) {
 			void saveCustomCli({ name: cliName.trim() || undefined, executable: command, args }).catch(() => {});
 		}

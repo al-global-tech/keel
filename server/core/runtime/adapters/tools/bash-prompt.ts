@@ -1,14 +1,3 @@
-/**
- * bash 工具的**模型可见面**（description / snippet / guidelines / 参数 schema）单一来源。
- *
- * 为什么住在内核：真正注册 bash 的是 `adapters/tools/guarded.ts`（宿主 `server/` 不能被它 import）。
- * 这段文案原来在 `server/tool-prompts.ts`，但生产路径一直没取用它 —— 模型看到的是 SDK 自带的
- * "no default timeout"，而实际行为是默认 120s（见 `./bash-timeout.ts`），两句话互相矛盾。
- *
- * 文案口径：纯英文、一句话说清；schema 只留字段名与类型（除 `timeout` 的单位/默认值外不写描述）。
- * `persist` 只对「终端接管 bash」（设置 `terminalBash`）有语义：那是终端里的一次性 / 常驻区别；
- * 原生路径忽略它（与老实现同口径，schema 里保留是为了两条路径共用一份）。
- */
 import { Type } from "typebox";
 import { DEFAULT_BASH_TIMEOUT_SEC } from "./bash-timeout.js";
 

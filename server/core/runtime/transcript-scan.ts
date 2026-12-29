@@ -3,37 +3,29 @@ import { StringDecoder } from "node:string_decoder";
 import { setImmediate } from "node:timers/promises";
 import { classifyTranscriptLine, type TranscriptLineMeta } from "./compaction-markers.js";
 
-/** 分片粒度：一片大约 1 ms 的工作量，片间让出事件循环（单次停顿与文件大小无关） */
 const CHUNK_BYTES = 512 * 1024;
 
 export type TranscriptScanReason =
 	"clean" | "pending-marker" | "duplicate-id" | "cycle" | "branch-order" | "unreadable";
 
 export interface TranscriptScanResult {
-	/** true = 文件未变的前提下修复必然不动文件（打开可以跳过整份 readFile） */
+
 	clean: boolean;
 	reason: TranscriptScanReason;
 }
 
-/**
- * 只保留 `(id, parentId, markerKind)` 元数据的扫描状态。
- *
- * 打开大会话时把全部 entry 实体攒在内存里是堆峰值的主因（issue #945），这里每个条目只留
- * 两个短字符串 + 若干 id 集合：内存随条目数线性，与条目正文大小无关。
- */
 class TranscriptScanState {
 	reason: TranscriptScanReason | null = null;
-	/** 非 header 条目：id → parentId */
+
 	private readonly entries = new Map<string, string | null>();
-	/** 出现过的 parentId（用来算叶子：id 不在其中即为叶子） */
+
 	private readonly parents = new Set<string>();
-	/** 文件头（session）条目的 id，只参与查重 */
+
 	private readonly headerIds = new Set<string>();
 	private tailId: string | null = null;
 	private sawEntry = false;
 	private headerAfterEntry = false;
 
-	/** 返回 true = 已能判定「必须整份修复」，可以提前结束扫描 */
 	accept(line: string): boolean {
 		const meta: TranscriptLineMeta = classifyTranscriptLine(line);
 		if (!meta.entity || meta.id === null) return false;
@@ -71,8 +63,7 @@ class TranscriptScanState {
 			leaf = id;
 			if (leaves > 1) break;
 		}
-		// 唯一叶子恰好是最后一条 ⇒ selectBestSessionLeaf 直接给出 changed=false，
-		// reorderEntriesForMainBranch 在拿到全部 entry 实体之前就返回（无需遍历整个文件）。
+
 		if (leaves === 1 && leaf === this.tailId) return { clean: true, reason: "clean" };
 		return { clean: false, reason: "branch-order" };
 	}
@@ -96,14 +87,6 @@ class TranscriptScanState {
 	}
 }
 
-/**
- * 打开前判定：`repairSessionTranscript` 这次会不会改文件（issue #945）。
- *
- * 流式按行扫描、逐行套同一个行分类口径（`classifyTranscriptLine`），不保留任何 entry 实体；
- * 判定条件与修复本体一致：pending 压缩标记、重复 id、父链成环、以及「叶子不是最后一条」
- * （分支顺序需要重排）。只有能证明「修复必然无操作」时才返回 `clean: true`，
- * 其余一律保守回退到整份读取。
- */
 export async function scanTranscriptForRepair(filePath: string): Promise<TranscriptScanResult> {
 	let fh: fsPromises.FileHandle;
 	try {
@@ -114,7 +97,7 @@ export async function scanTranscriptForRepair(filePath: string): Promise<Transcr
 	try {
 		const state = new TranscriptScanState();
 		const decoder = new StringDecoder("utf8");
-		/** 跨 chunk 的残行（永远只是最后一段，不会重拼整个文件） */
+
 		let pending: string[] = [];
 		let pos = 0;
 		const feed = (text: string): boolean => {

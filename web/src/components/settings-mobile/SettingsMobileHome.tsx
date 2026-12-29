@@ -7,11 +7,11 @@ export interface MobileSettingsTab {
 	id: string;
 	icon: ReactNode;
 	label: string;
-	/** 与桌面侧栏一致的计数徽标（页签内的条目数量）。 */
+
 	count?: number;
-	/** 与桌面侧栏一致的状态点（插件有更新 / MCP 异常）。 */
+
 	dot?: boolean;
-	/** 简短当前值，只用于「不点进去也能确认」的项；没有就不显示。 */
+
 	value?: string;
 }
 
@@ -23,7 +23,7 @@ export interface MobileSettingsGroup {
 
 interface SettingsMobileHomeProps {
 	groups: MobileSettingsGroup[];
-	/** 搜索命中的页签（扁平，带所属分组标签）。 */
+
 	results: Array<MobileSettingsTab & { group: string }>;
 	query: string;
 	onQueryChange: (value: string) => void;
@@ -33,10 +33,6 @@ interface SettingsMobileHomeProps {
 	onRetrySave: () => void;
 }
 
-/**
- * 移动端设置首页：标题 + 搜索 + 分组卡列表。
- * 只承载「入口」，不复制二级页里的任何表单 —— 点行进入的仍是桌面版同一份渲染。
- */
 export function SettingsMobileHome({
 	groups,
 	results,

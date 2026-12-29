@@ -1,14 +1,3 @@
-/**
- * 组合根：`UniversalSession` 的服务装配与启动初始化。
- *
- * - `composeUniversalSession(opts, host)`：只造服务、只接线，返回一组显式字段；构造器负责把
- *   字段装回会话。需要回读会话运行态的依赖一律经 `host` 在调用时读取（driver 会随引擎热切换）。
- * - `bootstrapUniversalSession(opts, host)`：服务装好之后的对话恢复 / 工作区记忆 / 引擎探测。
- *
- * 单源约定不变：喂轮走 `core/runtime/session-turns`，投递门走 `turns/gate`，
- * 出帧走 `snapshot-channel`，子代理结算/通知走 `subagent-settlement` / `subagent-notices`。
- */
-
 import { randomUUID } from "node:crypto";
 
 import { join } from "node:path";
@@ -82,7 +71,6 @@ import type { DriverFactory } from "./universal-service.js";
 import { pickInitialUniversalConversation } from "./workspace-ops.js";
 import { type ServerLang } from "../i18n.js";
 
-/** UniversalSession 的公开构造入参（原构造器内联类型，逐字搬移）。 */
 export interface UniversalSessionOptions {
 	clientId: string;
 	cwd: string;
@@ -99,11 +87,11 @@ export interface UniversalSessionOptions {
 	backgroundTasks?: BackgroundTaskService;
 	pluginToolsProvider?: (cwd?: string) => unknown[];
 	pluginCommandsProvider?: () => PluginCommandDef[];
-	/** 定时任务调度存储（宿主注入：`UniversalAgentService.schedulerStore`）。 */
+
 	schedulerStore?: () => SchedulerStore | undefined;
-	/** 并行认领表（宿主注入：`UniversalAgentService.claimStore`）。 */
+
 	claimStore?: () => ClaimStore | undefined;
-	/** 跨引擎同项目并行对话查询（宿主注入）。 */
+
 	parallelPeersProvider?: () =>
 		| ((
 				cwd: string,
@@ -114,19 +102,15 @@ export interface UniversalSessionOptions {
 	onQuit?: () => boolean;
 	onRunEvent?: (event: PluginRunEvent) => void;
 	onConversationChanged?: () => void;
-	/** 跨引擎子代理完成通知：父对话在别的引擎（pi）时，交给宿主桥投递。 */
+
 	crossEngineDeliver?: (parentId: string, text: string) => Promise<boolean> | boolean;
-	/** 别处持有方投影（宿主注入：本引擎里别的席位还开着的对话）。 */
+
 	elsewhere?: () => ElsewhereRunning[];
-	/** 这条对话是不是**别的席位**的当前对话（新席位开局不许默默落上去，否则两个页面同时写同一份）。 */
+
 	isHeldElsewhere?: (convId: string) => boolean;
 	internalMcpUrl?: () => string | null;
 }
 
-/**
- * 组合根回读会话运行态的端口：装配期只接线，调用时才读。
- * driver 会随引擎热切换被替换，cwd/lang/服务也会在构造期后变化，所以一律走 getter 而不是快照。
- */
 export interface UniversalSessionCompositionHost {
 	readonly clientId: string;
 	readonly cwd: string;
@@ -146,9 +130,9 @@ export interface UniversalSessionCompositionHost {
 	readonly conversations: Map<string, UniversalConversation>;
 	readonly conversationDrivers: Map<string, BaseAgentDriver>;
 	readonly questionCreatedAt: Map<string, number>;
-	/** 这条对话此刻有在跑的轮（生成 / 子代理流式）；驻留自动淘汰拿它当不可淘汰判据。 */
+
 	isTurnActive(convId: string): boolean;
-	/** 这条对话从本席位消失时放掉它名下的 UI 桥条目（与 dismiss 同一口径）。 */
+
 	releaseUiBridge(convId: string): void;
 	readonly markerOrigins: Map<string, { conv: UniversalConversation; cwd: string }>;
 	readonly sinks: Set<(msg: ServerMessage) => void>;
@@ -222,7 +206,6 @@ export interface UniversalSessionCompositionHost {
 	settleTurnCost(conv: UniversalConversation, driver: BaseAgentDriver, meta: AgentTurnMeta | undefined): number;
 }
 
-/** 组合根交给构造器的显式字段（顺序与原先构造器里的赋值顺序一致）。 */
 export interface UniversalSessionComposition {
 	approvals: ApprovalQueue;
 	askWaiter: AskUserWaiter;
@@ -241,7 +224,6 @@ export interface UniversalSessionComposition {
 	bg: BackgroundPanel;
 }
 
-/** 造服务、接线，返回显式字段；不启动对话、不探测引擎（那些在 `bootstrapUniversalSession`）。 */
 export function composeUniversalSession(
 	opts: UniversalSessionOptions,
 	host: UniversalSessionCompositionHost,
@@ -254,7 +236,7 @@ export function composeUniversalSession(
 		send: (msg) => host.send(msg),
 		emitNotice: (level, text, textEn) => host.emitNotice(level, text, textEn),
 	});
-	// Restore the UI-selected permission mode (env stays the fallback when unset).
+
 	try {
 		const savedMode = host.stateStore?.getSettings(host.clientId)?.claudePermissionMode;
 		if (savedMode) host.driver.setPermissionMode?.(savedMode);
@@ -285,14 +267,14 @@ export function composeUniversalSession(
 		deliver: (parentId, text) => host.deliverSubagentNotice(parentId, text),
 		markNotified: (runId) => host.markSubagentNotified(runId),
 		markNotifyFailed: (runId, reason) => host.markSubagentNotifyFailed(runId, reason),
-		// 会话字段就是本引擎的持久半边：已通知 / 已按终态失败留痕的 run 不再通告。
+
 		isNoticeSettled: (runId) => {
 			const conv = host.conversations.get(runId);
 			return Boolean(conv?.subagentNotifyAt || conv?.subagentNotifyError);
 		},
 		warn: (text, textEn) => host.emitNotice("warning", text, textEn),
 	});
-	// 桌面部：活动对话 + 条目寿命都归写者（实现在 `session-ui-bridge.ts`，这里只装配）。
+
 	const uiBridge = createUniversalUiBridge({
 		send: (msg) => host.send(msg),
 		activeConversationId: () => host.activeConvId,
@@ -300,7 +282,7 @@ export function composeUniversalSession(
 	const updater = createUpdateChecker({
 		agentDir: host.agentDir,
 		dataDir: host.dataDir,
-		// 与 pi 引擎同口径：webui 行比 keel 自身版本（非 pi 引擎传 `includePiCore: false`）。
+
 		getAppVersion: () => getAppVersion(),
 		getCwd: () => host.cwd,
 		getLang: () => host.lang,
@@ -314,7 +296,7 @@ export function composeUniversalSession(
 	const subagentTemplates = new SubagentTemplatesStore(templatesPath);
 
 	const subagentHost: SubagentToolHost = {
-		// 位置参数在这里一次落成具名规格（`subagentSpawnSpecOf` 是唯一解包点），判定与副作用全在 `spawnHostSubagent`。
+
 		spawnSubagent: async (...args) => (await host.spawnHostSubagent(subagentSpawnSpecOf(...args))).convId,
 		getSubagent: (convId: string) => {
 			const conv = host.conversations.get(convId);
@@ -360,7 +342,6 @@ export function composeUniversalSession(
 		lang: () => host.lang as ServerLang,
 	};
 
-	// 子代理运行态（单源在 `subagent-runtime.ts`）：组合根只负责把它接到会话运行态上。
 	const subagentRuntime = createSubagentRuntime({
 		conversations: host.conversations,
 		conversationDrivers: host.conversationDrivers,
@@ -472,7 +453,7 @@ export function composeUniversalSession(
 			const def = host.pluginCommandsProvider?.().find((c) => c.name === name);
 			if (!def) return false;
 			try {
-				// 命令跑在**当前这条对话**上（切会话不串台、寿命跟这条对话走）。
+
 				const uiContext = uiBridge.uiContextOf(host.activeConversationId());
 				const result = await def.run(args, {
 					clientId: host.clientId,
@@ -523,12 +504,12 @@ export function composeUniversalSession(
 			if (convId === host.activeConvId) host.flushSnapshot();
 		},
 		lang: () => host.getLang() as any,
-		// 这条路径有 actionSuggestions overlay（`getActionSuggestions`），action/suggest 可以执行。
+
 		capabilities: () => ({ actions: true }),
 	});
 	if (host.engine === "claude") {
 		host.currentModel = "default";
-		// 模型表的预填是驱动声明的事实；不声明（测试替身 / 别的引擎）就只复位到默认。
+
 		if (opts.driver.builtinModels?.length) host.seedBuiltinModels(opts.driver.builtinModels);
 	} else if (opts.driver.id === "codex") {
 		host.currentModel = "default";
@@ -540,10 +521,10 @@ export function composeUniversalSession(
 		opts.stateStore?.getProjectModel(opts.clientId, opts.cwd, host.engine) ??
 		opts.stateStore?.getDefaultModel(host.engine);
 	if (savedModel) {
-		// Retired Claude 3.x ids saved by older builds make every turn fail; fall back to the CLI default.
+
 		host.currentModel = opts.driver.normalizeModelId?.(savedModel) ?? savedModel;
 	}
-	// The driver must run the model the UI shows, not its own construction-time default.
+
 	void Promise.resolve(host.driver.setModel?.(host.currentModel)).catch(() => {});
 
 	const rememberedThinking = getModelThinkingLevelFromSettings(host.currentModel, host.agentDir);
@@ -585,8 +566,6 @@ export function composeUniversalSession(
 		"client",
 	);
 
-	// 面板装配单源（`server/background-panel.ts`）：job 行 + 插件行一次装好、清理定时器随构造起跳。
-	// 没有任务服务时（独立测试）用空行替身（job 行这一支为空）。
 	const bg = createBackgroundPanel({
 		clientId: host.clientId,
 		tasks: host.backgroundTasks ?? EMPTY_PANEL_TASKS,
@@ -616,21 +595,16 @@ export function composeUniversalSession(
 	};
 }
 
-/**
- * 服务装好之后的初始化：恢复/新建对话、记住工作区、探测引擎可用性。
- */
 export function bootstrapUniversalSession(opts: UniversalSessionOptions, host: UniversalSessionCompositionHost): void {
 	const existing = host.store.listConversations(host.cwd).filter(hasUniversalHistoryRow);
 	if (existing.length > 0) {
-		// 存储返回的是缓存快照（外壳拷贝）；进内存的活跃对话必须各自独立一份，否则写入会污染缓存。
+
 		const loaded = existing.map((conv) => {
 			const owned = cloneUniversalConversation(conv);
 			host.conversations.set(owned.id, owned);
 			return owned;
 		});
-		// 开局别默默落进别的页面正在用的那条（universal 席位的会话历史是共享的，最新那条常常正被别人
-		// 写着：直接落上去就是两个 writer）。有没人用的就落它，全被占着就开一条空对话——
-		// 「另一处」行里能看到被占的那条，需要时再接手。
+
 		const free = pickInitialUniversalConversation(loaded, opts.isHeldElsewhere);
 		if (free) {
 			host.conversationDrivers.set(free.id, host.driver);
@@ -650,10 +624,8 @@ export function bootstrapUniversalSession(opts: UniversalSessionOptions, host: U
 		host.stateStore.remember(host.clientId, host.cwd, { promote: false, clearTombstone: false });
 	}
 
-	// 驻留自动淘汰（设计稿 §2.8）：超上限且空闲够久的对话从内存放掉（不删盘）。
 	startUniversalResidentSweep(host);
 
-	// 判据是引擎身份，不是类：codex 引擎跑 ACP 驱动，`instanceof` 那套已随传输删除。
 	if (host.engine === "codex") {
 		void probeCodex()
 			.then((probe) => {
@@ -667,8 +639,6 @@ export function bootstrapUniversalSession(opts: UniversalSessionOptions, host: U
 			.catch(() => {});
 	}
 
-	// 判据是**引擎身份**（claude-code），不是类。ACP 适配器跑的仍是本机 `claude` CLI，
-	// 缺了要当场说，而不是等第一次开题才失败。
 	if (host.engine === "claude") {
 		void probeClaudeCode().then((probe) => {
 			if (host.disposed) return;
@@ -680,7 +650,7 @@ export function bootstrapUniversalSession(opts: UniversalSessionOptions, host: U
 				);
 				return;
 			}
-			// 适配器缺了不报错，但会静默 npm i -g（最长 180s）：先给一句话，别让第一条消息像卡死。
+
 			if (!hasClaudeAcpAdapter()) {
 				host.emitNotice(
 					"info",

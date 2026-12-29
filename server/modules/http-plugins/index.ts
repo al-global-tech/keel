@@ -1,9 +1,3 @@
-/**
- * 插件 HTTP 面：`/plugins-api/*` 插件路由、插件代理挂载、插件前端文件与共享 SDK 文件。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。插件运行态由 PluginManager 持有，
- * 组合根只负责注入实例、目录与工作区解析。
- */
 import { existsSync } from "node:fs";
 import type { Express, Request, Response } from "express";
 import type { ProxyHit } from "../../http-proxy.js";

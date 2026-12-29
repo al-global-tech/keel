@@ -1,23 +1,9 @@
-// 「这条对话有哪些后台任务」的**单源派生**：只从转录里已发生的证据算出来 ——
-//   1. 工具结果 details 里的 **job 行**（`details.job` / `details.jobs`，形状见 `BgJobRow`）：
-//      `bash({background:true})`、`bg_task` 的 list/status 都发这一种，运行中也在；
-//   2. 老转录里的插件快照（`details.task` / `details.tasks`，字段名不同，只为回放留着）；
-//   3. 终态通知（`background-task-notification` custom 消息）：终态权威真值。
-// 判别只看**形状**，不看工具名 —— 工具会改名（`bg_run` → `bg_task`），形状不会；
-// 不另开状态机、不连注册表内部：工具把证据写进转录，转录就是可回放的唯一事实源。
-// **形状 → 条目的分派不在这里**：它在 `bg-task-notification.ts`（`bgTaskEntriesFromDetails` /
-// `bgTaskEntriesFromNotice`）。本模块只决定「哪条消息的哪份载荷/正文」进入派生，不再判一次形状。
-// 后发生的证据覆盖先发生的（同一 id 后到者赢）；「已清除」只影响终态条目，运行中永远可见。
 import type { BgTaskEntry } from "./bg-task-entry";
 import { isTerminalBgStatus } from "./bg-task-entry";
 import { parseBgTaskList, type BgTaskItem } from "./bg-task-list";
 import { BG_TASK_NOTIFICATION_TYPE, bgTaskEntriesFromDetails, bgTaskEntriesFromNotice } from "./bg-task-notification";
 import type { UiMessage } from "./types";
 
-/**
- * 正文兑底只对这几个工具生效（老插件的 `bg_*` 五个 + 现在的 `bg_task`）。
- * 它们不是「判别条件」，只是「没有 details 时才允许猜」的限门 —— 形状才是主判据。
- */
 const TEXT_FALLBACK_TOOL_NAMES: ReadonlySet<string> = new Set([
 	"bg_run",
 	"bg_status",
@@ -29,7 +15,7 @@ const TEXT_FALLBACK_TOOL_NAMES: ReadonlySet<string> = new Set([
 
 export interface BgTaskCounts {
 	running: number;
-	/** 未清除的终态数（`collectBgTasks` 已经滤掉清除过的，所以它就是「有结果还没清」的计数）。 */
+
 	finished: number;
 }
 
@@ -41,7 +27,6 @@ function messageText(message: UiMessage): string {
 	return out;
 }
 
-/** 列表文本（老插件的 `formatSnapshotList` 输出）→ 条目：只在没有 details 时兑底用。 */
 export function bgTaskEntriesFromText(text: string): BgTaskEntry[] {
 	return parseBgTaskList(text).map((item: BgTaskItem) => ({
 		id: item.id,
@@ -52,10 +37,6 @@ export function bgTaskEntriesFromText(text: string): BgTaskEntry[] {
 	}));
 }
 
-/**
- * 一条工具结果 → 条目（渲染层与转录派生层共用的**唯一入口**）。
- * 先读 details（形状判别，不认工具名）；没有 details 才按工具名限门 + 正文正则兑底。
- */
 export function bgTaskEntriesFromToolResult(input: {
 	toolName?: string;
 	details?: unknown;
@@ -67,13 +48,6 @@ export function bgTaskEntriesFromToolResult(input: {
 	return bgTaskEntriesFromText(input.text ?? "");
 }
 
-/**
- * 一条消息贡献的条目（可能 0 条、1 条或多条）。
- *
- * 两个分支都只是「选哪份正文/载荷」：载荷形状 → 条目的分派只有一处，在
- * `bg-task-notification.ts` 的 `bgTaskEntriesFromNotice()`（通知消息）与
- * `bgTaskEntriesFromDetails()`（工具回执）。这里不再判一次形状。
- */
 export function bgTaskEntriesFromMessage(message: UiMessage): BgTaskEntry[] {
 	if (message.role === "custom") {
 		if (message.customType !== BG_TASK_NOTIFICATION_TYPE) return [];
@@ -107,10 +81,6 @@ function mergeBgTaskEntry(prev: BgTaskEntry, next: BgTaskEntry): BgTaskEntry {
 	};
 }
 
-/**
- * 派生整条对话的后台任务列表：运行中在前（按开始时间倒序），终态在后（按结束时间倒序）。
- * `cleared` 里只有终态 id 会被隐藏 —— 清掉一个还在跑的任务没有意义，也违反「运行中保持可见」。
- */
 export function collectBgTasks(
 	messages: readonly UiMessage[] | undefined,
 	cleared: ReadonlySet<string> = new Set(),

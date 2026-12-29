@@ -1,15 +1,10 @@
 import type { MessageKey } from "./i18n/catalog";
 import { THINKING_LEVELS } from "../../shared/thinking-levels.js";
 
-/** 档位词表单源在 `server/core/runtime/thinking-levels.ts`（与后端同一份）。 */
 export const THINKING_VALUES = THINKING_LEVELS;
 
 export type ThinkingValue = (typeof THINKING_VALUES)[number];
 
-/**
- * 档位显示文案的 key 表。标准档位之外登记宿主常见扩展档位（如 persistent），
- * 未登记的未知值直接显示原值；`thinking.persistent` 的字面量也供 i18n 死 key 守卫识别引用。
- */
 const THINKING_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
 	off: "thinking.off",
 	minimal: "thinking.minimal",
@@ -25,10 +20,6 @@ export function thinkingLevelLabelKey(level: string): MessageKey | undefined {
 	return Object.hasOwn(THINKING_LABEL_KEYS, level) ? THINKING_LABEL_KEYS[level] : undefined;
 }
 
-/**
- * 菜单里展示的档位：宿主声明了可用集就以它为准（保留宿主顺序并去重），
- * 没有声明时退回内置全量档位（老行为）。原版 SDK 只返回内置子集，扩展宿主可追加新档位。
- */
 export function resolveThinkingLevels(availableThinkingLevels?: readonly string[] | null): string[] {
 	const declared = (availableThinkingLevels ?? []).map((v) => v.trim()).filter(Boolean);
 	if (declared.length === 0) return [...THINKING_VALUES];

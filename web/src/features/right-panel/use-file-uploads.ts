@@ -17,9 +17,6 @@ interface UseFileUploadsParams {
 	onNotice: (level: "info" | "warning" | "error", text: string) => void;
 }
 
-/**
- * 管理工作区文件上传进度读取、WebSocket 回执监听与断连状态迁移。
- */
 export function useFileUploads({ panelSend, onNotice }: UseFileUploadsParams) {
 	const t = useT();
 	const workspaceUploadMaxMb = useAppField("workspaceUploadMaxMb");

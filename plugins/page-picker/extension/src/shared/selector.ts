@@ -1,5 +1,3 @@
-/// <reference lib="dom" />
-
 const IDENT_SAFE = /[a-zA-Z0-9_-]/;
 
 export function escapeIdent(raw: string): string {

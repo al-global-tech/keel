@@ -268,7 +268,7 @@ async function writeAtomicJournal(path: string, content: string, exclusive: bool
 			await handle.close();
 		}
 		if (exclusive) {
-			// 已有日志时必须失败（不覆盖别家写入）；硬链接不可用的 fs 自动降级为排他复制。
+
 			await publishFileExclusive(temp, path);
 			await unlink(temp);
 		} else await rename(temp, path);

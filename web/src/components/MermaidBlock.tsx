@@ -18,13 +18,11 @@ import {
 import { Modal } from "./Modal";
 import { CopyButton } from "./copy-button";
 
-/** 内联卡片的取景框上限：再高就把聊天挤没了，剩下的交给全屏。 */
 const INLINE_MAX_HEIGHT = 420;
 const INLINE_MIN_HEIGHT = 132;
-/** 全屏允许把小图放大到 2 倍（SVG 放大不糊，没必要死守 1:1）。 */
+
 const OVERLAY_MAX_SCALE = 2;
 
-/** ```mermaid 围栏的内建渲染器：懒加载引擎 → SVG → 可平移/缩放的预览卡片。 */
 export function MermaidBlock({ code }: { code: string }) {
 	const t = useT();
 	const [render, setRender] = useState<MermaidRender | null>(null);
@@ -45,8 +43,6 @@ export function MermaidBlock({ code }: { code: string }) {
 			});
 	}, [code]);
 
-	// 主题换了要重画：SVG 里的颜色是渲染时从 CSS 变量解析出来的死值，不重画就永远停在旧主题。
-	// 重画期间保留旧图，避免每次换主题整段消息闪一下；一次换主题可能连发几个事件，合并成一帧。
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | null = null;
 		const onThemeChange = () => {
@@ -59,7 +55,7 @@ export function MermaidBlock({ code }: { code: string }) {
 						if (request === requestSeq.current) setRender(next);
 					})
 					.catch((err: unknown) => {
-						console.error("[mermaid] theme re-render failed:", err); // developer log, not UI text
+						console.error("[mermaid] theme re-render failed:", err);
 					});
 			}, 120);
 		};
@@ -114,7 +110,6 @@ export function MermaidBlock({ code }: { code: string }) {
 	);
 }
 
-/** 图标按钮：文案只走悬浮提示（data-tip 立即出，避开原生 title 的延迟），无障碍名与提示同源。 */
 function CanvasButton({
 	tip,
 	onClick,
@@ -133,11 +128,6 @@ function CanvasButton({
 	);
 }
 
-/**
- * 图表取景框：拖动平移、Ctrl/⌘ + 滚轮（触屏为双指捏合）缩放、双击在「适应」与 100% 之间切换。
- *
- * 普通滚轮**不抢**：聊天里滚动页面时指针经常扫过图表，接管滚轮会让人一滑就缩放。
- */
 function MermaidCanvas({
 	code,
 	render,
@@ -170,8 +160,7 @@ function MermaidCanvas({
 	const pointersRef = useRef(new Map<number, { x: number; y: number }>());
 
 	const natural = render.size;
-	// 初始取景始终是「整图装进框里」：内联卡片的高度本身按内容收着长（见 inlineHeight），
-	// 所以小图不会被放大，高图会自动缩到上限内 —— 打开就完整可见，想看清再放大。
+
 	const maxFit = overlay ? OVERLAY_MAX_SCALE : 1;
 
 	useLayoutEffect(() => {
@@ -195,8 +184,6 @@ function MermaidCanvas({
 		return () => observer.disconnect();
 	}, []);
 
-	// 内联卡片的高度按「宽度铺满时本该多高」收着长：小图不留一大块空白，高图封顶 420px。
-	// 取景用 contain —— 封顶之后整张图仍然完整可见，不会被裁掉头尾。
 	const widthFit = natural && box.width > 0 ? Math.min(box.width / natural.width, 1) : 1;
 	const inlineHeight = natural
 		? Math.min(INLINE_MAX_HEIGHT, Math.max(INLINE_MIN_HEIGHT, natural.height * widthFit))
@@ -239,9 +226,6 @@ function MermaidCanvas({
 		applyView(zoomDiagramAt(viewRef.current, natural, target, 1, { x: target.width / 2, y: target.height / 2 }));
 	};
 
-	// 滚轮缩放。React 的 onWheel 是被动监听（preventDefault 无效），必须自己挂。
-	// 内联卡片只认 Ctrl/⌘+滚轮：聊天里滚动页面时指针常扫过图表，接管普通滚轮会让人一滑就缩放。
-	// 全屏里页面本来就锁了滚动，普通滚轮直接缩放（看图时的默认期待）。
 	useEffect(() => {
 		const el = viewportRef.current;
 		if (!el || !natural) return;
@@ -335,7 +319,7 @@ function MermaidCanvas({
 		if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
 
 		if (pointers.size === 1) {
-			// 双指里抬起一只：剩下的手指接着拖，不要跳一下。
+
 			const [pointerId, point] = [...pointers.entries()][0];
 			const current = viewRef.current;
 			dragRef.current = {
@@ -350,7 +334,6 @@ function MermaidCanvas({
 		}
 	};
 
-	// 双击在「适应窗口」与 1:1 之间来回；再双击回到自适应，不用去找按钮。
 	const onDoubleClick = () => {
 		if (!natural) return;
 		if (Math.abs(viewRef.current.scale - 1) < 0.001) {
@@ -417,8 +400,7 @@ function MermaidCanvas({
 				data-pannable={overflowing ? "true" : undefined}
 				style={{
 					height: overlay ? undefined : inlineHeight,
-					// 没放大到溢出时竖直滑动留给页面滚动（手机上别把聊天滚不动）；
-					// 放大之后才整体接管指针，拖动才跟手。
+
 					touchAction: overflowing ? "none" : "pan-y",
 				}}
 				onPointerDown={onPointerDown}
@@ -438,7 +420,7 @@ function MermaidCanvas({
 								}
 							: undefined
 					}
-					// mermaid.render() 的产物是我们本地从纯文本源码生成的（securityLevel: strict 已净化形状/标签）。
+
 					dangerouslySetInnerHTML={{ __html: render.svg }}
 				/>
 			</div>

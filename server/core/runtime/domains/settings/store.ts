@@ -5,13 +5,12 @@ import { applySettingsPatch, writeSetting } from "./patch.js";
 import { buildSettingsView } from "./read-model.js";
 import type { SettingsPromptNormalizers, SettingsView } from "./read-model.js";
 
-/** 每个 clientId 一份落盘键：`StatePort` 只认字符串键，命名在这里收口。 */
 export function settingsStateKey(clientId: ClientId): string {
 	return `settings:${clientId}`;
 }
 
 export interface SettingsLoadResult {
-	/** 生效值：默认值 ← 已落盘补丁的浅合并（未进视图的字段仍是原样，视图才是下发面）。 */
+
 	settings: ClientSettings;
 	view: SettingsView;
 }
@@ -22,10 +21,6 @@ export interface SettingsSaveResult extends SettingsLoadResult {
 	version: number;
 }
 
-/**
- * 设置落盘只经注入的 `StatePort`；落盘的是补丁原值，归一化在读取时由 `buildSettingsView` 统一做。
- * 没有真的变化（空补丁 / 全未知键 / 值相同）就不写盘、不升版本号。
- */
 export class SettingsStore {
 	private revision = 0;
 
@@ -67,7 +62,6 @@ export class SettingsStore {
 		};
 	}
 
-	/** 已落盘的补丁（未知键在这一步就被剔掉，脏数据进不了生效值）。 */
 	private stored(clientId: ClientId): Partial<ClientSettings> {
 		const raw = this.state.read(settingsStateKey(clientId));
 		if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -83,7 +77,6 @@ export class SettingsStore {
 		return { ...settings, ...buildSettingsView({ current: settings, prompt: this.prompt }) };
 	}
 
-	/** 只写变更键，别把默认值整份抄进用户数据目录。 */
 	private persist(clientId: ClientId, changed: readonly string[], next: Partial<ClientSettings>): void {
 		const keys = new Set(changed);
 		const stored: Record<string, unknown> = { ...this.stored(clientId) };

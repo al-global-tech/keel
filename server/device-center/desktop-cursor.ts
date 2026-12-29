@@ -8,7 +8,6 @@ export function isCursorMode(mode: unknown): mode is DesktopCursorMode {
 	return mode === "local" || mode === "remote";
 }
 
-/** Only bounded PNG cursor images and normalized coordinates can leave the capture helper. */
 export function parseDesktopCursor(value: unknown): DesktopCursor | undefined {
 	if (!value || typeof value !== "object") return;
 	const c = value as Record<string, unknown>;

@@ -1,18 +1,12 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * WhatsApp 工作台面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
-		// 顶栏
+
 		workspaceTitle: "WhatsApp 机器人工作台",
 		checking: "检测中...",
 		configureCredentials: "⚙️ 配置凭证",
 
-		// 双工状态卡
 		botStatusTitle: "🤖 WhatsApp Bot 双工服务状态",
 		toggleBotService: "切换机器人服务",
 		duplexStatus: "双工状态",
@@ -30,7 +24,6 @@ export const DICT = {
 		stateErrorDetail: "🔴 连接出错",
 		stateStopped: "⚪ 未启动",
 
-		// 发送消息卡
 		sendCardTitle: "📤 快捷向 WhatsApp 用户发送消息",
 		targetPhoneLabel: "目标电话号码 (带国家区号，如 8613800000000):",
 		targetPhonePlaceholder: "如：8613800000000 (留空使用默认号码)",
@@ -53,7 +46,6 @@ export const DICT = {
 		sendOk: "✅ WhatsApp 消息发送成功！",
 		sendFailed: "发送失败: {error}",
 
-		// 凭证弹窗
 		credentialsTitle: "🟢 WhatsApp Cloud API 凭证配置",
 		phoneIdLabel: "Phone Number ID (来自 Meta for Developers):",
 		phoneIdPlaceholder: "如：105938472910482",
@@ -65,13 +57,11 @@ export const DICT = {
 		defaultRecipientLabel: "默认发送目标号码 (可选):",
 		defaultRecipientPlaceholder: "如：8613800000000",
 
-		// 机器人双工与白名单
 		botControlTitle: "🤖 机器人双工与白名单控制",
 		botEnabledLabel: "启用 WhatsApp 机器人双向对话回复服务",
 		allowlistLabel: "安全白名单 (手机号，逗号分隔，留空不限制):",
 		allowlistPlaceholder: "8613800000000, 15551234567 (留空允许所有用户)",
 
-		// 工作区目录
 		workspaceLabel: "📂 项目根目录 (Workspace Cwd，留空跟随当前项目，支持聊天发 /cwd 切换):",
 		workspacePlaceholder: "如：E:/my-project (留空跟随当前项目)",
 		quickPickProject: "快速点选已有项目...",
@@ -79,7 +69,6 @@ export const DICT = {
 		useCurrentProject: "设为当前项目",
 		pickWorkspaceTitle: "选择 WhatsApp 机器人执行项目根目录",
 
-		// 模型与思考强度
 		modelLabel: "✨ AI 模型与思考强度 (留空跟随全局默认):",
 		modelPlaceholder: "留空 = 跟随全局默认模型（支持手输或点选）",
 		pickModel: "✨ 选择模型...",
@@ -91,7 +80,6 @@ export const DICT = {
 		thinkingMinimal: "思考：最小 (minimal)",
 		thinkingXhigh: "思考：极高 (xhigh)",
 
-		// 底部操作
 		testConnection: "🔌 测试连接",
 		testing: "测试中...",
 		testPassed: "连接测试通过！",
@@ -103,12 +91,11 @@ export const DICT = {
 		unknownError: "未知错误",
 	},
 	"zh-TW": {
-		// 顶栏
+
 		workspaceTitle: "WhatsApp 機器人工作臺",
 		checking: "檢測中...",
 		configureCredentials: "⚙️ 配置憑證",
 
-		// 双工状态卡
 		botStatusTitle: "🤖 WhatsApp Bot 雙工服務狀態",
 		toggleBotService: "切換機器人服務",
 		duplexStatus: "雙工狀態",
@@ -126,7 +113,6 @@ export const DICT = {
 		stateErrorDetail: "🔴 連接出錯",
 		stateStopped: "⚪ 未啟動",
 
-		// 发送消息卡
 		sendCardTitle: "📤 快捷向 WhatsApp 使用者傳送訊息",
 		targetPhoneLabel: "目標電話號碼 (帶國家區號，如 8613800000000):",
 		targetPhonePlaceholder: "如：8613800000000 (留空使用預設號碼)",
@@ -149,7 +135,6 @@ export const DICT = {
 		sendOk: "✅ WhatsApp 訊息傳送成功！",
 		sendFailed: "傳送失敗: {error}",
 
-		// 凭证弹窗
 		credentialsTitle: "🟢 WhatsApp Cloud API 憑證配置",
 		phoneIdLabel: "Phone Number ID (來自 Meta for Developers):",
 		phoneIdPlaceholder: "如：105938472910482",
@@ -161,13 +146,11 @@ export const DICT = {
 		defaultRecipientLabel: "預設傳送目標號碼 (可選):",
 		defaultRecipientPlaceholder: "如：8613800000000",
 
-		// 机器人双工与白名单
 		botControlTitle: "🤖 機器人雙工與白名單控制",
 		botEnabledLabel: "啟用 WhatsApp 機器人雙向對話回覆服務",
 		allowlistLabel: "安全白名單 (手機號，逗號分隔，留空不限制):",
 		allowlistPlaceholder: "8613800000000, 15551234567 (留空允許所有使用者)",
 
-		// 工作区目录
 		workspaceLabel: "📂 專案根目錄 (Workspace Cwd，留空跟隨當前專案，支援聊天發 /cwd 切換):",
 		workspacePlaceholder: "如：E:/my-project (留空跟隨當前專案)",
 		quickPickProject: "快速點選已有專案...",
@@ -175,7 +158,6 @@ export const DICT = {
 		useCurrentProject: "設為當前專案",
 		pickWorkspaceTitle: "選擇 WhatsApp 機器人執行專案根目錄",
 
-		// 模型与思考强度
 		modelLabel: "✨ AI 模型與思考強度 (留空跟隨全域性預設):",
 		modelPlaceholder: "留空 = 跟隨全域性預設模型（支援手輸或點選）",
 		pickModel: "✨ 選擇模型...",
@@ -187,7 +169,6 @@ export const DICT = {
 		thinkingMinimal: "思考：最小 (minimal)",
 		thinkingXhigh: "思考：極高 (xhigh)",
 
-		// 底部操作
 		testConnection: "🔌 測試連線",
 		testing: "測試中...",
 		testPassed: "連線測試通過！",
@@ -199,12 +180,11 @@ export const DICT = {
 		unknownError: "未知錯誤",
 	},
 	en: {
-		// Top bar
+
 		workspaceTitle: "WhatsApp bot workspace",
 		checking: "Checking...",
 		configureCredentials: "⚙️ Configure credentials",
 
-		// Duplex status card
 		botStatusTitle: "🤖 WhatsApp bot duplex status",
 		toggleBotService: "Toggle bot service",
 		duplexStatus: "Duplex status",
@@ -222,7 +202,6 @@ export const DICT = {
 		stateErrorDetail: "🔴 Connection error",
 		stateStopped: "⚪ Not running",
 
-		// Send message card
 		sendCardTitle: "📤 Send a message to a WhatsApp user",
 		targetPhoneLabel: "Target phone number (with country code, e.g. 8613800000000):",
 		targetPhonePlaceholder: "e.g. 8613800000000 (leave empty to use the default number)",
@@ -245,7 +224,6 @@ export const DICT = {
 		sendOk: "✅ WhatsApp message sent!",
 		sendFailed: "Send failed: {error}",
 
-		// Credentials dialog
 		credentialsTitle: "🟢 WhatsApp Cloud API credentials",
 		phoneIdLabel: "Phone Number ID (from Meta for Developers):",
 		phoneIdPlaceholder: "e.g. 105938472910482",
@@ -257,13 +235,11 @@ export const DICT = {
 		defaultRecipientLabel: "Default recipient number (optional):",
 		defaultRecipientPlaceholder: "e.g. 8613800000000",
 
-		// Bot duplex and allowlist
 		botControlTitle: "🤖 Bot duplex and allowlist",
 		botEnabledLabel: "Enable two-way reply service for the WhatsApp bot",
 		allowlistLabel: "Allowlist (phone numbers, comma-separated; empty means no restriction):",
 		allowlistPlaceholder: "8613800000000, 15551234567 (leave empty to allow every user)",
 
-		// Workspace directory
 		workspaceLabel: "📂 Project root (Workspace Cwd; empty follows the current project; /cwd in chat switches it):",
 		workspacePlaceholder: "e.g. E:/my-project (leave empty to follow the current project)",
 		quickPickProject: "Quick-pick an existing project...",
@@ -271,7 +247,6 @@ export const DICT = {
 		useCurrentProject: "Use current project",
 		pickWorkspaceTitle: "Choose the project root the WhatsApp bot runs in",
 
-		// Model and thinking level
 		modelLabel: "✨ AI model and thinking level (empty follows the global default):",
 		modelPlaceholder: "Empty = follow the global default model (type or pick)",
 		pickModel: "✨ Choose model...",
@@ -283,7 +258,6 @@ export const DICT = {
 		thinkingMinimal: "Thinking: minimal",
 		thinkingXhigh: "Thinking: extra high",
 
-		// Footer actions
 		testConnection: "🔌 Test connection",
 		testing: "Testing...",
 		testPassed: "Connection test passed!",
@@ -296,12 +270,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

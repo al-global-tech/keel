@@ -75,18 +75,8 @@ function ensureStyles() {
 	document.head.appendChild(style);
 }
 
-/**
- * 模块级已知状态缓存：在同一页面会话内记住 pm2 环境检测结论。
- * 用户关闭弹窗再打开时，首帧直接沿用已知结论呈现真实内容，绝不闪烁。
- * 后台静默发起 refresh 同步最新指标与列表。
- * @type {{ installed: boolean, version: string, platform: string, apps: any[] } | null}
- */
 let lastKnownState = null;
 
-/**
- * 视图主体：一个容器内自管状态 + 3 秒轮询，切走时由返回的 cleanup 收摊。
- * @param {HTMLElement} container
- */
 function createApp(container) {
 	const t = makeT();
 	const root = document.createElement("div");
@@ -99,9 +89,7 @@ function createApp(container) {
 	let logsFor = "";
 	let logsText = "";
 	let busy = false;
-	// 安装（启动新应用）表单与卸载二次确认都只活在闭包里：
-	// 3 秒轮询的 render() 会重建 innerHTML，表单打开期间 refresh() 只同步数据不重绘，
-	// 避免用户打字打到一半被轮询清空。
+
 	let showStart = false;
 	let draft = { name: "", script: "", cwd: "", args: "" };
 	let confirmUninstall = false;
@@ -206,7 +194,6 @@ function createApp(container) {
 		root.innerHTML = parts.join("");
 	}
 
-	// force=true 只给用户手点的「刷新」：跳过服务端探测限流，装完 pm2 立刻看得出来。
 	async function refresh(force = false) {
 		try {
 			const res = await api(force ? "/status?force=1" : "/status");
@@ -222,7 +209,7 @@ function createApp(container) {
 		} catch (err) {
 			state = { ...state, error: String(err?.message ?? err) };
 		}
-		// 启动表单打开时只同步数据不重绘：render() 重建 innerHTML 会吃掉正在输入的内容。
+
 		if (!showStart) render();
 	}
 
@@ -276,7 +263,7 @@ function createApp(container) {
 		if (!el || !root.contains(el)) return;
 		const kind = el.getAttribute("data-act");
 		if (kind === "toggle-start") {
-			// 拦住 <summary> 的原生展开/收起，由 showStart 单源控制，避免两者打架。
+
 			ev.preventDefault?.();
 			showStart = !showStart;
 			if (showStart) notice = "";
@@ -344,7 +331,7 @@ function createApp(container) {
 			render();
 			void refresh();
 			timer = setInterval(() => void refresh(), 3000);
-			// 宿主全局语言单源：首帧 t() 已按 locale.current() 取词，切语言后重渲染
+
 			try {
 				offLocale =
 					window.__piWebUiHost?.locale?.onChange?.(() => {

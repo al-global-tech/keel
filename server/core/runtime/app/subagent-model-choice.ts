@@ -1,9 +1,3 @@
-/**
- * 子代理的模型与思考强度选择（从 `subagent-runtime.ts` 切出来守住 600 行预算；装配仍在运行时那边）。
- *
- * 顺序固定：`显式请求 → 模板 → 全局默认 → 派发者`；模型必须先于思考强度落到 SDK 会话上，
- * 这样思考强度才能按新模型能力收敛。
- */
 import type { SubagentSpawnSpec, SubagentTemplateInfo } from "../domains/subagents/host.js";
 import { isThinkingLevel } from "../../../../shared/thinking-levels.js";
 import { parseModelId } from "../domains/models/project-memory.js";
@@ -15,7 +9,7 @@ import type { SessionRegistry } from "./session-registry.js";
 export interface SubagentModelChoiceDeps {
 	runtime: ClientRuntime;
 	sessions: SessionRegistry;
-	/** 模板清单的单源投影（只留启用项）。 */
+
 	templateRows(): readonly SubagentTemplateInfo[];
 	sendWarning(text: string, textEn: string): void;
 }
@@ -39,11 +33,6 @@ export function createSubagentModelChoice(deps: SubagentModelChoiceDeps): Subage
 		runtime.options.stateStore?.()?.getSettingsSnapshot(runtime.clientId)?.subagentDefaultModel?.trim() ||
 		"";
 
-	/**
-	 * 失败语义（#1060）：
-	 * - **显式指定**（`spec.model` 或模板的 `model`）解析不到 → 抛错，让派发失败，调用方拿到确定信号；
-	 * - **继承来的默认值**（全局默认模型或派发者模型）解析不到 → warning + 跟随派发者模型（非退化）。
-	 */
 	const applyModel = async (
 		session: TurnCapableSession,
 		ownerRuntime: ClientRuntime,
@@ -123,13 +112,9 @@ export function createSubagentModelChoice(deps: SubagentModelChoiceDeps): Subage
 		}
 	};
 
-	/**
-	 * 子代理的思考强度：`显式请求 → 模板档位 → 派发者当前档位`（老实现 `agent-service.ts:2038` 同序）。
-	 * 超出模型能力的档位由 SDK 自己收敛（`setThinkingLevel` 自带 clamp），收敛不算失败、不得发告警。
-	 */
 	const applyThinkingLevel = (session: TurnCapableSession, parentId: string, spec: SubagentSpawnSpec): void => {
 		const parentLevel = runtime.options.sessions?.get(parentId)?.session.thinkingLevel;
-		// 宿主扩展档位（如 persistent）只属于当前对话，跟随父对话时只继承标准档位（#1194）。
+
 		const inheritableParent = parentLevel && isThinkingLevel(parentLevel) ? parentLevel : undefined;
 		const wanted = spec.thinking?.trim() || templateOf(spec)?.thinkingLevel?.trim() || inheritableParent;
 		if (!wanted) return;

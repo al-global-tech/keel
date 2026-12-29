@@ -11,12 +11,6 @@ export interface MaterializeHashOptions {
 	readonly maxInlineImageBytes?: number;
 }
 
-/**
- * Resolves CAS-backed attachments (`attachmentHash`) into the inline `imageData` or
- * per-client `uploadPath` shapes the prompt builders already understand. Items that
- * already carry inline bytes or a path are left untouched so uploads still in flight
- * (or legacy inline payloads) keep their existing behavior.
- */
 export async function materializeAttachmentHashes(
 	attachments: readonly PromptAttachment[] | undefined,
 	opts: MaterializeHashOptions,

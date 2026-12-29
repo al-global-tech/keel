@@ -1,11 +1,8 @@
-// 把轉換結果寫成 locales/<code>.json；已翻譯的模組來源優先，保留 serverStrings 等欄位。
-// 用法：node build-pack.mjs <strings.json> <repo> [code] [nativeName] [version]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readCatalog, validateMessages } from "../lib/i18n-catalog.mjs";
 
-/** @param {{strings: Record<string, string>, repoRoot: string, code?: string, nativeName?: string, version?: string}} options */
 export function buildPack({ strings, repoRoot, code = "zh-TW", nativeName, version }) {
 	const { zh, translations } = readCatalog({ repoRoot });
 	const overrides = translations.get(code);

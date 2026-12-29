@@ -55,12 +55,10 @@ export class PluginPermissionStore {
 		return join(this.dataDir, "plugin-permissions.json");
 	}
 
-	/** 等排队中的授权写落地（关停与测试用）。 */
 	flush(): Promise<void> {
 		return flushQueuedJson();
 	}
 
-	/** 读顺序：已登记未落盘的最新内容 → 盘上内容（排队写未落盘时也能读到自己的写）。 */
 	private read(): PermissionFile {
 		const queued = readQueuedView<PermissionFile>(this.file());
 		if (queued && Array.isArray(queued.grants)) return { v: 1, grants: queued.grants.map((g) => ({ ...g })) };

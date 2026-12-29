@@ -1,9 +1,3 @@
-/**
- * SCM 提交信息生成：取该客户端的提示词设置，用独立驱动实例做一次推理，
- * 结果以 `scm_data` 回执发给请求方。
- *
- * 从 universal-session.ts 的巨型类里抽出（同一个文件目录下的协作对象）。
- */
 import type { ServerLang } from "../i18n.js";
 import type { ServerMessage } from "../../shared/protocol.js";
 import type { ClientSettings } from "../core/runtime/settings-schema.js";
@@ -33,7 +27,7 @@ export async function generateScmCommitMessage(host: ScmCommitMessageHost, reqId
 			promptMode: settings?.scmCommitMsgPromptMode === "replace" ? "replace" : "append",
 			customPrompt: settings?.scmCommitMsgPrompt ?? "",
 			infer: async (input, systemPrompt, signal) => {
-				// 独立驱动实例：不借用当前对话会话，也不把「生成提交信息」塞进用户转录。
+
 				const driver = host.driverFactory?.(host.cwd()) ?? host.driver();
 				const ownsDriver = driver !== host.driver();
 				let text = "";

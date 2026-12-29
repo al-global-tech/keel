@@ -1,8 +1,3 @@
-/**
- * CanvasToolbar.tsx — 画布协作工作室顶部浮动控制栏。
- *
- * 功能区：工程管理 | 通用节点库 + 战队模板 | 调度控制 | 视口缩放
- */
 import { useMemo, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../../i18n";
@@ -155,7 +150,7 @@ export function CanvasToolbar({
 	};
 
 	const handleDeleteCurrentGraph = () => {
-		if (graphList.length <= 1) return; // 至少保留一个工程
+		if (graphList.length <= 1) return;
 		const confirmed = window.confirm(t("canvas.toolbar.deleteProjectConfirm", { name: graph.name }));
 		if (confirmed) {
 			onDeleteGraph(graph.id);

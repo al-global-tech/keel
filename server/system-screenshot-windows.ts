@@ -228,7 +228,7 @@ export function captureWindowsScreenshot(
 			closing = true;
 			child.stdin.end("cancel\n");
 			forceTimer = setTimeout(() => {
-				// 宽限期到：交给 stop() 收整棵进程树（原路径只 kill 主进程，孙进程会漏）。
+
 				void spawned.stop({ graceMs: 0 });
 				const window = /window:(\d+):(3|9)/.exec(stderr);
 				if (!window) return;

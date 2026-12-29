@@ -1,6 +1,3 @@
-/**
- * 房间任务查询、计划审批、飞行中转向、日志与报告 HTTP 路由（从 `server/device-center/hub.ts` 拆出）。
- */
 import { randomUUID } from "node:crypto";
 import type { Express, Request } from "express";
 import type { IncomingMessage } from "node:http";

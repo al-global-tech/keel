@@ -11,7 +11,6 @@ function message(id: string, parentId: string | null, role: string, content: unk
 	return entry(id, parentId, { message: { role, content } });
 }
 
-/** u1 → a1 → { t1, u2 → c1 → u3 }；u3 是叶（压缩之后）。 */
 function transcript(): TurnEntry[] {
 	return [
 		message("u1", null, "user", "帮我看看这个 bug"),
@@ -38,7 +37,7 @@ describe("buildSessionTree", () => {
 		expect(roots.map((n) => n.id)).toEqual(["u1"]);
 		const a1 = find(roots, "a1");
 		expect(a1?.children.map((n) => n.id)).toEqual(["u2"]);
-		expect(a1?.hidden).toBe(1); // t1（toolResult）
+		expect(a1?.hidden).toBe(1);
 		expect(find(roots, "t1")).toBeUndefined();
 	});
 
@@ -48,7 +47,7 @@ describe("buildSessionTree", () => {
 		expect(c1?.kind).toBe("compaction");
 		expect(c1?.preview).toBe("上下文已压缩（12 条 → 摘要）");
 		expect(c1?.active).toBe(true);
-		// 压缩之前的 user 节点仍然可见、可选（issue #1231 的「跳到压缩之前」）
+
 		expect(find(roots, "u1")?.active).toBe(true);
 		expect(find(roots, "u2")?.active).toBe(true);
 		expect(find(roots, "u3")?.active).toBe(true);
@@ -73,9 +72,9 @@ describe("buildSessionTree", () => {
 		expect(roots.map((n) => n.id)).toEqual(["u1"]);
 		const u1 = find(roots, "u1");
 		expect(u1?.children.map((n) => n.id)).toEqual(["u2"]);
-		expect(u1?.hidden).toBe(2); // a1 + t1
+		expect(u1?.hidden).toBe(2);
 		expect(find(roots, "u2")?.children.map((n) => n.id)).toEqual(["u3"]);
-		expect(find(roots, "u2")?.hidden).toBe(1); // c1
+		expect(find(roots, "u2")?.hidden).toBe(1);
 	});
 
 	it("fillsEditor 只在 user 消息与自定义消息上为真", () => {
@@ -142,11 +141,11 @@ describe("buildSessionTree", () => {
 
 	it("abandons：跳过去会弃掉多少条（旧叶 → 与目标的公共祖先之间）", () => {
 		const roots = buildSessionTree({ entries: transcript(), leafId: "u3", filter: "default" });
-		// 叶链 u1 → a1 → u2 → c1 → u3（5 条）
-		expect(find(roots, "u1")?.abandons).toBe(5); // 目标在根之前：整条叶链都要总结
-		expect(find(roots, "u2")?.abandons).toBe(3); // newLeaf = a1：弃 u2 / c1 / u3
-		expect(find(roots, "c1")?.abandons).toBe(1); // 只弃 u3
-		expect(find(roots, "u3")?.abandons).toBe(1); // 选中当前叶的 user 消息：只弃它自己
+
+		expect(find(roots, "u1")?.abandons).toBe(5);
+		expect(find(roots, "u2")?.abandons).toBe(3);
+		expect(find(roots, "c1")?.abandons).toBe(1);
+		expect(find(roots, "u3")?.abandons).toBe(1);
 	});
 
 	it("effectiveLeafId：叶指针停在 label 元数据上时往上找到真节点", () => {

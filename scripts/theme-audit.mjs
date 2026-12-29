@@ -1,18 +1,3 @@
-/**
- * 主题视觉审计：把「样式重构前后到底变没变」变成可比对的像素数据。
- *
- * 用法：
- *   node scripts/theme-audit.mjs --out .theme-audit/before
- *   ... 改样式 ...
- *   node scripts/theme-audit.mjs --out .theme-audit/after
- *   node scripts/theme-diff.mjs .theme-audit/before .theme-audit/after
- *
- * 为什么用**静态 fixture** 而不是真实会话：真实应用的历史消息是「尾部窗口 + 懒挂载 +
- * 分页补齐」，同一主题两次加载渲染条数都不同，像素 diff 会全是噪声。这里用一份
- * 覆盖关键界面的固定 DOM（气泡 / Markdown / 表格 / 代码 / 思考卡 / 工具卡 / 胶囊流 /
- * 输入岛 / 下拉菜单 / 徽标），配上 `web/src/styles.css` + 目标主题（服务端同款
- * `@import` 内联）渲染，于是**同一主题同一输入必然像素一致**，差异只会来自样式改动。
- */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,10 +17,6 @@ const ROOT = argOf("root", REPO_ROOT);
 
 const IMPORT_RE = /@import\s+["'](\.[^"']+\.css)["']\s*(?:layer\(([^)]+)\))?\s*;?[\r\n]*/g;
 
-/**
- * 与服务端 `/themes/:id.css` 同款：把相对 `@import` 就地内联（单文件、无瀑布请求）。
- * 不直接复用 server/themes.ts，是因为本脚本跑在纯 node 上（不能 import .ts）。
- */
 function readThemeCss(filePath, visited = new Set(), depth = 0) {
 	if (depth > 3 || visited.has(filePath)) return "";
 	visited.add(filePath);
@@ -46,12 +27,11 @@ function readThemeCss(filePath, visited = new Set(), depth = 0) {
 		const target = resolve(dir, rel);
 		if (!existsSync(target) || !statSync(target).isFile()) return "";
 		const inner = readThemeCss(target, visited, depth + 1);
-		// `@import "x.css" layer(base);` → 内联内容必须落在同名层里；否则那个
+
 		return layerName ? `@layer ${layerName} {\n${inner}\n}\n` : inner + "\n";
 	});
 }
 
-/** styles.css + 它的 @import 一起喂进去（浏览器里再 @import 相对路径不可靠）。 */
 const BASE_CSS = readThemeCss(join(ROOT, "web", "src", "styles.css"));
 const BASE_IS_LAYERED = /@layer\s+base\s*\{/.test(BASE_CSS);
 const wrapTheme = (css) => (BASE_IS_LAYERED && css.trim() ? `@layer theme {\n${css}\n}\n` : css);

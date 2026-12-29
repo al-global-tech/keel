@@ -266,7 +266,7 @@ export function saveSettingsValues(
 		for (const [k, v] of Object.entries(clean)) if (!secretKeys.has(k)) persist[k] = v;
 		const file = join(stateDir, "storage.json");
 		let commit: Promise<void> | undefined;
-		// 同步占用检查保留旧契约（并发保存立刻报 busy，不提前通知成功）；落盘本身排队不阻塞。
+
 		withFileRmwLockSync(file, () => {
 			if (secrets) commit = secrets.commitSettings(persist, secretUpdates);
 			else {

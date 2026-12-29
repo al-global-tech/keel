@@ -64,7 +64,7 @@ export class CanvasOrchestrator {
 	private logSeq = 0;
 	private readonly baseCwd: string;
 	private readonly runBaseByGraph = new Map<string, string>();
-	/** run 级材料（`canvas_run_node` / `canvas_run_all` 的 `materials`），与节点级材料合并时节点级优先。 */
+
 	private readonly runMaterialsByGraph = new Map<string, string[]>();
 	private readonly engineGetter?: EngineServiceGetter;
 	private broadcaster: CanvasEventBroadcaster | null = null;
@@ -77,7 +77,6 @@ export class CanvasOrchestrator {
 	private readonly feedbackArtifacts = new Map<string, NonNullable<CanvasNode["artifact"]>["workspace"]>();
 	private readonly runDeadlines = new Map<string, ReturnType<typeof setTimeout>>();
 
-	/** 运行时状态的排队写入：同步方法里不能让出事件循环，但写入必须有序、且可被 flush 等到。 */
 	private runtimeWrites: Promise<unknown> = Promise.resolve();
 
 	constructor(baseCwd: string, dataDir: string, engineGetter?: EngineServiceGetter) {
@@ -87,7 +86,6 @@ export class CanvasOrchestrator {
 		void markInterruptedCanvasRuns(dataDir).catch(() => {});
 	}
 
-	/** 同步方法里的运行时状态落盘：排队、有序、不阻塞；失败只记日志（运行时状态是可重建投影）。 */
 	private queueRuntimeSave(graph: CanvasGraph): void {
 		this.runtimeWrites = this.runtimeWrites.then(() => saveCanvasRuntimeState(this.dataDir, graph));
 		this.runtimeWrites = this.runtimeWrites.catch((error: unknown) => {
@@ -95,7 +93,6 @@ export class CanvasOrchestrator {
 		});
 	}
 
-	/** 等待排队中的运行时状态写入落定（测试 / 关停用）。 */
 	async flushRuntimeWrites(): Promise<void> {
 		await this.runtimeWrites;
 	}
@@ -123,10 +120,6 @@ export class CanvasOrchestrator {
 		} catch {}
 	}
 
-	/**
-	 * 广播「盘上拓扑 + 内存运行态」：结构（含执行期间的编辑）以盘上为准，状态以内存为准。
-	 * 落盘已异步（#966），直接读盘会读到上一笔，因此不能整份广播内存对象、也不能只看盘。
-	 */
 	private broadcastCanvasRuntime(graph: CanvasGraph): void {
 		try {
 			const merged = loadCanvasGraph(this.dataDir, graph.id);
@@ -176,7 +169,6 @@ export class CanvasOrchestrator {
 		} catch {}
 	}
 
-	/** 追加一条对话实录并广播 + 节流落盘 */
 	private appendLog(
 		graphId: string,
 		nodeId: string,
@@ -264,24 +256,16 @@ export class CanvasOrchestrator {
 		return cwd;
 	}
 
-	/** run 级材料只在每次顶层启动时重置：不传 ≡ 空（R10）——绝不拿上一轮的材料。 */
 	private setRunMaterials(graphId: string, materials?: readonly string[]): void {
 		const values = (materials ?? []).filter((item) => typeof item === "string" && item.trim());
 		if (values.length > 0) this.runMaterialsByGraph.set(graphId, values);
 		else this.runMaterialsByGraph.delete(graphId);
 	}
 
-	/** 材料路径的基准：节点自己的工程 cwd（worktree 之前的原始目录）。 */
 	private materialsBaseCwd(graph: CanvasGraph, node: CanvasNode): string {
 		return resolve(this.pickRunBase(this.runBaseByGraph.get(graph.id)), (node.cwd ?? "").trim() || ".");
 	}
 
-	/**
-	 * 归 + 投一个节点的材料：
-	 * - 归：`normalizeMaterials`（可达性、去重、超限全部它判）；`dropped` 不静默；
-	 * - 跨环境：worktree / cwd 与材料基准不一致 → `stageMaterials`，`failed` 明示不可达；
-	 * - 投：形态只由 `planMaterialDelivery` 决定，文本只由 `describeMaterials` 产出。
-	 */
 	private async prepareNodeMaterials(
 		graph: CanvasGraph,
 		node: CanvasNode,
@@ -299,7 +283,7 @@ export class CanvasOrchestrator {
 			reachable = staged;
 			if (failed.length > 0) notice.push(`材料不可达：${failed.map((f) => f.ref).join("、")}（请让用户重新提供）`);
 		}
-		// 画布执行者是带文件系统的编码智能体：全部给指针，由它自己 read（形态判定仍在 material 层）。
+
 		const plan = planMaterialDelivery(reachable, { vision: false, hasFs: true });
 		if (plan.degraded.length > 0)
 			notice.push(`材料无法内联：${plan.degraded.map((d) => `${d.ref}(${d.reason})`).join("、")}`);
@@ -365,7 +349,7 @@ export class CanvasOrchestrator {
 			throw new CanvasRuntimeError(`Canvas node already running: ${nodeId}`, "error.nodeRunning", { id: nodeId });
 		if (!scheduled && ["running", "waiting_approval"].includes(this.runningGraphs.get(graph.id)?.status ?? ""))
 			throw new CanvasRuntimeError("Canvas graph already running", "error.graphRunning");
-		// A separately loaded run_node must not replace an active graph object.
+
 		if ([...this.activeExecutions.values()].some((execution) => execution.graphId === graph.id)) {
 			graph = this.runningGraphs.get(graph.id) ?? graph;
 		}
@@ -641,7 +625,7 @@ export class CanvasOrchestrator {
 				const upstreamBlock = contractContext.trim()
 					? `Upstream output summary:\n${contractContext.slice(0, 4000)}\nQuestion: ${judgeAsk} (use the upstream output as evidence)`
 					: `No upstream output is available. Answer this question directly: ${judgeAsk}`;
-				// These two verdict tokens are a compatibility contract with the existing decision parser.
+
 				prompt = `You are the workflow branch judge. Make only a binary semantic decision; do not perform other work or call tools.\n${upstreamBlock}\nThe last line must be exactly "结论：通过" or "结论：不通过". You may precede it with one line of reasoning.`;
 				judgeModel =
 					typeof node.config?.judgeModel === "string" && node.config.judgeModel.trim()
@@ -665,7 +649,7 @@ export class CanvasOrchestrator {
 2. Avoid blocking the terminal: do not leave long-running services or verification commands in the foreground. Check and resolve occupied ports (such as 3000/3001), and stop and clean up all background child processes when verification finishes.
 3. Deliver clearly: provide a concise change summary, interface contracts, and the current status so downstream nodes or review gates can continue.`;
 			}
-			// 材料：只有节点材料非空时才动 prompt（R10）；形态与文案分别只由 material 层两函数产出。
+
 			const materialNotice: string[] = [];
 			if (!wantAiJudge && !isCanvasPassthroughRole(node.role) && !["transform", "speech"].includes(node.role)) {
 				const prepared = await this.prepareNodeMaterials(graph, node, resolvedCwd);
@@ -1015,7 +999,7 @@ export class CanvasOrchestrator {
 		if (this.graphGenerations.get(graph.id) !== generation || this.runningGraphs.get(graph.id) !== graph) return;
 		this.settleGraph(graph);
 		this.queueRuntimeSave(graph);
-		// 让排队的落盘完成，再广播「已落定的盘上拓扑」（执行期间的编辑要能被看到）。
+
 		await this.runtimeWrites;
 		this.broadcastCanvasRuntime(graph);
 	}
@@ -1618,7 +1602,7 @@ export class CanvasOrchestrator {
 			let diffSummary = "";
 			try {
 				if (!isRemoteWorkspaceUri(resolvedCwd)) {
-					// 5s 探测（旧 exec 的超时值）；失败一律忽略，不影响交付。
+
 					const diffStat = await runGitText(["diff", "--stat"], { cwd: resolvedCwd, timeoutMs: 5_000 }).catch(() => "");
 					if (diffStat.trim()) {
 						diffSummary = `\n[Code change statistics]:\n${diffStat.trim()}`;

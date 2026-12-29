@@ -1,19 +1,3 @@
-/**
- * 归档编解码：**零依赖**的自描述容器（组件的边界守卫只允许 `node:` 与包内相对引用）。
- *
- * 布局：
- * ```text
- * 0..7    magic "CVBNDL01"
- * 8..11   uint32BE headerLength
- * 12..N   header JSON（utf8）：{ formatVersion, minReaderVersion, cipher, createdAt, manifest, entries[], kdf? }
- * N..     payload：各 entry 按 entries[].offset / bytes 连续排列（cipher=1 时整体是 GCM 密文）
- * ```
- *
- * 三条硬规则：
- * 1. 每条 entry 带 sha256，读的时候逐条校验（半个文件比没有文件更坏）；
- * 2. `minReaderVersion` 是版本闸门，读不了就明确拒绝，不做半懂不懂的解析；
- * 3. 加密只包 payload，不包 magic/header——否则连「这是什么文件」都读不出来。
- */
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
 import type { BundleCodec, BundleContents, BundleManifest, BundledTranscript } from "./ports.js";
 import type { ConversationRecord } from "./types.js";
@@ -64,11 +48,10 @@ function sha256(data: Buffer): string {
 }
 
 function buildKey(password: string, salt: Buffer): Buffer {
-	// 128 * N * r 字节 ≈ 32MB；Node 默认 maxmem 就是 32MB，不给余量会直接抛 "memory limit exceeded"。
+
 	return scryptSync(password, salt, 32, { N: 1 << SCRYPT.logN, r: SCRYPT.r, p: SCRYPT.p, maxmem: 96 * 1024 * 1024 });
 }
 
-/** 归档里固定三条内容：会话头 / 规范日志 / 随行的原生转录。 */
 function entriesOf(input: {
 	record: ConversationRecord;
 	transcripts: readonly BundledTranscript[];

@@ -1,4 +1,3 @@
-/** Shared by the native endpoints and the trusted browser bridge. */
 export const CLIPBOARD_LIMITS = Object.freeze({
 	bytes: 32 * 1024 * 1024,
 	fileBytes: 16 * 1024 * 1024 * 1024,

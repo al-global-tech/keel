@@ -1,17 +1,6 @@
 import type { Express, Request } from "express";
 import { saveAttachment } from "./attachment-store.js";
 
-/**
- * 输入框附件（粘贴的截图 / 选中的本地文件）在**进来的那一刻**就落内容寻址附件库。
- *
- * 为什么要有这条路由：草稿要与文字同等对待（跨会话、跨刷新都能恢复），而草稿记录必须小到能随手写，
- * 所以草稿里只允许存 `{attachmentHash, name, mimeType, size}` 这类引用。引用要先有——于是附件本体
- * 在粘贴时上传，`GET /api/attachment/:hash` 再把它读回来。发送链路不需要任何改动：`PromptAttachment`
- * 早就支持 `attachmentHash`（队列撤回/重投用的是同一份引用）。
- *
- * 只登记一条路：请求体是裸字节（`application/octet-stream`），不走 JSON——base64 会再涨 1/3，
- * 20MB 的聊天上传上限乘上去比默认的 10mb JSON 闸还大，改 JSON 限额等于为了附件把全局放宽。
- */
 export function registerAttachmentUploadRoute(app: Express, getMaxBytes: (clientId: string) => number): void {
 	app.post("/api/attachment", async (req: Request, res) => {
 		const clientId = typeof req.query.clientId === "string" ? req.query.clientId : "";

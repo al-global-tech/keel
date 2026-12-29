@@ -1,4 +1,3 @@
-/// <reference lib="dom" />
 import { useSyncExternalStore } from "react";
 import { appSend } from "./app-globals";
 import type { ServerMessage } from "./types";

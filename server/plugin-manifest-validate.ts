@@ -90,8 +90,6 @@ export function validatePluginManifest(raw: unknown, dirName: string): ManifestV
 		apiVersion = av;
 	}
 
-	// alwaysOn: 声明为「无客户端连接时也应在宿主启动时激活」的常驻插件。
-	// 缺省 false —— 未声明的插件继续走懒激活（首个 WS attach 时）。
 	if (o.alwaysOn !== undefined && typeof o.alwaysOn !== "boolean") {
 		warnings.push({
 			path: "alwaysOn",
@@ -100,9 +98,6 @@ export function validatePluginManifest(raw: unknown, dirName: string): ManifestV
 		});
 	}
 
-	// agentToolsDefaultOn: 插件 AI 工具是否默认进入对话上下文。
-	// 缺省 false（默认关）—— 未声明的插件工具默认不进对话，需用户在设置里手动打开；
-	// 设为 true 即 opt-in（默认开），适用于希望开箱即用的插件。
 	if (o.agentToolsDefaultOn !== undefined && typeof o.agentToolsDefaultOn !== "boolean") {
 		warnings.push({
 			path: "agentToolsDefaultOn",

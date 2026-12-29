@@ -30,7 +30,6 @@ type QuickSettingsSlice = Pick<
 	| "subagentModels"
 >;
 
-/** 设置页「快捷短语与对话入口」Tab。 */
 export function QuickTab({
 	settings,
 	onPatch,
@@ -317,7 +316,7 @@ export function QuickTab({
 
 			{activeTab === "complete" && (
 				<div className="prompt-d-list">
-					{/* 开关 */}
+					{}
 					<div className={`prompt-d-item${(settings.composerCompleteEnabled ?? true) ? "" : " off"}`}>
 						<div
 							className="prompt-d-row"
@@ -398,7 +397,7 @@ export function QuickTab({
 						</div>
 					</div>
 
-					{/* 下拉与参数 */}
+					{}
 					<div className="prompt-d-item">
 						<div className="prompt-d-row" style={{ cursor: "default" }}>
 							<span className="prompt-d-main">
@@ -475,7 +474,7 @@ export function QuickTab({
 						</div>
 					</div>
 
-					{/* 提示词 */}
+					{}
 					<div className={`prompt-d-item${openCompleteField === "prompt" ? " expanded" : ""}`}>
 						<div
 							className="prompt-d-row"
@@ -547,7 +546,7 @@ export function QuickTab({
 						)}
 					</div>
 
-					{/* 参考风格/示例：原地折叠 + 点击内容变输入框 */}
+					{}
 					<div className={`prompt-d-item${openCompleteField === "ref" ? " expanded" : ""}`}>
 						<div
 							className="prompt-d-row"

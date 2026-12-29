@@ -2,7 +2,6 @@ import { Worker } from "node:worker_threads";
 
 const SAB_BYTES = 16 * 1024 * 1024;
 
-/** @param {{timeoutMs?: number}} [opts] */
 export function createSyncHttp(opts = {}) {
 	const timeoutMs = Number(opts.timeoutMs ?? 25_000);
 	let worker = null;

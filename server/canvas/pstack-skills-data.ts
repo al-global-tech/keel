@@ -1,10 +1,3 @@
-/**
- * 画布 Pstack 技能目录（服务端视图）。
- *
- * 内容只在 `pstack-skills-content.ts` 存一份，这里补中文名——服务端渲染画布节点标题、
- * 拼中文提示词时用它，不参与前端 i18n。前端视图见
- * `web/src/components/canvas/pstack-skills-data.ts`。
- */
 import {
 	PSTACK_SKILLS_CONTENT,
 	type PstackCategory,
@@ -44,7 +37,6 @@ export const PSTACK_CATEGORIES: Record<PstackCategory, { zh: string; en: string 
 	},
 };
 
-/** 每个技能的中文显示名，键与 `PSTACK_SKILLS_CONTENT[].id` 一一对应。 */
 const PSTACK_NAMES_ZH: Record<string, string> = {
 	architect: "架构规约与模块先行",
 	arena: "方案竞斗与杂交优胜",

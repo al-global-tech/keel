@@ -1,7 +1,6 @@
 import { defineView } from "./sdk/index.mjs";
 import { makeT } from "./i18n.mjs";
 
-/** 视图文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
 function relTime(iso) {

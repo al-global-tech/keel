@@ -15,8 +15,7 @@ export function makeAskUserQuestionTool(
 	return {
 		name: ASK_USER_QUESTION_TOOL_NAME,
 		label: "Ask the user",
-		// 问卷卡片只由顶层 toolCall 的 details 渲染：脚本里调用会真的把问题挂起，但界面上没有卡片，
-		// 模型只会等到超时（#1189）。判据单源在 `core/contracts/tool-surface.ts`。
+
 		...(isTranscriptCardTool(ASK_USER_QUESTION_TOOL_NAME) ? { exposure: "model-only" as const } : {}),
 		description: "Ask the user 1-3 questions via interactive dialog.",
 		promptSnippet: "clarify ambiguous requirements or confirm a decision with the user",

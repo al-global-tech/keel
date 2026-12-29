@@ -1,7 +1,3 @@
-/*
- * 会话 recap 的输入框上方一行（方案 B：折叠一行 / 展开一段三段卡）。
- * 只消费 `useRecap()` 的结果；不改协议、不写会话记录，也不在这里决定何时生成。
- */
 import { memo, useCallback, useEffect, useState, type RefObject } from "react";
 import { copyText } from "../clipboard";
 import { HostIcon } from "../host-icon";
@@ -30,14 +26,14 @@ export const RecapBar = memo(function RecapBar({
 }: {
 	context: RecapContext;
 	streaming: boolean;
-	/** 供 `use-composer-resize` 量高：这一行属于「输入框上方那条带子」。 */
+
 	rowRef?: RefObject<HTMLDivElement | null>;
 }) {
 	const t = useT();
 	const { locale } = useI18n();
 	const settings = useRecapSettings();
 	const { entry, phase, error, stale, refresh } = useRecap(context, settings, streaming);
-	// 展开偏好与开关/模型同住一份设置：切视图或组件重挂载后保持原状，也不怕移动端输入区重排。
+
 	const open = settings.expanded;
 	const [copied, setCopied] = useState(false);
 
@@ -68,7 +64,6 @@ export const RecapBar = memo(function RecapBar({
 		});
 	}, [entry, labels.goal, labels.next, labels.now]);
 
-	// 空会话没有可回顾的正文：既不留空行，也不发一次注定 404 的请求（还会吃掉 40s 冷却）。
 	if (!settings.enabled || context.revision <= 0) return null;
 	if (!settings.model) {
 		return (
@@ -88,7 +83,7 @@ export const RecapBar = memo(function RecapBar({
 				aria-controls={hasEntry ? CARD_ID : undefined}
 				title={hasEntry ? t("recapOpen") : t("recapEmpty")}
 				onClick={() => {
-					// 生成中还没有可展开的内容：这一下什么都不做，别把「等」误判成「再来一次」。
+
 					if (!hasEntry) {
 						if (!loading) refresh();
 						return;

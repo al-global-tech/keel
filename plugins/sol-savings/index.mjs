@@ -59,14 +59,6 @@ function findLedgerPath(sid, agentDir) {
 	return found;
 }
 
-/**
- * 尝试解析会话的真实持久化 sessionId（UUID）。
- * 优先取显式 sessionId；若为客户端内部序号（c1/c2），则根据消息时间戳与工具调用 ID 映射到物理 session 文件。
- * 扫描结果记忆化（见 resolveCache）：同一会话重复调用直接命中缓存，不会重复全盘扫描。
- * @param {string | null} [conversationId]
- * @param {any[]} [messages]
- * @param {string} [agentDir]
- */
 export function resolveSessionId(conversationId = null, messages = [], agentDir = getAgentDir()) {
 	if (!conversationId) return null;
 	if (typeof conversationId === "string" && conversationId.length > 20 && conversationId.includes("-")) {
@@ -158,14 +150,6 @@ export function resolveSessionId(conversationId = null, messages = [], agentDir 
 	return hit;
 }
 
-/**
- * 从 SoL-Pi 的物理账本 ledger.jsonl 中直接读取真实的节省数据。
- * SoL-Pi 在 API 请求投影层（pi.on("context")）动态替换大输出，绝不就地改写会话历史 messages，
- * 真实的打包截断与 Token 削减全部记录在 <sessionDir>/sol-pi/<sessionId>/observation-pack/ledger.jsonl 中。
- * @param {string | null} [conversationId]
- * @param {string} [agentDir]
- * @param {any[]} [messages]
- */
 export function getSavingsFromLedger(conversationId = null, agentDir = getAgentDir(), messages = []) {
 	if (!conversationId) return null;
 	if (!existsSync(join(agentDir, "sessions"))) return null;
@@ -219,12 +203,6 @@ export function getSavingsFromLedger(conversationId = null, agentDir = getAgentD
 	return null;
 }
 
-/**
- * 从当前对话消息快照或 SoL-Pi 账本中分析 SoL-Pi 节省情况。
- * @param {any[]} [messages]
- * @param {string | null} [conversationId]
- * @param {string} [agentDir]
- */
 export function analyzeSolSavings(messages = [], conversationId = null, agentDir = getAgentDir()) {
 	let latestPlan = null;
 	for (let i = messages.length - 1; i >= 0; i--) {
@@ -394,21 +372,7 @@ export function saveSolPiConfig(patch = {}) {
 			current = JSON.parse(readFileSync(configPath, "utf8"));
 		} catch {}
 	}
-	/**
-	 * 落盘配置：基础开关 + 可选的 EPR（证据保全压缩）辅模型。
-	 * provider/model 只在用户显式设置过时存在，必须声明为可选 —— 否则 TS 从字面量
-	 * 推断出的返回类型里没有这两个字段，调用方（单测/设置页）一读就报 TS2551。
-	 * @type {{
-	 *   version: number,
-	 *   observationPack: boolean,
-	 *   onlineContextCompact: boolean,
-	 *   actionFusion: boolean,
-	 *   evidencePreservingReducer: boolean,
-	 *   cacheWriteReadRatio: number,
-	 *   evidencePreservingReducerProvider?: string,
-	 *   evidencePreservingReducerModel?: string,
-	 * }}
-	 */
+
 	const updated = {
 		version: current.version || 1,
 		observationPack:

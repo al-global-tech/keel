@@ -40,10 +40,6 @@ function globToRegExp(pattern: string): RegExp {
 	return new RegExp(`^${escaped}$`, "i");
 }
 
-/**
- * 文件系统工具插件（read / write / edit / ls / grep / find）：
- * 纯粹依赖 `ctx.get("execBackend")`，与底层运行位置（本地/SSH/沙盒）完全解耦。
- */
 export function createFsToolsPlugin(): PluginDef {
 	return {
 		id: "plugin-fs-tools",

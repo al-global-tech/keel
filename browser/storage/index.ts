@@ -40,25 +40,25 @@ export interface BrowserSettings {
 	searchEngine: string;
 	theme: string;
 	newTabOpenMode: string;
-	/** 网页翻译引擎：tencent（腾讯翻译，国内可直连）/ google（谷歌手页翻译）；下线的 edge 已在 normalize 里迁到默认 */
+
 	translateEngine: TranslateEngine;
-	/** 网页翻译目标语言（zh-CN 为默认），取自 `TRANSLATE_TARGETS` 白名单 */
+
 	translateTarget: TranslateTarget;
-	/** 页面语言与目标语言不同时，自动弹「要翻译吗？」胶囊（Edge 同款行为，可关） */
+
 	translateAutoPrompt: boolean;
-	/** 历史字段：悬浮圆钮已下线（工具全在外壳工具行），读写保留只为不让旧 settings.json 报错 */
+
 	smartDock: boolean;
 	customScrollbar: boolean;
 	officeEnabled: boolean;
 	shortcuts: Record<string, string>;
-	/** 启动时使用的界面模式（agent / browser / split）；运行期切换不写回这里 */
+
 	defaultMode: BrowserMode;
 	splitRatio: number;
 	agentUrl: string;
 	aiControl: boolean;
 	allowShot: boolean;
 	allowEval: boolean;
-	/** Agent 页面脚本注入总开关（脚本本身不做能力/体积/条数限制） */
+
 	allowScripts: boolean;
 	sitePermissions: Record<string, boolean>;
 }
@@ -117,7 +117,7 @@ function settings(value: unknown, base = DEFAULT_SETTINGS): BrowserSettings {
 	const next = { ...base, shortcuts: { ...base.shortcuts }, sitePermissions: { ...base.sitePermissions } };
 	for (const key of ["searchEngine", "theme", "newTabOpenMode"] as const)
 		if (typeof value[key] === "string") next[key] = value[key];
-	// 翻译：引擎与目标语言都只收白名单值（非法值退回默认、下线的 edge 迁到当前默认，不让设置文件决定行为）
+
 	next.translateEngine = normalizeTranslateEngine(value.translateEngine ?? base.translateEngine);
 	next.translateTarget = normalizeTranslateTarget(value.translateTarget ?? base.translateTarget);
 	for (const key of [
@@ -133,7 +133,7 @@ function settings(value: unknown, base = DEFAULT_SETTINGS): BrowserSettings {
 		if (typeof value[key] === "boolean") next[key] = value[key];
 	if (["browser", "agent", "split"].includes(String(value.defaultMode)))
 		next.defaultMode = value.defaultMode as BrowserMode;
-	// 旧版本把「上次使用的模式」存进 mode；迁移成启动默认模式，老用户升级后启动行为不变
+
 	else if (["browser", "agent", "split"].includes(String(value.mode))) next.defaultMode = value.mode as BrowserMode;
 	if (typeof value.splitRatio === "number" && Number.isFinite(value.splitRatio))
 		next.splitRatio = Math.max(0.15, Math.min(0.85, value.splitRatio));
@@ -289,7 +289,7 @@ export class BrowserStorage {
 		this.write("passwords", encoded);
 		return true;
 	}
-	/** TOTP 保管库：与密码同一条加密口径（safeStorage，`enc:` 前缀），不可用则拒绝保存。 */
+
 	private decodeTotp(value: unknown): TotpEntry[] {
 		if (!Array.isArray(value)) throw new Error("Invalid TOTP data");
 		this.requireEncryption();
@@ -329,12 +329,7 @@ export class BrowserStorage {
 		);
 		return entries;
 	}
-	/**
-	 * Passkey 保管库：同一条 safeStorage 口径，但只加密 `privateKey`。
-	 *
-	 * 其余字段（rpId / 账号名 / 凭据 id）不是秘密，留着明文才能在锁定时也能列出条目；
-	 * 真正的凭据材料只有 `privateKey` 一份，它还是能登录网站的唯一东西。
-	 */
+
 	listPasskeys(): StoredPasskey[] {
 		const value = this.read("passkeys");
 		if (value === undefined) return [];

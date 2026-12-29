@@ -1,6 +1,5 @@
 import { useI18n, useT } from "../../../i18n";
 
-/** 后台 bash 任务（bg_task）完成后的结果卡：命令 / 退出码 / 截断原因 / 日志路径。 */
 export function BackgroundJobCard({
 	details,
 }: {

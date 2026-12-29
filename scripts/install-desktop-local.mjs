@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * 自动检测当前操作系统与架构 → 构建桌面端 → 打包对应安装包 → 自动打开安装。
- *
- * 用法：
- *   npm run install:desktop              # 构建 → 打包当前平台安装包 → 自动打开安装
- *   npm run install:desktop -- --no-build # 跳过前置构建，直接用现有产物打包并打开安装
- *   npm run install:desktop -- --no-open  # 只打包，不自动打开安装包
- */
+
 import { spawn } from "node:child_process";
 import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -15,11 +8,6 @@ import { npmCall, runCollect } from "./lib/npm-cli.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * 根据当前操作系统与 CPU 架构解析 electron-builder 打包目标与产物后缀。
- * @param {NodeJS.Platform} platform
- * @param {string} arch
- */
 export function resolveDesktopTarget(platform = process.platform, arch = process.arch) {
 	const archFlag = arch === "arm64" ? "--arm64" : arch === "x64" ? "--x64" : null;
 	if (platform === "darwin") {
@@ -52,11 +40,6 @@ export function resolveDesktopTarget(platform = process.platform, arch = process
 	throw new Error(`不支持的桌面平台: ${platform}`);
 }
 
-/**
- * 在 release 目录中定位本次构建出的当前版本安装包。
- * @param {string} releaseDir
- * @param {{ platform?: NodeJS.Platform, arch?: string, version: string, productName?: string }} options
- */
 export function findDesktopInstaller(
 	releaseDir,
 	{ platform = process.platform, arch = process.arch, version, productName = "keel" },
@@ -88,11 +71,6 @@ export function findDesktopInstaller(
 	return candidates[0].fullPath;
 }
 
-/**
- * 构造不同系统下打开安装包的命令描述。
- * @param {string} installerPath
- * @param {NodeJS.Platform} platform
- */
 export function buildOpenInstallerCommand(installerPath, platform = process.platform) {
 	if (platform === "darwin") {
 		return { command: "open", argv: [installerPath], detached: false };

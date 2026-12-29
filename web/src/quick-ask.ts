@@ -23,13 +23,10 @@ export function openQuickAsk(request: QuickAskOpenRequest = {}): void {
 	window.dispatchEvent(new CustomEvent<QuickAskOpenRequest>(QUICK_ASK_OPEN_EVENT, { detail: request }));
 }
 
-/** Default prompt body is model content, kept verbatim regardless of UI language (data). */
 export function explainSelectionPrompt(template: string | undefined, input: string): string {
 	return (template?.trim() || "解释下: {{input}}").replaceAll("{{input}}", () => input);
 }
 
-// Language names are prompt payload and native self-names in the picker: verbatim in every UI
-// language (data).
 const LANGUAGE_NAMES: Record<string, string> = {
 	zh: "Simplified Chinese",
 	"zh-CN": "Simplified Chinese",
@@ -162,7 +159,6 @@ export function appendQuickAskQuestion(
 	return [...history, { role: "user", content, ...(fresh.length ? { attachments: fresh } : {}) }];
 }
 
-/** 实时上下文开关：同一来源（按 attachment id）只保留最新一份快照，避免每轮提问重复占用上下文预算。 */
 export function stripQuickAskAttachment(messages: QuickAskMessage[], attachmentId: string | null): QuickAskMessage[] {
 	if (!attachmentId) return messages;
 	let changed = false;

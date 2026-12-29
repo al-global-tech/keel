@@ -54,7 +54,6 @@ let srcSearch = ''
 let srcOnlyPinned = false
 let srcSearchTimer: number | null = null
 
-// 本机 Chrome 探测（真浏览器抓取是可选能力：没装就不显示入口，不捆绑安装）
 const chromeState = { checked: false, found: false, path: null as string | null }
 async function refreshChromeState() {
   try {
@@ -687,7 +686,6 @@ function renderShelf() {
   })
 }
 
-
 let checkResults: CheckResult[] = []
 let checking = false
 let checkStop = false
@@ -876,7 +874,6 @@ function paintCheck() {
   })
 }
 
-
 let scanning = false
 let scanStop = false
 
@@ -952,7 +949,6 @@ async function scanSources(onlyUnchecked = false, mode: CheckMode = 'search'): P
   paintCheck()
 }
 
-
 const DEAD_READ_REASON = /没有正文规则|不是正文而是站点提示|正文需要 WebJS|正文页异常|正文规则未解析|没有搜索规则|人机验证|网络不可达/
 
 function markDeadOnRead(reason: string): boolean {
@@ -1002,7 +998,6 @@ async function markUnreadable(sourceUrl: string, reason: string) {
     `已把「${src.bookSourceName}」标为废源（搜索/发现跳过、书源页默认隐藏）——想继续用它：书源页取消“隐藏废源”，或点它那行的「标回可用」；想彻底清掉：点「删除废源」`,
   )
 }
-
 
 let exSourceUrl = ''
 let exKinds: ExploreKind[] = []
@@ -1457,7 +1452,6 @@ function paintExploreList() {
   })
   $('#ex-next')?.addEventListener('click', () => void nextExplorePage())
 }
-
 
 function purgeSource(url: string): number {
   sourceStore.remove(url)

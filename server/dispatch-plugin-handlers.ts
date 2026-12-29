@@ -37,17 +37,12 @@ export interface PluginDispatchContext {
 	confirmPluginInstallHelper: (items: Array<{ id: string; source: string }>) => Promise<boolean>;
 }
 
-/** `extension_inventory` 的 MCP 监听：`DispatchSession` 自己不带 watch 时按客户端现装一份。 */
 interface InventoryWatchEntry {
 	watch: McpInventoryWatch;
 	send: (msg: ServerMessage) => void;
 }
 const inventoryWatches = new Map<string, InventoryWatchEntry>();
 
-/**
- * MCP 清单：会话自带（老树 `listMcpServers`）优先，否则走宿主句柄（core 端口登记的那一份投影）。
- * 两路都只读配置 + 连接域健康，不新建连接。
- */
 function readDispatchMcpServers(cs: DispatchSession | undefined): UiMcpServer[] {
 	try {
 		const list = (cs as unknown as { listMcpServers?: (cwd?: string) => { servers: UiMcpServer[] } })?.listMcpServers;
@@ -58,7 +53,6 @@ function readDispatchMcpServers(cs: DispatchSession | undefined): UiMcpServer[] 
 	return currentCorePluginsHandle()?.listMcpServers().servers ?? [];
 }
 
-/** 首次查询即启动监听（只读，`gitWatch` 式防抖）：路径取自同一份清单，不另外拼。 */
 function watchDispatchMcpInventory(
 	clientId: string | undefined,
 	cs: DispatchSession | undefined,
@@ -221,12 +215,12 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 					emit: (m) => send(m),
 					done: async (ok, info) => {
 						if (ok) {
-							// 安装即启用：出厂默认把一批插件放在 disabledPlugins 里，不摘掉会变成「装了却找不到」
+
 							if (jobAction === "install") {
 								try {
 									await cs?.enableInstalledPlugin?.(pluginId);
 								} catch (err) {
-									// 设置落盘失败时 commitSettings 已发过错误 notice，这里不阻断后面的重载与成功回执
+
 									console.warn(`[plugins] enable after install failed (${pluginId}):`, err);
 								}
 							}
@@ -372,9 +366,7 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 			return true;
 		}
 		case "extension_inventory": {
-			// #885 T1/健康/自动刷新：只读聚合三类来源，不改运行时、不触发重载。
-			// 健康来自 listMcpServers 已有 status/error/tools（bridge 连接结果，只读，不新建连接）。
-			// 首次查询即启动 mcp.json 监听（gitWatch 式防抖），变化发 extension_inventory_changed，前端自动重拉。
+
 			const reqId = typeof msg.reqId === "number" ? msg.reqId : 0;
 			void (async () => {
 				try {
@@ -412,7 +404,7 @@ export function handlePluginMessage(msg: ClientMessage, ctx: PluginDispatchConte
 							})),
 						getDisabledPlugins: () => disabledPlugins,
 						getMcpServers: () => mcpServersToInput(mcpServers),
-						// 只读 probe 预留：生产直接用 list 信息，不新建连接；单测注入失败 probe 验证 error 不抛。
+
 					});
 					send({
 						type: "extension_inventory_data",

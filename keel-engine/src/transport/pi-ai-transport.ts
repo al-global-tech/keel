@@ -167,9 +167,9 @@ function toModelInfo(m: Model<string>): ModelInfo {
 }
 
 export interface PiAiTransportOptions {
-	/** 传入已装配好的 pi-ai `Models`（生产可由 auth/models-store 构造，测试可直接注 fauxProvider）。 */
+
 	models?: Models;
-	/** 可选 agentDir：未传 `models` 时自动挂载内置 providers 并从 `<agentDir>/auth.json` 读取 API Key。 */
+
 	agentDir?: string;
 }
 
@@ -183,10 +183,6 @@ function resolveCustomApiKey(rawKey: unknown, authKey?: string): string | undefi
 	return authKey;
 }
 
-/**
- * 构建带内置 providers 与 `<agentDir>/models.json` 自定义 providers 的 pi-ai `Models` 实例
- * （同时从 `<agentDir>/auth.json` 载入凭据）。
- */
 export async function createDefaultPiAiModels(agentDir?: string): Promise<Models> {
 	const credentials = new InMemoryCredentialStore();
 	const authKeys = new Map<string, string>();
@@ -204,7 +200,7 @@ export async function createDefaultPiAiModels(agentDir?: string): Promise<Models
 					}
 				}
 			} catch {
-				// Ignore malformed auth.json; providers still fall back to env vars.
+
 			}
 		}
 	}
@@ -299,7 +295,7 @@ export async function createDefaultPiAiModels(agentDir?: string): Promise<Models
 					);
 				}
 			} catch {
-				// Ignore malformed models.json so built-in providers remain usable.
+
 			}
 		}
 	}
@@ -307,9 +303,6 @@ export async function createDefaultPiAiModels(agentDir?: string): Promise<Models
 	return models;
 }
 
-/**
- * 整个 `server/core/runtime-engine` 中唯一允许直接依赖 `@earendil-works/pi-ai` 的适配层。
- */
 export class PiAiTransport implements ModelTransport {
 	private models: Models | null;
 	private readonly agentDir?: string;
@@ -375,8 +368,7 @@ export class PiAiTransport implements ModelTransport {
 		const eventStream = models.streamSimple(model, context, {
 			signal: req.signal,
 			...(reasoning ? { reasoning } : {}),
-			// OpenCode 系 provider 要求 `x-opencode-session` 路由头（pi-ai 只在给了 sessionId 时才补），
-			// 缺了会直接 400 MissingSessionID；pi 自己的会话一直带着，keel 以前没传。
+
 			...(req.sessionId ? { sessionId: req.sessionId } : {}),
 		});
 

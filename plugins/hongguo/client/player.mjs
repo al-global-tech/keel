@@ -1,4 +1,3 @@
-/** Native pi-web-ui player. The video element stays mounted across layout changes. */
 const revision = new URL(import.meta.url).search;
 const [{ css }, stateTools, i18nTools] = await Promise.all([
 	import(`./styles.mjs${revision}`),
@@ -135,7 +134,7 @@ export function createPlayer(host, options = {}) {
 	const previousPadding = new Map();
 	const writtenPadding = new Map();
 	const pendingScripts = new Map();
-	/** UI copy: language resolution / fallback / interpolation live in the SDK; this only reads the active locale. */
+
 	const t = makeT(() => host.getLocale?.());
 	const savePrefs = () => {
 		prefs.mode = state.mode;
@@ -285,7 +284,7 @@ export function createPlayer(host, options = {}) {
 			try {
 				if (owner.hasPointerCapture?.(event.pointerId)) owner.releasePointerCapture(event.pointerId);
 			} catch {
-				/* capture can already be lost on close */
+
 			}
 			root.classList.remove("hg-dragging");
 			gestureCleanup = null;
@@ -300,7 +299,7 @@ export function createPlayer(host, options = {}) {
 		try {
 			owner.setPointerCapture?.(event.pointerId);
 		} catch {
-			/* synthetic events may have no active pointer */
+
 		}
 		gestureCleanup = () => stop();
 	}
@@ -670,8 +669,7 @@ export function createPlayer(host, options = {}) {
 			} catch (error) {
 				if (version !== playVersion || destroyed) return;
 				overlay.textContent = "";
-				// 只有「自动播放被拦」才是「点一下就能看」；其余是媒体真出不来（源坏了 / 解码不了 /
-				// 请求被截断），必须如实报错 —— 否则用户按提示去点播放，点了没反应，只能以为坏了。
+
 				if (error?.name === "NotAllowedError") {
 					message(t("pressPlay"));
 					playGate();
@@ -687,13 +685,7 @@ export function createPlayer(host, options = {}) {
 			renderControls();
 		}
 	}
-	/**
-	 * 自动播放被浏览器策略拦下时的兜底：屏幕中间给一个**真按钮**。
-	 *
-	 * 原来的做法只在状态栏写一句「点击视频播放按钮开始观看」，而播放器上唯一能点的只有
-	 * 原生控制条左下角那个小三角 —— 悬浮窗里几乎看不见，用户点了中间的提示文字毫无反应，
-	 * 就变成「有的能播、这部不行」。这里的点击是真实手势，`play()` 必然放行。
-	 */
+
 	function playGate() {
 		if (!overlay) return;
 		overlay.textContent = "";
@@ -723,7 +715,7 @@ export function createPlayer(host, options = {}) {
 		const index = state.episodes.findIndex((row) => row.id === state.current?.id);
 		if (index < 0) return;
 		const step = offset < 0 ? -1 : 1;
-		// 相邻集里可能有不可播的集数：按方向找最近一个能播的，而不是直接卡在坏集上。
+
 		for (let i = index + step; i >= 0 && i < state.episodes.length; i += step) {
 			const next = state.episodes[i];
 			if (next && next.playable !== false) {
@@ -762,7 +754,7 @@ export function createPlayer(host, options = {}) {
 			);
 		return poster;
 	}
-	/** 剧场卡片：剧集 / 演员两种形态，点击直接进剧或进演员作品列表。 */
+
 	function dramaCard(item) {
 		const actor = item.kind === "actor";
 		const poster = posterOf(item, actor);
@@ -780,7 +772,7 @@ export function createPlayer(host, options = {}) {
 			{ class: actor ? "hg-card hg-person-card" : "hg-card", title: item.title },
 		);
 	}
-	/** 记录卡：本体是打开按钮，右上角移除键是兄弟节点（按钮不能嵌套按钮）。 */
+
 	function historyCard(record) {
 		const percent = progressPercent(record);
 		const poster = posterOf(record, false);
@@ -977,7 +969,7 @@ export function createPlayer(host, options = {}) {
 			{ class: state.tab === "history" ? "hg-cards hg-history" : "hg-cards" },
 			rows.map((item) => (state.tab === "history" ? historyCard(item) : dramaCard(item))),
 		);
-		// 打开插件就能一跳续播：最近一条没看完的记录放在剧场首屏，不用先进记录列表。
+
 		const resumeRecord = state.tab === "history" || state.query || state.actor ? null : latestUnfinished(history);
 		const emptyText =
 			state.tab === "history"
@@ -1091,7 +1083,7 @@ export function createPlayer(host, options = {}) {
 			state.series = {
 				...item,
 				...data.series,
-				// "未命名短剧" is the server-side placeholder title (data contract, not UI copy)
+
 				title: data.series?.title && data.series.title !== "未命名短剧" ? data.series.title : item.title,
 				cover: data.series?.cover || item.cover,
 			};
@@ -1101,7 +1093,7 @@ export function createPlayer(host, options = {}) {
 				number: episode.number ?? index + 1,
 			}));
 			const record = history[item.id];
-			// 记录的集数若已不可播，退到最近一集能播的，不要把用户直接丢到失败上。
+
 			const first =
 				state.episodes.find((episode) => episode.id === record?.episodeId && episode.playable !== false) ??
 				state.episodes.find((episode) => episode.playable !== false);

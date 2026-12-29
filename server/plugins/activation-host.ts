@@ -1,4 +1,3 @@
-/** 激活期宿主装配：`PluginActivationHost` 表面契约、PluginHost 依赖对象与失效守卫；不 import 入口。 */
 import type { Request, Response } from "express";
 import { normalizePluginChatAttachments } from "../plugin-chat-attachments.js";
 import { guardPluginFacade } from "../plugin-facade.js";
@@ -27,9 +26,9 @@ import {
 	type PluginToolEvent,
 } from "./contracts.js";
 import type { PluginGrantsStore } from "../plugin-grants.js";
-/** `createPluginHost` 需要的管理器类型，避免子模块反向 import 入口。 */
+
 type HostManager = Parameters<typeof createPluginHost>[0]["manager"];
-/** 激活期用到的管理器表面：字段转发原对象（Map/Set 同一引用），方法用箭头函数转发以保持 `this`；形状只服务 activatePlugin。 */
+
 export interface PluginActivationHost {
 	readonly attempted: Set<string>;
 	readonly loaded: Map<string, LoadedPlugin>;
@@ -63,7 +62,7 @@ export interface PluginActivationHost {
 	removeUiItem(pluginId: string, itemId: string): void;
 	waitRunEnd(conversationId: string, timeoutMs: number, runId?: string): Promise<boolean>;
 }
-/** 激活期本地的处理器集合与运行时对象（由 `activatePlugin` 创建并最终登记）。 */
+
 export interface ActivationHostInput {
 	readonly info: UiPluginInfo;
 	readonly dir: string;
@@ -205,7 +204,7 @@ export function createActivationHost(
 		removeUiItem: (pluginId, id) => self.removeUiItem(pluginId, id),
 		waitRunEnd: (conversationId, timeoutMs, runId) => self.waitRunEnd(conversationId, timeoutMs, runId),
 	});
-	// 失效语义：只拒出站/会话/UI 类调用，返回同形状拒绝值；登记类交给副作用栈收口。
+
 	const staleNotes = new Set<string>();
 	const guardedHost = guardPluginFacade(host, {
 		isCurrent: input.isCurrent,

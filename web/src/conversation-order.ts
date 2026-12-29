@@ -10,21 +10,17 @@ export interface ConversationOrderTarget {
 	path?: string;
 	parentId?: string;
 	pinned?: boolean;
-	/** 最近活动时间（引擎输出也会推高它）：只用来「首次落位/兜底」，不能拿来排序。 */
+
 	modified?: number;
-	/** 用户创作时间（最后一条用户消息 / 带时间的改名）：排序只看它，缺省回落 `modified`。 */
+
 	editedAt?: number;
-	/**
-	 * 排序族：**最高优先级**（越小越靠上，缺省 0）。
-	 * 0 = 打开行（当前对话 / 驻留中的会话），1 = 历史行 —— 族内仍按 pinned → editedAt → promoted → key 排。
-	 * 族优先级只在这里裁（设计稿 `design/2026-12-22-session-row-unification.md` §2.6），调用方不再自己拼分族数组。
-	 */
+
 	family?: number;
 }
 
 interface Position {
 	key: number;
-	/** 排序键：用户创作时间（见 `editedAt`）。 */
+
 	orderedAt: number;
 	promoted: number;
 	sessionId?: string;
@@ -43,7 +39,7 @@ export class ConversationOrder {
 	private listeners = new Set<() => void>();
 	private submittedEvents = new Set<string>();
 	private persistedPromoted = new Map<string, number>();
-	/** 渲染期学到的别名只打脏标记：同步写 sessionStorage 不能发生在渲染里。 */
+
 	private persistedDirty = false;
 
 	constructor(private readonly onPersist?: () => void) {
@@ -87,16 +83,11 @@ export class ConversationOrder {
 		this.onPersist?.();
 	}
 
-	/**
-	 * 只登记「要落盘」，真正的写盘交给 flush（debounce）。`remember()` 会在渲染期被调用，
-	 * 那里写 sessionStorage / 发 PUT 就是「读路径带副作用」：渲染被丢弃、StrictMode 双跑都会改变状态。
-	 */
 	private markPersistedDirty() {
 		this.persistedDirty = true;
 		this.onPersist?.();
 	}
 
-	/** debounce 出口调用：把渲染期登记的持久值一次性写回 sessionStorage。 */
 	persistSessionCacheIfDirty() {
 		if (!this.persistedDirty) return;
 		this.writeSessionCache();
@@ -110,13 +101,7 @@ export class ConversationOrder {
 	getSnapshot = () => this.version;
 
 	private aliases(scope: string, target: ConversationOrderTarget): string[] {
-		// 身份单源（`session-identity.ts`）：排序与左栏去重必须用同一套键。
-		// 以前这里自己写一份 `session:`/`file:` 规则，在「裸 token 当 path」（universal 底座）
-		// 与「从规范文件名推导 uuid」两个边角上与单源分叉：同一条会话在运行/历史两种表示下
-		// 会各自排一个位置，表现就是切一次表示就跳一下。
-		// 命名空间保持原样（`conversation:` / `session:` / `file:`）：已落盘的顺序键不能失效。
-		// 「占位 sessionId」（引擎先拿对话 id 当 sessionId）不当会话身份：它永远不会匹配任何转录，
-		// 落了盘只会白占 512 名额（真实身份到了之后会再合并到同一个位置）。
+
 		const idKey = target.id ? normalize(target.id) : "";
 		return sessionIdentityKeys(target)
 			.filter((key) => !(idKey && key.startsWith("sid:") && key.slice(4) === idKey))
@@ -137,7 +122,7 @@ export class ConversationOrder {
 		const known = [
 			...new Set(candidates.filter((entry) => !sessionId || !entry.sessionId || entry.sessionId === sessionId)),
 		].sort((a, b) => a.key - b.key);
-		// 排序时间只认「开始对话/用户消息时间」（`editedAt`）；仅有磁盘路径而缺 `editedAt` 的旧/CLI 会话才回落 `modified`。
+
 		const edited = target.editedAt ?? (target.path ? target.modified : undefined);
 		const orderedAt = edited ?? 0;
 		const position: Position = known[0] ?? { key: this.nextKey++, orderedAt, promoted: 0 };
@@ -170,10 +155,7 @@ export class ConversationOrder {
 					if (!key.includes("]:conversation:")) addedPersistentAlias = true;
 				}
 			}
-			// **只打脏标记**：`remember()` 会在渲染期被调用（`buildProjectTreeModel` 在 `useMemo` 里跑），
-			// 这里同步写盘就是「渲染被丢弃也会改状态」。以前这条路径直接调 `savePromoted()`，
-			// 于是「发送时还不知道转录路径、历史帧到了才学到 `file:` 别名」这个最常见的序列
-			// 每次都会在渲染期同步落一次盘。真正写盘只走 debounce 出口。
+
 			if (addedPersistentAlias) this.markPersistedDirty();
 		}
 		if (target.parentId) {
@@ -314,7 +296,7 @@ function flushConversationOrderSync(keepalive = false) {
 		clearTimeout(syncTimer);
 		syncTimer = null;
 	}
-	// 渲染期只打了脏标记：把那一批持久值在这里（唯一写盘出口）落下。
+
 	conversationOrder.persistSessionCacheIfDirty();
 	if (!syncPending || typeof window === "undefined") return;
 	syncPending = false;
@@ -381,8 +363,7 @@ export function recordUserPrompt(
 		root = parent;
 	}
 	const targetCwd = root?.cwd ?? state.cwd;
-	// 只记**项目作用域**（`("all", 项目 cwd)`）：左栏按项目混排所有引擎，读的就是这一个。
-	// 以前同一个发送还往 `(engine, cwd)` 写一份，没有任何渲染方读它，却会把持久化表的 512 名额翻倍。
+
 	const allScope = conversationOrderScope("all", targetCwd);
 	conversationOrder.observe(allScope, ancestry, false);
 	conversationOrder.promote(allScope, target, eventId);

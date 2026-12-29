@@ -13,7 +13,6 @@ type ContextSlice = Pick<
 	"softCapTokens" | "softCapByModel" | "retryMaxAttempts" | "steeringMode" | "followUpMode" | "parallelReminderEnabled"
 >;
 
-/** 智能体控制：上下文压缩预算、模型重试与队列投递策略。 */
 export function ContextQueueTab({
 	settings,
 	onPatch,
@@ -41,7 +40,7 @@ export function ContextQueueTab({
 	const [newCapModel, setNewCapModel] = useState<string>("");
 	const [newCapTokens, setNewCapTokens] = useState<string>("");
 	const modelGroups = useMemo(() => groupModelsByProvider(models), [models]);
-	// 候选为空（没有模型，或全部被禁用）时才让人手写键，否则下拉里一个选项都没有就成了死路。
+
 	const showManualModel = modelGroups.length === 0;
 	const addOverride = () => {
 		const id = newCapModel.trim();

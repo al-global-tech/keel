@@ -74,7 +74,7 @@ export type DesktopAccess = {
 	local?: boolean;
 	groupId?: string;
 };
-/** Only the app's own fixed desktop page may keep the host origin; relayed pages remain opaque. */
+
 export function isLocalDesktopAccess(access: DesktopAccess): boolean {
 	return access.local === true && !pageDeviceId();
 }
@@ -190,8 +190,7 @@ export async function openDeviceAccess(
 	const tab = shell?.openHub ? null : window.open("about:blank", "_blank");
 	if (!shell?.openHub && !tab) throw new Error(t("deviceAccessPopupBlocked"));
 	if (tab) {
-		// 取票要一次网络往返：先写一张「正在打开」的静态页，用户不会对着空白标签页发呆；
-		// 取票失败时这个标签页会被关掉，不会留下一张白板。
+
 		try {
 			tab.document.open();
 			tab.document.write(

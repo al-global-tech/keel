@@ -15,15 +15,14 @@ import {
 } from "./conversation-tool-names.js";
 import type { SubagentSecurityMode } from "../../../shared/protocol.js";
 
-// 协议单源：类型定义在 protocol.ts（前端也要用），这里只做转出沿用既有 import 路径。
 export type { SubagentSecurityMode };
 
 export interface SubagentSpawnExtra {
 	allowedTools?: string[];
 	securityMode?: SubagentSecurityMode;
-	/** 子会话转录落点（跟着主会话同一会话文件夹；显式给就按它（相对路径相对父会话目录解析））。 */
+
 	sessionDir?: string;
-	/** 跨引擎子代理：在哪个引擎上开会话（缺省 = 本引擎）。 */
+
 	engine?: string;
 }
 
@@ -35,8 +34,7 @@ export function resolveSecurityMode(
 	nameOrType?: string,
 	template?: { securityMode?: SubagentSecurityMode; name?: string },
 ): SubagentSecurityMode {
-	// 显式配置（含 normal）是权威声明：用户在设置页把「只读」关掉，就不能被模板名里的
-	// explore / review 这类关键字再推回去。启发式只服务「从未声明过」的模板。
+
 	if (template?.securityMode) {
 		return template.securityMode;
 	}

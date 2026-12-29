@@ -98,7 +98,7 @@ export function createDeviceConnector(options: DeviceConnectorOptions) {
 	async function pushPendingOutbox(ws: WebSocket): Promise<void> {
 		for (const item of options.recovery?.getPendingOutbox() ?? []) await sendOutboxEntry(ws, item);
 	}
-	/** 重发待投递结果：先把 attempts 落盘，再发帧（公告必须在落盘之后）。 */
+
 	async function sendOutboxEntry(ws: WebSocket, item: TaskOutboxEntry) {
 		await options.recovery?.markOutboxAttempt(item.id);
 		sendFrame(ws, {
@@ -360,8 +360,7 @@ export function createDeviceConnector(options: DeviceConnectorOptions) {
 						typeof frame.taskId === "string" &&
 						typeof frame.attemptId === "string"
 					) {
-						// Hub 已拒绝这条结果：本地归档是一次真值落盘，丢失的代价只是重发一次（fingerprint 幂等）。
-						// 中继的 message 回调是同步状态机，不能在这里 await，所以失败只记日志、绝不当成成功。
+
 						void Promise.resolve(
 							options.recovery?.quarantineOutbox(
 								frame.taskId,

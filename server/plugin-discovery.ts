@@ -63,7 +63,7 @@ export async function scanPlugins(host: PluginDiscoveryHost, lang?: () => Server
 			continue;
 		}
 		const stateDir = pluginStateDir(host.dataDir(), name);
-		// 老布局（状态住在代码目录）→ 状态目录，幂等；从此代码目录可自由重放
+
 		for (const movedFile of migratePluginState(host.dataDir(), name)) {
 			console.log(`[plugins] 插件 ${name} 的状态文件 ${movedFile} 已迁到 plugin-data/${name}/`);
 		}
@@ -145,7 +145,7 @@ export async function scanPlugins(host: PluginDiscoveryHost, lang?: () => Server
 				{ has: (k) => new PluginSecrets(host.dataDir(), stateDir).has(k) },
 			);
 			const hasClient = existsSync(join(dir, "client", "entry.mjs"));
-			// 形状归一（类型 / 条数 / 长度）；语义校验全在客户端 compileChatDecorations 一处。
+
 			const chatDecorations = normalizeChatDecorations(m.chatDecorations);
 			out.push({
 				id: name,

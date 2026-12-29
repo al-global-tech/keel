@@ -70,7 +70,7 @@ describe("splitSessionRows · 空白草稿", () => {
 			"blank-child",
 			"named-draft",
 		]);
-		// 没给当前对话时连它也不出行：空白行只有“正被看着”才有意义。
+
 		expect(splitSessionRows(frames, norm).running.map((r) => r.key.id)).toEqual([
 			"blank-stream",
 			"blank-child",

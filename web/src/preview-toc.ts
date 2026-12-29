@@ -4,8 +4,6 @@ export interface TocHeading {
 	label: string;
 }
 
-// Kept as the literal slug base so anchor ids never change with the UI language;
-// the visible fallback label is translated at the call site (guard: reason data).
 const FALLBACK_LABEL = "未命名章节";
 export const TOC_FALLBACK_LABEL_KEY = "previewTocUntitled" as const;
 
@@ -32,7 +30,7 @@ export function assignHeadingIds(
 		const base = slugifyHeading(text || FALLBACK_LABEL);
 		const seen = (used.get(base) ?? 0) + 1;
 		used.set(base, seen);
-		// The id keeps the stable literal so anchors never change; only the visible label is translatable.
+
 		return { level, id: seen === 1 ? base : `${base}-${seen}`, label: text || fallbackLabel };
 	});
 }

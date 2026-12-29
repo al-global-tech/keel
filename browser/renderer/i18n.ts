@@ -583,7 +583,7 @@ const messages = {
 export type MessageKey = keyof typeof messages.en;
 export const language = navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
 export const t = (key: MessageKey): string => messages[language][key];
-/** 带占位符的文案：`{name}` 被 `values` 里的同名字段替换（没给的占位符原样留着）。 */
+
 export const tf = (key: MessageKey, values: Record<string, string | number>): string =>
 	t(key).replace(/\{(\w+)\}/g, (match, name: string) =>
 		Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match,

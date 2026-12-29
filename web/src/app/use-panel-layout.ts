@@ -14,7 +14,6 @@ import {
 	savePanelCollapsed,
 } from "./panel-utils";
 
-/** 管理左右侧栏宽度/折叠、底栏终端抽屉、右栏标签与移动端滑动抽屉。 */
 export function usePanelLayout(view: ViewName, setView: (v: ViewName) => void) {
 	const t = useT();
 	const initialTerminalDock = readTerminalDockPrefs();

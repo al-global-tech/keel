@@ -23,12 +23,11 @@ export interface SendMessageDeps {
 	pendingNewChatPromoteRef: MutableRefObject<{ prevConvId?: string } | null>;
 	answeredQuestionsRef: MutableRefObject<Set<string>>;
 	questionSourceRef: MutableRefObject<QuestionSource>;
-	/** 导航 op 的唯一拥有者：这里只负责「起一个 op」，收尾与兜底全在它手里。 */
+
 	ops: NavigationOps;
 	dispatch: Dispatch<Action>;
 }
 
-/** 当前对话的身份基线：只用来判「换没换」，不参与别的判断。 */
 function baselineOf(state: ChatState["state"]): {
 	conversationId?: string;
 	sessionId?: string;
@@ -43,7 +42,6 @@ function baselineOf(state: ChatState["state"]): {
 	};
 }
 
-/** 发送客户端消息到服务端，并同步执行乐观更新、过渡态启动与群组导航退出。 */
 export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, context?: AppSendContext): boolean {
 	const {
 		wsRef,
@@ -86,8 +84,7 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 			before: msg.before ?? curState.historyStart,
 		};
 	}
-	// 会换掉「当前这条对话」的命令一律算导航：群组视图（activeGroupId）必须跟着退出，
-	// 否则点左栏某个智能体只是服务端切了会话，用户还停在群里，看起来「点不开」私聊。
+
 	if (
 		msg.type === "new_chat" ||
 		msg.type === "new_cli_chat" ||
@@ -103,13 +100,12 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 		notifySessionSwitch();
 	}
 	if (msg.type === "delete_session" && msg.path) {
-		// 删掉的会话不该再留未读（否则蓝点要等 7 天淘汰才消失）。
+
 		clearConversationUnread(msg.path);
 		dispatch({ type: "optimistic_delete_session", path: msg.path });
 	}
 	if (msg.type === "delete_project_sessions" && msg.path) {
-		// 项目内所有会话的未读一起清：这些行删除后不会再出现，留着就是永久残留。
-		// 行来源只认会话行帧（`session_rows`），不再读旧 `sessions` / `projectSessions`。
+
 		const targetKey = normalizeSessionPathKey(msg.path);
 		const cleared = new Set<string>();
 		for (const frame of Object.values(currentChat.sessionRows ?? {})) {
@@ -125,7 +121,7 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 	}
 	if (msg.type === "session_command" && msg.op === "delete") {
 		if (msg.key.engine === "pi" || msg.key.id) {
-			// 乐观移除行：仅对有 address 的匹配行立刻摘除；未命中时等服务端 session_rows 权威帧。
+
 			dispatch({ type: "optimistic_delete_session", path: msg.key.id });
 		}
 	}
@@ -180,13 +176,10 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 			tgt === curCid ||
 			(curSid && (curSid.includes(tgt) || tgt.includes(curSid))) ||
 			(cur && (cur.includes(tgt) || tgt.includes(cur)));
-		// 在飞的导航 op 意味着「当前状态」不是我们要去的地方：`new_chat` 还没落地时 curState 仍是
-		// 上一条会话，这时点回那条会话会被 matchesCurrent 当成「已经在这条上」而整个丢掉（点了没反应，
-		// 随后 new_chat 落地，用户停在空对话）。目的地只认「当前状态」或「在飞 op 的目标」。
+
 		const inFlight = ops.active;
 		const headingThere = inFlight?.kind === "session" && norm(inFlight.target) === tgt;
-		// 只有「会换掉当前对话」的在飞 op（新对话 / 换会话 / 换对话）才让 curState 变得不可信；
-		// `cwd` 这类 op 不影响对话身份，不能因此多发一次切换。
+
 		const stateIsStale =
 			Boolean(inFlight) &&
 			!headingThere &&
@@ -224,15 +217,14 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 		) {
 			ops.start({
 				kind: "new_chat",
-				// 新建对话没有「目标身份」可等：确认信号是活动对话换了身份（发出前那条记在 baseline）。
+
 				target: "",
 				baseline: baselineOf(curState),
 				retry: () => void sendClientMessage(deps, msg),
 			});
 		}
 	} else if (msg.type === "switch_conversation" && msg.id) {
-		// 同 switch_session：在飞的新对话还没落地时，curState 还是上一条对话，
-		// 拿它当「已经在目标上」的判据会把这次点击丢掉。
+
 		const inFlight = ops.active;
 		const headingThere = inFlight?.kind === "conversation" && inFlight.target === msg.id;
 		const stateIsStale =
@@ -336,8 +328,7 @@ export function sendClientMessage(deps: SendMessageDeps, msg: ClientMessage, con
 			});
 		}
 		if (msg.type === "tool_approval_response") {
-			// 点击即收起对应审批：服务端可能已随停止 / 取消没有 pending（不会再回 resolved），
-			// 不能等权威帧才关弹窗；后续快照仍会校正剩余项。
+
 			if (msg.global && msg.owner) {
 				dispatch({ type: "global_approval", id: msg.id, owner: msg.owner });
 			} else {

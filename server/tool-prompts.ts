@@ -1,10 +1,5 @@
 import { Type } from "typebox";
 
-/**
- * bash 的模型可见面（description / snippet / guidelines / schema）**已上移内核**：
- * 真正注册它的是 `server/core/runtime/adapters/tools/guarded.ts`，宿主不能反向被 import。
- * 这里只转出，宿主侧（终端工具、单测）的既有 import 不用改。改文案请改那份单源。
- */
 export {
 	BASH_DESCRIPTION,
 	BASH_PARAMETERS,
@@ -37,9 +32,6 @@ export const EDIT_PARAMETERS = Type.Object({
 		}),
 	),
 });
-
-// 以下三件写在这里而不是 SDK 里：模型看的是一份紧凑文案，字段本身自解释。
-// 字段名必须与 SDK 内置定义一致 —— `tests/unit/tool-schema-slim.test.ts` 会比对，SDK 增删参数时直接红。
 
 export const WRITE_DESCRIPTION = "Write or overwrite file content (auto-creates parent dirs).";
 

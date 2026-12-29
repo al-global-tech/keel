@@ -3,10 +3,6 @@ import type { ClientMessage, UiMessage, UiState } from "../../../types";
 import { computeEarlierCount } from "../../../history-window";
 import { appSend } from "../../../app-globals";
 
-/**
- * 前插（更早历史进来）前记下的锚点：视口顶部那条消息 + 它当时的偏移。
- * `id` 为空时退回「scrollHeight 差值」这条与内容无关的兜底。
- */
 interface PrependAnchor {
 	sh: number;
 	st: number;
@@ -29,9 +25,6 @@ interface UseReversePaginationParams {
 	scrollRef: RefObject<HTMLDivElement | null>;
 }
 
-/**
- * 管理消息列表的倒序分页、首屏渐进绘制以及向前加载历史消息时的滚动锚点稳定。
- */
 export function useReversePagination({
 	state,
 	messages,
@@ -90,7 +83,7 @@ export function useReversePagination({
 		}
 		setAnchorLockBoth(false);
 	}, [setAnchorLockBoth]);
-	/** 超时仍未落地：连锚点一起丢，避免迟到的回包按一份早已过期的基准去补偿。 */
+
 	const expirePrependAnchor = useCallback(() => {
 		pendingAnchorRef.current = null;
 		releaseAnchorLock();
@@ -115,10 +108,9 @@ export function useReversePagination({
 			msgLen: messages.length,
 			firstId: messages[0]?.id,
 		};
-		// 补偿者必须**在这一刻**就让位：子组件的 layout effect（`applyHeight`）比父组件的
-		// useLayoutEffect 先跑，等 settle 环再置 suspend 已经晚了 —— 同一段高度会被补两次。
+
 		setAnchorLockBoth(true);
-		// 兜底：服务端不回包（断连/被丢弃）时分页永不落地，锁必须自己松开。
+
 		if (lockTimerRef.current) clearTimeout(lockTimerRef.current);
 		lockTimerRef.current = setTimeout(expirePrependAnchor, 3000);
 	}, [findTopAnchor, messages, scrollRef, setAnchorLockBoth, expirePrependAnchor]);
@@ -130,14 +122,6 @@ export function useReversePagination({
 		[],
 	);
 
-	/**
-	 * 前插落地后的补偿：只加「顶部新长出来的那一段」，不许写回绝对值。
-	 *
-	 * 请求在飞的那 100~300ms 里用户还在继续向上滚（就是这次滚动触发的请求），
-	 * 所以锚点当前的位置已经含了这段位移。补偿量必须是**增量**：
-	 * 锚点在内容里的坐标涨了多少，`scrollTop` 就跟着涨多少 —— 用户的滚动原样保留。
-	 * 写成 `pend.st + 涨量`（或把 `pend.top` 当基准去量 drift）会把这段位移算两遍。
-	 */
 	const restorePrependAnchor = useCallback(
 		(pend: PrependAnchor) => {
 			const el = scrollRef.current;
@@ -151,7 +135,7 @@ export function useReversePagination({
 					node = null;
 				}
 				if (node) {
-					// 锚点在「内容坐标系」里的坐标：视口偏移 + 当前 scrollTop（与用户滚到哪无关）
+
 					const contentTop = node.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
 					growth = contentTop - (pend.top + pend.st);
 				}
@@ -162,11 +146,6 @@ export function useReversePagination({
 		[scrollRef],
 	);
 
-	/**
-	 * `pend` 必须由调用方传入：本函数曾经自己读 `pendingAnchorRef.current`，
-	 * 而调用点在它前面刚把 ref 清成 null，于是**服务端分页前插的补偿整条路是死的**
-	 * （用户一向上滚就跳过一整页内容）。参数化后这种顺序陷阱不可能再发生。
-	 */
 	const settlePrepend = useCallback(
 		(pend: PrependAnchor) => {
 			const el = scrollRef.current;

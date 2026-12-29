@@ -17,7 +17,6 @@ import { randomUuid } from "../../uuid";
 import { HintTip } from "../HintTip";
 import { ApprovalRuleEditorModal } from "./ApprovalRuleEditorModal";
 
-/** 设置页「工具审批规则」Tab：无框极简列表，整行点击开关，图标原地折叠详情。 */
 export function ApprovalRulesTab({ approvalRules }: { approvalRules?: UiApprovalRule[] }) {
 	const t = useT();
 	const { locale } = useI18n();

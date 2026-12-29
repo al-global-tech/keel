@@ -15,7 +15,7 @@ export function writeStored(storage, key, value) {
 	try {
 		storage.setItem(key, JSON.stringify(value));
 	} catch {
-		/* Private browsing/storage quotas must not interrupt playback. */
+
 	}
 }
 
@@ -101,17 +101,17 @@ export function progressPercent(record) {
 	const position = Math.max(0, number(record?.position, 0));
 	return Math.min(100, Math.max(0, Math.round((position / duration) * 100)));
 }
-/** 记录排序 / 「最近看过」判定的唯一口径：按最近观看时间倒序。 */
+
 export function recentRecords(records) {
 	return Object.values(records ?? {})
 		.filter((record) => record && typeof record === "object" && typeof record.id === "string")
 		.sort((a, b) => number(b.at, 0) - number(a.at, 0));
 }
-/** 最近一条没看完的记录；全部看完或没有记录时返回 null。 */
+
 export function latestUnfinished(records) {
 	return recentRecords(records).find((record) => resumePosition(record) > 0) ?? null;
 }
-/** 相对时间只产出单位与数值，文案归 i18n 词典。 */
+
 export function elapsedOf(at, now = Date.now()) {
 	const seconds = Math.max(0, Math.round((now - number(at, now)) / 1000));
 	if (seconds < 60) return { unit: "now", value: 0 };

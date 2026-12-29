@@ -1,10 +1,3 @@
-/**
- * 请求鉴权：cookie 会话或口令（Bearer / x-pi-token / `?token=`）。
- *
- * 口令失败计数的唯一接入点（issue #969）：HTTP 中间件与 WS 升级都经过 verifyRequestAuth，
- * 所以限速挂在「比对口令/会话」这个动作上，而不是某条路由上。
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。
- */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { decodeCookieToken } from "../../auth-cookie.js";

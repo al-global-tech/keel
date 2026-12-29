@@ -151,7 +151,6 @@ export interface AppModalsProps {
 	reloadThemes: () => void;
 }
 
-/** 集中承载 App 级懒加载弹窗、预览层、权限授权门禁与全局浮层。 */
 export function AppModals({
 	chat,
 	send,
@@ -223,7 +222,7 @@ export function AppModals({
 }: AppModalsProps) {
 	const t = useT();
 	const { locale } = useI18n();
-	// 对话内后台任务（`pi-background-tasks`）：从转录派生，清除状态是本机展示偏好。
+
 	const bgTasks = useBgTasks(chat.state?.messages, chat.state?.conversationId);
 
 	return (

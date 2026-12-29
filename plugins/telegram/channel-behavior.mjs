@@ -143,7 +143,7 @@ export class ChannelBehavior {
 		if (!msg?.chat?.id || !msg.from?.id || msg.from.is_bot) return;
 		const user = String(msg.from.id);
 		const tgAllowed = Array.isArray(cfg.allowedUsers) ? cfg.allowedUsers.map(String) : [];
-		// 安全默认：白名单为空=拒绝所有发送者（需显式 allowAllSenders:true 才放行，公开场景用）。
+
 		if (tgAllowed.length > 0 ? !tgAllowed.includes(user) : cfg.allowAllSenders !== true) {
 			await this.send(
 				msg,

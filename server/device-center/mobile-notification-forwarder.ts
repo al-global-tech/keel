@@ -22,7 +22,7 @@ interface Outbox {
 }
 interface Options {
 	dataDir: string;
-	/** Read the existing binding store on every operation; never cache credentials. */
+
 	getBinding(): Binding | undefined;
 	fetch?: typeof globalThis.fetch;
 	now?: () => number;
@@ -37,7 +37,6 @@ const kinds = new Set(["done", "error", "question", "approval", "subagentDone"])
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 256;
 
-/** Copy the content-free wire allowlist, including when restoring an outbox. */
 function wireEvent(value: MobileNotificationEvent): WireEvent {
 	if (
 		!value ||
@@ -74,7 +73,7 @@ function bindingIdentity(binding: Binding): string {
 		!binding.credential
 	)
 		throw new Error("Invalid device binding");
-	// Hash every ownership credential, without persisting any credential or account data.
+
 	return hash(
 		JSON.stringify([
 			url.origin,
@@ -86,11 +85,6 @@ function bindingIdentity(binding: Binding): string {
 	);
 }
 
-/**
- * Durable, bounded, at-least-once delivery. enqueue waits only for the local atomic
- * write; the Hub's eventId deduplication covers a crash after acceptance, before deletion.
- * One forwarder owns this dataDir. Construct after loading the existing device binding.
- */
 export function createMobileNotificationForwarder(options: Options): {
 	enqueue(event: MobileNotificationEvent): Promise<void>;
 	dispose(): Promise<void>;
@@ -190,7 +184,7 @@ export function createMobileNotificationForwarder(options: Options): {
 				timer = undefined;
 				running = pump()
 					.catch(() => {
-						// Keep the durable entry if local I/O fails; do not expose transport secrets.
+
 					})
 					.finally(() => {
 						running = undefined;
@@ -214,7 +208,7 @@ export function createMobileNotificationForwarder(options: Options): {
 	): Promise<number | undefined> {
 		const origin = new URL(config.hubUrl).origin;
 		if (config.uiCredential) {
-			// using the execution credential, which by itself could resolve a new owner.
+
 			const verification = await fetchHub(`${origin}/api/device-user/devices`, {
 				method: "GET",
 				redirect: "error",
@@ -237,7 +231,7 @@ export function createMobileNotificationForwarder(options: Options): {
 			},
 			body: JSON.stringify(event),
 		});
-		// No unbounded JSON body or remote error strings enter the outbox or logs.
+
 		void response.body?.cancel().catch(() => {});
 		return response.status;
 	}
@@ -262,7 +256,7 @@ export function createMobileNotificationForwarder(options: Options): {
 				return { entry: attempted, ...current };
 			});
 			if (!selection || closed) return;
-			// Recheck after the atomic write: a binding may change across any await.
+
 			if (binding()?.identity !== selection.identity) continue;
 			controller = new AbortController();
 			const active = controller;
@@ -280,7 +274,7 @@ export function createMobileNotificationForwarder(options: Options): {
 					}),
 				]);
 			} catch {
-				// Network failures and timeouts retain the pre-written bounded retry.
+
 			} finally {
 				clearTimeout(timeout);
 				controller = undefined;

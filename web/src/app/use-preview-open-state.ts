@@ -13,7 +13,6 @@ export interface PluginPreviewFile {
 	declaration: FileHandlerDeclaration;
 }
 
-/** 管理文件预览、插件文件查看器与图片灯箱的打开/切换状态及全局宿主注册。 */
 export function usePreviewOpenState(setView: (view: ViewName) => void) {
 	const [previewFiles, setPreviewFiles] = useState<PreviewFile[] | null>(null);
 	const [previewIndex, setPreviewIndex] = useState(0);
@@ -92,7 +91,6 @@ export function usePreviewOpenState(setView: (view: ViewName) => void) {
 		return () => registerFilePreviewHost(null);
 	}, [openFile, openFileList]);
 
-	// 桌面壳：系统里双击关联文件（或在终端点链接）→ 主进程把绝对路径推过来，按扩展名派发
 	useEffect(() => {
 		const subscribe = getDesktopOpenFilesBridge();
 		if (!subscribe) return;

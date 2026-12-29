@@ -20,18 +20,16 @@ import type { RuntimePlan, RuntimeUpdater, RuntimeUpdaterErrorCode, RuntimeUpdat
 
 export type UpdaterMode = "auto" | "manual";
 
-/** 为什么是 manual：开发模式 / 便携版 / 这份拷贝没有更新配置 / 环境变量强制。 */
 export type UpdaterModeReason = "ready" | "dev" | "portable" | "no-feed" | "forced";
 
 export type UpdaterPhase = "idle" | "checking" | "available" | "downloading" | "downloaded" | "up-to-date" | "error";
 
-/** 失败分类：决定前端给「重试」还是「去下载页换包」。 */
 export type UpdaterErrorCode = "network" | "feed" | "permission" | "disk" | "signature" | "unknown";
 
 export interface UpdaterReleaseNote {
-	/** 版本号，不带 v。 */
+
 	version: string;
-	/** markdown 原文，已裁剪空白并限长。 */
+
 	markdown: string;
 }
 
@@ -39,33 +37,32 @@ export interface UpdaterState {
 	mode: UpdaterMode;
 	modeReason: UpdaterModeReason;
 	phase: UpdaterPhase;
-	/** 当前运行的版本（app.getVersion()），不带 v。 */
+
 	currentVersion: string;
-	/** 已发现的更新目标版本，没有则 null。 */
+
 	targetVersion: string | null;
-	/** 当前版本到目标版本之间有几个 release（发布说明条数），未知为 0。 */
+
 	releasesBehind: number;
-	/** 发布说明，新→旧。 */
+
 	notes: UpdaterReleaseNote[];
-	/** 发布说明被截断（只给了最近几段）。 */
+
 	notesCut: boolean;
 	percent: number;
 	transferred: number;
 	total: number;
 	bytesPerSecond: number;
-	/** 用户「忽略此版本」记下的版本，null 表示不忽略任何版本。 */
+
 	skippedVersion: string | null;
 	errorCode: UpdaterErrorCode | null;
 	error: string | null;
-	/** 最近一次检查结束的时间（epoch ms）。 */
+
 	checkedAt: number | null;
-	/** 目标版本的发布页。 */
+
 	releasesUrl: string;
-	/** 运行时通道（P2）：与壳更新同一份快照、同一条广播通道，面板分两段显示。 */
+
 	runtime: RuntimeUpdaterState;
 }
 
-/** 运行时通道（双层模型的 L2）在面板里的样子：与壳更新并列，但状态各走各的。 */
 export type RuntimeUpdaterPhase =
 	| "disabled"
 	| "idle"
@@ -79,10 +76,10 @@ export type RuntimeUpdaterPhase =
 	| "error";
 
 export interface RuntimeUpdaterState {
-	/** 这份拷贝能不能更新运行时（打包态可用 / 开发态靠 PI_DESKTOP_UPDATE_FEED 打开）。 */
+
 	enabled: boolean;
 	phase: RuntimeUpdaterPhase;
-	/** 当前在跑的运行时版本；包内自带那份时为 null。 */
+
 	currentVersion: string | null;
 	targetVersion: string | null;
 	percent: number;
@@ -111,7 +108,6 @@ export function initialRuntimeUpdaterState(input: {
 	};
 }
 
-/** 运行时通道的状态迁移（纯函数；engine 只发事件，不自己改状态）。 */
 export function reduceRuntimeUpdater(
 	state: RuntimeUpdaterState,
 	event: RuntimeUpdaterEvent,
@@ -194,11 +190,10 @@ export type UpdaterEvent =
 	| { type: "skipped"; version: string | null }
 	| { type: "runtime"; event: RuntimeUpdaterEvent };
 
-/** 最多展示多少个 release 的说明；magpie 也做同样的上限（更新隔太久时是几页）。 */
 export const MAX_NOTE_RELEASES = 20;
-/** 单段说明的字符上限。 */
+
 export const MAX_NOTE_CHARS = 3000;
-/** 全部说明的总字符预算，避免一次性把几十 KB 塞进 IPC。 */
+
 export const MAX_NOTES_CHARS = 40000;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -219,11 +214,6 @@ export function normalizeVersion(value: unknown): string | null {
 	return v ? v : null;
 }
 
-/**
- * electron-updater 的 `releaseNotes`：`fullChangelog` 打开时是
- * `[{ version, note }]`（新→旧，覆盖 current..latest），否则是一段 markdown 字符串。
- * 这里统一成 `UpdaterReleaseNote[]`，并按条数 / 字符预算裁剪。
- */
 export function normalizeReleaseNotes(
 	raw: unknown,
 	fallbackVersion: string | null = null,
@@ -240,7 +230,7 @@ export function normalizeReleaseNotes(
 			return;
 		}
 		const clipped = text.length > MAX_NOTE_CHARS ? text.slice(0, MAX_NOTE_CHARS) : text;
-		// 总预算也要守住：单段再长也不能把整包 IPC 撑开。
+
 		const limited = clipped.length > budget ? clipped.slice(0, budget) : clipped;
 		if (limited.length !== text.length) cut = true;
 		budget -= limited.length;
@@ -259,10 +249,6 @@ export function normalizeReleaseNotes(
 	return { notes, cut };
 }
 
-/**
- * 失败分类。electron-updater 的错误大多是「HttpError: 404」/「Cannot parse releases feed」
- * 这类字符串，没有稳定的错误码，只能按特征归类。
- */
 export function classifyUpdaterError(error: unknown): UpdaterErrorCode {
 	const message = typeof error === "string" ? error : error instanceof Error ? error.message : String(error ?? "");
 	const text = message.toLowerCase();
@@ -320,7 +306,6 @@ export function initialUpdaterState(input: {
 	};
 }
 
-/** 纯状态迁移：主进程收到 autoUpdater 事件、或用户操作后，都只经过这里。 */
 export function reduceUpdater(state: UpdaterState, event: UpdaterEvent, now: number = Date.now()): UpdaterState {
 	switch (event.type) {
 		case "runtime":
@@ -363,7 +348,7 @@ export function reduceUpdater(state: UpdaterState, event: UpdaterEvent, now: num
 		case "progress": {
 			const total = nonNegative(event.total) || state.total;
 			const transferred = nonNegative(event.transferred) || state.transferred;
-			// electron-updater 的 percent 是 0-100 的浮点；没有就按字节算，别再显示上个阶段的残留值。
+
 			const percent =
 				typeof event.percent === "number" && Number.isFinite(event.percent)
 					? clampPercent(event.percent)
@@ -426,19 +411,14 @@ export function reduceUpdater(state: UpdaterState, event: UpdaterEvent, now: num
 
 export interface UpdaterModeInput {
 	isPackaged: boolean;
-	/** 便携版（便携目录 / 解压即用的 zip）不替换自身文件。 */
+
 	portable: boolean;
-	/** 打包产物里有没有 `app-update.yml`：没有就是解包 / 便携 / 手工拷贝的拷贝。 */
+
 	hasUpdateFeed: boolean;
-	/** PI_DESKTOP_UPDATE_MODE=auto|manual，用于支持与测试。 */
+
 	override?: string | null;
 }
 
-/**
- * 「这份拷贝能不能自己换自己」。
- * magpie 在 macOS 上判断 App Translocation / 只读卷，Windows 上判断被系统拒绝启动；
- * 我们这边的等价判断是：有没有从安装包带来的更新配置、是不是便携布局、是不是开发模式。
- */
 export function resolveUpdaterMode(input: UpdaterModeInput): { mode: UpdaterMode; reason: UpdaterModeReason } {
 	const override = (input.override ?? "").trim().toLowerCase();
 	if (override === "manual") return { mode: "manual", reason: "forced" };
@@ -455,7 +435,6 @@ export interface UpdaterPrefs {
 
 export const DEFAULT_UPDATER_PREFS: UpdaterPrefs = { skipVersion: null };
 
-/** 主进程注入的 electron-updater 表面（测试里用假体替换）。 */
 export interface UpdaterAdapter {
 	autoDownload: boolean;
 	autoInstallOnAppQuit: boolean;
@@ -470,7 +449,6 @@ export interface UpdaterCancelToken {
 	cancel(): void;
 }
 
-/** electron-updater 的 autoUpdater 表面：注入前不做运行时 import，测试与探针都能构造。 */
 export interface AutoUpdaterLike {
 	autoDownload: boolean;
 	autoInstallOnAppQuit: boolean;
@@ -481,7 +459,6 @@ export interface AutoUpdaterLike {
 	quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void;
 }
 
-/** 把真实 autoUpdater 包成状态机认的适配器；主进程与实机探针共用这一份接线。 */
 export function autoUpdaterAdapter(autoUpdater: AutoUpdaterLike): UpdaterAdapter {
 	return {
 		get autoDownload() {
@@ -502,7 +479,7 @@ export function autoUpdaterAdapter(autoUpdater: AutoUpdaterLike): UpdaterAdapter
 		set fullChangelog(value: boolean) {
 			autoUpdater.fullChangelog = value;
 		},
-		// electron-updater 的事件名与处理函数都是具体重载，这里统一按名字转发给状态机。
+
 		on: (name, listener) => autoUpdater.on(name as never, listener as never),
 		checkForUpdates: () => autoUpdater.checkForUpdates(),
 		downloadUpdate: (token) => autoUpdater.downloadUpdate(token),
@@ -516,32 +493,28 @@ export interface UpdaterControllerOptions {
 	currentVersion: string;
 	loadPrefs?: () => UpdaterPrefs;
 	savePrefs?: (prefs: UpdaterPrefs) => void;
-	/** 每次状态变化都回调：主进程用它广播快照。 */
+
 	publish: (state: UpdaterState) => void;
 	createCancelToken?: () => UpdaterCancelToken | null;
 	now?: () => number;
 	log?: (message: string) => void;
-	/**
-	 * 测试模式（本地 feed）下直接下载：实机验证「检查 → 下载」不需要点界面。
-	 * 正常模式一直 false —— 只有用户点「下载更新」才动网络。
-	 */
+
 	autoDownload?: boolean;
-	/** 启动后多久做第一次自检。 */
+
 	initialCheckDelayMs?: number;
-	/** 自检间隔；失败按 2 的幂退避到 maxCheckIntervalMs。 */
+
 	checkIntervalMs?: number;
 	maxCheckIntervalMs?: number;
 	timers?: {
 		setTimeout: (fn: () => void, ms: number) => unknown;
 		clearTimeout: (handle: unknown) => void;
 	};
-	/** 运行时通道是否可用（false → 面板显示"这份拷贝不提供运行时更新"）。 */
+
 	runtimeEnabled?: boolean;
-	/** 当前在跑的运行时版本；切换成功后会重新读一次。 */
+
 	runtimeCurrentVersion?: () => string | null;
 }
 
-/** 运行时通道（P2）：engine 负责网络与解包，applySwitch 由主进程注入（写指针 + 重启 + 健康检查 + 回滚）。 */
 export interface RuntimeChannel {
 	engine: RuntimeUpdater;
 	applySwitch: (plan: RuntimePlan) => Promise<void>;
@@ -552,23 +525,22 @@ export type UpdaterChannelName = "shell" | "runtime";
 
 export interface UpdaterController {
 	getState(): UpdaterState;
-	/** 手动检查会无视「忽略此版本」，并允许在已是最新时重新检查；`channel` 选择壳还是运行时。 */
+
 	check(options?: { manual?: boolean; channel?: UpdaterChannelName }): Promise<boolean>;
 	download(options?: { channel?: UpdaterChannelName }): Promise<boolean>;
 	cancelDownload(options?: { channel?: UpdaterChannelName }): boolean;
 	skip(version: string | null): void;
 	quitAndInstall(): boolean;
-	/** 切换指针 + 重启服务 + 健康检查 + 失败回滚（面板「立即重启服务」）。 */
+
 	applyRuntime(): Promise<boolean>;
 	attach(adapter: UpdaterAdapter | null): void;
 	attachRuntime(channel: RuntimeChannel | null): void;
-	/** engine 的出口：事件只从这里进状态机，保证"更新状态只有一份"。 */
+
 	pushRuntimeEvent(event: RuntimeUpdaterEvent): void;
 	start(): void;
 	dispose(): void;
 }
 
-/** electron-updater 的事件名 → 迁移输入。 */
 function eventFor(name: string, payload: unknown): UpdaterEvent | null {
 	const info = asRecord(payload);
 	switch (name) {
@@ -682,7 +654,7 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 			},
 			Math.max(1000, delay),
 		);
-		// 定时器不该拦住进程退出（Electron 主进程里其实无所谓，Node CLI 里很关键）。
+
 		const handle = pendingTimer as { unref?: () => void };
 		handle?.unref?.();
 	};
@@ -692,12 +664,10 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 		attach(next) {
 			adapter = next;
 			if (!adapter) return;
-			// 注意：事件订阅只发生在这里。构造时传进来的 adapter 也必须走这条路径，
-			// 否则状态机收不到 update-available / download-progress（真实缺陷，实机探针抓到的）。
-			// 只检查元数据、不自动下载：用户点「下载更新」才动网络（本地 feed 测试模式除外）。
+
 			adapter.autoDownload = options.autoDownload === true;
 			adapter.autoInstallOnAppQuit = state.mode === "auto";
-			// 让 electron-updater 把 current..latest 之间每个 release 的说明都给出来。
+
 			adapter.fullChangelog = true;
 			for (const name of [
 				"checking-for-update",
@@ -724,13 +694,13 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 			}
 			if (state.mode === "manual") return false;
 			if (!adapter) {
-				// 记为 auto 却拿不到 autoUpdater：包里的 electron-updater 没加载起来，别让面板一直停在 idle。
+
 				apply({ type: "error", message: "electron-updater 未加载", code: "unknown" });
 				return false;
 			}
 			if (downloadInFlight || state.phase === "downloading" || state.phase === "downloaded") return false;
 			if (checkInFlight) return checkInFlight;
-			// 手动检查就是「现在就查」：清掉退避计数，失败也从下一个正常间隔重新算。
+
 			if (manual) failures = 0;
 			apply({ type: "checking" });
 			const task = (async () => {
@@ -740,7 +710,7 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 					return true;
 				} catch (error) {
 					failures += 1;
-					// autoUpdater 通常已经发过 error 事件；这里只补上「事件没来」的情况。
+
 					if (state.phase === "checking" || state.phase === "idle") {
 						apply({
 							type: "error",
@@ -782,7 +752,7 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 				if (state.phase !== "downloaded") apply({ type: "downloaded", version: state.targetVersion });
 				return true;
 			} catch (error) {
-				// 用户自己取消导致的 rejection 不是错误：别把面板染成红字。
+
 				if (!cancelRequested && state.phase !== "downloaded") {
 					apply({ type: "error", message: error instanceof Error ? error.message : String(error) });
 				}
@@ -809,7 +779,7 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 			runtimeBusy = true;
 			try {
 				const ok = await runtime.engine.apply(runtime.applySwitch);
-				// 切换成功后 current 已写进状态机（done 事件），这里只补一次实时读，防指针被别人改过。
+
 				if (ok) {
 					const current = runtime.currentVersion?.() ?? state.runtime.currentVersion;
 					state = { ...state, runtime: { ...state.runtime, currentVersion: normalizeVersion(current) } };
@@ -859,7 +829,7 @@ export function createUpdaterController(options: UpdaterControllerOptions): Upda
 			pendingTimer = null;
 		},
 	};
-	// 构造时就给了 adapter 的调用方（探针 / 测试）不该再有一次「忘了 attach」的坑。
+
 	if (adapter) controller.attach(adapter);
 	return controller;
 }

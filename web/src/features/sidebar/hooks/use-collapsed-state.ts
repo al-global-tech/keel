@@ -6,10 +6,6 @@ export const LS_COLLAPSE_SESSIONS = "pi-web-ui:lp-collapse-sessions";
 export const LS_COLLAPSE_SUBAGENTS = "pi-web-ui:lp-collapse-subagents";
 export const LS_COLLAPSE_PLUGIN_SECTIONS = "pi-web-ui:lp-collapse-plugin-sections";
 
-/**
- * 值变了就落盘，**但首次渲染不写**（不把默认值固化成用户偏好）。
- * 写盘放在 effect 里而不是 setState updater 里：updater 必须是纯函数，StrictMode / 并发重放会调用两次。
- */
 function usePersistOnChange<T>(value: T, write: (value: T) => void) {
 	const writeRef = useRef(write);
 	writeRef.current = write;
@@ -34,7 +30,7 @@ export function useCollapsedSubagents(): [Set<string>, (id: string) => void] {
 	const toggle = useCallback((id: string) => {
 		setCollapsed((prev) => {
 			const next = new Set(prev);
-			// 旧版本只存裸 sessionId。展开时同时清除新旧键，其他会话的偏好保持不变。
+
 			const legacy = id.slice(id.indexOf(":") + 1);
 			const wasCollapsed = next.delete(id);
 			if (!next.delete(legacy) && !wasCollapsed) next.add(id);

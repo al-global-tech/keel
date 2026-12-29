@@ -1,32 +1,12 @@
 import type { CleanupFn, PluginDef } from "../kernel/types.js";
 import type { CoreContentBlock, ModelTransport, ToolSchema } from "../transport/types.js";
 
-/**
- * 模型怎么拿到这个工具（与 pi SDK 的 `ToolExposure` 同口径，缺 `deferred` 之外那一档的细节差异）：
- *
- * - `direct`：内联声明，且**可被 `codemode` 脚本调用**；
- * - `model-only`：内联声明，但**只能由模型顶层调用**——脚本里调不到。用户可见效果只由顶层
- *   `toolCall.details` 渲染的工具（卡片类）必须用这一档，否则脚本调用会"执行成功但用户看不到"（#1189）；
- * - `codemode` / `deferred` / `hidden`：不内联声明（分别走 codemode / tool_search / 不可达）。
- *
- * 与 pi 的差别只有一处记录在案：pi 的 `deferred` 同 `codemode` 一样可被脚本调用，这里的
- * `deferred` 由 `tool_search` 提升后才生效（提升后的曝光由注册表条目决定）。
- */
 export type ToolExposure = "direct" | "model-only" | "deferred" | "codemode" | "hidden";
 
-/**
- * 工具的结构化能力声明（不变量：权限按「能力 × 资源」建模，不按工具名）。
- * 内建工具必须声明；外部工具（MCP / 宿主）行为不在引擎里，仍用 `readOnly` 这一外部声明。
- */
 export type ToolCapability = "fs:read" | "fs:write" | "exec" | "net" | "spawn";
 
-/** 有副作用的能力：出现任一即不是只读工具。`net` 只是读网络，允许在只读模式出现。 */
 const MUTATING_CAPABILITIES: readonly ToolCapability[] = ["fs:write", "exec", "spawn"];
 
-/**
- * 只读判定的**唯一实现**：声明了 `capabilities` 就按能力算（结构化，改不动声明就改不了行为），
- * 否则退回外部的 `readOnly` 声明（MCP 服务端自述 / 宿主工具）。
- */
 export function isReadOnlyTool(def: Pick<ToolDef, "capabilities" | "readOnly">): boolean {
 	if (def.capabilities) return !def.capabilities.some((cap) => MUTATING_CAPABILITIES.includes(cap));
 	return def.readOnly === true;
@@ -49,9 +29,9 @@ export interface ToolDef<TArgs extends Record<string, unknown> = Record<string, 
 	readonly namespace?: string;
 	readonly description: string;
 	readonly parameters: Record<string, unknown>;
-	/** 内建工具的行为声明（`[]` = 无副作用）；外部工具可省略，改用 `readOnly`。 */
+
 	readonly capabilities?: readonly ToolCapability[];
-	/** 仅外部工具使用：服务端/宿主自述的只读性；内建工具一律用 `capabilities`。 */
+
 	readonly readOnly?: boolean;
 	readonly defaultExposure?: ToolExposure;
 	readonly promptGuideline?: string;
@@ -69,19 +49,19 @@ export interface ToolCallContext {
 export type ToolMiddleware = (call: ToolCallContext, next: () => Promise<ToolResult>) => Promise<ToolResult>;
 
 export interface ToolPolicy {
-	/** 显式要求必须存在的工具名（strict fail-fast：任意缺失立即抛 MissingToolError）。 */
+
 	readonly required?: readonly string[];
-	/** 白名单：提供时仅允许这些工具；同样受 strict 校验。 */
+
 	readonly allow?: readonly string[];
-	/** 黑名单：从活跃集中减掉的工具名。 */
+
 	readonly disabled?: readonly string[];
-	/** 按需加载名单：在未进入 `promoted` 前不内联声明进模型上下文（可通过 `tool_search` 激活）。 */
+
 	readonly onDemand?: readonly string[];
-	/** 按需激活的 deferred 工具名（例如由 tool_search 动态提升）。 */
+
 	readonly promoted?: readonly string[];
-	/** 仅允许 readOnly 工具（例如 plan 模式）。 */
+
 	readonly readOnlyOnly?: boolean;
-	/** 纯代码模式（`codemodeMode === "only"`）：隐藏常规内联工具，强制通过 `codemode` 沙箱脚本调用。 */
+
 	readonly codemodeOnly?: boolean;
 }
 
@@ -110,12 +90,6 @@ export function textResult(text: string, isError = false, details?: unknown): To
 	};
 }
 
-/**
- * 工具注册表与中间件洋葱链：
- * - 注册即返回 dispose（配合 ctx.effect 自动卸载）；
- * - 支持 direct / deferred / codemode / hidden 暴露分级；
- * - 严格校验（strict fail-fast）：声明需要但未注册的工具立即抛 MissingToolError。
- */
 export class ToolRegistry {
 	private readonly defs = new Map<string, ToolDef>();
 	private readonly middlewares: ToolMiddleware[] = [];

@@ -253,20 +253,16 @@ import {
 	type UniversalSessionCompositionHost,
 	type UniversalSessionOptions,
 } from "./composition.js";
-/**
- * A browser refresh or a short network drop detaches the last sink for a moment. Pending
- * approvals/questions wait this long for a reattach instead of being denied/cancelled at
- * once. A session that never had a client (plugin:/scheduler: runs) still fails fast.
- */
+
 const DETACHED_CLIENT_GRACE_MS = 30_000;
 
 export class UniversalSession implements DispatchSession {
 	public cwd: string;
 	private readonly clientId: string;
 	private readonly sinks = new Set<(msg: ServerMessage) => void>();
-	/** 帧 / 状态变化观察者（宿主共享视图用；`null` = 状态可能变了，帧 = 一次广播）。不进 `sinks`，不参与断连宽限计数。 */
+
 	private readonly observers = new Set<(msg: ServerMessage | null) => void>();
-	/** 快照出帧：闸、合帧定时器与待发全量标记都在模块里，这里只注入会话状态与发送能力。 */
+
 	private readonly snapshotEmitter = new SnapshotEmitter({
 		currentState: (id) => this.nextSnapshotState(id),
 		activeConversationId: () => this.activeConvId,
@@ -307,22 +303,19 @@ export class UniversalSession implements DispatchSession {
 	private skillsCache: DiscoveredSkill[] = [];
 
 	private disposed = false;
-	// 构造时并不知道本引擎是不是客户端的活动引擎：MultiEngineBroker.ensureAttached 挂载完会立刻
-	// setEngineActive(engine === activeEngine)。若默认 true，后台挂载的引擎会在归属确定前的 attach
-	// 帧里把「服务启动目录的空白对话」当活动对话推进合并侧栏——用户看到一条 cwd=服务启动目录的
-	// 幻影「新对话」。默认 false，等归属确定（setEngineActive）后再亮出活动空白对话。
+
 	private engineActive = false;
 	private rev = 1;
 	private version = 1;
-	// 只由 `activateConversation()` / 少数建新对话的路径写入（构造器里必然写一次，TS 看不到方法内的赋值）。
+
 	private activeConvId = "";
 	private conversations = new Map<string, UniversalConversation>();
 	private readonly conversationDrivers = new Map<string, BaseAgentDriver>();
 	private readonly activeTurns = new Map<string, ActiveUniversalTurn>();
 	private readonly conversationAborts = new Map<string, Promise<void>>();
-	/** `session/load` 重放运行态（在途 / 已试 / 待 wait 的 promise / 抖动定时器）单源在 `acp-subagent-runtime.ts`。 */
+
 	private readonly acpReplay = createAcpReplayState();
-	/** 上面那份端口的缓存：只在第一次用到时装配，之后复用。 */
+
 	private acpHostCache: AcpSubagentRuntimeHost | null = null;
 
 	public get isStreaming(): boolean {
@@ -332,7 +325,7 @@ export class UniversalSession implements DispatchSession {
 	private switchingProject = false;
 	private markerOrigins = new Map<string, { conv: UniversalConversation; cwd: string }>();
 	private readonly deltaSeqByConversation = new Map<string, number>();
-	/** 合帧定时器句柄：读写都委托给快照出帧模块（`turn-finalize` 等宿主端口用它）。 */
+
 	private get snapshotTimer(): NodeJS.Timeout | null {
 		return this.snapshotEmitter.snapshotTimer;
 	}
@@ -340,15 +333,11 @@ export class UniversalSession implements DispatchSession {
 	private set snapshotTimer(timer: NodeJS.Timeout | null) {
 		this.snapshotEmitter.snapshotTimer = timer;
 	}
-	/**
-	 * 每条对话上一次拼进正文的事实指纹（与内核 `TurnRunner.lastTurnContext` 同口径）：同一份事实
-	 * 不重复拼。ACP 只有「正文」这一种物理落点，所以去重是省 token 与不让历史堆积过期简报的手段；
-	 * 前缀缓存靠的仍是「落进转录」这个事实本身。
-	 */
+
 	private readonly turnContext = new TurnContextLedger();
-	/** Engine permission requests awaiting a human answer: 审批队列（拒绝/超时/快照投影都归它）。 */
+
 	private readonly approvals: ApprovalQueue;
-	/** The last browser went away: hold approvals/questions briefly for a reconnect. */
+
 	private readonly detachGrace = new DetachGrace(DETACHED_CLIENT_GRACE_MS, {
 		isDisposed: () => this.disposed,
 		sinkCount: () => this.sinks.size,
@@ -375,27 +364,22 @@ export class UniversalSession implements DispatchSession {
 	});
 	private modelsListed = false;
 	private firstModelListId?: string;
-	/** 每对话的累计成本读数基线（累计口径的成本取差分用）。 */
 
 	private readonly driverFactory?: DriverFactory;
 	private onRunEvent?: (event: PluginRunEvent) => void;
 	private onConversationChanged?: () => void;
 	private readonly crossEngineDeliver?: (parentId: string, text: string) => Promise<boolean> | boolean;
-	/**
-	 * 别处持有方投影（宿主注入）：本引擎里**别的席位**还开着的对话。
-	 * 引擎自己那份 `conversations` 帧是逐席位的，没有这张表就永远看不到「同一引擎、另一个页面开着」的会话
-	 * （跨引擎页由 broker 合并，引擎内部这一层得自己补）。
-	 */
+
 	private readonly elsewhereProvider?: () => ElsewhereRunning[];
 	private readonly internalMcpUrl?: () => string | null;
 	private lastPluginConversationId = "";
-	/** 子代理运行态（派发/驱动/等待/交接/通知）单源在 `subagent-runtime.ts`，这里只转发。 */
+
 	private readonly subagentRuntime: SubagentRuntime;
-	/** 完成通知的合并/熔断/提交点与 pi 引擎同一份实现；本层只提供口（见 `noteConversation`）。 */
+
 	private readonly subagentNotices: SubagentNotices;
 	public readonly subagentHost: SubagentToolHost;
 	private readonly uiBridge: UniversalUiBridge;
-	/** 桌面部（statuses / widgets）：形状与寿命规则全在 `session-ui-bridge.ts`，这里只转发。 */
+
 	public get webUi(): WebUIContext {
 		return this.uiBridge.webUi;
 	}
@@ -448,10 +432,6 @@ export class UniversalSession implements DispatchSession {
 		bootstrapUniversalSession(opts, this.compositionHost());
 	}
 
-	/**
-	 * 组合根的回读口：装配期只接线，调用时才读会话运行态。
-	 * driver 会随引擎热切换被替换，cwd/lang 也会变，所以一律走 getter 而不是快照。
-	 */
 	private compositionHost(): UniversalSessionCompositionHost {
 		const session = this;
 		return {
@@ -659,7 +639,7 @@ export class UniversalSession implements DispatchSession {
 		const cwd = conv.cwd ?? this.cwd;
 		const driver = this.freshDriver(cwd) ?? this.driver;
 		this.configureDriver(driver);
-		// 换 / 新建驱动时把每对话一份的模式状态补上：驱动是按对话造的，不补就是“切回来就忘了”。
+
 		driver.setPlanMode?.(conv.planMode === true);
 		driver.setDelegateMode?.(conv.delegateMode === true);
 		this.conversationDrivers.set(conv.id, driver);
@@ -681,21 +661,19 @@ export class UniversalSession implements DispatchSession {
 		}
 		void this.refreshSessions();
 		void this.pushProjects();
-		// 新 sink 没有基线，第一帧本来就是全量；不必（也不该）拿 `force` 把全场都顶成整包。
+
 		this.flushSnapshot();
 		this.pushQuestionQueue();
-		this.uiBridge.syncCurrent(); // 新 sink 没有基线：把当前这一屏的 statuses / widgets 补一遍（纯投影）
+		this.uiBridge.syncCurrent();
 	}
 
 	detachSink(send: (msg: ServerMessage) => void): void {
 		this.sinks.delete(send);
 		if (this.sinks.size > 0 || this.disposed) return;
-		// A refresh closes the old socket and reconnects a moment later. Keep pending
-		// interactions answerable for a short grace instead of denying them immediately.
+
 		this.detachGrace.arm();
 	}
 
-	/** No sink right now, but the last disconnect is still inside the grace window. */
 	private canWaitForDetachedClient(): boolean {
 		return this.detachGrace.canWait();
 	}
@@ -705,11 +683,6 @@ export class UniversalSession implements DispatchSession {
 		for (const conversationId of conversations) this.askWaiter.cancelConversation(conversationId, reason);
 	}
 
-	/**
-	 * Pending engine approvals projected into the snapshot. A full snapshot is one of the
-	 * things that used to wipe the approval dialog; keeping them in the state makes every
-	 * snapshot (attach, new_chat, switch_session, takeover) restore the dialog by itself.
-	 */
 	private pendingApprovalsForSnapshot(conversationId: string): UiToolApproval[] {
 		return this.approvals.pendingForSnapshot(conversationId);
 	}
@@ -732,8 +705,7 @@ export class UniversalSession implements DispatchSession {
 					argsText: JSON.stringify({ questions }),
 					at: Date.now(),
 				});
-				// During a refresh gap the question is queued (and re-pushed on attach); only a
-				// session that never had a client fails fast.
+
 				if (this.sinks.size === 0 && !this.canWaitForDetachedClient()) {
 					return { cancelled: true, reason: "No attached client" };
 				}
@@ -795,7 +767,6 @@ export class UniversalSession implements DispatchSession {
 		this.notifyObservers(msg);
 	}
 
-	/** 观察宿主广播的帧与出帧信号（多端共享视图）：不是 sink，不参与断连宽限与待答审批判定。 */
 	observe(fn: (msg: ServerMessage | null) => void): void {
 		this.observers.add(fn);
 	}
@@ -812,10 +783,6 @@ export class UniversalSession implements DispatchSession {
 		this.snapshotEmitter.flushSnapshot(forceFull);
 	}
 
-	/**
-	 * 应答一次「把状态给我」：请求是 per-connection 的，只给提出请求的那个 sink 出帧，
-	 * 并按它自报的 `since` 判增量（不信任 `since`：对不上就回全量）。
-	 */
 	respondWithSnapshot(send: (msg: ServerMessage) => void, options: { since?: number; force?: boolean } = {}): void {
 		this.snapshotEmitter.respondWithSnapshot(send, options);
 	}
@@ -829,7 +796,6 @@ export class UniversalSession implements DispatchSession {
 		);
 	}
 
-	/** 为任意一条本席位持有的对话构建快照（共享视图不要求它是宿主当前活动对话）。 */
 	sharedSnapshotState(convId: string, rev: number, shared: NonNullable<UiState["sharedConversation"]>): UiState | null {
 		const conv = this.conversations.get(convId);
 		if (!conv) return null;
@@ -878,13 +844,6 @@ export class UniversalSession implements DispatchSession {
 		return this.engineCapabilities();
 	}
 
-	/**
-	 * 能力位只有**一个**写者：驱动自己。
-	 *
-	 * 曾经这里还折了第二层（会话级 `steeringUnsupported`），但「适配器有没有 steering 通道」
-	 * 是安装级事实、归驱动持有；会话再存一份就成了两个真相，谁先写谁生效、作用域还对不上
-	 * （driver 是每对话一份）。能力位的推导链现在是 `initialize` 广告 → 驱动 `getEngineCapabilities()`。
-	 */
 	private engineCapabilities(): AgentEngineCapabilities {
 		return this.driver.getEngineCapabilities?.() ?? DEFAULT_UNIVERSAL_CAPABILITIES;
 	}
@@ -893,7 +852,6 @@ export class UniversalSession implements DispatchSession {
 		this.snapshotEmitter.scheduleThrottledSnapshot(forceFull);
 	}
 
-	/** 还没被命名的空白对话（跨页「另一处」行要不要透出，与左栏同一口径：单源在 `shared/session.ts`）。 */
 	static isDefaultTitle(title?: string): boolean {
 		return isDefaultConversationTitle(title);
 	}
@@ -908,34 +866,25 @@ export class UniversalSession implements DispatchSession {
 		return this.activeConvId;
 	}
 
-	/**
-	 * 本席位当下**持有**的对话（内存里那些）：跨页「另一处」行与过户的来源清单。
-	 * 只读投影：调用方不得改返回的对象。
-	 */
 	heldConversations(): readonly UniversalConversation[] {
 		return [...this.conversations.values()];
 	}
 
-	/** 这条会话在内存里还有活回合（正在跑 / 子代理还在流）。 */
 	heldConversationStreaming(convId: string): boolean {
 		const conv = this.conversations.get(convId);
 		return Boolean(conv && (this.activeTurns.has(conv.id) || conv.subagentStreaming));
 	}
 
-	/** 卡在这条会话上的问卷标题（有它就连空白对话也得在「另一处」里透出来）。 */
 	heldQuestionTitle(convId: string): string | undefined {
 		return this.askWaiter.pendingForSnapshot(convId)[0]?.questions[0]?.question;
 	}
 
-	/** 这条会话上此刻有没有等回答的问答。 */
 	heldConversationHasQuestion(convId: string): boolean {
 		return this.askWaiter.pendingForSnapshot(convId).length > 0;
 	}
 
-	/** 本席位当前待答问卷（跨页预览 / 跳转用）：只读投影。 */
 	pendingQuestions = (): ReturnType<AskUserWaiter["list"]> => this.askWaiter.list();
 
-	/** 让本席位的对话列表重推一次（别处过户后，各页的「另一处」行跟着刷新）。 */
 	republishConversations(): void {
 		if (this.disposed) return;
 		this.emitConversations();
@@ -988,11 +937,6 @@ export class UniversalSession implements DispatchSession {
 		await this.prompt(req.text, req.attachments, req.queue, this.activeConv, "", req.clientId, req.controllerId);
 	}
 
-	/**
-	 * 提一轮提示词。`clientId` 是端到端幂等键：同 `(会话, clientId)` 只受理一次
-	 * （重连重发 / 多端共享转发 / 前端连击都靠它去重）；`internal` 给本会话自己的续投
-	 * （回合收尾接续排队输入）走，那不是新入站，重过闸会把合法的续投误当成重复。
-	 */
 	async prompt(
 		text: string,
 		attachments?: PromptAttachment[],
@@ -1006,8 +950,7 @@ export class UniversalSession implements DispatchSession {
 		const targetCwd = targetConv.cwd ?? this.cwd;
 		const activeTurn = this.activeTurns.get(targetConv.id);
 		const isSlash = Boolean(parseSlash(text));
-		// 开场走哪条路是纯函数的事（`planTurnOpen`）：只读 / 停 / 排队 / 投递 / 开新一轮。
-		// 这里只按结论执行，不再自己排优先级。
+
 		const open = planTurnOpen({
 			subagentReadOnly: targetConv.subagentReadOnly === true,
 			switchingProject: this.switchingProject,
@@ -1025,12 +968,12 @@ export class UniversalSession implements DispatchSession {
 			);
 			return;
 		}
-		// 审查者模式：用户请求转给常驻执行对话，本对话不跑模型（与 pi 侧同序：计划模式优先）。
+
 		if (this.maybeDispatchToDelegate(targetConv, text)) return;
 		assertEngineWorkspaceSupported(this.sandboxes, targetCwd, this.engine);
 		if (open.kind === "stop") return;
 		if (!internal && !this.idempotency.claim(targetConv.id, clientId)) return;
-		// 私有可见性由 cast 桥接；turn-run.ts 的 Host 成员名与类上逐一对应。
+
 		const host = this as unknown as UniversalTurnRunHost;
 		if (activeTurn && (open.kind === "queue-follow-up" || open.kind === "deliver")) {
 			const active = { turn: activeTurn, open, text, attachments, clientId, controllerId, isSlash };
@@ -1039,11 +982,7 @@ export class UniversalSession implements DispatchSession {
 		const next = { text, attachments, queue, targetConv, targetCwd, rebuiltContext, clientId, controllerId };
 		await continueUniversalTurn(host, next);
 	}
-	/**
-	 * Inject a follow-up into the running turn. Returns `false` when the engine
-	 * cannot take it (no channel / settled turn / transport error), in which case
-	 * the caller keeps the legacy abort+resend fallback.
-	 */
+
 	private async steerActiveTurn(
 		turn: ActiveUniversalTurn,
 		text: string,
@@ -1070,11 +1009,6 @@ export class UniversalSession implements DispatchSession {
 		);
 	}
 
-	/**
-	 * ACP `compaction_update` → the existing compaction banner / summary card.
-	 * The terminal frame carries the complete summary; a chunk-only engine still
-	 * gets its text from `handleCompactionSummaryChunk`.
-	 */
 	private compactionOpsHost(): CompactionOpsHost {
 		return {
 			activeTurn: (conversationId) => this.activeTurns.get(conversationId),
@@ -1109,22 +1043,10 @@ export class UniversalSession implements DispatchSession {
 		finishUniversalCompaction(this.compactionOpsHost(), turn, compactionId, status, summary, error);
 	}
 
-	/**
-	 * Move the in-progress assistant message (and any settled tool results) into
-	 * the transcript and reset the per-stretch accumulators. Used both at turn end
-	 * and when a steering message splits the turn.
-	 */
 	private flushAssistantStretch(turn: ActiveUniversalTurn): void {
 		flushAssistantStretchMessages(turn);
 	}
 
-	/**
-	 * 把本回合的失败写成一条 assistant 错误气泡（形状与分类在 `makeTurnErrorMessage`）。
-	 *
-	 * 不往已吐过内容的 `streamingMessage` 上贴：`stopReason: "error"` 会让 `dangling-tools`
-	 * 整条忽略那条消息里的 toolCall，它们就变成永远补不上的孤儿。推之前先 flush 本段，
-	 * 保证错误气泡排在本回合已吐内容与工具结果之后。
-	 */
 	private turnAbortHost(): TurnAbortHost {
 		return {
 			activeTurns: this.activeTurns,
@@ -1204,7 +1126,6 @@ export class UniversalSession implements DispatchSession {
 		};
 	}
 
-	/** UI setting: Claude Code permission mode (env stays the fallback). */
 	async setClaudePermissionMode(mode: string): Promise<void> {
 		const options = this.driver.permissionModeOptions?.() ?? [];
 		if (options.length === 0) return;
@@ -1227,30 +1148,10 @@ export class UniversalSession implements DispatchSession {
 		this.send({ type: "claude_permission", modes: options, current: this.driver.currentPermissionMode?.() ?? "" });
 	}
 
-	/** Approval reply routed here from dispatch (`tool_approval_response`). */
-	/**
-	 * Wrap a sink so late callbacks from a superseded turn are dropped.
-	 *
-	 * Root-stream callbacks are turn-scoped. Native-subagent and approval callbacks are
-	 * **connection-scoped**: they must keep flowing after `finalizeTurn` removed the turn,
-	 * while the ACP connection still owns the conversation (background children). Only the
-	 * conversation being gone (or the host disposed) ends their reachability.
-	 *
-	 * Only *functions* are wrapped: plain data such as `supportsApproval` must pass through
-	 * unchanged, otherwise `sink.supportsApproval === true` reads as a function and the
-	 * driver concludes there is no approval channel. The wrapper also has to return the
-	 * call's value, or async sink methods never resolve.
-	 */
 	private guardSink(sink: AgentEventSink, isCurrent: () => boolean, isReachable: () => boolean): AgentEventSink {
 		return guardUniversalSink(sink, isCurrent, isReachable);
 	}
 
-	/**
-	 * Ask the UI to approve one engine tool call. Shared by the session driver and its
-	 * subagents: subagent prompts are surfaced in the parent conversation so a human can
-	 * answer them, and they keep the same safety rails (deny when nobody is attached,
-	 * watchdog for unattended clients).
-	 */
 	private requestApproval(
 		requestId: string,
 		toolName: string,
@@ -1293,7 +1194,6 @@ export class UniversalSession implements DispatchSession {
 		return this.approvals.resolve(id, decision, editedParams, reason);
 	}
 
-	/** Deny every outstanding approval (turn aborted/ended) so the engine never hangs. */
 	private denyPendingApprovals(reason: string, conversationId?: string): void {
 		this.approvals.denyPending(reason, conversationId);
 	}
@@ -1310,12 +1210,10 @@ export class UniversalSession implements DispatchSession {
 		await this.abortConversation(conversationId ?? this.activeConvId);
 	}
 
-	/** 规则与文案在 `transcript-edits.ts`；本类只给端口（改写后的收尾走 `settleTranscript`）。 */
 	async deleteMessage(messageId: string, conversationId?: string): Promise<void> {
 		await deleteUniversalMessage(this.transcriptEditHost(), messageId, conversationId);
 	}
 
-	/** 改写转录后的统一收尾：落盘 → 通知前端 → 刷新历史。 */
 	private async settleTranscript(conv: UniversalConversation, resetDriver: boolean): Promise<void> {
 		return settleUniversalTranscript(this.turnAbortHost(), conv, resetDriver);
 	}
@@ -1445,7 +1343,6 @@ export class UniversalSession implements DispatchSession {
 		this.flushSnapshot();
 	}
 
-	/** 派活路由本体在 `server/universal/delegate-dispatch.ts`（分支可直测）；这里只接宿主能力。 */
 	private maybeDispatchToDelegate(conv: UniversalConversation, text: string): boolean {
 		if (conv.delegateMode !== true) return false;
 		return dispatchToDelegate(
@@ -1484,12 +1381,6 @@ export class UniversalSession implements DispatchSession {
 		);
 	}
 
-	/**
-	 * 跨引擎交接：把当前对话的**任务状态**（不是逐条历史）交给另一个引擎，新建一条目标对话。
-	 * 源对话保持不动；目标对话带 `handoffFrom`，首轮上下文由 `pendingContextRebuild` 注入简报。
-	 *
-	 * `detailed = true` 时先让模型生成摘要（一次额外调用）；没有摘要器就**失败**，不静默降级。
-	 */
 	async handoffConversation(
 		conversationId: string,
 		targetEngine: string,
@@ -1808,7 +1699,7 @@ export class UniversalSession implements DispatchSession {
 	}
 
 	async cleanBackgroundLeftovers(minutesOverride?: number): Promise<string[]> {
-		// 阈值解析单源在 `bg-servers.resolveCleanupThresholdMs`（入参 > 设置项 > 兜底），与 core 适配器同口径。
+
 		return this.bg.clean(minutesOverride);
 	}
 
@@ -1965,7 +1856,6 @@ export class UniversalSession implements DispatchSession {
 		this.pageCalls.resolvePhoneCall(id, ok, result, error);
 	}
 
-	// 每轮事实的「该不该说 / 说过没有」全在单一账本（与内核 `TurnRunner` 同一实现）。
 	private turnContextNoteFor(conversationId: string, text: string | undefined): TurnContextNote | undefined {
 		return this.turnContext.noteFor(conversationId, text);
 	}
@@ -2197,8 +2087,7 @@ export class UniversalSession implements DispatchSession {
 	}
 
 	async compactActiveConversation(instructions?: string): Promise<void> {
-		// Compaction must happen inside the engine's own context; trimming UI messages would only hide
-		// history while the CLI session keeps the full context.
+
 		if (this.driver.handlesNativeSlashCommand?.("compact")) {
 			await this.prompt(`/compact ${instructions ?? ""}`.trim());
 			return;
@@ -2529,10 +2418,6 @@ export class UniversalSession implements DispatchSession {
 		return fetchUniversalSkillContent(this.marketOpsHost(), repo, skillId);
 	}
 
-	/**
-	 * `acp-subagent-runtime.ts` 的端口：状态表直接给（同一张 Map），会变的读时求值——闭包捕获值
-	 * 会在切工作区 / 换模型之后变成旧世界。只在第一次用到时装配一次。
-	 */
 	private acpHost(): AcpSubagentRuntimeHost {
 		const cached = this.acpHostCache;
 		if (cached) return cached;
@@ -2563,25 +2448,12 @@ export class UniversalSession implements DispatchSession {
 		return host;
 	}
 
-	/**
-	 * 让某条（可能来自存储的）对话成为当前对话——**所有会落到历史会话上的路径都走这里**。
-	 *
-	 * 原生子会话不落盘，从存储读回来的对话在内存里没有子行；重放必须在「它变成当前对话」这一处
-	 * 排队，而不是在每个赋值 `activeConvId` 的调用点各补一次（漏一处就是「打开历史对话看不到子代理」）。
-	 * 抖动的 250ms 顺带把「连点几条历史」合并成最后一条。
-	 */
 	private activateConversation(conv: UniversalConversation): void {
 		this.conversations.set(conv.id, conv);
 		this.activeConvId = conv.id;
 		scheduleAcpReplay(this.acpHost(), conv.id);
 	}
 
-	/**
-	 * 子代理完成通知的外投口（与 pi 引擎 `ClientRuntime.noteConversation` 同语义、同一个调用契约）：
-	 * 回合在跑 → 排队等本轮收尾（**绝不 abort 用户正在看的那一轮**）；空闲 → 开新一轮。
-	 * 投不进去（对话没了 / 只读 / 已释放）就抛错，让投递方记「未通知」而不是谎报已通知；
-	 * 与 pi 的 `ClientRuntime.noteConversation` 一致：**等整轮**（通知簿记要等它真跑完）；
-	 */
 	async noteConversation(conversationId: string, text: string): Promise<void> {
 		if (this.disposed) throw new Error("session is disposed");
 		const conv = this.conversations.get(conversationId) ?? this.resolveConversationAcrossProjects(conversationId).conv;
@@ -2598,11 +2470,6 @@ export class UniversalSession implements DispatchSession {
 		await this.prompt(text, undefined, false, conv);
 	}
 
-	/**
-	 * 定时任务唤醒（与 pi 的 `wakeConversation` 同口径：只说「已受理」）。
-	 * 投递规则与 `noteConversation` **完全一致**（忙则排队、空闲起一轮、绝不 abort），差别只在等待语义：
-	 * 一轮可能跑几分钟，调度执行器不能挂在整轮上。子代理完成通知仍走 `noteConversation`（与 pi 同语义）。
-	 */
 	async wakeConversation(conversationId: string, text: string): Promise<void> {
 		const pending = this.noteConversation(conversationId, text);
 		pending.catch(() => {});
@@ -2615,12 +2482,6 @@ export class UniversalSession implements DispatchSession {
 		]);
 		if (rejection) throw new Error(rejection);
 	}
-
-	/**
-	 * 子代理收口 → 登记通知。开关、合并、熔断、提交点全在 `subagent-notices.ts`（单源），
-	 * 本方法只做「能不能发」的白名单判断：被 stop 的不发，`notifyOnDone:false` 的不发。
-	 */
-	// ── 子代理：DispatchSession 契约的转发面（实现单源在 `subagent-runtime.ts`） ──
 
 	async spawnSubagent(...args: Parameters<SubagentToolHost["spawnSubagent"]>): Promise<{ convId: string }> {
 		return this.subagentRuntime.spawnSubagent(...args);

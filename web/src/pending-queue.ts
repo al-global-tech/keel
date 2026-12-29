@@ -10,12 +10,6 @@ export function selectPending<T>(
 
 export type PendingPresentation = "queue" | "all" | "manual";
 
-/**
- * 提醒方式只在这里裁定列表成员：「当前对话弹出」（queue）只排本对话的请求（含顶层回溯到的子代理请求），
- * 别的对话 / 别的项目 / 别的页面的请求不占住本对话输入框上方 —— 本页其他对话由侧栏「有问卷等答复」横幅提示，
- * 跨页请求在来源页回答；需要跨对话列出或作答就走 all / manual。
- * 没有活动对话（启动瞬间）时不过滤，避免问卷在本对话里彻底隐身。
- */
 export function presentablePending<T extends { conversationId?: string; rootConversationId?: string }>(
 	items: T[],
 	activeConversationId: string | null | undefined,

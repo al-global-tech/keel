@@ -13,7 +13,6 @@ import { formatSessionHash, parseSessionHash } from "../session-url";
 import type { ClientMessage } from "../types";
 import { getClientId, type Notice } from "../use-chat";
 
-/** 管理 URL hash 深链、通知点击跳转与移动端原生通知跳转。 */
 export function useDeepLink({
 	ready,
 	activeSessionId,

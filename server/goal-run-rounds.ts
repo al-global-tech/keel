@@ -2,14 +2,6 @@ import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import type { GoalHistoryEntry, PlanStep } from "../shared/protocol.js";
 import { runGit } from "./git-run.js";
 
-/**
- * 目标一轮的「量」与「判」：git 指纹、错误片段、审查结论解析、停滞/同错计数、轮数预算、历史记账、
- * 调研产出的结构化解析。
- *
- * 老实现全在 `server/goal-service.ts` 的类里；宿主适配器（`core-goal-run-adapter.ts`）要跑同一台
- * 循环，所以判定口径**只此一份**：两侧都调这里的纯函数，禁各写一套不等式。
- */
-
 function allBalancedJsonObjects(raw: string): string[] {
 	const src = raw.length > 32768 ? raw.slice(-32768) : raw;
 	const out: string[] = [];
@@ -246,7 +238,7 @@ export function parseWizardOutput(raw: string): { goal: string; steps: PlanStep[
 		steps,
 	};
 }
-/** 一轮的指纹读数：`diff HEAD` + `status --porcelain`，只在 `buildDiffFingerprint` 里合成。 */
+
 export async function goalGitDiff(cwd: string): Promise<string> {
 	try {
 		const diff = await runGit(["diff", "HEAD"], { cwd, timeoutMs: 10_000 });
@@ -258,18 +250,15 @@ export async function goalGitDiff(cwd: string): Promise<string> {
 	}
 }
 
-/** 这个 cwd 是不是 git 仓库（不是仓库时「diff 没变」不能算停滞）。 */
 export async function goalIsGitRepo(cwd: string): Promise<boolean> {
 	const result = await runGit(["rev-parse", "--is-inside-work-tree"], { cwd, timeoutMs: 5_000 });
 	return result.ok;
 }
 
-/** 轮数预算（老实现 `roundBudget` 逐字同款）：锁住才认 `maxRounds`，未锁 = 只跑一轮。 */
 export function goalRoundBudget(prefs: { locked: boolean; maxRounds: number }): number {
 	return prefs.locked ? (prefs.maxRounds > 0 ? Math.min(prefs.maxRounds, 50) : Number.POSITIVE_INFINITY) : 1;
 }
 
-/** 执行连续失败到这个数就熔断（老实现 `GoalService.EXEC_FAILED_ROUNDS_LIMIT`）。 */
 export const GOAL_EXEC_FAILED_ROUNDS_LIMIT = 2;
 
 export interface GoalRoundCounters {
@@ -283,7 +272,6 @@ export interface GoalRoundCounters {
 	goalUsage?: { input: number; output: number };
 }
 
-/** 换目标 / 停止时归零的账：与新一轮进度无关的累计量全清。 */
 export function resetGoalRoundCounters(counters: GoalRoundCounters): void {
 	counters.stagnantRounds = 0;
 	counters.failedRounds = 0;
@@ -296,22 +284,16 @@ export function resetGoalRoundCounters(counters: GoalRoundCounters): void {
 }
 
 export interface GoalRoundSample {
-	/** 本轮读到的错误片段（判「同一错误连续几轮」用） */
+
 	errorSnippet?: string;
-	/** `diff HEAD` 的指纹（`goalGitDiff()` 的产物；空串 = 没读到） */
+
 	diffFingerprint?: string;
-	/** cwd 是不是 git 仓库：不是就不判停滞（否则非仓库永远「没改动」） */
+
 	repoAvailable: boolean;
 	usageAfter?: { input: number; output: number };
 	usageBefore?: { input: number; output: number };
 }
 
-/**
- * 采样一轮：同错计数、停滞计数、目标 token 账。
- *
- * 纯函数（只改传进来的计数器），不等式口径与老实现逐字一致：同错 = 相等或互相包含；
- * 停滞 = diff 指纹为空或与上一轮相同。宿主只负责把读数递进来。
- */
 export function sampleGoalRound(counters: GoalRoundCounters, sample: GoalRoundSample): void {
 	const currentError = sample.errorSnippet;
 	const prevError = counters.lastErrorSnippet;
@@ -343,7 +325,6 @@ export function sampleGoalRound(counters: GoalRoundCounters, sample: GoalRoundSa
 	counters.execUsageBefore = undefined;
 }
 
-/** 目标历史只留最近 20 条（老实现 `recordHistory` 同口径）。 */
 export const GOAL_HISTORY_LIMIT = 20;
 
 export function recordGoalHistory(

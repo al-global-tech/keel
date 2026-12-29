@@ -64,10 +64,6 @@ export function getActiveServerConfig(): ServerFileConfig {
 	return activeServerConfig;
 }
 
-/**
- * 统一读取配置项：环境变量（`KEEL_*`）优先级高于配置文件（`server-config.json`），
- * 方便容器/CI 覆盖，同时日常配置全留在配置文件里。
- */
 export function resolveConfigEnv(
 	key: keyof ServerFileConfig,
 	envName: string,
@@ -81,34 +77,22 @@ export function resolveConfigEnv(
 	return String(fromCfg);
 }
 
-/**
- * 口令落盘的两个权限位（POSIX）：文件只给属主读写，数据目录只给属主进入。
- * Windows 没有 POSIX mode（`chmod` 只能切只读位），一律跳过；那里的收紧属于目录 ACL，另一件事。
- */
 export const CONFIG_FILE_MODE = 0o600;
 export const DATA_DIR_MODE = 0o700;
 
 const POSIX = process.platform !== "win32";
 const FILE_NAME = "server-config.json";
-/** 损坏文件的备份名：`server-config.json.corrupt-<内容哈希>.json`（同一份坏内容只留一份）。 */
+
 const BACKUP_PREFIX = `${FILE_NAME}.corrupt-`;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
-/**
- * 读配置文件的三态。`catch` 之后一律当「没配过」的写法必须消失：文件被写坏 / 读不动时
- * 静默变成空配置，等于保护悄悄消失（issue #969 第 2 条）。
- */
 export type ServerConfigState = "absent" | "ok" | "corrupt";
 
 export interface ServerConfigLoad {
 	state: ServerConfigState;
-	/**
-	 * `state === "ok"` / `"absent"` 时是文件内容（`absent` 为 `{}`）。
-	 * `state === "corrupt"` 时只有 `token`，值是**本次启动的内存临时口令**（不落盘）：目的是让服务
-	 * 继续要求认证（fail-closed），用户凭它或到 `/setup` 改成自己的口令。
-	 */
+
 	config: ServerFileConfig;
-	/** 损坏原因 + 备份文件名；正常态为空串。 */
+
 	error: string;
 }
 
@@ -116,10 +100,6 @@ export function configFilePath(dataDir: string): string {
 	return join(dataDir, FILE_NAME);
 }
 
-/**
- * 读配置的唯一判据：`ENOENT` 才是「从未配置」，解析失败 / 读失败 / 顶层不是对象一律 `corrupt`。
- * 字段类型不对不算损坏（历史文件里本来就有被忽略的字段），只忽略该字段。
- */
 export function readServerFileConfig(dataDir: string): ServerConfigLoad {
 	const file = configFilePath(dataDir);
 	let raw: string;
@@ -141,10 +121,6 @@ export function readServerFileConfig(dataDir: string): ServerConfigLoad {
 	return { state: "ok", config: normalizeServerFileConfig(parsed as Record<string, unknown>), error: "" };
 }
 
-/**
- * 既有调用点的投影（`server/index.ts` 只吃 `ServerFileConfig`）：判据只在 `readServerFileConfig`，
- * 别在这里再判一遍。损坏态也会给出临时口令，所以经这里启动的服务同样是 fail-closed。
- */
 export function loadServerFileConfig(dataDir: string): ServerFileConfig {
 	return readServerFileConfig(dataDir).config;
 }
@@ -152,18 +128,11 @@ export function loadServerFileConfig(dataDir: string): ServerFileConfig {
 export async function saveServerFileConfig(dataDir: string, cfg: ServerFileConfig): Promise<void> {
 	ensurePrivateDataDir(dataDir);
 	const file = configFilePath(dataDir);
-	// 口令落盘的非阻塞版（`writeAtomic`）：临时文件直接以 0600 创建，rename 后目标文件就是这个 mode。
-	// 仍然保留下面那次显式 chmod；它不再是「补 `writeAtomicSync` 沿用旧 mode 的缺口」，而是
-	// 「文件系统忽略 open 的 mode / 老安装的 0644 目标还在」时的唯一收紧手段——两者任一缺失都会让 0600 变成偶然。
+
 	await writeAtomic(file, `${JSON.stringify(cfg, null, "\t")}\n`, { mode: CONFIG_FILE_MODE });
 	await chmodConfigFile(file);
 }
 
-/**
- * 数据目录：创建时就是 0700；已存在但更宽松（老安装的 0755）时收紧。
- * 目录权限是临时文件的唯一防线——`writeAtomic` 在目录里写 `.tmp` 时用的是显式传的 0600，
- * 但目录本身一旦 0755，别人就能看到那个瞬时文件。收紧失败只告警：口令文件本身仍是 0600。
- */
 export function ensurePrivateDataDir(dataDir: string): void {
 	mkdirSync(dataDir, { recursive: true, mode: DATA_DIR_MODE });
 	if (!POSIX) return;
@@ -174,7 +143,6 @@ export function ensurePrivateDataDir(dataDir: string): void {
 	}
 }
 
-/** 临时口令：24 字节随机十六进制，只活在内存里，重启即换。 */
 export function generateTemporaryToken(): string {
 	return randomBytes(24).toString("hex");
 }
@@ -185,8 +153,7 @@ async function chmodConfigFile(file: string): Promise<void> {
 		await chmod(file, CONFIG_FILE_MODE);
 	} catch (error) {
 		const code = (error as NodeJS.ErrnoException).code;
-		// FAT/exFAT/SMB 这类文件系统存不了 POSIX 权限位：告警，但不该让配置根本写不下去。
-		// 其余错误（EPERM / EACCES / EIO…）意味着「本该 0600 却可能不是」，让保存直接失败才对。
+
 		if (code === "ENOSYS" || code === "ENOTSUP" || code === "EOPNOTSUPP") {
 			console.warn(`[config] ${file} 所在文件系统不支持 POSIX 权限位（${code}），无法收紧为 0600`);
 			return;
@@ -195,10 +162,6 @@ async function chmodConfigFile(file: string): Promise<void> {
 	}
 }
 
-/**
- * 损坏：按内容哈希留一份原文件备份（反复重启不会堆备份），再给这次启动发一个临时口令。
- * 绝不返回 `{}`——那等于「文件坏了就当没设口令」，保护静默消失。
- */
 function corruptLoad(file: string, raw: string, reason: string): ServerConfigLoad {
 	const backup = preserveCorruptFile(file, raw);
 	return {
@@ -208,7 +171,6 @@ function corruptLoad(file: string, raw: string, reason: string): ServerConfigLoa
 	};
 }
 
-/** 只复制、不改动原文件：坏文件是排障证据，也让用户能手改回来。 */
 function preserveCorruptFile(file: string, raw: string): string {
 	if (!raw) return "";
 	const digest = createHash("sha256").update(raw).digest("hex").slice(0, 8);

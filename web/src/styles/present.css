@@ -30,7 +30,7 @@
 	gap: 8px;
 }
 .present-item {
-	/* 与 QQ 浮层同一套玻璃：半透明底 + 模糊 + 内高光；行内卡片圆角取 14px */
+
 	border: 1px solid transparent;
 	border-radius: 14px;
 	background: color-mix(in oklab, var(--bg-elev) 80%, transparent);
@@ -116,7 +116,7 @@
 .present-media {
 	display: block;
 	width: 100%;
-	/* 贴边：预览体不留外边距，只有卡片头部保留内边距 */
+
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -127,7 +127,7 @@
 	display: block;
 	max-width: 100%;
 	max-height: 260px;
-	/* 贴边后不再需要自己的边框与圆角：外层卡片的 overflow 已经裁好 */
+
 	border: 0;
 	border-radius: 0;
 	object-fit: contain;

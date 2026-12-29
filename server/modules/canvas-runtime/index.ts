@@ -1,9 +1,3 @@
-/**
- * 画布运行态：编排器、广播器、触发器存储 / 执行器 / 轮询器。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。实例由本模块创建并返回，
- * 组合根只负责注入 wss、工作目录与引擎解析。
- */
 import { WebSocket, type WebSocketServer } from "ws";
 import type { EngineId, ServerMessage } from "../../../shared/protocol.js";
 import { setCanvasBroadcaster, setCanvasRuntime } from "../../canvas/canvas-agent-tool.js";

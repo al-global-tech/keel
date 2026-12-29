@@ -203,18 +203,15 @@ import { createShellToolPlugin } from "./plugins/shell-tool.js";
 
 export interface DefaultKeelProfileOptions {
 	readonly cwd: string;
-	/** 路径边界策略（必填）：宿主传 `isInsideRoots` 单源判定；测试 / CLI 传显式策略。 */
+
 	readonly pathGuard: PathGuard;
-	/** 整行命令 → 启动目标（宿主注入真 bash；不给则平台默认，Windows 上是 cmd.exe）。 */
+
 	readonly shell?: ShellResolver;
 	readonly baseSoul?: string;
 	readonly transport?: PiAiTransportOptions;
 	readonly compactor?: DefaultCompactorOptions;
 }
 
-/**
- * 标准默认 Profile（无特权入口：CLI / Web / 测试均使用同一套声明式插件列表，按需用 patch 替换或禁用）。
- */
 export function createDefaultKeelPlugins(options: DefaultKeelProfileOptions): readonly PluginDef[] {
 	return [
 		createPiAiTransportPlugin(options.transport),

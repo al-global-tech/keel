@@ -1,17 +1,7 @@
-/**
- * 运行时清单与归档安全（P1）：签名、版本闸门、归档条目白名单、摘要校验。
- *
- * 设计约束（见 docs/archive/architecture-desktop-runtime.md §五 §六 §十）：
- * - 信任根是**壳内硬编码的 ed25519 公钥**，私钥只在 CI secret；签名不通过一律拒绝。
- * - 闸门只有"明确放行"与"明确拒绝"，没有"先跑起来再说"。
- * - 纯函数 + `node:crypto`，不 import electron，可直接单测。
- */
-
 import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
 
 export const RUNTIME_MANIFEST_SCHEMA_VERSION = 1;
 
-/** 复用 desktop/updater.ts 的错误分类语义（面板按 code 决定重试/引导）。 */
 export type RuntimeErrorCode = "manifest" | "unsupported" | "corrupt" | "busy" | "health";
 
 export type RuntimePayloadKind = "core" | "natives";
@@ -24,7 +14,7 @@ export interface RuntimePayload {
 	kind: RuntimePayloadKind;
 	platform: RuntimePlatform;
 	arch: RuntimeArch;
-	/** 绝对 https 地址；本地 feed 测试时允许 http，由调用方决定是否放行。 */
+
 	url: string;
 	size: number;
 	sha256: string;
@@ -34,19 +24,14 @@ export interface RuntimeManifest {
 	schemaVersion: number;
 	version: string;
 	nativesVersion: string | null;
-	/** 运行时与壳/前端的协议版本，必须等于壳自带那份。 */
+
 	protocol: number;
-	/** 运行时要求的最低壳能力（壳改 preload/IPC 时 +1）。 */
+
 	minShell: number;
 	createdAt: string | null;
 	payloads: RuntimePayload[];
 }
 
-/**
- * 归档里允许出现的顶层条目。**必须覆盖 electron-builder.yml 的 files 名单**，
- * 否则打出来的运行时装得上、跑不起来（落盘的是个残废运行时）。
- * 守卫：tests/unit/desktop-runtime-manifest.test.ts 会拿 electron-builder.yml 逐项对。
- */
 export const RUNTIME_ALLOWED_TOP_LEVEL = [
 	"dist",
 	"web",
@@ -98,7 +83,6 @@ function parsePayload(raw: unknown): RuntimePayload | null {
 	};
 }
 
-/** 解析清单；任何不合规返回 null（由调用方按 `manifest` 错误处理）。 */
 export function parseRuntimeManifest(raw: unknown): RuntimeManifest | null {
 	if (typeof raw !== "object" || raw === null) return null;
 	const value = raw as Record<string, unknown>;
@@ -130,10 +114,6 @@ export function parseRuntimeManifest(raw: unknown): RuntimeManifest | null {
 	};
 }
 
-/**
- * 清单签名验证：对**原始字节**（不是重新序列化的对象）做 ed25519 detached 校验，
- * 避免"验的是我重排过的 JSON"这类自欺。
- */
 export function verifyManifestSignature(input: {
 	manifestText: string;
 	signatureBase64: string;
@@ -160,12 +140,10 @@ export function sha256Hex(data: Buffer | string): string {
 	return createHash("sha256").update(data).digest("hex");
 }
 
-/** 归档字节与清单里的 size/sha256 是否一致（先比长度，再比摘要，省掉大文件的无谓哈希）。 */
 export function verifyPayloadBytes(data: Buffer, payload: Pick<RuntimePayload, "size" | "sha256">): boolean {
 	return data.length === payload.size && sha256Hex(data) === payload.sha256;
 }
 
-/** 挑本次平台/架构要下的载荷；`kind` 未给时只挑 core。 */
 export function selectPayload(
 	manifest: RuntimeManifest,
 	target: { platform: RuntimePlatform; arch: RuntimeArch; kind?: RuntimePayloadKind },
@@ -181,7 +159,7 @@ export interface ShellFacts {
 	capability: number;
 	platform: RuntimePlatform;
 	arch: RuntimeArch;
-	/** 已安装/包内自带的版本；给了就顺带做防降级。 */
+
 	installedVersion?: string | null;
 }
 
@@ -189,7 +167,6 @@ export type CompatibilityResult =
 	| { ok: true; core: RuntimePayload; natives: RuntimePayload | null }
 	| { ok: false; code: RuntimeErrorCode; reason: string };
 
-/** 四道闸门 + 载荷可用性。返回的 reason 直接进日志/面板，别让用户猜。 */
 export function checkRuntimeCompatibility(manifest: RuntimeManifest, shell: ShellFacts): CompatibilityResult {
 	const core = selectPayload(manifest, { platform: shell.platform, arch: shell.arch, kind: "core" });
 	if (!core) {
@@ -220,28 +197,18 @@ export function checkRuntimeCompatibility(manifest: RuntimeManifest, shell: Shel
 	return { ok: true, core, natives };
 }
 
-/**
- * 版本比较（单源 `shared/version-compare.ts`）。
- *
- * 这里曾经自己实现一份并**丢掉预发布标签**：已装 `1.2.3-rc.1`、清单 `1.2.3` 时，防降级闸门
- * 判成「不更高」而拒绝升级，预发布版永远升不到正式版。现在预发布低于同号正式版。
- */
 import { compareVersions } from "../shared/version-compare.js";
 
 export { compareVersions };
 
 export type ArchiveEntryVerdict = { ok: true } | { ok: false; reason: string };
 
-/**
- * 归档条目白名单：拒绝绝对路径、`..`、盘符、反斜杠穿越，以及不在允许顶层里的东西。
- * 解包前逐条过这一步，任何一条不合规就整包拒绝（不做"跳过坏条目"）。
- */
 export function checkArchiveEntryPath(name: string): ArchiveEntryVerdict {
 	if (typeof name !== "string" || name.length === 0) return { ok: false, reason: "空条目名" };
 	if (name.includes("\0")) return { ok: false, reason: "条目名含 NUL" };
 	if (/^[A-Za-z]:/.test(name)) return { ok: false, reason: `盘符路径：${name}` };
 	if (name.startsWith("/") || name.startsWith("\\")) return { ok: false, reason: `绝对路径：${name}` };
-	// tar 的 portable 模式给条目加 `./` 前缀；根目录条目（"./"/"."）本身无害，其余归一化后再判。
+
 	const normalized = name.replace(/\\/g, "/").replace(/^(\.\/)+/, "");
 	const segments = normalized.split("/").filter((segment) => segment.length > 0);
 	if (segments.length === 0) return { ok: true };
@@ -253,7 +220,6 @@ export function checkArchiveEntryPath(name: string): ArchiveEntryVerdict {
 	return { ok: true };
 }
 
-/** tar 条目类型白/黑名单：链接会逃出目标目录，一律不收。 */
 export function checkArchiveEntryType(type: string | undefined, name: string): ArchiveEntryVerdict {
 	if (type === "SymbolicLink" || type === "Link") return { ok: false, reason: `拒绝链接条目：${name}` };
 	if (type === "CharacterDevice" || type === "BlockDevice" || type === "FIFO")

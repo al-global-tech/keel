@@ -16,30 +16,13 @@ export { isZhLocale, zh, en };
 
 export type Locale = string;
 
-/* ------------------------------------------------------------------ */
-/* zh (default)                                                        */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* en                                                                  */
-/* ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------ */
-/* context + hook                                                      */
-/* ------------------------------------------------------------------ */
-
 export type Translate = (key: keyof typeof zh, vars?: Record<string, string | number>) => string;
 
-/** Replace source tokens once; interpolated user text is never parsed as another token or replacement pattern. */
 export function interpolate(text: string, vars?: Record<string, string | number>): string {
 	return vars
 		? text.replace(/\{([^{}]+)\}/g, (token, key: string) => (Object.hasOwn(vars, key) ? String(vars[key]) : token))
 		: text;
 }
-
-/* ------------------------------------------------------------------ */
-/* language packs — downloadable, never bundled                          */
-/* ------------------------------------------------------------------ */
 
 export interface LocalePack {
 	code: string;
@@ -54,7 +37,6 @@ export interface LocalePackStatus {
 	version: string | null;
 }
 
-// Locale self-names are shown exactly as each language writes them, in every UI language (data).
 export const CORE_LOCALES: { code: string; nativeName: string }[] = [
 	{ code: "zh", nativeName: "简体中文" },
 	{ code: "en", nativeName: "English" },
@@ -74,7 +56,6 @@ export function unregisterLocale(code: string): void {
 	delete PACK_REGISTRY[code];
 }
 
-/** Same convention as the locale picker: the short label is the locale's own name, not translated. */
 export function localeShort(code: string): string {
 	if (code === "zh") return "中文";
 	if (code === "zh-TW") return "台繁";
@@ -106,8 +87,7 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function savedLocale(): string | null {
-	// cookie 优先：主界面每次切语言都会同时写 localStorage 与 cookie，因此两者不一致只可能是
-	// 「用户刚在口令页选过语言」（登录页写不了 localStorage，见 issue #955）—— 那次选择更新，应当赢。
+
 	const fromCookie = readLocaleCookie();
 	if (fromCookie && fromCookie.trim()) return fromCookie;
 	return readSavedLocale();
@@ -127,7 +107,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 	const setLocale = useCallback((l: Locale) => {
 		setLocaleState(l);
 		saveLocale(l);
-		// 同步写 cookie：退出/口令失效后重新打开时，服务端渲染的口令页也是这个语言
+
 		writeLocaleCookie(l);
 		announceUiLocale(l);
 	}, []);
@@ -204,7 +184,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 			if (raw && !zhFamily && locale !== "ja" && /[\u4e00-\u9fff]/.test(raw)) {
 				raw = undefined;
 			}
-			// 中文语言包（zh-TW）缺 key 或尚未载入时回落简中，比英文更易读
+
 			return interpolate(raw ?? (zhFamily ? zh[key] : en[key]), vars);
 		},
 		[locale, packsTick],

@@ -1,6 +1,5 @@
 import { apiFetch, readApiFailure } from "./api-client";
 
-/** 已落内容寻址附件库的附件引用（草稿只存这个，不存 base64）。 */
 export interface UploadedAttachment {
 	hash: string;
 	url: string;
@@ -17,13 +16,6 @@ function base64ToBytes(base64: string): ArrayBuffer {
 	return buffer;
 }
 
-/**
- * 把输入框里还没发送的内联字节交给附件库，换回 `{hash, url}` 引用。
- *
- * 草稿与文字同等对待（跨会话 / 跨刷新都能恢复）的前提是：草稿记录里只有引用。图片本体留在
- * 内容寻址附件库（`GET /api/attachment/:hash` 取回），发送链路也用同一份 hash 引用，
- * 不因为「先上传过一次」多存一份。
- */
 export async function uploadAttachment(input: {
 	data: string;
 	name: string;

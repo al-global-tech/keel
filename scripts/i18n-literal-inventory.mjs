@@ -1,11 +1,5 @@
 #!/usr/bin/env node
-/**
- * 硬编码文案清点器（I18N 去硬编码的度量基线）。
- *
- * 扫描 web/src 下除 i18n/messages 之外的 .ts/.tsx，收集「含中日韩文字的字符串字面量」，
- * 默认输出统计；--write 重写 tests/fixtures/i18n-hardcoded-allowlist.json；
- * --json 打印明细（供人工核对）。守卫测试 tests/unit/i18n-hardcoded-guard.test.ts 复用同一实现。
- */
+
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +8,7 @@ export const ALLOWLIST_PATH = "tests/fixtures/i18n-hardcoded-allowlist.json";
 const SCAN_ROOT = "web/src";
 const SKIP_DIRS = new Set(["i18n/messages", "node_modules", "dist"]);
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-// 单行内的 "..." / '...' / `...`；跨行模板在这里按行切分，宁可少报也不误报。
+
 const LITERAL = /(["'`])((?:\\.|(?!\1)[^\\])*?)\1/g;
 
 function walk(base, out = []) {
@@ -29,7 +23,6 @@ function walk(base, out = []) {
 	return out;
 }
 
-/** 文案是否已由词典提供（`t("...")` 的实参不是界面文案，不参与统计）。 */
 function isTranslationKeyCall(line) {
 	return /\b(?:t|useT|tr)\(\s*$/.test(line.slice(0, line.search(LITERAL) === -1 ? 0 : 0));
 }
@@ -42,7 +35,7 @@ export function collectLiterals(rootDir) {
 		const lines = readFileSync(file, "utf8").split("\n");
 		for (let i = 0; i < lines.length; i++) {
 			const line = lines[i];
-			if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) continue; // 纯注释行不算界面文案
+			if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) continue;
 			for (const match of line.matchAll(LITERAL)) {
 				const text = match[2];
 				if (!CJK.test(text)) continue;

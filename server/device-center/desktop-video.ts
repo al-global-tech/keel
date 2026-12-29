@@ -10,13 +10,6 @@ export function h264Codec(bytes: Uint8Array): string | undefined {
 			return "avc1." + Buffer.from(bytes.subarray(i + 4, i + 7)).toString("hex");
 }
 
-/**
- * Split a raw Annex-B H.264 stream into access units (one per picture).
- *
- * NVENC emits one VCL NAL per picture, preceded by the parameter sets (SPS/PPS) and an SEI.
- * A picture therefore starts at a VCL NAL whose `first_mb_in_slice` is 0 (first bit of the RBSP),
- * and every non-VCL NAL seen between pictures belongs to the next one.
- */
 export function createH264Splitter(emit: (frame: VideoFrame) => void) {
 	let buffer: Buffer = Buffer.alloc(0);
 	let pending: Buffer[] = [];
@@ -45,11 +38,11 @@ export function createH264Splitter(emit: (frame: VideoFrame) => void) {
 			const header = at + 3;
 			if (header >= buffer.length) break;
 			const type = buffer[header] & 0x1f;
-			// An AUD already proves the preceding picture is complete, even if this NAL is partial.
+
 			if (type === 9 && current?.length) finish();
 			const next = buffer.indexOf(Buffer.from([0, 0, 1]), header + 1);
 			if (next < 0) break;
-			// A previous 4-byte start code leaves a trailing zero inside this NAL; drop padding.
+
 			let end = next;
 			while (end > header + 1 && buffer[end - 1] === 0) end--;
 			const nal = buffer.subarray(at, end);
@@ -63,8 +56,7 @@ export function createH264Splitter(emit: (frame: VideoFrame) => void) {
 				current.push(nal);
 				if (type === 5) key = true;
 			} else {
-				// Parameter sets and SEI that follow a picture belong to the next one: they close the
-				// current access unit, so a frame is emitted as soon as the next one starts (1 frame latency).
+
 				if (current?.length) finish();
 				pending.push(nal);
 			}
@@ -94,9 +86,8 @@ function outputIndex(display?: string) {
 	return Number.isInteger(index) && index >= 0 && index < 16 ? index : 0;
 }
 
-/** Bits per second for the H.264 session; JPEG used ~10x more for the same desktop. */
 export function videoBitrate(profile: DesktopProfile): number {
-	// A continuous budget avoids sudden detail loss when resizing across an old resolution tier.
+
 	const baseKbps = Math.max(1500, 9000 * (profile.maxEdge / 1920) ** 2);
 	const detail = profile.quality <= 70 ? (profile.quality / 70) ** 2 : 1 + (profile.quality - 70) / 25;
 	const fpsFactor = Math.sqrt(Math.max(15, profile.fps) / 60);
@@ -148,7 +139,6 @@ function args(profile: DesktopProfile, display?: string) {
 
 let probe: { ok: boolean; checkedAt: number } | undefined;
 
-/** Cheap capability probe: does ffmpeg exist and can it open an NVENC encoder? */
 export function videoDesktopAvailable(): boolean {
 	if (process.platform !== "win32") return false;
 	const binary = resolveFfmpeg();
@@ -178,7 +168,7 @@ export function videoDesktopAvailable(): boolean {
 		child.on("exit", (code) => {
 			probe = { ok: code === 0, checkedAt: Date.now() };
 		});
-		// Synchronous answer for the first call: treat as available and let the session fail over.
+
 		probe.ok = true;
 	} catch {
 		probe.ok = false;
@@ -207,7 +197,7 @@ export function startVideoDesktop(options: VideoOptions): VideoDesktopHandle | u
 		if (closing) return;
 		closing = true;
 		if (!current) return finish();
-		// 先 SIGTERM，宽限后由 stop() 收整棵树（原路径只杀主进程，孙进程会漏）。
+
 		void current.stop({ graceMs: 1500 });
 	}
 	function fail(message: string) {
@@ -251,7 +241,7 @@ export function startVideoDesktop(options: VideoOptions): VideoDesktopHandle | u
 			const key = JSON.stringify(next);
 			if (key === JSON.stringify(profile) || closing) return;
 			profile = next;
-			// FPS/bitrate are encoder parameters: restart and let the viewer resynchronise on the next IDR.
+
 			const previous = current;
 			current = undefined;
 			void previous?.stop({ graceMs: 1500 });

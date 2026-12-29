@@ -1,18 +1,5 @@
 #!/usr/bin/env node
-/**
- * 发版用「外部 pin」的探活清单（定时工作流 `.github/workflows/pin-drift.yml` 跑它）。
- *
- * 为什么必须有：发版依赖的重点不是本仓库代码，而是几处别人家 URL 上的固定文件
- * —— FFmpeg autobuild、busybox、Termux 的 proot / libtalloc / libandroid-shmem、Node 镜像。
- * 上游会定期清理旧 autobuild，URL 一 404，问题要到「构建/出包」那一步才炸：
- * 0.134.0 就是两条 pin 同时腐烂（FFmpeg autobuild 整条 release 被删、proot 旧版本下架），
- * 而当时只看 CI 是绿的（发版工作流不在 CI 档位里）。
- *
- * 口径：
- * - **值只从单源读**，不在这里另写一份版本号（本文件出现硬编码版本号就是第二个真相源）；
- * - 任何一条探不通 → exit 1，让漂移在发版前就红，而不是发版时才发现；
- * - 探活是 HEAD + 跟随重定向；上游对 HEAD 返回 405/403 时退回 Range: bytes=0-0 的 GET。
- */
+
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), "utf8"));
 
-/** 从 `${NAME:-默认值}` 里读默认值：与 `build-runtime.sh` 的可覆盖写法保持同一份真相。 */
 function shellPin(text, name) {
 	const match = text.match(new RegExp(`\\$\\{${name}:-([^}]+)\\}`));
 	if (!match) throw new Error(`build-runtime.sh 里找不到 ${name} 的默认值`);
@@ -61,7 +47,7 @@ function collectPins() {
 			source: "mobile/local-engine/runtime/build-runtime.sh",
 		});
 	}
-	// Node 侧脚本自己会核 SHASUMS256；这里只确认「这个版本在镜像上还在」。
+
 	pins.push({
 		label: `node ${nodeVersion} (mirror SHASUMS)`,
 		url: `${nodeMirror}/v${nodeVersion}/SHASUMS256.txt`,
@@ -79,7 +65,7 @@ async function probe(url) {
 	const head = await fetch(url, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(60_000) });
 	if (head.ok) return { ok: true, status: head.status };
 	if (head.status !== 403 && head.status !== 405) return { ok: false, status: head.status };
-	// 有些 CDN 不给 HEAD：退回只取 1 字节的 GET。
+
 	const get = await fetch(url, {
 		method: "GET",
 		headers: { Range: "bytes=0-0" },

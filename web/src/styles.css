@@ -674,16 +674,14 @@
 		--wallpaper-panel-alpha: 62%;
 		--topbar-bg: color-mix(in srgb, var(--bg-elev) var(--wallpaper-panel-alpha, 62%), transparent);
 		--statusbar-bg: color-mix(in srgb, var(--bg-elev) var(--wallpaper-panel-alpha, 62%), transparent);
-		/* 原生壳（Capacitor/Android）把状态栏盖在 WebView 上，shell 写入 --pi-safe-top（dp = CSS px）；
-		   浏览器/桌面没有该变量，回落到 env()（iOS 生效，Android WebView 通常为 0）。 */
+
 		--safe-top: var(--pi-safe-top, env(safe-area-inset-top, 0px));
-		/* 桌面壳（macOS）的红黄绿按钮浮在 WebView 上、不占布局：顶栏自己用 padding-left 让位，
-		   贴顶的 fixed 浮层（窄分栏抽屉）用这个高度往下让，否则抽屉头压住按钮。非桌面壳为 0。 */
+
 		--desktop-titlebar-h: 0px;
 		--panel-bg: color-mix(in srgb, var(--bg-elev) var(--wallpaper-panel-alpha, 62%), transparent);
 
 		--card-bg: color-mix(in srgb, var(--bg-elev) var(--wallpaper-panel-alpha, 62%), transparent);
-		/* 客座样式（移动端设置等）的按压填充：默认中性灰，主题要换色直接覆写这个令牌 */
+
 		--fill-press: rgba(127, 127, 127, 0.16);
 		--chip-bg: color-mix(in srgb, var(--bg-elev2) var(--wallpaper-panel-alpha, 62%), transparent);
 
@@ -693,10 +691,6 @@
 
 		--menu-bg: var(--bg-elev2);
 
-		/* 浮层层级：静态浮层最高到 10000（提示气泡一类），别再往上写死数字。
-		   能盖在另一个浮层之上的浮层（工具详情 / 文件预览 / 图片预览 / 审批弹窗）
-		   一律用 web/src/overlay-stack.ts 的 useOverlayZIndex() 拿层号，后打开的在上；
-		   这里只留两个固定锚点：叠栈起点与永远压在叠栈之上的临时通知。 */
 		--z-overlay-stack: 100000;
 		--z-notice: 100050;
 	}
@@ -722,7 +716,6 @@
 		overflow: hidden;
 	}
 
-	/* 状态栏那条留白跟顶栏同色，看起来是顶栏延伸上去而不是断带。 */
 	html.pi-native body {
 		background: var(--topbar-bg, var(--bg-elev));
 	}
@@ -732,7 +725,7 @@
 		flex-direction: column;
 		height: 100%;
 		overflow: hidden;
-		/* 手机壳的状态栏压在 WebView 上，让出这块安全区（浏览器里 --safe-top 为 0）。 */
+
 		padding-top: var(--safe-top);
 
 		position: relative;
@@ -756,8 +749,7 @@
 
 		background: var(--msgs-bg, transparent);
 		--chat-pad: 20px;
-		/* 正文阅读宽度上限：不设上限时行宽会到 2000px 以上。宽屏聊天列取消它，
-		   但仍拿它当“还有多少余量”的参照，见下面 --chat-inset 的两套算法。 */
+
 		--chat-cap: 860px;
 		--chat-rail: 0px;
 		--chat-inset: max(var(--chat-pad), (100% - var(--chat-cap)) / 2, var(--chat-rail));
@@ -773,15 +765,10 @@
 		}
 	}
 
-	/* 宽屏聊天列：取消 860 上限，两侧留白只吃“超出上限那部分宽度”的 1/6（封顶 260px）。
-	   判据必须是主列自己的可用宽度，不能是视口断点——窗口不算宽、或侧栏展开把主列压窄时，
-	   视口照样可能越过断点，按视口判就会留着 860 上限，两侧大片留白把正文挤成窄条。 */
 	.main.wide-chat {
 		--chat-inset: max(var(--chat-pad), var(--chat-rail), min((100% - var(--chat-cap)) / 6, 260px));
 	}
 
-	/* 自包含浮层（文件预览的 markdown 列、`/help` 面板）自成包含块，`--chat-inset` 里的百分数
-	   会按它们的盒宽算，所以仍走定距（520 = 260 × 2）；只在超宽屏铺开。 */
 	@media (min-width: 1860px) {
 		.main.wide-chat .fp-markdown-zoom > .md {
 			max-width: none;
@@ -907,8 +894,6 @@
 	.panel-rail-right {
 		right: 4px;
 	}
-	/* 侧栏是贯通实体列，面板本身已经排在列右侧；折叠把手只需贴在面板内侧 4px。
-	   （旧规则再叠加一次 --side-dock-w，会在有侧栏时把把手推到面板外 56px） */
 
 	.panel-header {
 		display: flex;
@@ -1461,7 +1446,7 @@
 		border-color: rgba(56, 189, 248, 0.5);
 		background: color-mix(in srgb, #38bdf8 14%, var(--bg-elev));
 	}
-	/* 进行中的上传：与成品芯片同一几何，只是虚线 + 细进度条——芯片原地「定型」，不换位置。 */
+
 	.attach-chip.is-pending {
 		border-style: dashed;
 		border-color: color-mix(in srgb, var(--text-dim) 42%, transparent);
@@ -1538,7 +1523,6 @@
 		flex-shrink: 0;
 	}
 
-	/* 网页标题可以是整条 PR 标题：标签里只留一行，超了就省略号，全文在 title 属性里 */
 	.attach-label {
 		min-width: 0;
 		overflow: hidden;
@@ -1571,7 +1555,7 @@
 		gap: 6px;
 		align-items: center;
 	}
-	/* 目标撰写态的用法提示：流量里的普通一行（不是 absolute），高度计进 `--quick-row-h`。 */
+
 	.goal-composer-hint {
 		margin: 0 0 6px;
 		display: flex;
@@ -1643,8 +1627,7 @@
 		opacity: 0.5;
 		cursor: default;
 	}
-	/* 触屏：芯片压在滚动正文上，毛玻璃在 WebView 上既掉帧又会透字产生重影；
-	   改实底并把整行收成单行横滑，给正文留回高度（issue #1176）。 */
+
 	@media (hover: none), (pointer: coarse) {
 		.quick-row {
 			flex-wrap: nowrap;
@@ -2415,7 +2398,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* 插件写入的底栏状态：嵌在「当前对话费用」格里，斜杠接续读成一行 */
 	.cost-quota {
 		display: inline-flex;
 		align-items: center;
@@ -2446,8 +2428,6 @@
 		white-space: nowrap;
 	}
 
-	/* 底栏内置状态槽的跟随浮层（宿主外壳；内容由插件填，见 FooterSlotPopover）
-	   层级压过底栏、低于模态；位置由 use-floating-panel 算，这里只管长相 */
 	.footer-slot-popover {
 		z-index: 9000;
 		box-sizing: border-box;
@@ -2534,9 +2514,6 @@
 		overflow: hidden;
 	}
 
-	/* 中间组也是 flex 行：否则它是个块级行盒，里面的 inline-flex 按钮按基线落位，
-	 * 会比左右两组的状态项整体高半个像素，图标与文字看起来没垂直居中。
-	 * 内容不参与压缩（窄屏先让左侧状态项裁切），搜索这类入口保持完整。 */
 	.statusbar-center {
 		flex: 0 0 auto;
 	}
@@ -3002,8 +2979,6 @@
 
 		scrollbar-gutter: stable both-edges;
 
-		/* 锚点补偿只有一个主人：`use-lazy-window` 的测量点 + 分页 settle 环。
-		   开回浏览器锚定会让同一段高度变化被补两次（#1117）。 */
 		overflow-anchor: none;
 	}
 
@@ -3366,7 +3341,7 @@
 		border-color: var(--accent);
 		background: color-mix(in srgb, var(--accent) 10%, transparent);
 	}
-	/* 只读 / 校验：模板列表里要一眼看出这个子代理被限了工具，别等派单被拒才发现 */
+
 	.tpl-badge.secure {
 		color: var(--amber);
 		border-color: var(--amber);
@@ -4118,14 +4093,10 @@
 			width: min(300px, 86vw);
 			background: var(--bg-elev);
 			transition: transform 0.25s ease;
-			/* 抽屉是 fixed 定位（top:0），盖住了顶栏：桌面壳（macOS）让出红黄绿按钮的
-			   标题栏高度，否则窄分栏（自动进手机布局）时项目列表头部正好压在关闭按钮上。 */
+
 			padding-top: var(--desktop-titlebar-h, 0px);
 		}
-		/* 抽屉盖住顶栏后，顶部留白那块继续当拖窗区，不然开着列表时窗口拖不动。
-		   只在 .open 时给：`-webkit-app-region` 的矩形不跟视口裁剪，而关着的抽屉是
-		   transform: translateX(±105%) 推到视口外的 —— 右抽屉（文件列表）关着时拖拽带会落到
-		   右边 611…911、y 0…38，正好盖住浏览器窗格条的标签（能拖窗但点不动标签）。 */
+
 		body.is-desktop .panel-drawer.open::before {
 			content: "";
 			position: absolute;
@@ -4163,8 +4134,6 @@
 			height: 16px;
 		}
 
-		/* 抽屉是 fixed 定位（top:0/bottom:0），绕开了 .app 的安全区 padding：
-		   手机壳里单独让出状态栏和手势条，否则抽屉头部又压到状态栏上。 */
 		html.pi-native .panel-drawer {
 			padding-top: calc(var(--safe-top) + var(--desktop-titlebar-h, 0px));
 			padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -5284,8 +5253,6 @@
 		}
 	}
 
-	/* 叠栈壳（web/src/overlay-stack.ts）：自己只负责层级，不画背景也不拦点击，
-	   内部浮层写的 z-index 都在这个壳子里排序，于是一层套一层也不会互相顶掉。 */
 	.overlay-layer {
 		position: fixed;
 		inset: 0;
@@ -5294,12 +5261,8 @@
 	}
 }
 
-/* `shell` 是层序最后一层：只放「跨主题的组件外壳覆盖」。
-   起因是主题基底的 `.dd-menu` 住在 `theme` 层（层序 guard < base < theme < drawer），
-   组件样式写在 `base` 里再高的选择器也会被主题盖掉；外壳类需求统一落在这里。 */
 @layer shell {
-	/* 模型选择弹窗（ModelPickerModal）：与 QQ 工作台/设置/文件预览同一套玻璃外壳。
-	   尺寸、内边距、列表排布一律不动，只换底色/圆角/阴影，并把 1px 边框收成透明。 */
+
 	.modal.dd-menu-model {
 		border-radius: 28px;
 		border-color: transparent;
@@ -5311,7 +5274,6 @@
 			inset 0 1px 0 color-mix(in oklab, var(--text) 12%, transparent);
 	}
 
-	/* 遮罩只作用于模型选择弹窗，别影响其它弹窗 */
 	.modal-backdrop:has(> .modal.dd-menu-model) {
 		background: color-mix(in oklab, var(--bg) 30%, transparent);
 		backdrop-filter: blur(6px) saturate(1.06);
@@ -5334,11 +5296,6 @@
 	word-break: normal;
 }
 
-/* ---- 无层覆盖区：xterm.css（三方、未分层）的 #000 视口底色 ----
- * xterm.css 的 `.xterm .xterm-viewport { background-color: #000 }` 是未分层普通声明——
- * 未分层永远胜过任何层内声明，所以写在 base / drawer 层里的同属性是空转（旧规则就这样白写了）。
- * 代价是视口里 scrollable 元素没盖到的那几像素漏成纯黑，看上去就是终端底下一条黑条。
- * 这里用更高权重（三连类）压掉它，不需要叹号 important。 */
 .term-xterm .xterm .xterm-viewport,
 .tui-overlay-xterm .xterm .xterm-viewport {
 	background-color: var(--term-bg, #0b0d12);
@@ -5735,7 +5692,6 @@
 	}
 }
 
-/* 桌面端分栏协作拖动分割线 (Desktop Split Resizer) */
 .desktop-split-resizer {
 	position: fixed;
 	top: 0;
@@ -5806,7 +5762,6 @@
 	user-select: none;
 }
 
-/* 工具管理 flow-A2：插件分子块 + 即时悬浮（无延迟）+ 精简问号提示 */
 .toolflow-cat {
 	overflow: visible;
 }
@@ -5884,7 +5839,7 @@
 	color: var(--accent);
 	border-color: var(--accent);
 }
-/* ---- Desktop clipboard ---- */
+
 .desktop-clipboard-launcher {
 	align-self: flex-start;
 	flex: none;
@@ -6074,9 +6029,6 @@
 	}
 }
 
-/* =========================================================
-   左侧边栏 · 方案 C（Chat-First Soft 极净对话流 · 复刻版）
-   ========================================================= */
 @layer base {
 	.lp-panel {
 		background: color-mix(in srgb, var(--bg-elev, var(--bg)) 96%, var(--text) 4%);
@@ -6243,7 +6195,6 @@
 	color: var(--text);
 }
 
-/* 彻底去掉项目节点之间的横线、三角箭头与激活底框 */
 .lp-panel .lp-project-node {
 	margin-top: 0;
 	margin-bottom: 0;
@@ -6303,7 +6254,6 @@
 	display: none;
 }
 
-/* 对话行：彻底去粗体、去多余黑框、去 [当前] 线框徽章、隐藏时间墙 */
 .lp-panel .lp-project-tree-children {
 	margin-top: 2px;
 	margin-bottom: 2px;
@@ -6443,12 +6393,10 @@
 	display: none;
 }
 
-/* 悬停操作按钮平时完全隐藏，仅 hover 显示；背景走 sidebar.css 的实色（禁改回 transparent，否则会透出被它盖住的转圈圆环） */
 .lp-panel .lp-row .lp-del {
 	border: none;
 }
 
-/* 显示更多与超时重试 */
 .lp-panel .lp-show-more-row {
 	padding-left: 8px;
 	font-size: var(--fs-11-5);
@@ -6547,7 +6495,6 @@
 	color: var(--text);
 }
 
-/* bg task cluster (chat) — compact, additive; never touches existing rules. */
 .bgc {
 	min-width: 0;
 	max-width: 100%;
@@ -6676,7 +6623,6 @@
 	margin-top: 6px;
 }
 
-/* 手机输入框工具栏再收一档：图标键更小、间距更紧，给正文多留一点可视高度（issue #1176）。 */
 @media (max-width: 560px) {
 	.inputbar .inputbox {
 		padding: 6px 6px 6px 8px;

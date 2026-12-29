@@ -1,10 +1,3 @@
-/**
- * HTTP 鉴权面：setup 页与保存、口令登录表单、会话换取 / 查看 / 注销 / 吊销。
- *
- * 从 server/index.ts 抽出（Phase 2 组合根收窄）。鉴权判定在
- * server/modules/request-auth/，请求门禁在 server/modules/http-auth-gate/，
- * 这里只负责这些路由本身的注册。
- */
 import express from "express";
 import type { Express } from "express";
 import type { AuthSessionStore } from "../../auth-session.js";
@@ -110,16 +103,12 @@ export function mountHttpAuthRoutes(deps: HttpAuthRoutesDeps): void {
 		});
 	});
 
-	// 口令登录表单：原生 POST → 303 → GET，浏览器密码管理器才愿意询问「是否保存密码」
-	// （JS preventDefault + `?token=` 跳转不满足条件）。安全约束见 server/auth-login.ts。
-	// 必须注册在 http-auth-gate 中间件之前。
 	app.post(AUTH_LOGIN_PATH, express.urlencoded({ extended: false, limit: "8kb" }), (req, res) => {
 		const body = (req.body ?? {}) as Record<string, unknown>;
 		const submitted = typeof body.token === "string" ? body.token.trim() : "";
 		const next = sanitizeNextPath(body.next);
 		const address = req.socket?.remoteAddress;
-		// 登录表单不走 `tokenOk()`（它只比 header/cookie/query），所以这里单独问一次同一个判据：
-		// 否则“表单登录”就是绕过限速的旁路。
+
 		if (authBlocked(address)) {
 			res.redirect(303, loginFailureLocation(next));
 			return;
@@ -138,8 +127,6 @@ export function mountHttpAuthRoutes(deps: HttpAuthRoutesDeps): void {
 		res.redirect(303, loginFailureLocation(next));
 	});
 
-	// 移动端 / 原生客户端用主口令换取会话 sid（issue #969 第二层）：
-	// 受同一份 `auth-throttle` 限速保护，换取成功后下发 sid 与 HttpOnly cookie。
 	app.post("/__pi/session/exchange", (req, res) => {
 		if (!getAuthToken()) {
 			res.json({ ok: true, authRequired: false });

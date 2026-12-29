@@ -17,31 +17,18 @@ import type { ServerLang } from "../i18n.js";
 import type { ClientSettings } from "../settings-schema.js";
 import type { ActiveToolSet } from "../../../../shared/tool-catalog.js";
 
-/**
- * 按需加载的三件宿主动作，全部收在这一个文件里（`load_tools` / JIT / 门控重放）：
- *
- * | 动作 | 老实现 | 谁调 |
- * | --- | --- | --- |
- * | `replay()` | `applyToolGating()` | 会话一开（`SessionRegistry.onOpened`） |
- * | `loadToolsHostFor()` | `loadToolsHost()` + `loadLazyTools()` | `load_tools` 工具的 `execute` |
- * | `autoActivate()` | `autoActivateToolIfLoadable()`（#652） | SDK 的 `tool_execution_start` |
- *
- * 判定本身在 `domains/tools/{gate-replay,lazy-load}.ts`（纯函数），这里只把
- * 「设置快照 / 预设 / 模式 / 会话库存 / 出帧」这几块接起来，不重写任何一条门控规则。
- */
 export interface ToolGatingDeps {
 	clientId: string;
 	stateStore: SettingsStorePort;
 	presets: PresetState;
 	chatModes: ChatModeState;
 	langOf(clientId: string): string;
-	/** 出帧（`publisher.request()`）：加载/激活之后状态变了要推一帧。 */
+
 	flush(): void;
-	/** 按对话取已开的会话（宿主口在开会话之前装配，所以要 getter 不能是值）。 */
+
 	sessionOf(conversationId: string): unknown;
 }
 
-/** 门控只认这三个方法 + 一个可选的工具文案读口（结构判定，假体拿不到就当没有）。 */
 interface GatingSession extends ActiveToolSet {
 	getToolDefinition?(name: string): ToolDefinitionViewLike | undefined;
 }
@@ -53,15 +40,15 @@ interface ToolDefinitionViewLike {
 }
 
 export interface ToolGating {
-	/** 按需加载此刻是否生效（开关开 + 名单非空）：`customToolsFor` 据此决定要不要注册 `load_tools`。 */
+
 	lazyOn(): boolean;
-	/** 重放门控（活动集只由 `replayToolGate` 写）：会话一开、加载成功、JIT 之后都走这里。 */
+
 	replay(conv: Conversation, session: unknown): void;
-	/** JIT 自动激活（下一轮起活跃）；返回 `true` = 真的补进了已加载集。 */
+
 	autoActivate(conv: Conversation, session: unknown, toolName: string, options?: { deferReplay?: boolean }): boolean;
-	/** `load_tools` 的宿主口（`listLoadable` / `listLoaded` / `load`）。 */
+
 	loadToolsHostFor(conv: Conversation): LoadToolsHost;
-	/** 装配好的 `load_tools` 工具定义（只在按需生效时调用）。 */
+
 	loadToolsToolFor(conv: Conversation): unknown;
 }
 
@@ -84,7 +71,6 @@ export function createToolGating(deps: ToolGatingDeps): ToolGating {
 	const hasTranscript = (session: unknown): boolean =>
 		((session as { messages?: readonly unknown[] } | undefined)?.messages?.length ?? 0) > 0;
 
-	/** 与 `replayToolGate` 同一批输入，判定的备料只在这里算一次。 */
 	const gatingInput = (conv: Conversation, session: GatingSession) => {
 		const settings = settingsOf();
 		const allowedTools = conv.meta.agentProfile?.tools;
@@ -198,7 +184,7 @@ export function createToolGating(deps: ToolGatingDeps): ToolGating {
 				});
 				if (plan.accepted.length === 0) return { loaded: [], rejected: plan.rejected };
 				markLazyToolsLoaded(host, plan.accepted);
-				// 加载 = 同一条门控重放的触发点（老实现 `loadLazyTools` 成功后立刻 `applyToolGating`）。
+
 				replayToolGate(input);
 				deps.flush();
 				return { loaded: plan.accepted.map((name) => infoOf(host, name)), rejected: plan.rejected };

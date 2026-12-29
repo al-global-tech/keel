@@ -14,12 +14,6 @@ import type {
 	WaterfallEventMap,
 } from "./types.js";
 
-/**
- * 按 `provides` / `requires` 对激活插件做拓扑排序：
- * - 缺必需服务：启动即抛错（fail-fast）；
- * - 存在循环依赖：启动即抛错并给出环上节点；
- * - 无依赖约束时保持 Profile 声明顺序。
- */
 function sortPlugins(plugins: readonly PluginDef[], preProvided: ReadonlySet<string>): PluginDef[] {
 	const providerOf = new Map<string, string>();
 	for (const plugin of plugins) {
@@ -74,14 +68,6 @@ interface ScopeNode {
 	disposed: boolean;
 }
 
-/**
- * 极简微内核（参考 DSH Cordis 思想，零外部依赖）：
- * - 服务容器（provide / get / fork 局部覆盖）
- * - 树形作用域清理（fork / effect，父级卸载级联逆序回收子作用域）
- * - 强类型事件（on / emit 广播、bail 短路拦截、waterfall 管线变换）
- * - 响应式依赖注入（inject，服务就绪自动挂载、替换/撤下自动重建）
- * - 声明式 Profile（insert / replace / disable + dump 自省）
- */
 export class PluginHost {
 	private readonly rootScope: ScopeNode = {
 		scopeId: "root",
@@ -105,7 +91,6 @@ export class PluginHost {
 		this.activePlugins = resolved.active;
 	}
 
-	/** 启动前可预注入宿主侧已有服务（如测试用假 transport）。 */
 	preProvide<K extends ServiceKey>(key: K, service: ServiceMap[K]): this {
 		if (this.started) {
 			throw new Error(`Cannot preProvide("${key}") after PluginHost has started`);
@@ -135,7 +120,7 @@ export class PluginHost {
 				}
 			}
 		} catch (error) {
-			// 启动中途失败必须自动回滚已注册的 effect，不留半成品资源。
+
 			await this.dispose();
 			throw error;
 		}

@@ -54,7 +54,6 @@ test("插件激活：智能层就绪、新工具与路由注册、可干净卸�
 		assert.ok(routes.has("POST /intel/ask"), "应有 POST /intel/ask");
 		assert.ok(routes.has("POST /intel/signal"), "应有 POST /intel/signal");
 
-		// 未登录/无网络时，工具应返回结构化错误而不是抛异常
 		const r = await tools.get("bili_taste").execute({ action: "list" }, "id", undefined);
 		assert.equal(r.ok, true);
 		assert.ok(r.summary);

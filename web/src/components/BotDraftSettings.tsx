@@ -4,12 +4,6 @@ import { useT } from "../i18n";
 import { HintTip } from "./HintTip";
 import type { UiSettingsState } from "../types";
 
-/**
- * 设置 →「智能体」：`让 AI 起草` 在正式普通对话中发起时的提示词模板自定义。
- *
- * 复用当前会话的模型、思考强度与全部可用工具，不再单独指定模型；
- * 空串表示使用服务端下发的默认模板（`botDraftDefaultPrompt`）。
- */
 export type BotDraftPatch = Partial<Pick<UiSettingsState, "botDraftPrompt">>;
 
 export function BotDraftSettings({

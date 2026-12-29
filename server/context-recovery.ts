@@ -2,37 +2,21 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { DEFAULT_MAX_BYTES } from "@earendil-works/pi-coding-agent";
 
-/**
- * Recovery index appended to every compaction summary.
- *
- * Compaction is one-way: the folded entries leave the model's context for good
- * (`docs/archive/tool-context-budget.md`). The transcript itself is append-only on disk
- * (SDK `docs/session-format.md#CompactionEntry`), so the missing piece is not
- * storage but *addressing*: without an entry id and a line number the model
- * cannot ask for a specific turn again.
- *
- * This block supplies exactly that, deterministically, from the session file.
- * It deliberately adds no new tool and writes no derived copy of the
- * transcript: the JSONL stays the single source of truth, the block is the
- * index into it, and `read` / `grep` are the access path.
- */
-
 const START = "<context-recovery>";
 const END = "</context-recovery>";
 const BLOCK = /<context-recovery>[\s\S]*?<\/context-recovery>/g;
 
-/** Newest folded user turns kept word for word; the rest stay addressable by id. */
 export const MAX_VERBATIM_USER_TURNS = 3;
-/** Per-turn clipping so three verbatim turns cannot crowd out real context. */
+
 export const MAX_VERBATIM_CHARS = 300;
-/** Older folded user turns kept as id + line only. */
+
 export const MAX_INDEXED_USER_TURNS = 12;
-/** A transcript larger than this is not scanned for line numbers. */
+
 export const MAX_TRANSCRIPT_SCAN_BYTES = 64 * 1024 * 1024;
-/** Only the head of a transcript line is buffered; entry ids live there. */
+
 const ENTRY_HEAD_CHARS = 256;
 const ENTRY_ID = /^\{"type":"[a-z_]+","id":"([A-Za-z0-9_-]{1,64})"/;
-/** `read` refuses a single line above its per-call byte budget. */
+
 const READ_LINE_LIMIT = `${Math.round(DEFAULT_MAX_BYTES / 1024)}KB`;
 
 interface RecoveryMessage {
@@ -54,12 +38,10 @@ export interface RecoverySessionLike {
 	} | null;
 }
 
-/** Drop previously injected blocks so every summary carries exactly one. */
 export function stripRecoveryBlocks(text: string): string {
 	return text.replace(BLOCK, "").trim();
 }
 
-/** Flatten message content to display text: text blocks only, whitespace collapsed. */
 export function clipUserText(content: unknown, limit = MAX_VERBATIM_CHARS): string {
 	const parts: string[] = [];
 	if (typeof content === "string") parts.push(content);
@@ -75,14 +57,11 @@ export function clipUserText(content: unknown, limit = MAX_VERBATIM_CHARS): stri
 	return text.length <= limit ? text : `${text.slice(0, limit)}…`;
 }
 
-/** Entries folded by this compaction, oldest first, via the parent chain. */
 export function foldedEntries(entries: RecoveryEntry[], boundary: string | undefined): RecoveryEntry[] {
 	if (!entries.length) return [];
 	const byId = new Map<string, RecoveryEntry>();
 	for (const entry of entries) if (typeof entry.id === "string") byId.set(entry.id, entry);
-	// No boundary, or one that is not on the session yet (retain-none stores the
-	// compaction's own id): treat the whole transcript as folded rather than
-	// hiding it.
+
 	if (!boundary || !byId.has(boundary)) return entries;
 	const chain: RecoveryEntry[] = [];
 	const seen = new Set<string>();
@@ -93,16 +72,11 @@ export function foldedEntries(entries: RecoveryEntry[], boundary: string | undef
 		chain.push(entry);
 		current = typeof entry.parentId === "string" ? entry.parentId : undefined;
 	}
-	// Boundary itself is the first *kept* entry, so it is not folded.
+
 	chain.shift();
 	return chain.reverse();
 }
 
-/**
- * Line number of each entry id in the JSONL transcript. Entry lines start with
- * `{"type":"…","id":"…"`, so only the head of each line is buffered: tool
- * payloads of any size stream past without being held in memory.
- */
 export async function entryLineNumbers(file: string, ids: Set<string>): Promise<Map<string, number>> {
 	const found = new Map<string, number>();
 	if (!ids.size) return found;
@@ -139,7 +113,7 @@ export async function entryLineNumbers(file: string, ids: Set<string>): Promise<
 		}
 		if (done) break;
 	}
-	// A transcript without a trailing newline still has a countable last line.
+
 	if (!done && inLine && head.trim()) {
 		const id = ENTRY_ID.exec(head)?.[1];
 		if (id && ids.has(id) && !found.has(id)) found.set(id, line + 1);
@@ -147,11 +121,6 @@ export async function entryLineNumbers(file: string, ids: Set<string>): Promise<
 	return found;
 }
 
-/**
- * The `<context-recovery>` block for one compaction, or `""` when there is no
- * persisted transcript (ephemeral session, missing session manager, no folded
- * user turn). Never throws: a compaction must not fail because its index did.
- */
 export async function buildContextRecoveryBlock(session: unknown, compaction: unknown): Promise<string> {
 	try {
 		const manager = (session as RecoverySessionLike | undefined)?.sessionManager;

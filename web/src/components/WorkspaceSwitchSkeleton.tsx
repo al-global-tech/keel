@@ -1,4 +1,3 @@
-/** 工作区切换期间的骨架屏：旧对话先离场，等目标工作区的快照到达（#1206）。 */
 export function WorkspaceSwitchSkeleton() {
 	return (
 		<div className="messages workspace-switch-skeleton" aria-hidden="true">

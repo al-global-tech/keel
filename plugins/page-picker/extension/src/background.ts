@@ -1,6 +1,3 @@
-/// <reference path="./chrome.d.ts" />
-/// <reference lib="dom" />
-
 import type { BindResult, PiProbe } from "./shared/bind.js";
 import { getMessage } from "./shared/i18n.js";
 import {
@@ -562,10 +559,6 @@ export async function removeBridgeFromOrigin(origin: unknown): Promise<number> {
 	return count;
 }
 
-/**
- * 同 origin 可能开着好几个标签：优先用户当前打开（active）的那个，否则取第一个。
- * 不这样选，"操作这个页面"就会落到后台标签上，“用户看不见页面在动”的那类怪事就从这里来。
- */
 async function findPeerTab(origin: string): Promise<chrome.tabs.Tab | undefined> {
 	let tabs: chrome.tabs.Tab[] = [];
 	try {
@@ -690,10 +683,6 @@ async function openOrigins(origins: string[]): Promise<Set<string>> {
 	return open;
 }
 
-/**
- * 用户正在看的已授权页面：只看最后一个聚焦窗口里 active 的那个标签。
- * 不加 `tabs` 权限，只对已授 host 权限的 origin 查询——未授权页面连 url 都读不到，也就不该被报给模型。
- */
 async function activeOrigins(origins: string[]): Promise<Set<string>> {
 	const active = new Set<string>();
 	for (const origin of origins) {
@@ -724,7 +713,6 @@ async function describeAiPages(
 	};
 }
 
-/** 没指定 target 且有多个授权页面时，把"用户正在看的那一个"带给路由裁决，好在报错里直接点明。 */
 async function activeOriginHint(ctx: BridgeContext, to: string | undefined): Promise<string | undefined> {
 	const want = typeof to === "string" ? to.trim() : "";
 	if (want || ctx.aiPages.length < 2) return undefined;

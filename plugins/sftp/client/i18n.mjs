@@ -1,10 +1,5 @@
 import { createPluginI18n } from "@pi-web-ui/plugin-sdk/client";
 
-/**
- * SFTP 同步面板的插件自有词典。
- * 语言解析 / 回退（当前 → 基语言 → en → key）与单遍插值由 SDK 的 createPluginI18n 统一实现，
- * 插件这边只维护 zh / en 两份文案，不再自己写 detectLang + 字符串拼接。
- */
 export const DICT = {
 	zh: {
 		title: "SFTP 同步",
@@ -158,7 +153,6 @@ export const DICT = {
 		summaryDetailed:
 			"待同步变更：待上传 {up} · 待下载 {down} · 待清理 {trash}（已跳过 {same} 个一致文件，{remoteOnly} 个远端独有文件）",
 
-		// 差异标签（原先写死在 actionLabel 里）
 		labelUploadAdd: "+ 上传",
 		labelUploadUpdate: "↑ 更新",
 		labelDownloadAdd: "↓ 新增",
@@ -169,7 +163,6 @@ export const DICT = {
 		labelConflict: "⚠ 冲突",
 		labelSkip: "跳过",
 
-		// 差异原因（原先写死在 formatDetailedReason 里）
 		whyUploadAdd: "本地新增文件 ({size}) · 准备上传至远端",
 		whyUploadSizeChanged: "内容修改：本地 {local} vs 远端 {remote} ({diff}) · 准备覆盖上传",
 		whyUploadMtime: "修改时间更新：本地 {local} vs 远端 {remote} · 准备覆盖上传",
@@ -183,7 +176,6 @@ export const DICT = {
 		whySame: "两侧内容完全一致 ({size}) · 无需同步",
 		whyConflict: "两侧均有冲突修改 · {reason}",
 
-		// 主机信任面板（原先写成 zh ? ... : ... 的三元表达式）
 		trustFirstTitle: "首次连接：确认主机身份",
 		trustChangedTitle: "主机密钥已变更",
 		trustRevokedTitle: "主机密钥已撤销",
@@ -200,7 +192,6 @@ export const DICT = {
 		trustTrustAndReconnect: "信任并重新连接",
 		trustPending: "请在主机信任面板中核对指纹。",
 
-		// 面板内零散提示（原先直接拼在字符串里）
 		sizeInParens: "（{size}）",
 		testRemoteMissing: "（远端根不存在，首次同步会创建）",
 		testNotWritable: " ⚠ 不可写",
@@ -361,7 +352,6 @@ export const DICT = {
 		summaryDetailed:
 			"待同步變更：待上傳 {up} · 待下載 {down} · 待清理 {trash}（已跳過 {same} 個一致檔案，{remoteOnly} 個遠端獨有檔案）",
 
-		// 差异标签（原先写死在 actionLabel 里）
 		labelUploadAdd: "+ 上傳",
 		labelUploadUpdate: "↑ 更新",
 		labelDownloadAdd: "↓ 新增",
@@ -372,7 +362,6 @@ export const DICT = {
 		labelConflict: "⚠ 衝突",
 		labelSkip: "跳過",
 
-		// 差异原因（原先写死在 formatDetailedReason 里）
 		whyUploadAdd: "本地新增檔案 ({size}) · 準備上傳至遠端",
 		whyUploadSizeChanged: "內容修改：本地 {local} vs 遠端 {remote} ({diff}) · 準備覆蓋上傳",
 		whyUploadMtime: "修改時間更新：本地 {local} vs 遠端 {remote} · 準備覆蓋上傳",
@@ -386,7 +375,6 @@ export const DICT = {
 		whySame: "兩側內容完全一致 ({size}) · 無需同步",
 		whyConflict: "兩側均有衝突修改 · {reason}",
 
-		// 主机信任面板（原先写成 zh ? ... : ... 的三元表达式）
 		trustFirstTitle: "首次連線：確認主機身份",
 		trustChangedTitle: "主機金鑰已變更",
 		trustRevokedTitle: "主機金鑰已撤銷",
@@ -403,7 +391,6 @@ export const DICT = {
 		trustTrustAndReconnect: "信任並重新連線",
 		trustPending: "請在主機信任面板中核對指紋。",
 
-		// 面板内零散提示（原先直接拼在字符串里）
 		sizeInParens: "（{size}）",
 		testRemoteMissing: "（遠端根不存在，首次同步會建立）",
 		testNotWritable: " ⚠ 不可寫",
@@ -566,7 +553,6 @@ export const DICT = {
 		summaryDetailed:
 			"Changes to sync: {up} upload · {down} download · {trash} trash ({same} identical skipped, {remoteOnly} remote-only kept)",
 
-		// Diff tags (previously hardcoded in actionLabel)
 		labelUploadAdd: "+ Upload",
 		labelUploadUpdate: "↑ Update",
 		labelDownloadAdd: "↓ New",
@@ -577,7 +563,6 @@ export const DICT = {
 		labelConflict: "⚠ Conflict",
 		labelSkip: "Skip",
 
-		// Diff reasons (previously hardcoded in formatDetailedReason)
 		whyUploadAdd: "New local file ({size}) · ready to upload",
 		whyUploadSizeChanged: "Content changed: local {local} vs remote {remote} ({diff}) · ready to overwrite",
 		whyUploadMtime: "Modified time newer: local {local} vs remote {remote} · ready to overwrite",
@@ -591,7 +576,6 @@ export const DICT = {
 		whySame: "Identical on both sides ({size}) · nothing to sync",
 		whyConflict: "Conflicting changes on both sides · {reason}",
 
-		// Host trust panel (previously zh ? ... : ... ternaries)
 		trustFirstTitle: "First connection: verify host identity",
 		trustChangedTitle: "Host key changed",
 		trustRevokedTitle: "Host key revoked",
@@ -609,7 +593,6 @@ export const DICT = {
 		trustTrustAndReconnect: "Trust and reconnect",
 		trustPending: "Review the fingerprint in the host trust panel.",
 
-		// Small inline hints (previously concatenated into template strings)
 		sizeInParens: " ({size})",
 		testRemoteMissing: " (remote root missing; the first sync will create it)",
 		testNotWritable: " ⚠ not writable",
@@ -620,12 +603,10 @@ export const DICT = {
 	},
 };
 
-/** 当前界面语言（词典里存在的那一个）；解析与回退由 SDK 统一实现。 */
 export function detectLang() {
 	return createPluginI18n(DICT).locale;
 }
 
-/** 取文案函数；语言可以是字符串、undefined（跟随界面）或惰性 getter，每次调用时按当前语言解析。 */
 export function makeT(lang) {
 	return (key, params) => {
 		const current = typeof lang === "function" ? lang() : lang;

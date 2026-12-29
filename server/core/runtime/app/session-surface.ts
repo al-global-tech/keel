@@ -39,7 +39,6 @@ import { createSandboxHandlers, type SandboxHandlers } from "../domains/sandbox/
 import type { SessionRegistry } from "./session-registry.js";
 import { openedMessageCount } from "./conversation-content.js";
 
-/** 重绑需要「开一份 / 释放一份」会话；缺省 = 会话实体未接（handler 同步抛）。 */
 export interface SessionSurfaceSessions {
 	ensure(conversation: Conversation, options?: { cwd?: string }): Promise<unknown>;
 	close(conversationId: ConversationId): void;
@@ -49,18 +48,17 @@ export interface SessionSurfaceSessions {
 export interface SessionSurfaceOptions {
 	clientId: ClientId;
 	registry: ConversationRegistry<Conversation>;
-	/** 会话实体（SDK）；缺省 = 重绑/切会话/沙盒迁移全部视为未接。 */
+
 	sessions?: SessionRegistry;
-	/** 设置存储（额外根持久化 + 钉住）；缺省 = 这两项未接。 */
+
 	store?: () => SettingsStorePort | undefined;
-	/** 宿主工作区面（目标解析 + 收尾）；缺省 = 只认本地路径。 */
+
 	workspaceHost?: () => WorkspaceHostPort | undefined;
-	/** 沙盒面；缺省 = 该能力未接。 */
+
 	sandbox?: () => SandboxPort | undefined;
 
-	/** 外置证据搬运（宿主 `context-evidence`）；缺省 = 派生时只搬转录本体。 */
 	evidence?: () => ForkEvidencePort | undefined;
-	/** 当前工作区与额外根（换工作区会就地改它们）。 */
+
 	cwd(): string;
 	roots(): readonly string[];
 	setWorkspace(cwd: string, roots: readonly string[]): void;
@@ -73,31 +71,30 @@ export interface SessionSurfaceOptions {
 			title: string;
 		}>,
 	): Conversation;
-	/** 全量刷一帧 + 会话/项目帧；`pushConversations` 通过 `resendSessionRows` 重发会话行帧。 */
+
 	frames: RebindFrames & { refreshSessionsFor?(cwd: string): Promise<void> };
-	/** 活动对话换了：出帧基线与增量缓存要跟着换。 */
+
 	onActivated(conversationId: ConversationId): void;
-	/** 打开转录后把「历史根」告给帧层。 */
+
 	noteSessionFile?(file: string | undefined, cwd?: string): void;
-	/** CLI 对话的实时投影（配置 / 终端 id / 状态）：`session_rows` 帧用它把运行中的 CLI 行画对。 */
+
 	nativeCliOf?(
 		conversationId: ConversationId,
 	): import("../../../../shared/protocol.js").NativeCliConversation | undefined;
-	/** 打开历史转录时尝试恢复为原生 CLI 会话。 */
+
 	restoreNativeCli?(conversation: Conversation, sessionFile: string): Promise<boolean>;
-	/** 允许打开哪些转录（缺省 fail-closed）。 */
+
 	isAllowedPath?(path: string): boolean;
-	/** pi agent 目录（深链按 sessionId 定位转录 + isAllowedPath 校验）；缺省用 cwd。 */
+
 	agentDir?: string;
 	notice(level: "info" | "warning" | "error", text: string, textEn: string): void;
-	/** 任意服务端帧的出口（会话树回帧用；通道已关时由装配层吞掉）。 */
+
 	emit?(msg: ServerMessage): void;
-	/** 跨客户端会话占用查询 */
-	/** 跨客户端会话占用查询（带占用者身份：自动过户要用）。 */
+
 	findSessionOwner?: (
 		sessionFile: string,
 	) => { title: string; isStreaming: boolean; clientId: string; conversationId: string } | undefined;
-	/** 别处开着 → 把本页附着为共享可写视图（不迁移对话所有权）。 */
+
 	attachSharedConversation?(owner: {
 		clientId: string;
 		conversationId: string;
@@ -112,86 +109,62 @@ export interface SessionSurfaceOptions {
 		textEn: string,
 		code?: string,
 	): void;
-	/** 换完工作区后重列文件树（文件域的实现自己发 `files` 帧）；缺省 = 不重列。 */
+
 	refreshFiles?(): void | Promise<void>;
-	/** 某对话当前是否有问卷在等待。 */
+
 	hasQuestionOf?(conversationId: ConversationId): boolean;
-	/** 客户端通道是否已关（关了就只算账不出帧）。 */
+
 	isClosed(): boolean;
-	/**
-	 * 换活动对话时「保留还是退役」里宿主才知道的那几项（子代理运行 / 等唤醒订阅 / 在跑的后台任务 /
-	 * 终端 / 目标评审 / 问卷 / 投递在飞）。判据仍归 `domains/sessions/retain.ts`，这里只交证据；
-	 * 缺项 = 不知道（按 false 处理，老口径同）。
-	 */
+
 	retainEvidence?(conversation: Conversation): Partial<DisplaceRetainFacts>;
-	/** 消息已受理、这一轮还没真正开始 */
+
 	turnInFlight?(conversationId: ConversationId): boolean;
 
-	/** 这个对话是不是跨引擎子代理的父对话（宿主缓存判定）：固定占运行行，别被历史行顶掉。 */
 	hasExternalSubagentChild?(id: string): boolean;
 }
 
 export interface SessionSurface {
-	/** 工作区绑定面的内核实现（沙盒 / 工作树 / 建目录共用这一份）。 */
+
 	workspace(): WorkspacePort;
-	/** `switchSession`。 */
+
 	entity(): SessionEntityHandlers;
-	/** `pinSession` / `setConversationPinned`。 */
+
 	pins(): SessionPinsHandlers;
-	/** `forkSession`：在指定消息处分叉出新会话并切过去。 */
+
 	forks(): SessionForkHandlers;
-	/** `rollbackSession`：叶指针改到某条条目 + 重载（不换会话）。 */
+
 	rollbacks(): SessionRollbackHandlers;
-	/** 会话树（`/tree`）：读树与跳转（叶指针在转录内可逆移动）。 */
+
 	trees(): SessionTreeHandlers;
-	/** 运行态事实与推帧出口（钉住 / listed 的内存态就在这里出）。 */
+
 	conversations(): SessionConversations;
-	/** 沙盒 7 个。 */
+
 	sandbox(): SandboxHandlers;
-	/**
-	 * 活动对话换了、且它的工作区与当前不同：把工作区跟过去（不重绑会话）。
-	 * 对应老 `switchConversation` 的 `applyCwdSideEffects`：根取存储、宿主收尾、项目/会话帧、重列文件。
-	 */
+
 	followActiveProject(): void;
 }
 
 export interface SessionConversations {
-	/** 运行列表/运行态变了：剪内存态并重发 `session_rows` 帧。 */
+
 	push(): void;
-	/** 标记「用户真的用过它」（历史打开 / 喂过轮）：保留判据用。 */
+
 	markPrompted(id: string): void;
-	/** 本进程的对话事实（`session_rows` 帧读它）。 */
+
 	facts(): ConversationFrameFact[];
-	/** 合流后的钉子判定（内存态 + 磁盘钉子，与行帧同一口径）：驻留淘汰保护置顶对话用。 */
+
 	isPinned(id: ConversationId): boolean;
 }
 
-/**
- * 会话实体重绑面的装配：老树把这段（约 200 行）绑在 `ClientSession` 上，这里单独一处，
- * 让 `ClientRuntime` 只留「谁来调用」，不再跟着长。
- *
- * 四个入口（换目录 / 切会话 / 沙盒迁移 / 换工作树）共用 `rebindSession` 一份原语；
- * `forkSession` / `rollbackSession` 也挂在这里（两者都要条目树，入口只能在这层接）。
- */
 export function createSessionSurface(options: SessionSurfaceOptions): SessionSurface {
 	const registry = options.registry;
-	/** 运行列表内存态：钉住面与行帧共用同一份（不能两处各记一套）。 */
+
 	const pinIndex = new ConversationPinIndex();
-	/**
-	 * 换活动对话时的保留判定（老 `displaceActive` → `isRetainedOnDisplace`）：判据单源在
-	 * `domains/sessions/retain.ts`，这里只喂「只有装配层拿得到」的事实。
-	 * 故意不传的几项（宿主才有）：`reviewing` / `wizardRunning`（目标/问卷域）、`promptInFlight`
-	 * （`TurnSubmission` 的 `turnInFlight`）、`compacting`（`Conversation.compaction` + 宿主 `session.isCompacting`）、
-	 * `openTerminals`（终端叶子）、
-	 * `hasActiveSubagentRun` / `hasPendingWake` / `hasRunningBackgroundTask`（`wait-subscription-scan`）。
-	 * 缺失 = false，与老口径「没在跑就不保留」一致。
-	 */
-	/** 宿主证据是**逐对话**的：每次判定都现问（缓存住会让「刚跑完」的对话被一直当在跑）。 */
+
 	const evidenceOf = (conv: Conversation): Partial<DisplaceRetainFacts> => {
 		try {
 			return options.retainEvidence?.(conv) ?? {};
 		} catch {
-			// 宿主扫描抛错 = 不知道；不能让一次扫盘失败把「保留」判成「退役」。
+
 			return {};
 		}
 	};
@@ -210,14 +183,14 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			(options.sessions?.get(conv.id)?.session.messages?.length ?? 0) > 0,
 		keepsFinished: () => options.store?.()?.getSettingsSnapshot(options.clientId).retainFinishedConversations === true,
 		pinned: (conv) => pinIndex.isPinned(conv.id),
-		// 用户明确打开过或发过消息的对话，换对话时留着内存句柄，切回来无需从盘上重开。
+
 		promptedSinceActive: (conv) => pinIndex.stateOf(conv.id)?.prompted === true,
 	});
 	const markPrompted = (id: ConversationId): void => pinIndex.markPrompted(id);
-	/** 腾位时说一句「为什么留着」用：宿主证据优先，拿不到就用内核自己的在飞账。 */
+
 	const inFlightOf = (conv: Conversation): boolean =>
 		evidenceOf(conv).promptInFlight ?? options.turnInFlight?.(conv.id) === true;
-	/** 已开会话 → 条目树窄面；会话没接时不了（handler 同步抛，不拿半死句柄）。 */
+
 	const editorOf = (conversationId: ConversationId): MessageEditSession | undefined => {
 		const opened = options.sessions?.get(conversationId);
 		return opened ? createSessionEditor(opened.session as unknown as EditSessionHost) : undefined;
@@ -232,7 +205,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			const opened = options.sessions?.get(conv.id);
 			const session = opened?.session;
 			const thinkingLevel = typeof session?.thinkingLevel === "string" ? session.thinkingLevel : undefined;
-			// CLI 账与状态在宿主那边：非 CLI 对话这里恒为 `undefined`（不编相位）。
+
 			const nativeCli = options.nativeCliOf?.(conv.id);
 			const messageCount = openedMessageCount(options.sessions, conv.id);
 			return {
@@ -242,24 +215,19 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 				kind: conv.meta.kind,
 				messageCount,
 				isStreaming: session?.isStreaming === true || conv.phase === "running",
-				// 左栏的「修改时间」= 真实编辑（回合活动 / 改名），**不是**物化时刻：
-				// 拿 `lastActiveAt` 当它，打开一条已关闭的历史会话就会被当成「刚编辑过」而顶到最上面。
+
 				updatedAt: conv.meta.lastEditedAt,
 				...(options.hasQuestionOf?.(conv.id) ? { hasQuestion: true } : {}),
-				// 「临时对话」是**用户草稿**这个概念（左栏临时徽标 + 画顶「不会保存」横幅）。
-				// 派发出去的一次性运行也不落盘，但它不是草稿 → 不给这个标记（`isDraftEphemeral` 单源）。
-				// 一次性子代理（kind=subagent + ephemeral）同样不落盘，左栏也要标出「临时」。
+
 				...(isDraftEphemeral(conv.meta.kind, conv.ephemeral) || (conv.meta.kind === "subagent" && conv.ephemeral)
 					? { isEphemeral: true }
 					: {}),
 				...(nativeCli ? { nativeCli } : {}),
 				...(conv.meta.channel ? { channel: conv.meta.channel } : {}),
 				...(conv.meta.parentId ? { parentId: conv.meta.parentId } : {}),
-				// 带家谱的持久子会话（`child` + `parentId`）：固定占一行（见 `conversationRowKind`），
-				// 不然它会被历史行顶掉、丢掉父子边。
+
 				...(conv.meta.kind === "child" && conv.meta.parentId ? { subagentChild: true } : {}),
-				// 跨引擎子代理（别的引擎里的会话，parentId 指回本对话）的父对话：同样固定占一行——
-				// 否则一切走就被自己的历史行顶掉、别引擎那行找不到父 → 掉成顶层行。
+
 				...(options.hasExternalSubagentChild?.(conv.id) ? { externalSubagentParent: true } : {}),
 				...(opened?.sessionId ? { sessionId: opened.sessionId } : {}),
 				...(conv.meta.sessionFile ? { sessionFile: conv.meta.sessionFile } : {}),
@@ -269,7 +237,6 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			};
 		});
 
-	/** 内存态 + 磁盘钉子合流（合流规则只在 `mergePinState` 一处）。 */
 	const stateOf = (conversationId: string): ReturnType<typeof mergePinState> => {
 		const conv = registry.get(conversationId);
 		const store = options.store?.();
@@ -278,12 +245,11 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 		return mergePinState(pinIndex.stateOf(conversationId), stored);
 	};
 
-	/** 运行列表变化：剪内存态 + 重发会话行帧（行帧是左栏运行态的唯一出口）。 */
 	const pushConversations = (): void => {
 		const list = registry.list();
-		// 退役 / 被换掉的对话不再占内存态（只保留磁盘钉子，重开时自动恢复）。
+
 		pinIndex.retain(new Set(list.map((conv) => conv.id)));
-		// 通道没接 / 已关时由帧出口自己吞掉；这里只负责把「状态变了」转成行帧重发。
+
 		if (options.isClosed()) return;
 		options.frames.resendSessionRows?.();
 	};
@@ -315,7 +281,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			{
 				...baseCtx,
 				onActivated: (id) => {
-					// 先切工作区与历史根再出帧：否则 rebindSession 末尾的 flush/pushSessions 会带着旧 cwd 出帧。
+
 					options.setWorkspace(
 						request.cwd,
 						store ? store.getWorkspaceRoots(options.clientId, request.cwd) : options.roots(),
@@ -339,7 +305,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 	const switcher = (): WorkspacePort => {
 		if (workspace) return workspace;
 		const store = options.store?.();
-		// 额外根无处落盘 / 会话实体没接：整个面视为未接（handler 同步抛，而不是异步 reject）。
+
 		if (!store || !options.sessions) throw new CoreEngineNotReadyError("workspace");
 		const host = options.workspaceHost?.();
 		workspace = createWorkspaceSwitcher({
@@ -361,13 +327,11 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			...(host ? { host } : {}),
 			shouldRetainPrevious,
 			markPrompted,
-			// 老 `setCwd` 的 `openRecent`（设置项缺省 true）。
-			// 无头持有者（定时任务/画布/插件/设备任务）不恢复：切到项目就落一条空白对话，
-			// 否则它会把输出写进该项目里用户最近那条对话（串台的第二个入口）。
+
 			openRecentSession: () =>
 				!isUnattendedClientId(options.clientId) &&
 				store.getSettingsSnapshot(options.clientId).openRecentSessionOnProjectSwitch === true,
-			// 会话目录布局只在装配层拼（与 `app/engine-elsewhere.ts` 同一口径）。
+
 			mostRecentSession: (cwd) => findMostRecentSessionFileFast(resolveWorkspaceSessionDir(store.dataDir, cwd), cwd),
 			...(options.findSessionOwner ? { sessionOwner: options.findSessionOwner } : {}),
 			notice: options.notice,
@@ -444,7 +408,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 				...(options.sessions ? { editorOf } : {}),
 				entryIdOf,
 				baseEntryIdOf,
-				// SDK 窄口：派生必须用新开的 manager（否则会把活动会话迁到新文件）。
+
 				createBranchFile,
 				...(options.evidence ? { evidence: options.evidence } : {}),
 				flushSnapshot: () => options.frames.flush(false),
@@ -456,7 +420,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 				registry,
 				...(options.sessions ? { editorOf } : {}),
 				entryIdOf,
-				// 重载后：快照与运行列表帧都过期了（消息条数变了）。
+
 				afterReload: pushConversations,
 				flushSnapshot: () => options.frames.flush(false),
 				notice: options.notice,
@@ -467,7 +431,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 				registry,
 				...(options.sessions ? { editorOf } : {}),
 				notice: options.notice,
-				// 没接帧出口（单测 / 嵌入式）时：树域照旧工作，只是帧没人收。
+
 				emit: (msg) => options.emit?.(msg),
 				sessionsChanged: pushConversations,
 				flushSnapshot: () => options.frames.flush(false),
@@ -480,11 +444,6 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			isPinned: (id) => stateOf(id).pinned,
 		}),
 
-		/**
-		 * 跨项目切对话只跟工作区，**不**走重绑（目标会话已经开着，重绑会把它拆了）。
-		 * 老实现在这里做四件事：`roots` 重取、`onCwdChanged`、项目/会话帧、`listFiles`。
-		 * 帧顺序：先切状态再出帧（否则客户端先看到「新对话 + 旧目录」，下一帧又会被合并闸吞掉）。
-		 */
 		followActiveProject: (): void => {
 			const conv = registry.activeConv();
 			const next = conv?.meta.cwd;
@@ -492,7 +451,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 			const store = options.store?.();
 			const roots = store ? store.getWorkspaceRoots(options.clientId, next) : options.roots();
 			options.setWorkspace(next, roots);
-			// 宿主收尾（插件 cwd / 额外根通知）：失败不影响切换，也不挡住出帧。
+
 			void Promise.resolve(options.workspaceHost?.()?.onChanged?.(next, roots)).catch(() => undefined);
 			void options.frames.pushProjects?.();
 			void options.frames.refreshSessionsFor?.(next);
@@ -508,7 +467,7 @@ export function createSessionSurface(options: SessionSurfaceOptions): SessionSur
 					activeId: () => registry.activeId() || undefined,
 					move: async (conversationId, to) => {
 						if (!registry.has(conversationId)) return;
-						// 迁移 = 把那条对话换成活动对话再走一次工作区重绑（同一份原语，不另写一套）。
+
 						registry.activate(conversationId);
 						await switcher().setCwd(to);
 					},

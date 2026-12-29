@@ -66,10 +66,6 @@ function mergeHeaders(source: BookSource, extra?: Record<string, string>) {
 	return { ...parseHeader(source.header as string | undefined), ...(extra ?? {}) };
 }
 
-/**
- * 组装一次书源请求的参数：合并书源自带 header；书源开了 allowBrowser 时带上浏览器回退标记
- * （命中站点盾页则后端用本机真浏览器重抓；本机没装 Chrome 时保持原行为）。
- */
 export function fetchOptions(
 	source: BookSource,
 	options: { method?: string; headers?: Record<string, string>; body?: string; charset?: string },

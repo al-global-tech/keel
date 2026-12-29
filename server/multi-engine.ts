@@ -57,12 +57,6 @@ export interface MultiEngineBrokerOptions {
 	sessionDirectory?: SessionDirectory;
 }
 
-/**
- * 连接级多引擎聚合路由器：
- * - 让所有已安装引擎的运行中对话与历史会话合并展示在同一个列表中（各自标注 `engine`）；
- * - 只有当前活动引擎输出主聊天区帧（`snapshot` / `models` / `settings` 等）；
- * - 新建、切换、删除对话/历史时自动路由到对应引擎，无需用户手动切全局引擎。
- */
 export class MultiEngineBroker {
 	private activeEngine: EngineId;
 	private cliOverlayActive = false;
@@ -70,14 +64,14 @@ export class MultiEngineBroker {
 	private switchSeq = 0;
 	private bgMountPromise: Promise<void> | null = null;
 	private readonly attached = new Map<EngineId, AttachedEngine>();
-	/** 会话帧的按引擎聚合与合并投影全在 `SessionFrameView`（broker 只管路由与生命周期，不缓存整份帧）。 */
+
 	private readonly frames: SessionFrameView;
 	private readonly convEngineMap = new Map<string, EngineId>();
 	private readonly sessionEngineMap = new Map<string, EngineId>();
 	private readonly needsFullSnapshot = new Set<EngineId>();
 	private readonly nativeCliConvIds = new Set<string>();
 	private readonly nativeCliSessionKeys = new Set<string>();
-	/** native CLI 路由条目的归属范围（`engine:projectKey`），按帧更新时只剔除同范围旧条目。 */
+
 	private readonly nativeCliConvOwners = new Map<string, string>();
 	private readonly nativeCliSessionOwners = new Map<string, string>();
 	private readonly requestedProjectPaths = new Set<string>();
@@ -112,7 +106,6 @@ export class MultiEngineBroker {
 		return cs;
 	}
 
-	/** 安装新引擎后即时挂载到当前连接，无需重启服务。 */
 	async refreshInstalledEngines(): Promise<void> {
 		const p = this.mountBackgroundEngines();
 		this.bgMountPromise = p;
@@ -120,7 +113,7 @@ export class MultiEngineBroker {
 	}
 
 	private async mountBackgroundEngines(): Promise<void> {
-		// 让出宏任务，避免与首屏渲染和初始活动引擎争夺 CPU/IO
+
 		await new Promise<void>((r) => setTimeout(r, 0));
 		if (this.disposed) return;
 		const activeCwd = this.getActiveSession()?.cwd;
@@ -232,8 +225,7 @@ export class MultiEngineBroker {
 		) {
 			this.options.send(msg);
 		} else if (msg.type === "session_command_result") {
-			// 统一会话命令的回执按 requestId 配对，与哪个引擎在前台无关：
-			// 命令路由给非活动引擎时若丢掉回执，前端只能等满超时（改/删/关别的引擎的会话会静默失败）。
+
 			this.options.send(msg);
 		} else if (
 			msg.type === "global_interactions" ||
@@ -250,11 +242,10 @@ export class MultiEngineBroker {
 		}
 	}
 
-	/** 把某项目的跨引擎会话行合并后发给客户端（历史列表的唯一出帧口）。 */
 	private emitMergedSessionRows(project: string, requestId?: string): void {
 		const merged = this.frames.mergedSessionRows(project);
 		if (!merged) return;
-		// 保留触发本次扫描的 requestId：前端「显示更多」只认带同一 requestId 的会话行回执结账。
+
 		this.options.send({ type: "session_rows", ...merged, ...(requestId ? { requestId } : {}) });
 	}
 
@@ -272,18 +263,10 @@ export class MultiEngineBroker {
 		this.options.send(msg);
 	}
 
-	/** 引擎切换 / CLI overlay 切换：按已知项目重发会话行帧。 */
 	private emitAllMergedSessionRows(): void {
 		for (const project of this.frames.projectKeys()) this.emitMergedSessionRows(project);
 	}
 
-	/**
-	 * `session_rows` 是 broker 引擎归属路由的新来源：
-	 * - `convEngineMap`：`key.id` → 引擎；
-	 * - `sessionEngineMap`：转录地址归一化路径与 `key.id` → 引擎；
-	 * - `nativeCliConvIds` / `nativeCliSessionKeys`：带 `badges.nativeCliLive` / `nativeCli` 的行进入，
-	 *   同范围（引擎 + 项目）帧更新时剔除旧条目。
-	 */
 	private recordSessionRowsRouting(engine: EngineId, project: string, rows: readonly SessionRow[]): void {
 		const scope = `${engine}:${normalizePathKey(project)}`;
 		const liveConvIds = new Set<string>();
@@ -356,11 +339,6 @@ export class MultiEngineBroker {
 		});
 	}
 
-	/**
-	 * 引擎切换串行化：`switch_engine`（界面点选）、`engineFollowerHooks`（过户后跟随）与路由层（打开别引擎的会话）
-	 * 三条入口都能同时叫到这里。以前并发时后到者抬 `switchSeq` 把先到者的 `ensureAttached` 结果作废（返回 null），
-	 * 路由层拿到 null 就只 `handled: true` 不回帧 → 前端等不到回执与快照，30 秒后静默失败（跨引擎切换时灵时不灵）。
-	 */
 	async switchActiveEngine(
 		targetEngine: EngineId,
 		opts?: { skipSnapshot?: boolean; handoff?: boolean },
@@ -458,13 +436,10 @@ export class MultiEngineBroker {
 		}
 		const indexed = this.options.sessionDirectory?.resolveEngine(path, sessionId);
 		if (indexed) return indexed;
-		// 索引（`SessionDirectory`）只记得冷启动能读到的盘上转录：定时任务后台跑出、还没被扫到的新转录，索引里就没有它。
-		// 只问索引会把这份转录路由给页面当前停留的引擎（keel 找不着 →「未能找到目标会话」），
-		// 所以最后问一句引擎自己：这份转录是不是你写下的（与各自 `switch_session` 同一条判据）。
+
 		return this.ownerBySelfDeclaration(path);
 	}
 
-	/** 未进索引的转录：只有一台引擎认它才算数（多台都认 = 无法判定，交回调用方按原口径处理）。 */
 	private ownerBySelfDeclaration(path: string): EngineId | undefined {
 		const key = normalizePathKey(path);
 		if (!key) return undefined;
@@ -497,11 +472,6 @@ export class MultiEngineBroker {
 		return next;
 	}
 
-	/**
-	 * 拦截并路由与跨引擎相关联的客户端消息：
-	 * - 返回 `handled: true` 表示已在此完成全部处理；
-	 * - 返回 `handled: false, targetCs` 表示需要继续走标准的 `dispatchClientMessage(msg, targetCs)`。
-	 */
 	async routeMessage(msg: ClientMessage): Promise<{
 		handled: boolean;
 		targetCs?: DispatchSession;
@@ -528,8 +498,7 @@ export class MultiEngineBroker {
 			...(rewrittenMsg ? { rewrittenMsg } : {}),
 		});
 		let effectiveEngine: EngineId = this.cliOverlayActive ? "pi" : this.activeEngine;
-		// 会话命令按 `key.engine` 路由（**包括 pi**）：当前活动引擎是 dsh 时点 pi 的会话，
-		// 若按活动引擎走就会拿 dsh 的桥接器去开 pi 会话 → 「未能找到目标会话」。
+
 		if ((msg.type === "open_session_command" || msg.type === "session_command") && msg.key.engine) {
 			effectiveEngine = msg.key.engine;
 		}
@@ -541,16 +510,9 @@ export class MultiEngineBroker {
 				}
 			}
 		}
-		// 打开别的引擎的会话 = 切到那个引擎：不切活动引擎，目标引擎的快照会被前台过滤掉（只发活动引擎的帧），
-		// 前端等「目标快照到位」一直等不到 → 30 秒后静默失败。
-		// 切引擎时不能跳快照：目标对话恰好就是该引擎当前活动对话时，open 是空操作、不会再推快照，
-		// 前端同样等不到落地帧（进度条卡在 26%）。
+
 		if (msg.type === "open_session_command") {
-			// 打开会话时把**其它引擎**上残留的共享视图关掉：客户端的帧过滤器（ws-gateway `send`）拿
-			// `service.sharedConversationTarget(clientId)`（跨引擎取观众当前附着的那个共享视图）当闸——
-			// 旧引擎的共享视图还挂着时，新引擎的快照全被判成「非共享帧」丢掉，
-			// 回执 ok 但前端永远等不到落地帧（跨引擎切换时灵时不灵）。
-			// 必须放在跨引擎提前返回之前：跨引擎打开才是最常撞上这条的。
+
 			for (const [engine, entry] of this.attached) {
 				if (engine === effectiveEngine) continue;
 				try {
@@ -560,7 +522,7 @@ export class MultiEngineBroker {
 			if (effectiveEngine !== this.activeEngine) {
 				const cs = await this.switchActiveEngine(effectiveEngine);
 				if (!cs) {
-					// 切不过去（引擎未安装 / 已销毁）：必须给回执，不能默默吞掉——吞了前端只能等满 30 秒静默失败。
+
 					this.options.send({
 						type: "session_command_result",
 						requestId: msg.requestId,
@@ -703,18 +665,16 @@ export class MultiEngineBroker {
 		if (msg.type === "list_sessions") {
 			if (msg.path) this.requestedProjectPaths.add(msg.path);
 			const activeCs = await this.ensureAttached(this.activeEngine);
-			// 不再等后台引擎全部挂载：每个引擎挂好后会按 requestedProjectPaths 自己补推行帧，
-			// 历史列表不能拿别的引擎的探测 / 开会话耗时当首屏门槛。
+
 			const targets = Array.from(this.attached.entries())
 				.map(([engine, entry]) => ({ engine, cs: entry.cs }))
 				.filter((target): target is { engine: EngineId; cs: DispatchSession } => Boolean(target.cs));
-			// 每个引擎各自兜底：一个引擎扫盘抛错不能拖住其他引擎的历史，也不能让整个请求没有答案
-			// （客户端那边是「20s 超时 = 失败」，一条都不回就是把整批引擎都判成失败）。
+
 			await Promise.all(
 				targets.map(async ({ engine, cs }) => {
 					try {
 						if (typeof msg.limit === "number") cs.setSessionListLimit?.(msg.path ?? cs.cwd, msg.limit);
-						// requestId 必须带下去：客户端只认「同 requestId 的会话行帧」结账，丢了就等满 20s 判超时。
+
 						if (msg.path && normalizePathKey(msg.path) !== normalizePathKey(cs.cwd)) {
 							await cs.pushSessionsForCwd?.(msg.path, msg.requestId);
 						} else {
@@ -784,7 +744,7 @@ export class MultiEngineBroker {
 				if (!entry?.cs) return { handled: true };
 				return withService(owner, entry.cs);
 			}
-			// uconv- 是通用引擎会话 id：若找不到归属引擎（已销毁或未挂载），绝不落入 pi 的 composer-drafts.db。
+
 			if (msg.sessionId.startsWith("uconv-")) {
 				return { handled: true };
 			}

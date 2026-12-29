@@ -135,11 +135,6 @@ import { queueRouterJob, nextRouterAction, type RouterJob } from "./group-router
 
 export interface HubTaskEvent extends Omit<DeviceTaskEventFrame, "type"> {}
 
-/**
- * 同进程设备的任务直调接口（实现见 `local-task-bridge.ts`）：命中后优先于 relay 接管
- * 投递/停止/转向/交互应答，让本机 Bot 的私聊不再绕 WS + 本地调度一圈。
- * 桌面/文件/终端等设备命令仍走 relay。
- */
 export interface LocalTaskExecutor {
 	deviceId: string;
 	onTask(deviceId: string, task: any): Promise<boolean>;
@@ -149,7 +144,7 @@ export interface LocalTaskExecutor {
 		deviceId: string,
 		answer: import("../../shared/protocol.js").DeviceTaskInteractionAnswer,
 	): boolean | Promise<boolean>;
-	/** 卸载时收尾（停租约心跳等）。 */
+
 	close?(): void;
 }
 export interface HubRelay {
@@ -257,7 +252,7 @@ export async function createDeviceHub(options: DeviceHubOptions) {
 			throw new Error("Device domain must be independent of hub domain");
 	}
 	const store = await DeviceHubStore.open(options.dataDir, { retainUnleasedQueued: true });
-	// 旧版「私聊 = 单人群房间」的实现已废弃：载入时把历史 direct 房间连同其消息一并清掉。
+
 	{
 		const legacy = pruneLegacyDirectRooms(store.snapshot().rooms);
 		if (legacy.removedRoomIds.length) {
@@ -1474,7 +1469,7 @@ export async function createDeviceHub(options: DeviceHubOptions) {
 			if (targets.length && (root?.dispatchCount ?? 0) + targets.length > settings.maxDispatchBudget)
 				fail(409, "Dispatch budget exhausted");
 			if (root && targets.length) root.dispatchCount = (root.dispatchCount ?? 0) + targets.length;
-			// 队列上限：targets 到这里才最终确定（含主 Bot 兜底与 @ 提及），积压太多就先拒绝。
+
 			for (const botId of targets) {
 				const pending = draft.tasks.filter(
 					(task) =>
@@ -1762,7 +1757,7 @@ export async function createDeviceHub(options: DeviceHubOptions) {
 		getRelay: () => options.relay,
 	});
 	app.use((error: Error & { status?: number; code?: string }, _req: Request, res: Response, _next: NextFunction) => {
-		// 机器可读错误码只放行大写快照式标识（如 ACTIVE_TASKS / DIRECT_ROOM_*），避免把内部错误码泄露成约定。
+
 		const code = typeof error.code === "string" && /^[A-Z][A-Z0-9_]{2,63}$/.test(error.code) ? error.code : undefined;
 		res.status(error.status ?? 500).json({
 			error: error.status && error.status < 500 ? error.message : "Storage or internal error",
@@ -1807,11 +1802,6 @@ export async function createDeviceHub(options: DeviceHubOptions) {
 		options,
 	});
 
-	/**
-	 * 本机设备（与 Hub 同进程）的任务直调器：命中后**优先于** relay 接管任务类动作。
-	 * 不接管桌面/文件/终端等命令通道（那些仍然需要 WS 上的设备连接）。
-	 */
-	// 任何状态变更（设备上报完成、停止、撤销、失败）都可能让某个 Bot 空出来：统一在变更后唤醒队列。
 	const unsubscribeQueueDrain = store.subscribe(botQueue.scheduleDrain);
 
 	return {

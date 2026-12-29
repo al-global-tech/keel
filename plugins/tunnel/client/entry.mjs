@@ -1,10 +1,8 @@
 import { defineView, esc } from "./sdk/index.mjs";
 import { makeT } from "./i18n.mjs";
 
-/** 面板文案：语言解析 / 回退 / 插值都在 SDK 里，这里只按当前界面语言取词。 */
 const t = makeT();
 
-/** 硬件概览的「标签 + 值」一行：按视觉宽度补空格（中日韩字符占 2 列），中英文都能对齐。 */
 function hwLine(label, value) {
 	const width = [...label].reduce((n, ch) => n + (ch.charCodeAt(0) >= 0x2e80 ? 2 : 1), 0);
 	return label + " ".repeat(Math.max(1, 10 - width)) + value;
@@ -780,7 +778,7 @@ export default defineView({
 		refreshMe();
 		refresh();
 		const timer = setInterval(refresh, 3000);
-		// 宿主全局语言单源：首帧 t() 已按 locale.current() 取词，切语言后重渲染
+
 		let offLocale = null;
 		let onLocaleEvent = null;
 		try {

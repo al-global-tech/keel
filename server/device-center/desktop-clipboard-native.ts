@@ -45,7 +45,6 @@ export function clipboardPng(data: Buffer): boolean {
 	);
 }
 
-/** Lazy optional dependency: unsupported hosts keep the desktop working. */
 export async function createNativeClipboard(): Promise<ClipboardBackend> {
 	const api = await import("@crosscopy/clipboard");
 	const subscribers = new Set<() => void>();
@@ -56,8 +55,7 @@ export async function createNativeClipboard(): Promise<ClipboardBackend> {
 	let lastApplied = "";
 	let writing = false;
 	let pendingEvent = false;
-	// Files must remain available after disconnect so a later OS paste still works.
-	// Only directories created by this instance are ever removed; originals are never changed.
+
 	const staged: { path: string; bytes: number }[] = [];
 	let stagedBytes = 0;
 	let reservedBytes = 0;
@@ -81,7 +79,7 @@ export async function createNativeClipboard(): Promise<ClipboardBackend> {
 			lastApplied = "";
 			staged.push({ path: directory, bytes });
 			stagedBytes += bytes;
-			// Keep the current clipboard batch, even when one transfer exceeds the old cache limit.
+
 			while (staged.length > 1 && (staged.length > 16 || stagedBytes > CLIPBOARD_LIMITS.fileBytes * 2)) {
 				const old = staged.shift()!;
 				stagedBytes -= old.bytes;
@@ -230,8 +228,7 @@ export async function createNativeClipboard(): Promise<ClipboardBackend> {
 					}
 				}
 				if (content.kind !== "files") appliedFiles = "";
-				// Image encoders may return a different PNG. Text needs only newline normalization:
-				// reading it back here could mistake a newer user copy for our own write.
+
 				if (content.kind === "image" && api.hasImage() && !api.hasFiles()) {
 					const normalized = await backend.read();
 					if (normalized?.kind === "image") lastApplied = nativeDigest(normalized);

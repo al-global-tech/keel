@@ -1,34 +1,24 @@
 import type { PromptAttachment, UiMessage } from "../../../../shared/protocol.js";
 import type { ConversationAgentProfile } from "./agent-profile.js";
 
-/**
- * 插件侧的窄类型（内核只声明「插件能看到 / 发起什么」，实现归宿主 `server/plugins.ts`）。
- *
- * 抽这一层的理由：`engine-service.ts` 是引擎契约，它只要知道这些形状，
- * 不需要认识 60 个成员的 `PluginHost`。宿主侧的结构实现天然满足这些接口 ——
- * 所以这里的字段必须与宿主定义**逐字一致**（参数位置的结构兼容是反变的，
- * 少一个必填字段，宿主就实现不了这个契约）。
- */
-
-/** 通用投递：过程 / 交互 / 结果三类信封（宿主 `ConversationDeliveryRouter` 产出）。 */
 export type ConversationDeliveryKind = "progress" | "interaction" | "result";
 export type ConversationDeliveryProgressMode = "silent" | "milestones" | "streaming";
 export type ConversationDeliveryStage = "heartbeat" | "tool" | "delta" | "question" | "final";
 
 export interface ConversationDeliveryProgressPolicy {
 	mode: ConversationDeliveryProgressMode;
-	/** 超过该毫秒数仍未结束时触发一次长耗时心跳（仅 milestones / streaming）。 */
+
 	heartbeatMs?: number;
-	/** 过程投递最小间隔，防止触发平台限流。 */
+
 	minIntervalMs?: number;
 }
 
 export interface ConversationDeliverySpec {
-	/** 渠道标识，对应 host.delivery.register 的 channel。 */
+
 	channel: string;
-	/** 平台侧投递目标（由插件定义、宿主透传）。 */
+
 	target: unknown;
-	/** 是否同时订阅同一 sessionFile 上由其他端（如 Web）发起的轮次。 */
+
 	followSession?: boolean;
 	progress?: ConversationDeliveryProgressPolicy;
 }
@@ -38,9 +28,9 @@ export interface ConversationDeliveryPayload {
 	conversationId: string;
 	sessionFile?: string;
 	runId: string;
-	/** 触发来源：插件本轮发起 or 其他端（如 web）发起。 */
+
 	source: "plugin" | "external";
-	/** progress 细分：heartbeat / tool / delta；interaction 为 question；result 为 final。 */
+
 	stage?: ConversationDeliveryStage;
 	text: string;
 	stopReason?: "stop" | "toolUse" | "error" | "aborted";
@@ -49,58 +39,42 @@ export interface ConversationDeliveryPayload {
 	at: number;
 }
 
-/** 插件发起的一次对话请求。 */
 export interface PluginChatRequest {
 	independent?: boolean;
 	attachments?: PromptAttachment[];
 	text: string;
 	accountId?: string;
 	cwd?: string;
-	/**
-	 * 本次进程内的对话句柄（`c-1` 这种自增 id）：每个客户端各自从 `c-1` 数，重启就变，**不能**当稳定身份存盘，
-	 * 也**不跨客户端匹配**。只在发起方自己的运行时里找开着的这条对话复用；找不到就新建（不落活动对话）。
-	 */
+
 	conversationId?: string;
-	/**
-	 * 稳定身份 = 会话文件（`meta.sessionFile`）。插件想让「同一个聊天对象始终是同一段对话」
-	 * （跨进程重启也一样）就把上次拿到的 `sessionId` 回传：没开着时宿主会先续开它。
-	 */
+
 	sessionId?: string;
-	/**
-	 * 会话标题：插件要「固定的一条对话」（例如所有 QQ 消息都进同一段「QQ 对话」）时用它把标题钉住，
-	 * 宿主负责写进会话文件，重启续开也还在。
-	 */
+
 	title?: string;
-	/** 只对「本插件渠道自己的会话」生效：投递到用户会话时不会改写它的模型 / 思考强度。 */
+
 	model?: string;
 	thinkingLevel?: string;
-	/** 会话级智能体档案：传对象 = 设置/覆盖；传 null = 清空回到全局；不传 = 保持不变。 */
+
 	agentProfile?: ConversationAgentProfile | null;
-	/** 通用投递：宿主在起轮瞬间绑定 (sessionFile/runId) → 渠道目标，统一投递过程/交互/结果。 */
+
 	delivery?: ConversationDeliverySpec;
 }
 
-/**
- * 插件请求「立刻新开一条对话」：只建会话并切到它，不发消息。
- * 与 `PluginChatRequest` 的区别：没有 `text` / `delivery` / 旧会话句柄——它的语义就是一条全新的空白上下文。
- */
 export interface PluginNewChatRequest {
 	accountId?: string;
 	cwd?: string;
 	title?: string;
 	model?: string;
 	thinkingLevel?: string;
-	/** 会话级智能体档案：传对象 = 设置/覆盖；传 null = 清空回到全局；不传 = 保持不变。 */
+
 	agentProfile?: ConversationAgentProfile | null;
 }
 
-/** 插件按「哪个客户端 / 哪条对话」查当前可见面。 */
 export interface PluginConversationQuery {
 	clientId?: string;
 	fallback?: "latest-non-subagent";
 }
 
-/** 插件读到的一轮对话快照。 */
 export interface PluginConversationSnapshot {
 	clientId: string;
 	conversationId: string;
@@ -110,10 +84,7 @@ export interface PluginConversationSnapshot {
 	sessionDir?: string;
 	title: string;
 	model?: string;
-	/**
-	 * 执行这一轮的引擎（`pi` / `dsh` / `claude` / `codex` / `agy` / `durable`）。
-	 * 额度类插件靠它分清「谁在花订阅」：同一个 `claude-sonnet-4-6` 在 Antigravity 上花的是 agy 的额度。
-	 */
+
 	engine?: string;
 	at: number;
 	isStreaming: boolean;
@@ -126,7 +97,6 @@ export interface PluginConversationSnapshot {
 	};
 }
 
-/** 插件订阅的工具执行事件（`onToolEvent` 的回包）。 */
 export interface PluginToolEvent {
 	phase: "start" | "end";
 	toolName: string;
@@ -136,10 +106,9 @@ export interface PluginToolEvent {
 	isError?: boolean;
 }
 
-/** 插件订阅的运行事件（`onRunEvent` 的回包）。 */
 export interface PluginRunEvent {
 	sessionId?: string;
-	/** 稳定会话文件路径（与 chat 回包的 sessionId 同形）；路由锚点，不依赖 clientId。 */
+
 	sessionFile?: string;
 	type:
 		| "run_start"
@@ -154,15 +123,15 @@ export interface PluginRunEvent {
 		| "approval_request";
 	conversationId?: string;
 	clientId?: string;
-	/** 本轮发起端的端点身份（输入控制权持有人）；与宿主运行时 clientId 解耦，用于多端共享路由。 */
+
 	controllerId?: string;
 	runId?: string;
 	at: number;
 	task?: string;
 	message?: UiMessage;
-	/** `message_delta` 的增量正文。 */
+
 	delta?: string;
-	/** `run_end` 的最终 assistant 正文（宿主据此收口结果投递）。 */
+
 	text?: string;
 	toolCallId?: string;
 	toolName?: string;
@@ -170,18 +139,14 @@ export interface PluginRunEvent {
 	resultText?: string;
 	durationMs?: number;
 	isError?: boolean;
-	/** `approval_request` 的人类可读原因。 */
+
 	reason?: string;
-	/**
-	 * 这一轮的结局（`run_end` 携带）：正常 `stop` / 工具调用 `toolUse` / 失败 `error` / 中止 `aborted`。
-	 * 插件只凭它区分「真的完成但没正文」与「失败/中止」，不要自己猜。
-	 */
+
 	stopReason?: string;
-	/** `run_end` 且 `stopReason === "error"` 时模型/宿主的失败原文（可能很长，展示方自己截断）。 */
+
 	errorMessage?: string;
 }
 
-/** 插件注册给智能体的工具（`engine-service` 只用它的名字与描述做投影）。 */
 export interface PluginAgentTool {
 	pluginId?: string;
 	name: string;
@@ -192,17 +157,9 @@ export interface PluginAgentTool {
 	parameters?: Record<string, unknown>;
 	namespace?: { name: string; description?: string; instructions?: string };
 	exposure?: "direct" | "model-only" | "codemode" | "deferred" | "hidden";
-	/**
-	 * 声明工具是否为只读：
-	 * - `boolean`：静态只读 / 非只读；
-	 * - 函数：按本次调用参数动态判定（如按 `action` / `op` 区分读写）；
-	 * - 缺省：未声明（在只读模式 / 只读子代理下默认拒绝）。
-	 */
+
 	readOnly?: boolean | ((params: Record<string, unknown>) => boolean);
-	/**
-	 * 外部工具（如 MCP `annotations.readOnlyHint`）提供的非受信任只读提示：
-	 * 仅当服务器/工具被信任时才生效，不直接等同于受信任的 `readOnly`。
-	 */
+
 	readOnlyHint?: boolean;
 	execute(
 		toolCallId: string,
@@ -212,13 +169,11 @@ export interface PluginAgentTool {
 	): Promise<unknown>;
 }
 
-/** 随手问要读的「哪条对话」（协议里 `QuickAskContextSource` 的 conversation 分支）。 */
 export type QuickAskConversationSource = Extract<
 	import("../../../../shared/protocol.js").QuickAskContextSource,
 	{ kind: "conversation" }
 >;
 
-/** 随手问读到的一轮对话。 */
 export interface QuickAskConversationSnapshot {
 	name: string;
 	path?: string;
@@ -226,22 +181,8 @@ export interface QuickAskConversationSnapshot {
 	messages: { role: "user" | "assistant"; content: string }[];
 }
 
-/**
- * 插件工具「装进已经开着的会话」的宿主能力（单源：宿主 `syncPluginToolsIntoSession`）。
- *
- * 为什么必须是端口而不是内核自己写：SDK 的会话工具表只在**创建期**组（`createAgentSessionFromServices`
- * 的 `customTools` 一旦建好就不再重读），改插件目录之后要就地改 `_customTools` 再 `_refreshToolRegistry()`
- * ——这已经踩在 SDK 的私有字段上，而宿主里早就有一份能用的实现（`server/plugins.ts`，pi 引擎一直在用）。
- * 内核再写一份 = 两套私有字段假设，SDK 一动两边各自坏。
- *
- * 缺省（宿主没注入）= 插件工具只在开会话时装配，已开的会话**不会被就地刷新**；不是错误，等下一轮开
- * 会话自然生效（`PluginAgentTools.defsFor` 每次开会话都重算）。
- */
 export interface PluginToolSyncPort {
-	/**
-	 * 把 `defs` 同步进 `session` 的工具表，并把上一批里已经不在 `defs` 里的名字摘掉。
-	 * 返回本次生效的工具名集合；宿主拿不到 SDK 私有口（字段/刷新函数都不在）时返回 `null`（调用方据此保持原样）。
-	 */
+
 	syncIntoSession(
 		session: unknown,
 		defs: readonly unknown[],

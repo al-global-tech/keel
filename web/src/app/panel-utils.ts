@@ -4,10 +4,10 @@ import { isZhLocale } from "../i18n";
 
 export const PANEL_MIN = 180;
 export const PANEL_MAX = 520;
-// 右栏还要装“文件列表 + diff”（源代码管理标签），给它更宽的上限。
+
 export const PANEL_MAX_RIGHT = 780;
 export const PANEL_DEFAULT = 240;
-/** 切到源代码管理标签时的最小右栏宽度：再窄就只剩一列文件名了。 */
+
 export const SCM_DOCK_MIN_W = 560;
 export const RIGHT_TAB_FILES = "files";
 export const RIGHT_TAB_SCM = "scm";
@@ -41,7 +41,6 @@ export function readPanelCollapsed(side: PanelSide): boolean {
 	}
 }
 
-/** 右栏标签的选中态由 SlotTabs 持久化，这里只读一份用于顶栏高亮。 */
 export function readRightDockTab(): string {
 	try {
 		return localStorage.getItem("pi-web-ui:rightpanel:tab") ?? RIGHT_TAB_FILES;
@@ -57,7 +56,6 @@ export type TransitionView = {
 	textEn: string;
 };
 
-/** Client transitions carry a dictionary key; server progress messages still ship pre-rendered text. */
 export function transitionLabel(transition: TransitionView, locale: string, t: Translate): string {
 	if (transition.textKey) return t(transition.textKey, transition.textVars);
 	return !isZhLocale(locale) && transition.textEn ? transition.textEn : transition.text;

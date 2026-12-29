@@ -13,7 +13,6 @@ function moveMapKey<V>(map: Map<string, V>, from: string, to: string): void {
 	map.set(to, value);
 }
 
-/** 将孤儿运行时连同交互等待方、连接初始帧闭包过户给新接入的 clientId。 */
 export function adoptOrphanRuntime(deps: {
 	orphan: { oldId: string; runtime: ClientRuntime };
 	clientId: string;
@@ -46,10 +45,6 @@ export function adoptOrphanRuntime(deps: {
 	orphan.runtime.publisher.flush({ forceFull: true });
 }
 
-/**
- * 寻找可认领的孤儿子进程（所有活连接断开、且留有 streaming 或已列出会话的客户端）。
- * 选号规则唯一单源在 `orphan-manager.ts` 的 `pickAdoptableOrphan()`。
- */
 export function findAdoptableOrphan(
 	runtimes: ReadonlyMap<string, ClientRuntime>,
 	sockets: ReadonlyMap<string, Set<FrameSender>>,
@@ -67,8 +62,7 @@ export function findAdoptableOrphan(
 			for (const conv of runtime.registry.list()) {
 				if (conv.phase === "running") streaming++;
 				if (conv.meta.kind !== "subagent") {
-					// 有内容才值得认领：空白新对话也带着 `sessionFile`（开会话就落盘 model_change），
-					// 拿它当「有工作会话要恢复」会让新页面抢回一个空壳并弹一句假的「已恢复」提示。
+
 					if (
 						conv.phase === "running" ||
 						!isDefaultConversationTitle(conv.meta.title) ||

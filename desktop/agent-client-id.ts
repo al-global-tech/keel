@@ -11,13 +11,6 @@ export function isValidAgentClientId(value: string | null | undefined): value is
 	return typeof value === "string" && VALID_CLIENT_ID_RE.test(value.trim());
 }
 
-/**
- * 为桌面端主 Agent 视图持久化一个端侧唯一的 `clientId`（存在 `userData` 下）。
- *
- * 为什么不能用全局写死常量（如 `"desktop"`）：两台电脑连同一远程内核时会撞 `clientId`。
- * 为什么不靠前端 `localStorage`：内置浏览器里新开标签页会共享同一 origin 的 `localStorage`，
- * 会和主 Agent 视图抢同一个会话；放到 `userData` 并仅注入给主 Agent `WebContentsView` 可两全。
- */
 export function resolveOrCreateAgentClientId(userDataDir: string): string {
 	const filePath = join(userDataDir, AGENT_CLIENT_ID_FILENAME);
 	try {

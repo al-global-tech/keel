@@ -1,4 +1,3 @@
-// frp-manager 面板：穿透列表 / 客户端 / 本地 frps / 远端部署 / 日志
 import { esc } from "@pi-web-ui/plugin-sdk/client";
 import { makeT } from "./i18n.mjs";
 
@@ -62,7 +61,7 @@ function createApp(root) {
 	let msg = "";
 	let destroyed = false;
 	let timer = null;
-	let editing = null; // 正在编辑的穿透名（null=新增态隐藏，""=新增）
+	let editing = null;
 	let logRole = "frpc";
 	let logLines = [];
 	let offLocale = null;
@@ -136,7 +135,7 @@ function createApp(root) {
 			return;
 		}
 		try {
-			// 服务端未就绪/接口异常时 st 可能缺字段：用默认值兜底，绝不白屏
+
 			st.common = st.common || {};
 			st.frps = st.frps || {};
 			st.remote = st.remote || {};
@@ -246,7 +245,7 @@ function createApp(root) {
 			${msg ? `<div class="frp-dim">${msg}</div>` : ""}
 			${body}</div>`;
 		} catch (err) {
-			// 渲染异常也要显示错误文案，决不留黑屏
+
 			try {
 				root.innerHTML = `<div class="frp-wrap"><div class="frp-card">${esc(t("renderFailed", { error: err && err.message ? err.message : String(err) }))}<div class="frp-row" style="margin-top:8px"><button class="frp-btn" data-op="refresh">${esc(t("retry"))}</button></div></div></div>`;
 			} catch {}
@@ -380,7 +379,7 @@ function createApp(root) {
 				if (!destroyed && tab !== "logs") void refresh(true);
 			}, 5000);
 			root.addEventListener("click", onClick);
-			// 宿主全局语言单源：首帧 t() 已按 locale.current() 取词，切语言后重渲染
+
 			try {
 				offLocale =
 					window.__piWebUiHost?.locale?.onChange?.(() => {
@@ -413,7 +412,7 @@ function createApp(root) {
 			try {
 				root.removeEventListener("click", onClick);
 			} catch {}
-			// 注意：container 就是宿主的挂载节点，绝不能 root.remove()（会把宿主节点一起干掉导致面板空白/黑屏）
+
 			try {
 				root.replaceChildren();
 			} catch {}

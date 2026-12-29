@@ -3,8 +3,7 @@ import type { ClientMessage, UiPendingQuestion, UiQueuedQuestion } from "./types
 export type QuestionQueueMode = "queue" | "all" | "manual";
 
 export function questionNavigation(question: QueueQuestion): ClientMessage | undefined {
-	// 问卷挂在持有者的对话运行态里：带 owner 跳过去——服务端会把本页附着为该对话的共享视图
-	// （对话所有权不迁移，仍由持有者托管），本页即可直接查看并作答。
+
 	if (question.owner) return { type: "navigate_question", id: question.id, owner: question.owner };
 	const id = question.conversationId ?? question.rootConversationId;
 	return id ? { type: "switch_conversation", id } : undefined;
@@ -48,8 +47,7 @@ export function resolveQuestionQueue(
 	const merge = (local: QueueQuestion[]) => mergeOwnedPending(local, global, sharedOwner);
 	if (queue !== null) {
 		const queued = queue.filter((q) => q.audience === "user");
-		// 远程/共享视图下，连接期的 question_queue 可能因 cwd 不同或通用引擎未跨席位汇总而不包含当前快照的 pendingQuestion；
-		// 必须把 snapshot/live 同步进来的 question 一并纳入（同时避免与 queue/global 重复）。
+
 		const hasQuestion =
 			question !== null &&
 			(queued.some((q) => q.id === question.id && (!sharedOwner || !q.owner || q.owner === sharedOwner)) ||
@@ -81,7 +79,6 @@ export function resolveQuestionQueue(
 	return merge(result);
 }
 
-/** A shared snapshot mirrors the owner's local interactions. Global copies take precedence. */
 export function mergeOwnedPending<T extends { id: string; owner?: string; global?: boolean }>(
 	local: T[],
 	global: T[],
@@ -101,10 +98,6 @@ export function questionQueueKey(question: QueueQuestion): string {
 	return JSON.stringify([question.owner ?? "", question.conversationId ?? "", question.id]);
 }
 
-/**
- * 项目标签：队列会带上其他项目的问卷，界面上必须能看出它来自哪个项目。
- * 同一个项目（含末尾斜杠、Windows 盘符大小写差异）不重复标，返回 undefined。
- */
 export function questionProjectLabel(question: { cwd?: string }, currentCwd?: string | null): string | undefined {
 	const strip = (path: string) => {
 		const trimmed = path.replace(/[\\/]+$/, "");

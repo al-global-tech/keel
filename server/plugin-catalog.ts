@@ -29,11 +29,6 @@ export function deriveCatalogId(raw: string | undefined, source: string): string
 	return cleaned || "plugin";
 }
 
-/**
- * 目录写入保留同步返回（`addCustomEntry` 返回条目、`removeCustomEntry` 返回 boolean、
- * 同步调用点散在 dispatch 里），所以落盘走串行排队，并保留「已登记未落盘」视图：
- * 写完立即 `catalog()` 读回也看得到新条目。关停与测试用 `flushPluginCatalog()` 等落定。
- */
 const writers = new Map<string, SerializedJsonWriter>();
 const queuedValues = new Map<string, unknown>();
 
@@ -46,7 +41,6 @@ function writerFor(path: string): SerializedJsonWriter {
 	return writer;
 }
 
-/** 等排队中的目录写落地（关停与测试用）。 */
 export async function flushPluginCatalog(): Promise<void> {
 	await Promise.all([...writers.values()].map((writer) => writer.flush()));
 }
@@ -161,8 +155,7 @@ export function readCatalog(builtinPath: string, customPath: string, communityPa
 		if (!e) continue;
 		const idx = out.findIndex((x) => x.id === e.id);
 		if (idx >= 0) {
-			// 同 id 同 source = 同一条目被重复登记（典型：同步整份官方目录写进了自定义文件）。
-			// 这种情况不是「用户用 fork 覆盖内置」，保留原有条目与 origin，否则标签会在宿主自带/手动添加之间乱跳。
+
 			if (out[idx]!.source === e.source) {
 				seen.add(e.id);
 				continue;
